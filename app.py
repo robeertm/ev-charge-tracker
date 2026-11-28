@@ -5155,8 +5155,10 @@ def register_routes(app):
                             flash(t('flash.import_replace_needs_confirm'), 'warning')
                         else:
                             stream = io.StringIO(file.stream.read().decode('utf-8'))
-                            result = import_csv_data(stream, mode=mode,
-                                                     column_override=column_override)
+                            _av = _active_vehicle_id()
+                            result = import_csv_data(
+                                stream, mode=mode, column_override=column_override,
+                                vehicle_id=_av if isinstance(_av, int) else None)
                             parts = [t('flash.import_success', count=result['imported'])]
                             if result.get('updated'):
                                 parts.append(t('flash.import_updated', count=result['updated']))
@@ -8319,9 +8321,11 @@ def register_routes(app):
 
         try:
             stream = io.StringIO(file.stream.read().decode('utf-8', errors='replace'))
+            _av = _active_vehicle_id()
             preview = preview_csv_data(stream, mode=mode,
                                        column_override=column_override,
-                                       max_rows=20)
+                                       max_rows=20,
+                                       vehicle_id=_av if isinstance(_av, int) else None)
         except Exception as e:
             logger.exception('Import preview failed')
             return jsonify({'error': f'{type(e).__name__}: {e}'}), 500

@@ -101,9 +101,14 @@ def parse_german_float(s):
     s = str(s).strip()
     if not s:
         return None
-    # Heuristic: if both '.' and ',' present and ',' comes last → German
-    if '.' in s and ',' in s and s.rfind(',') > s.rfind('.'):
-        s = s.replace('.', '').replace(',', '.')
+    # Heuristic: if both '.' and ',' present, the LAST one is the decimal
+    # mark ('1.234,56' German, '1,234.56' English); the other is a
+    # thousands separator.
+    if '.' in s and ',' in s:
+        if s.rfind(',') > s.rfind('.'):
+            s = s.replace('.', '').replace(',', '.')
+        else:
+            s = s.replace(',', '')
     elif ',' in s and '.' not in s:
         s = s.replace(',', '.')
     try:
@@ -305,16 +310,47 @@ def _dedup_key(charge_date, charge_hour, kwh_loaded):
     return (charge_date, charge_hour if charge_hour is not None else -1, k_kwh)
 
 
-def _existing_keys():
-    """Build a dict of ``_dedup_key → Charge`` for every existing row so
-    duplicate detection during import is O(1) per CSV row."""
+def _default_vehicle_id():
+    """The car an import belongs to when the caller names none: the first
+    non-archived vehicle (the one the dashboard shows by default), else
+    the first one; ``None`` on an install without vehicles."""
+    from models.database import Vehicle
+    v = (Vehicle.query.filter_by(is_archived=False)
+         .order_by(Vehicle.id.asc()).first()
+         or Vehicle.query.order_by(Vehicle.id.asc()).first())
+    return v.id if v is not None else None
+
+
+def _charges_of(vehicle_id):
+    """Charges belonging to ``vehicle_id``. Rows written before vehicles
+    existed (NULL) count as belonging to every car until the startup
+    backfill assigns them -- safer for de-duplication and replace than
+    ignoring them."""
+    q = Charge.query
+    if vehicle_id is not None:
+        q = q.filter(db.or_(Charge.vehicle_id == vehicle_id,
+                            Charge.vehicle_id.is_(None)))
+    return q
+
+
+def _existing_keys(vehicle_id=None):
+    """Build a dict of ``_dedup_key → Charge`` for every existing row of
+    the vehicle so duplicate detection during import is O(1) per CSV row."""
     out = {}
-    for c in Charge.query.all():
+    for c in _charges_of(vehicle_id).all():
         out[_dedup_key(c.date, c.charge_hour, c.kwh_loaded)] = c
     return out
 
 
 # ── Backup before destructive imports ─────────────────────
+def _live_db_path():
+    try:
+        from config import DATA_DIR
+        return os.path.join(DATA_DIR, 'ev_tracker.db')
+    except Exception:
+        return None
+
+
 def _backup_db_before_replace():
     """Copy the live SQLite DB into DATA_DIR/backups/ before a replace
     import. Keeps the last 5 automatic backups."""
@@ -512,7 +548,8 @@ _CHARGE_COLS = {
 }
 
 
-def preview_csv_data(file_obj, mode='skip', max_rows=20, column_override=None):
+def preview_csv_data(file_obj, mode='skip', max_rows=20, column_override=None,
+                     vehicle_id=None):
     """Parse a CSV **without** touching the database and return a plan
     of what would happen. Used by the Import-Preview UI so the user can
     sanity-check the detected mapping and row fates before committing.
@@ -556,8 +593,10 @@ def preview_csv_data(file_obj, mode='skip', max_rows=20, column_override=None):
 
     # Fetch the dedup index once — the preview classifier needs it to
     # tell the user which rows would be skipped as duplicates.
+    if vehicle_id is None:
+        vehicle_id = _default_vehicle_id()
     try:
-        existing = _existing_keys()
+        existing = _existing_keys(vehicle_id)
     except Exception:
         existing = {}
 
@@ -578,8 +617,10 @@ def preview_csv_data(file_obj, mode='skip', max_rows=20, column_override=None):
             errors.append(f'Zeile {row_idx}: {parse_err}')
         else:
             action, _key = _classify_row(fields, mode, existing, seen_in_file)
-            # Replace/append modes: every valid row ends up inserted
-            if mode in ('append', 'replace') and action not in ('skip_empty', 'error'):
+            # Append inserts every valid row. Replace does NOT: a row that
+            # repeats an earlier row of the same file is skipped by the
+            # import, so the preview must say so too.
+            if mode == 'append' and action not in ('skip_empty', 'error'):
                 action = 'insert'
             _action_to_summary_key = {
                 'insert':           'will_insert',
@@ -621,11 +662,12 @@ def preview_csv_data(file_obj, mode='skip', max_rows=20, column_override=None):
         'summary':           summary,
         'samples':           sample_results,
         'errors':            errors[:50],  # cap
-        'existing_in_db':    Charge.query.count(),
+        'existing_in_db':    _charges_of(vehicle_id).count(),
     }
 
 
-def import_csv_data(file_obj, mode='skip', replace=False, column_override=None):
+def import_csv_data(file_obj, mode='skip', replace=False, column_override=None,
+                    vehicle_id=None):
     """Import charges from a CSV file object. Returns a dict with stats.
 
     ``mode`` is one of ``skip`` (default), ``update``, ``append``,
@@ -635,7 +677,14 @@ def import_csv_data(file_obj, mode='skip', replace=False, column_override=None):
     ``column_override`` is an optional ``{logical_field: col_index}`` dict
     from the preview UI that lets the user correct an auto-detected
     mapping before committing. ``None`` values unmap a field entirely.
+
+    ``vehicle_id`` is the car the rows belong to (default: the first
+    non-archived vehicle). Imported rows carry it -- a row without one is
+    invisible in the per-vehicle dashboard until the next restart -- and
+    de-duplication and ``replace`` only look at that car's charges.
     """
+    if vehicle_id is None:
+        vehicle_id = _default_vehicle_id()
     if replace:
         mode = 'replace'
     if mode not in VALID_MODES:
@@ -661,12 +710,17 @@ def import_csv_data(file_obj, mode='skip', replace=False, column_override=None):
         }
 
     backup_path = None
-    if mode == 'replace' and Charge.query.count() > 0:
+    if mode == 'replace' and _charges_of(vehicle_id).count() > 0:
         backup_path = _backup_db_before_replace()
-        Charge.query.delete()
+        live = _live_db_path()
+        if backup_path is None and live and os.path.exists(live):
+            # The promise of replace is "backup first". No backup, no delete.
+            raise RuntimeError(
+                'backup of the database failed - nothing was deleted')
+        _charges_of(vehicle_id).delete(synchronize_session=False)
         db.session.commit()
 
-    existing = {} if mode in ('replace', 'append') else _existing_keys()
+    existing = {} if mode in ('replace', 'append') else _existing_keys(vehicle_id)
 
     imported = 0
     updated = 0
@@ -716,6 +770,8 @@ def import_csv_data(file_obj, mode='skip', replace=False, column_override=None):
         # Insert
         safe_fields = {k: v for k, v in fields.items()
                        if v is not None and k in _CHARGE_COLS}
+        if vehicle_id is not None:
+            safe_fields['vehicle_id'] = vehicle_id
         try:
             charge = Charge(**safe_fields)
         except Exception as e:

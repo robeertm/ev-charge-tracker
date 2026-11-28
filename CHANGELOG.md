@@ -2,13 +2,21 @@
 
 ## [Unreleased]
 
+## v3.0.210 (2026-11-28)
+
 ### Tests
 
+- Test gaps closed in the modules that write or rewrite data and compute money/energy: `tests/test_import_csv.py` (CSV import: parsing, modes, backup, preview == import, vehicles; `import_gsheet.py` 21 % -> 78 %), `tests/test_stats_money_energy.py` (summary, monthly and yearly roll-ups, grant payouts, AC/DC, per-vehicle scoping; `stats_service.py` 52 % -> 62 %), `tests/test_trip_reconcile.py` (nightly alignment of parking events with the cloud trips, synthetic stops, daily gate; `trip_reconcile.py` 6 % -> 94 %). Each guard was checked against deliberately broken code.
 - Full test run 11:45 -> 6:57 min (`-n 2`, loaded machine; CPU time 346 -> 240 s), same 1103 tests and assertions. The read-only API tests build the seeded data folder once and copy it per test instead of starting the app to seed it every time; the browser tests share one browser per file.
 - Browser tests no longer wait a fixed 1.5-2 s after a click or form submit; they wait for the response, the navigation or the page's own "done" state, so a loaded machine cannot make them fail.
 
 ### Fixed
 
+- CSV import (Settings > Database): imported charges now belong to the selected vehicle. Before, they were stored without a vehicle and stayed invisible in the per-vehicle dashboard and statistics until the next restart.
+- CSV import: de-duplication and "replace" only look at the selected vehicle's charges; with two cars, importing one car's file no longer treats the other car's equal charge as a duplicate, and "replace" no longer wipes the other car's charges.
+- CSV import, "replace" mode: when the database backup cannot be written, nothing is deleted any more (it deleted first and reported no backup).
+- CSV import preview in "replace" mode counted a row repeated inside the file as an insert although the import skips it; the preview now matches the import.
+- CSV import: numbers like `1,234.56` (English thousands separator) were read as empty; they are now read as 1234.56.
 - Maintenance list: the type badge showed the stored key (for example `cabin_filter`); it now shows the translated type name in every language. The demo dataset uses real types.
 - Settings on a phone: the SSL mode buttons wrap instead of widening the page (French and Dutch texts overflowed the card by up to 34 px); the modal close button and the narrow "All" and CO2 buttons reach 44 px.
 - Settings on iPhone (WebKit, 390 px): the page scrolled sideways by about 100 px because the "import mode" select in the database card sized itself to its longest option; it now clips inside its box.
