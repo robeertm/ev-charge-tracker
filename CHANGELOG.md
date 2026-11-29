@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Docs
+
+- `docs/awesome-ev-charging-evaluation.md` translated to English; internal references removed.
+
 ## v3.0.210 (2026-11-28)
 
 ### Tests
