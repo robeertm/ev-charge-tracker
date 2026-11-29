@@ -250,3 +250,18 @@ footer {
     #sslModeGroup { display: flex; flex-wrap: wrap; gap: 0.25rem; }
     #sslModeGroup > .btn { border-radius: var(--bs-btn-border-radius) !important; flex: 0 1 auto; margin-left: 0 !important; }
 }
+
+/* Phone: tables scroll sideways inside .table-responsive; an edge shadow on the
+   side that still has content shows that more columns are hidden. */
+@media (max-width: 576px) {
+    .table-responsive {
+        background:
+            linear-gradient(to right, var(--bs-body-bg, #fff) 30%, rgba(0,0,0,0)) left center,
+            linear-gradient(to left, var(--bs-body-bg, #fff) 30%, rgba(0,0,0,0)) right center,
+            radial-gradient(farthest-side at 0 50%, rgba(0,0,0,.28), rgba(0,0,0,0)) left center,
+            radial-gradient(farthest-side at 100% 50%, rgba(0,0,0,.28), rgba(0,0,0,0)) right center;
+        background-repeat: no-repeat;
+        background-size: 28px 100%, 28px 100%, 12px 100%, 12px 100%;
+        background-attachment: local, local, scroll, scroll;
+    }
+}

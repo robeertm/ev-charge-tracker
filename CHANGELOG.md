@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Phone: wide tables (charges, maintenance, trips) show an edge shadow where more columns are hidden by sideways scrolling.
+- Charge history: the location name is no longer cut short when there is room.
+- Settings: the companion app link shows "GitHub" instead of the repository path.
+- Report: chart pixel ratio is set explicitly (guards against doubly scaled charts in some WebKit builds).
+
 ### Docs
 
 - `docs/awesome-ev-charging-evaluation.md` translated to English; internal references removed.

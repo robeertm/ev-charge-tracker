@@ -138,7 +138,7 @@
                     </button>
                     {% endif %}
                     {% if c.operator or c.location_name %}
-                    <div class="small text-muted text-truncate" style="max-width: 180px;"
+                    <div class="small text-muted text-truncate" style="max-width: 300px;"
                          title="{{ c.operator }}{% if c.operator and c.location_name %} · {% endif %}{{ c.location_name }}">
                         {% if c.operator %}<i class="bi bi-building"></i> {{ c.operator }}{% endif %}
                         {% if c.location_name %}{% if c.operator %} · {% endif %}{{ c.location_name }}{% endif %}
