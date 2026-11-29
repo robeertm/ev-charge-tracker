@@ -4,7 +4,7 @@
 
 ### Fixed
 
-- Phone: wide tables (charges, maintenance, trips) show an edge shadow where more columns are hidden by sideways scrolling.
+- Phone: wide tables (charges, maintenance, trips) show an overlay shadow on the right edge while more columns are hidden by sideways scrolling; the select-all checkbox is 44 px.
 - Charge history: the location name is no longer cut short when there is room.
 - Settings: the companion app link shows "GitHub" instead of the repository path.
 - Report: chart pixel ratio is set explicitly (guards against doubly scaled charts in some WebKit builds).

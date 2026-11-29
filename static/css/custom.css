@@ -251,17 +251,15 @@ footer {
     #sslModeGroup > .btn { border-radius: var(--bs-btn-border-radius) !important; flex: 0 1 auto; margin-left: 0 !important; }
 }
 
-/* Phone: tables scroll sideways inside .table-responsive; an edge shadow on the
-   side that still has content shows that more columns are hidden. */
+/* Phone: tables scroll sideways inside .table-responsive. base.html wraps each
+   one in .tr-wrap and sets .has-more while columns are hidden on the right; the
+   overlay sits above the cell backgrounds. */
+.tr-wrap { position: relative; }
 @media (max-width: 576px) {
-    .table-responsive {
-        background:
-            linear-gradient(to right, var(--bs-body-bg, #fff) 30%, rgba(0,0,0,0)) left center,
-            linear-gradient(to left, var(--bs-body-bg, #fff) 30%, rgba(0,0,0,0)) right center,
-            radial-gradient(farthest-side at 0 50%, rgba(0,0,0,.28), rgba(0,0,0,0)) left center,
-            radial-gradient(farthest-side at 100% 50%, rgba(0,0,0,.28), rgba(0,0,0,0)) right center;
-        background-repeat: no-repeat;
-        background-size: 28px 100%, 28px 100%, 12px 100%, 12px 100%;
-        background-attachment: local, local, scroll, scroll;
+    .tr-wrap.has-more::after {
+        content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 22px;
+        pointer-events: none; z-index: 3;
+        background: linear-gradient(to left, rgba(0,0,0,.35), rgba(0,0,0,0));
     }
+    #selectAll { width: 44px; height: 44px; margin: 0; }
 }

@@ -199,6 +199,18 @@
     <script src="{{ url_for('static', filename='vendor/bootstrap-5.3.3/bootstrap.bundle.min.js') }}"></script>
     <script>
     (function(){
+        document.querySelectorAll('.table-responsive').forEach(function(el){
+            var w = document.createElement('div'); w.className = 'tr-wrap';
+            el.parentNode.insertBefore(w, el); w.appendChild(el);
+            function upd(){ w.classList.toggle('has-more', el.scrollWidth - el.clientWidth - el.scrollLeft > 2); }
+            el.addEventListener('scroll', upd, {passive: true});
+            window.addEventListener('resize', upd);
+            upd(); setTimeout(upd, 500);
+        });
+    })();
+    </script>
+    <script>
+    (function(){
         const html = document.documentElement;
         const icon = document.getElementById('themeIcon');
         function applyTheme(t) {
