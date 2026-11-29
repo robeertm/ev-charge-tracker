@@ -261,5 +261,6 @@ footer {
         pointer-events: none; z-index: 3;
         background: linear-gradient(to left, rgba(0,0,0,.35), rgba(0,0,0,0));
     }
-    #selectAll { width: 44px; height: 44px; margin: 0; }
+    .select-all-hit { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -10px; cursor: pointer; }
+    .select-all-hit > #selectAll { margin: 0; }
 }
