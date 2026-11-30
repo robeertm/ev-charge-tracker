@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- tools/layout_ausnahmen.json: documented, justified exceptions for the layout measurement (maps, repeated table labels, in-row switches, inline links). With it a measurement of all pages at 390/1512 px, light and dark, reports no open findings.
+
 ## v3.0.211 (2026-11-30)
 
 ### Changed
