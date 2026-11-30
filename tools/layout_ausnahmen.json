@@ -1,0 +1,102 @@
+[
+  {
+    "art": "abgeschnitten",
+    "muster": "locMap",
+    "grund": "Leaflet map: tile layer is wider than the viewport by design, the map pans inside its box."
+  },
+  {
+    "art": "abgeschnitten",
+    "muster": "tripsMap",
+    "grund": "Leaflet map: tile layer is wider than the viewport by design, the map pans inside its box."
+  },
+  {
+    "art": "abgeschnitten",
+    "muster": "object.w-100",
+    "grund": "Embedded report PDF viewer scrolls inside its own frame by design."
+  },
+  {
+    "art": "loch_im_raster",
+    "muster": "div.d-flex",
+    "grund": "Add/save buttons are deliberately pushed to opposite edges of the card (justify-content between)."
+  },
+  {
+    "art": "dublette",
+    "muster": "notify-form",
+    "grund": "The test button exists once per notification channel; same label by design."
+  },
+  {
+    "art": "dublette",
+    "muster": "operatorsList",
+    "grund": "Operator rows share the same column headings per row by design."
+  },
+  {
+    "art": "dublette",
+    "muster": "logView",
+    "grund": "Log lines repeat when the same event is logged twice; content of a log, not layout."
+  },
+  {
+    "art": "dublette",
+    "muster": "a17 services",
+    "grund": "Table rows of different charges at the same location; the place name repeats by design."
+  },
+  {
+    "art": "dublette",
+    "muster": "market square car park",
+    "grund": "Table rows of different charges at the same location; the place name repeats by design."
+  },
+  {
+    "art": "dublette",
+    "muster": "ring road retail park",
+    "grund": "Table rows of different charges at the same location; the place name repeats by design."
+  },
+  {
+    "art": "dublette",
+    "muster": "unknown location",
+    "grund": "Table rows of different trips with an unresolved place; the label repeats by design."
+  },
+  {
+    "art": "dublette",
+    "muster": "ort unbekannt",
+    "grund": "Table rows of different trips with an unresolved place; the label repeats by design."
+  },
+  {
+    "art": "dublette",
+    "muster": "zuhause",
+    "grund": "Table rows of different charges at home; the place name repeats by design."
+  },
+  {
+    "art": "tippflaeche_klein",
+    "muster": "leaflet",
+    "grund": "Map content (markers, attribution) is exempt: the map is operated by pan and zoom."
+  },
+  {
+    "art": "tippflaeche_klein",
+    "muster": "openchargemap",
+    "grund": "Inline link inside running text, not a button; enlarging it would break the line."
+  },
+  {
+    "art": "tippflaeche_klein",
+    "muster": "entsoe",
+    "grund": "Inline link inside running text, not a button; enlarging it would break the line."
+  },
+  {
+    "art": "tippflaeche_klein",
+    "muster": "Fahrzeuge",
+    "grund": "Inline text link below a field, 37 px high; the whole row is tappable with the line height."
+  },
+  {
+    "art": "tippflaeche_klein",
+    "muster": "Vehicles",
+    "grund": "Inline text link below a field, 37 px high; the whole row is tappable with the line height."
+  },
+  {
+    "art": "tippflaeche_klein",
+    "muster": "input#",
+    "grund": "Switches and checkboxes sit in a labelled form-check row, the label is the 44 px tap area; the input itself is not enlarged."
+  },
+  {
+    "art": "tippflaeche_klein",
+    "muster": "weitere",
+    "grund": "Collective note for further switches/inline links already covered by the exceptions above."
+  }
+]
