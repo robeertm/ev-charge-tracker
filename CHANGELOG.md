@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.211 (2026-11-30)
+
 ### Changed
 
 - Dependencies: SQLAlchemy 2.0.36 -> 2.0.58, pandas 2.2.3 -> 2.3.3 and entsoe-py 0.6.11 -> 0.6.19 (same major version each; the other pins were already current). The image resolves cleanly with all vehicle connectors (`pip check`), and the audit of the resolved set reports only the PyJWT and oauthlib findings that stay accepted in `security-exceptions.json` until the VAG connectors lift their `pyjwt~=2.13.0` / `oauthlib~=3.3.1` pins (latest connector releases re-checked). Major jumps (pandas 3, SQLAlchemy 2.1, gunicorn 24+, entsoe-py 1.0, pycryptodome 4) are deliberately not taken here.
