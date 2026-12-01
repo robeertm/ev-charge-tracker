@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## v3.0.212 (2026-12-01)
 
 ### Added
 
