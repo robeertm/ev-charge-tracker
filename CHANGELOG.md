@@ -4,11 +4,13 @@
 
 ### Added
 
+- Migration rehearsal (`tests/test_db_migration_old_releases.py`, part of the image gate): databases of v3.0.190, v3.0.196 and v3.0.199 (invented rows, `tests/fixtures/old_db/`) are lifted to the current schema through the real start-up migrations. It checks record counts, kWh and cost per month, the start/end minute columns (empty stays :00, only an exact marker fills them), car assignment, that a second start changes nothing, and that the previous release still starts on an already migrated database (rollback).
 - Updater proof test (`tests/test_update_rollback_datenerhalt.py`): a package without `app.py` or a corrupt ZIP changes nothing; a package whose code never boots is rolled back to the previous files after the boot attempts, with backup, marker and rollback record checked; charges, trips and tariffs in the database stay identical. Runs against a throw-away install directory only.
 - Cross-language overflow test at 390 px (`tests/test_i18n_overflow_390.py`): opens the label-heavy pages and every dialog in WebKit in all six languages and fails on sideways scrolling, elements past the right edge, or clipped text.
 
 ### Fixed
 
+- Charges, synced readings, parking events, trips and maintenance entries that carried no car (written by an older release after a rollback or by an old import) are now given the primary car on every start instead of dropping out of the per-car views.
 - The spreadsheet import file picker label no longer cuts off its text at 390 px in long languages (it wraps instead).
 
 ## v3.0.213 (2026-12-01)

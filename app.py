@@ -933,6 +933,26 @@ def create_app(config_class=Config):
         except Exception as _e:
             logger.warning(f"v3.0 thg_quotas backfill skipped: {_e}")
 
+        # Rows that still carry no car (written by an old import or an older
+        # app after the one-time seed above had already run, e.g. after a
+        # rollback) would vanish from every per-car view. Give them the
+        # primary car, table by table, on every boot; no-op once filled.
+        try:
+            if _primary is not None:
+                for _t in _vehicle_child_tables:
+                    if _t == 'thg_quotas':
+                        continue
+                    try:
+                        db.session.execute(
+                            text(f'UPDATE {_t} SET vehicle_id = :vid WHERE vehicle_id IS NULL'),
+                            {'vid': _primary.id})
+                        db.session.commit()
+                    except Exception as _e:
+                        db.session.rollback()
+                        logger.warning(f"orphan-row backfill on {_t} skipped: {_e}")
+        except Exception as _e:
+            logger.warning(f"orphan-row backfill skipped: {_e}")
+
         # v3.0.155: a US Kia/Hyundai stored its history in miles under
         # ``_km`` columns. Convert it once, per car, before its first sync
         # under this version writes real km next to it. A failure leaves
