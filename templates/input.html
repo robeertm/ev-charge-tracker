@@ -537,7 +537,7 @@ document.getElementById('btnFetchCo2').addEventListener('click', async () => {
             alert(data.error || T.no_data);
         }
     } catch (e) {
-        alert(T.error_prefix + e.message);
+        alert(T.error_prefix + evFriendly(e));
     } finally {
         btn.innerHTML = '<i class="bi bi-cloud-download"></i>';
         btn.disabled = false;
@@ -642,7 +642,7 @@ document.getElementById('btnFetchCo2').addEventListener('click', async () => {
         try {
             const r = await fetch('/api/vehicle/last_gps');
             if (r.status === 404) { setStatus(LOC.car_none); return; }
-            if (!r.ok) { setStatus(LOC.car_error + ' HTTP ' + r.status); return; }
+            if (!r.ok) { setStatus(LOC.car_error + ' ' + evHttp(r.status)); return; }
             const d = await r.json();
             setCoords(d.lat, d.lon);
             const stale = d.stale ? ' ' + LOC.car_stale : '';
@@ -655,7 +655,7 @@ document.getElementById('btnFetchCo2').addEventListener('click', async () => {
             }
             suggestOperator(d.lat, d.lon);
         } catch (e) {
-            setStatus(LOC.car_error + ' ' + e.message);
+            setStatus(LOC.car_error + ' ' + evFriendly(e));
         }
     });
 
@@ -684,7 +684,7 @@ document.getElementById('btnFetchCo2').addEventListener('click', async () => {
                 }
                 suggestOperator(lat, lon);
             },
-            err => { setStatus(LOC.gps_denied + ' ' + err.message); },
+            err => { setStatus(LOC.gps_denied + ' ' + evFriendly(err)); },
             { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
         );
     });

@@ -1483,7 +1483,7 @@
                                 stopPolling();
                             }
                         } catch(e) {
-                            statusEl.innerHTML = '<span class="text-danger">' + e.message + '</span>';
+                            statusEl.innerHTML = '<span class="text-danger">' + evFriendly(e) + '</span>';
                             stopPolling();
                         }
                     });
@@ -1548,7 +1548,7 @@
                                     btnPaste.disabled = false;
                                 }
                             } catch(e) {
-                                pasteStatus.innerHTML = '<span class="text-danger">' + e.message + '</span>';
+                                pasteStatus.innerHTML = '<span class="text-danger">' + evFriendly(e) + '</span>';
                                 btnPaste.disabled = false;
                             }
                         });
@@ -1610,7 +1610,7 @@
                                     btn.disabled = false;
                                 }
                             } catch (e) {
-                                st.innerHTML = '<span class="text-danger">' + e.message + '</span>';
+                                st.innerHTML = '<span class="text-danger">' + evFriendly(e) + '</span>';
                                 btn.disabled = false;
                             }
                         });
@@ -1659,7 +1659,7 @@
                                     box.querySelector('.pl-vin').value = a.dataset.vin;
                                 }));
                             } catch (e) {
-                                st.innerHTML = '<span class="text-danger">' + esc(e.message) + '</span>';
+                                st.innerHTML = '<span class="text-danger">' + esc(evFriendly(e)) + '</span>';
                             }
                             btn.disabled = false;
                         });
@@ -1728,7 +1728,7 @@
                         }
                     } catch (e) {
                         statusEl.innerHTML = '<span class="text-danger"></span>';
-                        statusEl.firstChild.textContent = e.message;
+                        statusEl.firstChild.textContent = evFriendly(e);
                         btn.className = origClass;
                         btn.innerHTML = origHTML;
                         btn.disabled = false;
@@ -2191,7 +2191,7 @@
                     async function post(url, fd) {
                         const r = await fetch(url, { method: 'POST', body: fd, headers: HDR });
                         const data = await r.json().catch(() => ({}));
-                        if (!r.ok) throw new Error(data.error || r.status);
+                        if (!r.ok) throw new Error(data.error || evHttp(r.status));
                         return data;
                     }
                     btn.addEventListener('click', async () => {
@@ -2202,7 +2202,7 @@
                         box.style.display = '';
                         box.innerHTML = `<div class="text-muted small"><span class="spinner-border spinner-border-sm"></span> ${esc(T.loading)}</div>`;
                         try { lastPlan = await post('/api/charges/import/preview', fd); render(lastPlan); }
-                        catch (e) { fail(e.message); }
+                        catch (e) { fail(evFriendly(e)); }
                     });
                     async function apply() {
                         const f = input.files && input.files[0];
@@ -2217,7 +2217,7 @@
                             await post('/api/charges/import/apply', fd);
                             location.hash = 'sec-database';
                             location.reload();
-                        } catch (e) { fail(e.message); }
+                        } catch (e) { fail(evFriendly(e)); }
                     }
                     const undo = document.getElementById('btnSheetUndo');
                     if (undo) undo.addEventListener('click', async () => {
@@ -2227,7 +2227,7 @@
                             await post('/api/charges/import/undo', new FormData());
                             location.hash = 'sec-database';
                             location.reload();
-                        } catch (e) { undo.disabled = false; fail(e.message); }
+                        } catch (e) { undo.disabled = false; fail(evFriendly(e)); }
                     });
                 })();
                 </script>
@@ -2494,13 +2494,13 @@
                             const r = await fetch('/api/import/preview', { method: 'POST', body: fd });
                             if (!r.ok) {
                                 const data = await r.json().catch(() => ({}));
-                                box.innerHTML = `<div class="alert alert-danger small">${T_IMP.error}: ${data.error || r.status}</div>`;
+                                box.innerHTML = `<div class="alert alert-danger small">${T_IMP.error}: ${data.error || evHttp(r.status)}</div>`;
                                 return;
                             }
                             const preview = await r.json();
                             render(preview);
                         } catch(e) {
-                            box.innerHTML = `<div class="alert alert-danger small">${T_IMP.error}: ${e.message}</div>`;
+                            box.innerHTML = `<div class="alert alert-danger small">${T_IMP.error}: ${evFriendly(e)}</div>`;
                         }
                     });
                 })();
@@ -2712,7 +2712,7 @@
                                 status.innerHTML = '<span class="text-danger">' + (d.error || 'Error') + '</span>';
                             }
                         } catch (err) {
-                            status.innerHTML = '<span class="text-danger">' + err.message + '</span>';
+                            status.innerHTML = '<span class="text-danger">' + evFriendly(err) + '</span>';
                         } finally {
                             btn.disabled = false;
                         }
@@ -3682,7 +3682,7 @@
                 result.innerHTML = '<div class="alert alert-warning">' + T.app_not_found + '</div>';
             }
         } catch (e) {
-            result.innerHTML = '<div class="alert alert-danger">' + T.app_error + e.message + '</div>';
+            result.innerHTML = '<div class="alert alert-danger">' + T.app_error + evFriendly(e) + '</div>';
         }
         setIdle();
     }
@@ -3748,7 +3748,7 @@
                 if (data.by_helper) verfolgeHelfer();
                 setTimeout(pollUntilBack, 5000);
             } else {
-                result.innerHTML = '<div class="alert alert-danger">' + T.app_error + (data.error || 'unknown') + '</div>';
+                result.innerHTML = '<div class="alert alert-danger">' + T.app_error + (data.error || evHttp(0)) + '</div>';
             }
         } catch (e) {
             // Connection drop is expected when the server restarts
@@ -3982,11 +3982,11 @@
                     loadFavs();
                 } else {
                     const data = await r.json().catch(() => ({}));
-                    setStatus(T_LOC.error + ' HTTP ' + r.status + ' ' + (data.error || ''));
+                    setStatus(T_LOC.error + ' ' + (data.error || evHttp(r.status)));
                 }
             } catch (err) {
                 console.error('[loc] favorite POST failed', err);
-                setStatus(T_LOC.error + ' ' + err.message);
+                setStatus(T_LOC.error + ' ' + evFriendly(err));
             }
             return;
         }
@@ -4008,10 +4008,10 @@
                     loadFavs();
                 } else {
                     const data = await r.json().catch(() => ({}));
-                    setStatus(T_LOC.error + ' HTTP ' + r.status + ' ' + (data.error || ''));
+                    setStatus(T_LOC.error + ' ' + (data.error || evHttp(r.status)));
                 }
             } catch (err) {
-                setStatus(T_LOC.error + ' ' + err.message);
+                setStatus(T_LOC.error + ' ' + evFriendly(err));
             }
         }
     }
@@ -4035,7 +4035,7 @@
             } else {
                 setStatus(T_LOC.error + ' ' + (data.error || ''));
             }
-        } catch (e) { setStatus(T_LOC.error + ' ' + e.message); }
+        } catch (e) { setStatus(T_LOC.error + ' ' + evFriendly(e)); }
     }
     document.getElementById('btnSaveHome').addEventListener('click', () => saveLocation('home'));
     document.getElementById('btnSaveWork').addEventListener('click', () => saveLocation('work'));
@@ -4249,7 +4249,7 @@
                 } else {
                     setStatus(T_SSL.error + ' ' + (data.error || ''), 'danger');
                 }
-            } catch (e) { setStatus(T_SSL.error + ' ' + e.message, 'danger'); }
+            } catch (e) { setStatus(T_SSL.error + ' ' + evFriendly(e), 'danger'); }
         });
 
         document.getElementById('btnSslGenerate').addEventListener('click', async () => {
@@ -4264,7 +4264,7 @@
                 } else {
                     setStatus(T_SSL.error + ' ' + (data.error || ''), 'danger');
                 }
-            } catch (e) { setStatus(T_SSL.error + ' ' + e.message, 'danger'); }
+            } catch (e) { setStatus(T_SSL.error + ' ' + evFriendly(e), 'danger'); }
         });
 
         loadInfo();
@@ -4320,11 +4320,11 @@
                     result.className = 'small text-success';
                     setTimeout(() => location.reload(), 800);
                 } else {
-                    result.textContent = data.error || 'Fehler';
+                    result.textContent = data.error || evHttp(0);
                     result.className = 'small text-danger';
                 }
             } catch (err) {
-                result.textContent = T_AUTH.network + ': ' + err.message;
+                result.textContent = T_AUTH.network + ': ' + evFriendly(err);
                 result.className = 'small text-danger';
             }
         });
@@ -4356,11 +4356,11 @@
                     result.className = 'small text-success';
                     changeForm.reset();
                 } else {
-                    result.textContent = data.error || 'Fehler';
+                    result.textContent = data.error || evHttp(0);
                     result.className = 'small text-danger';
                 }
             } catch (err) {
-                result.textContent = T_AUTH.network + ': ' + err.message;
+                result.textContent = T_AUTH.network + ': ' + evFriendly(err);
                 result.className = 'small text-danger';
             }
         });
@@ -4374,10 +4374,10 @@
                 if (r.ok && data.ok) {
                     location.reload();
                 } else {
-                    alert(data.error || 'Fehler');
+                    alert(data.error || evHttp(0));
                 }
             } catch (err) {
-                alert(T_AUTH.network + ': ' + err.message);
+                alert(T_AUTH.network + ': ' + evFriendly(err));
             }
         });
     }
@@ -4448,11 +4448,11 @@
             } else if (data.error === 'confirmation_mismatch') {
                 setStatus(T_FR.confirmation_mismatch, 'danger');
             } else {
-                setStatus((data.error || 'Fehler'), 'danger');
+                setStatus((data.error || evHttp(0)), 'danger');
             }
             goBtn.disabled = false;
         } catch (e) {
-            setStatus(T_FR.network + ': ' + e.message, 'danger');
+            setStatus(T_FR.network + ': ' + evFriendly(e), 'danger');
             goBtn.disabled = false;
         }
     });
@@ -4488,12 +4488,12 @@
                 // the browser picks up the freshly-started instance.
                 setTimeout(() => location.reload(), 4500);
             } else {
-                result.textContent = data.error || 'Fehler';
+                result.textContent = data.error || evHttp(0);
                 result.className = 'small text-danger';
                 btn.disabled = false;
             }
         } catch (err) {
-            result.textContent = T_BK.network + ': ' + err.message;
+            result.textContent = T_BK.network + ': ' + evFriendly(err);
             result.className = 'small text-danger';
             btn.disabled = false;
         }
@@ -4589,7 +4589,7 @@
                     }
                 }
             })
-            .catch(function(err) { showMsg(T.err_network + ': ' + err.message, 'text-danger'); });
+            .catch(function(err) { showMsg(T.err_network + ': ' + evFriendly(err), 'text-danger'); });
     }
 
     btnRefresh.addEventListener('click', function() {
@@ -4617,7 +4617,7 @@
             refresh();
         })
         .catch(function(err) {
-            showMsg(T.err_network + ': ' + err.message, 'text-danger');
+            showMsg(T.err_network + ': ' + evFriendly(err), 'text-danger');
             btnApply.disabled = false;
         });
     });
@@ -4637,7 +4637,7 @@
                 }
             })
             .catch(function(err) {
-                showMsg(T.err_network + ': ' + err.message, 'text-danger');
+                showMsg(T.err_network + ': ' + evFriendly(err), 'text-danger');
                 btnReboot.disabled = false;
             });
     });
@@ -4746,7 +4746,7 @@
                 showMsg((res.data && res.data.error) || T.test_fail, 'text-danger');
             }
         })
-        .catch(function(err) { showMsg(T.network + ': ' + err.message, 'text-danger'); })
+        .catch(function(err) { showMsg(T.network + ': ' + evFriendly(err), 'text-danger'); })
         .then(function() { btnSave.disabled = false; });
     });
 
@@ -4765,7 +4765,7 @@
             if (res.ok && res.data.ok) showMsg(T.test_ok, 'text-success');
             else showMsg(T.test_fail + ': ' + ((res.data && res.data.error) || ''), 'text-danger');
         })
-        .catch(function(err) { showMsg(T.network + ': ' + err.message, 'text-danger'); })
+        .catch(function(err) { showMsg(T.network + ': ' + evFriendly(err), 'text-danger'); })
         .then(function() { knopf.disabled = false; });
     }
 
@@ -4866,7 +4866,7 @@
             });
         } catch (e) {
             out.innerHTML = '<div class="alert alert-danger py-2 mb-0">'
-                + T.error + ' ' + e.message + '</div>';
+                + T.error + ' ' + evFriendly(e) + '</div>';
         } finally {
             btn.disabled = false;
         }
@@ -4897,7 +4897,7 @@
         } catch (e) {
             out.insertAdjacentHTML('afterbegin',
                 '<div class="alert alert-danger py-2">' + T.error + ' '
-                + e.message + '</div>');
+                + evFriendly(e) + '</div>');
         }
     }
 
@@ -4971,7 +4971,7 @@
                 (names.length > 1 ? ' (' + esc(names.join(', ')) + ')' : '') +
                 '<br>' + esc(T.sources) + ': ' + esc(have.join(', ') || '—'), 'success');
         } catch (e) {
-            box(esc(T.failed) + ' — ' + esc(e.message), 'danger');
+            box(esc(T.failed) + ' — ' + esc(evFriendly(e)), 'danger');
         }
     });
 
@@ -4989,7 +4989,7 @@
             // backfill to finish rather than reloading into "still running".
             setTimeout(function () { location.reload(); }, full ? 12000 : 6000);
         } catch (e) {
-            box(esc(e.message), 'danger');
+            box(esc(evFriendly(e)), 'danger');
         }
     }
     var sB = document.getElementById('wbSyncBtn');
@@ -5070,7 +5070,7 @@
             var d = await r.json();
             if (!d.ok) { box(esc(d.error || T.drop_no), 'warning'); return; }
         } catch (err) {
-            box(esc(err.message), 'danger');
+            box(esc(evFriendly(err)), 'danger');
             return;
         }
         location.reload();

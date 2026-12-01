@@ -854,7 +854,7 @@
                     }
                     setStatus('');
                 } else {
-                    setStatus(data.error || 'error', 'danger');
+                    setStatus(data.error || evHttp(0), 'danger');
                 }
                 return;
             }
@@ -863,7 +863,7 @@
             paintMap(data);
             paintCandidates(data.candidates);
         } catch(e) {
-            setStatus(e.message, 'danger');
+            setStatus(evFriendly(e), 'danger');
         }
     }
 
@@ -923,7 +923,7 @@
             }
             location.reload();
         } catch(e) {
-            setStatus(T_S.save_failed + ' ' + e.message, 'danger');
+            setStatus(T_S.save_failed + ' ' + evFriendly(e), 'danger');
             saveBtn.disabled = false;
         }
     });
@@ -1038,7 +1038,7 @@
                 setStatus(T_TB.sync_failed + ' ' + (data.error || ''));
             }
         } catch (e) {
-            setStatus(T_TB.sync_failed + ' ' + e.message);
+            setStatus(T_TB.sync_failed + ' ' + evFriendly(e));
         }
         btn.disabled = false;
         btn.innerHTML = orig;
@@ -1065,7 +1065,7 @@
                 setStatus(T_TB.backfill_failed + ' ' + (data.error || ''));
             }
         } catch (e) {
-            setStatus(T_TB.backfill_failed + ' ' + e.message);
+            setStatus(T_TB.backfill_failed + ' ' + evFriendly(e));
         }
         btn.disabled = false;
         btn.innerHTML = orig;
@@ -1103,7 +1103,7 @@
                     setStatus(T_TB.sdk_backfill_failed + ' ' + (data.error || ''));
                 }
             } catch (e) {
-                setStatus(T_TB.sdk_backfill_failed + ' ' + e.message);
+                setStatus(T_TB.sdk_backfill_failed + ' ' + evFriendly(e));
             }
             btnSdk.disabled = false;
             btnSdk.innerHTML = orig;
@@ -1454,7 +1454,7 @@
                 const id = ids[side];
                 if (id == null) continue;
                 const r = await fetch('/api/parking_event/' + encodeURIComponent(id));
-                if (!r.ok) throw new Error(side + ': HTTP ' + r.status);
+                if (!r.ok) throw new Error(side + ': ' + evHttp(r.status));
                 results[side] = await r.json();
             }
             for (const side of ['from', 'to']) {
@@ -1512,7 +1512,7 @@
             }
             setStatus('');
         } catch (e) {
-            setStatus(T_EDIT.load_error + ' ' + e.message, 'danger');
+            setStatus(T_EDIT.load_error + ' ' + evFriendly(e), 'danger');
         }
     }
 
@@ -1614,7 +1614,7 @@
                 });
                 const d = await r.json();
                 if (!(r.ok && d.ok)) {
-                    throw new Error('create: ' + (d.error || r.status));
+                    throw new Error('create: ' + (d.error || evHttp(r.status)));
                 }
                 ids.from = d.from_id;
                 ids.to = d.to_id;
@@ -1633,7 +1633,7 @@
                 });
                 const d = await r.json();
                 if (!(r.ok && d.ok)) {
-                    throw new Error(side + ': ' + (d.error || r.status));
+                    throw new Error(side + ': ' + (d.error || evHttp(r.status)));
                 }
                 savedAny = true;
             }
@@ -1643,7 +1643,7 @@
             setStatus(T_EDIT.saved, 'success');
             setTimeout(() => location.reload(), 800);
         } catch (e) {
-            setStatus(T_EDIT.save_error + ' ' + e.message, 'danger');
+            setStatus(T_EDIT.save_error + ' ' + evFriendly(e), 'danger');
         }
         saveBtn.disabled = false;
     });

@@ -35,6 +35,7 @@
     </style>
 </head>
 <body>
+{% include '_errfriendly.html' %}
     <div class="setup-card">
         <div class="card shadow-lg">
             <div class="card-header py-3">
@@ -391,7 +392,7 @@
                     btn.innerHTML = '<i class="bi bi-check-circle"></i> ' + T.vehBtn;
                 }
             } catch (err) {
-                showError('vehicles-error', T.errConn + ': ' + err.message);
+                showError('vehicles-error', T.errConn + ': ' + evFriendly(err));
                 btn.disabled = false;
                 btn.innerHTML = '<i class="bi bi-check-circle"></i> ' + T.vehBtn;
             }
@@ -454,7 +455,7 @@
                     btn.innerHTML = '<i class="bi bi-check-circle"></i> ' + T.luksBtn;
                 }
             } catch (err) {
-                showError('luks-error', T.errConn + ': ' + err.message);
+                showError('luks-error', T.errConn + ': ' + evFriendly(err));
                 btn.disabled = false;
                 btn.innerHTML = '<i class="bi bi-check-circle"></i> ' + T.luksBtn;
             }
@@ -501,7 +502,7 @@
                     btn.innerHTML = '<i class="bi bi-check-circle"></i> ' + T.wlBtn;
                 }
             } catch (err) {
-                showError('weblogin-error', T.errConn + ': ' + err.message);
+                showError('weblogin-error', T.errConn + ': ' + evFriendly(err));
                 btn.disabled = false;
                 btn.innerHTML = '<i class="bi bi-check-circle"></i> ' + T.wlBtn;
             }

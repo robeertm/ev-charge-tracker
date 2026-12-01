@@ -383,7 +383,7 @@
       const d = await r.json();
       if(d.success){ q('cwBrandInstallStatus').innerHTML = '<span class="text-success">'+(T.wiz_install_restart||'Installiert — App startet neu, bitte gleich erneut öffnen.')+'</span>'; }
       else { q('cwBrandInstallStatus').innerHTML='<span class="text-danger">'+(d.error||'Fehler')+'</span>'; btn.disabled=false; }
-    }catch(e){ q('cwBrandInstallStatus').innerHTML='<span class="text-danger">'+e.message+'</span>'; btn.disabled=false; }
+    }catch(e){ q('cwBrandInstallStatus').innerHTML='<span class="text-danger">'+evFriendly(e)+'</span>'; btn.disabled=false; }
   }
 
   // Model spec autofill (open-ev-data, same source as the classic form).
@@ -496,7 +496,7 @@
       }
       signStatus('text-danger', (d.error || '') + ' ' + (T.wiz_continue_anyway || ''));
       return 'fail';
-    }catch(e){ signStatus('text-danger', e.message); return 'fail'; }
+    }catch(e){ signStatus('text-danger', evFriendly(e)); return 'fail'; }
   }
   async function codeSenden(){
     const code = q('cw_code').value.trim(); if(!code) return;
@@ -510,7 +510,7 @@
         signStatus('text-success fw-bold', d.message || T.wiz_connected || 'Verbunden!');
         showStep(4);
       } else { signStatus('text-danger', d.error || ''); q('cw_code').select(); }
-    }catch(e){ signStatus('text-danger', e.message); }
+    }catch(e){ signStatus('text-danger', evFriendly(e)); }
     b.disabled = false;
   }
   q('cwCodeSend').addEventListener('click', codeSenden);
@@ -562,7 +562,7 @@
         q('cwTokenStatus').innerHTML='<span class="text-danger">'+(d.error||'')+'</span><div class="small text-muted mt-1">'+(T.wiz_signin_fail_hint||'Prüfe E-Mail und Passwort. Klappt es nicht, nutze den Browser-Login weiter unten.')+'</div>';
         resetTokenBtn();
       }
-    }catch(e){ q('cwTokenStatus').innerHTML='<span class="text-danger">'+e.message+'</span>'; resetTokenBtn(); }
+    }catch(e){ q('cwTokenStatus').innerHTML='<span class="text-danger">'+evFriendly(e)+'</span>'; resetTokenBtn(); }
   });
 
   // Fallback: legacy browser (noVNC) sign-in. Only useful for the account-consent
@@ -585,7 +585,7 @@
         pollTimer=setInterval(pollToken,2000);
       }
       else { q('cwTokenStatus').innerHTML='<span class="text-danger">'+(d.error||'')+'</span>'; cwBrowserStartBtn.disabled=false; }
-    }catch(e){ q('cwTokenStatus').innerHTML='<span class="text-danger">'+e.message+'</span>'; cwBrowserStartBtn.disabled=false; }
+    }catch(e){ q('cwTokenStatus').innerHTML='<span class="text-danger">'+evFriendly(e)+'</span>'; cwBrowserStartBtn.disabled=false; }
   }); }
   function pollToken(){
     fetch('/api/vehicle/token/status?vehicle_id='+savedId).then(r=>r.json()).then(d=>{
@@ -605,7 +605,7 @@
       const r=await fetch('/api/vehicle/token/manual',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({brand:sel.key,url:url,vehicle_id:savedId})});
       const d=await r.json();
       q('cwPasteStatus').innerHTML = d.success?'<span class="text-success">'+(d.message||'OK')+'</span>':'<span class="text-danger">'+(d.error||'')+'</span>';
-    }catch(e){ q('cwPasteStatus').innerHTML='<span class="text-danger">'+e.message+'</span>'; }
+    }catch(e){ q('cwPasteStatus').innerHTML='<span class="text-danger">'+evFriendly(e)+'</span>'; }
   });
   // populate manual step1 link on demand
   document.querySelector('#carWizardModal')?.addEventListener('click', async (e)=>{
@@ -629,7 +629,7 @@
         : d.code_needed
         ? '<div class="text-primary"><i class="bi bi-envelope-check fs-1"></i><div class="mt-2">'+(d.error||'')+'</div><a class="btn btn-primary mt-2" href="'+d.code_url+'"><i class="bi bi-envelope-check"></i> '+(T.wiz_enter_code||'Code eingeben')+'</a></div>'
         : '<div class="text-warning"><i class="bi bi-exclamation-triangle-fill fs-1"></i><div class="mt-2">'+(d.error||'')+'</div><div class="small text-muted mt-1">'+(T.wiz_test_fail_hint||'Das Auto ist trotzdem angelegt — du kannst die Zugangsdaten später korrigieren.')+'</div></div>';
-    }catch(e){ q('cwTestSpinner').style.display='none'; q('cwTestResult').style.display=''; q('cwTestResult').innerHTML='<span class="text-danger">'+e.message+'</span>'; }
+    }catch(e){ q('cwTestSpinner').style.display='none'; q('cwTestResult').style.display=''; q('cwTestResult').innerHTML='<span class="text-danger">'+evFriendly(e)+'</span>'; }
   }
 
   finishBtn.addEventListener('click', ()=>{ location.reload(); });

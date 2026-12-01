@@ -2,6 +2,10 @@
 
 ## v3.0.212 (2026-12-01)
 
+### Fixed
+
+- Error and empty states now read as plain sentences with a "what now?" in all six languages: manufacturer connection unreachable / sign-in expired / rate-limited, failed file import, server unreachable, and a period without charges. No status codes, stack traces or raw JSON reach the page any more (new `services/friendly_error.py` for server messages, `evFriendly`/`evHttp` for fetch failures in the browser).
+
 ### Added
 
 - tools/layout_ausnahmen.json: documented, justified exceptions for the layout measurement (maps, repeated table labels, in-row switches, inline links). With it a measurement of all pages at 390/1512 px, light and dark, reports no open findings.
