@@ -4,6 +4,7 @@
 
 ### Added
 
+- Updater proof test (`tests/test_update_rollback_datenerhalt.py`): a package without `app.py` or a corrupt ZIP changes nothing; a package whose code never boots is rolled back to the previous files after the boot attempts, with backup, marker and rollback record checked; charges, trips and tariffs in the database stay identical. Runs against a throw-away install directory only.
 - Cross-language overflow test at 390 px (`tests/test_i18n_overflow_390.py`): opens the label-heavy pages and every dialog in WebKit in all six languages and fails on sideways scrolling, elements past the right edge, or clipped text.
 
 ### Fixed
