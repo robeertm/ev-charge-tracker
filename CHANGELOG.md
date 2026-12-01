@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Cross-language overflow test at 390 px (`tests/test_i18n_overflow_390.py`): opens the label-heavy pages and every dialog in WebKit in all six languages and fails on sideways scrolling, elements past the right edge, or clipped text.
+
 ## v3.0.213 (2026-12-01)
 
 ### Fixed
