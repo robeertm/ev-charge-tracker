@@ -6,6 +6,10 @@
 
 - Cross-language overflow test at 390 px (`tests/test_i18n_overflow_390.py`): opens the label-heavy pages and every dialog in WebKit in all six languages and fails on sideways scrolling, elements past the right edge, or clipped text.
 
+### Fixed
+
+- The spreadsheet import file picker label no longer cuts off its text at 390 px in long languages (it wraps instead).
+
 ## v3.0.213 (2026-12-01)
 
 ### Fixed

@@ -65,15 +65,18 @@ AUDIT_JS = """(scope) => {
 
 SHOW_MODAL_JS = """async (id) => {
   const el = document.getElementById(id);
+  if (el.classList.contains('show')) return true;  // already open (e.g. first-run wizard)
+  el.classList.remove('fade');
   const m = bootstrap.Modal.getOrCreateInstance(el, {backdrop: false, focus: false});
-  await new Promise(r => { el.addEventListener('shown.bs.modal', r, {once: true}); m.show(); });
+  await new Promise((r, j) => { const t = setTimeout(() => j(new Error('timeout')), 5000);
+    el.addEventListener('shown.bs.modal', () => { clearTimeout(t); r(); }, {once: true}); m.show(); });
   return true;
 }"""
 HIDE_MODAL_JS = """async (id) => {
   const el = document.getElementById(id);
   const m = bootstrap.Modal.getInstance(el);
   if (!m) return;
-  await new Promise(r => { el.addEventListener('hidden.bs.modal', r, {once: true}); m.hide(); });
+  await new Promise(r => { const t = setTimeout(r, 3000); el.addEventListener('hidden.bs.modal', () => { clearTimeout(t); r(); }, {once: true}); m.hide(); });
 }"""
 
 
@@ -141,16 +144,17 @@ def test_longest_translations_fit_at_390(phone_app):
         except Exception:
             pytest.skip('no WebKit available')
         ctx = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
-        ctx.route('**://*.tile.openstreetmap.org/**', lambda route: route.abort())
+        # Never wait on the network: everything the app needs is served locally.
+        ctx.route(lambda url: not url.startswith(base), lambda route: route.abort())
         page = ctx.new_page()
-        page.set_default_timeout(120000)
-        page.goto(base + '/', wait_until='load', timeout=120000)
+        page.set_default_timeout(30000)
+        page.goto(base + '/', wait_until='load', timeout=30000)
         for lang in [l for l in LANGS if l in os.environ.get('EV_I18N_LANGS', ','.join(LANGS)).split(',')]:
             _set_language(data_dir, lang)
             for path in PAGES:
                 if os.environ.get('EV_I18N_VERBOSE'):
                     print(lang, path, flush=True)
-                page.goto(base + path, wait_until='load', timeout=120000)
+                page.goto(base + path, wait_until='load', timeout=30000)
                 _settle(page)
                 r = page.evaluate(AUDIT_JS, None)
                 if not r['styled']:
@@ -160,7 +164,8 @@ def test_longest_translations_fit_at_390(phone_app):
                 for mid in ids:
                     try:
                         page.evaluate(SHOW_MODAL_JS, mid)
-                    except Exception:
+                    except Exception as exc:
+                        problems.append(f'[{lang} {path} #{mid}] dialog did not open: {str(exc)[:80]}')
                         continue
                     _settle(page)
                     _report(f'[{lang} {path} #{mid}]', page.evaluate(AUDIT_JS, '#' + mid), problems)
