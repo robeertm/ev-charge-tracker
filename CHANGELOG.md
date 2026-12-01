@@ -1,10 +1,12 @@
 # Changelog
 
-## v3.0.212 (2026-12-01)
+## v3.0.213 (2026-12-01)
 
 ### Fixed
 
 - Error and empty states now read as plain sentences with a "what now?" in all six languages: manufacturer connection unreachable / sign-in expired / rate-limited, failed file import, server unreachable, and a period without charges. No status codes, stack traces or raw JSON reach the page any more (new `services/friendly_error.py` for server messages, `evFriendly`/`evHttp` for fetch failures in the browser).
+
+## v3.0.212 (2026-12-01)
 
 ### Added
 
