@@ -450,7 +450,7 @@
                     });
                     location.reload();
                 } catch (e) {
-                    alert(window.HIST_T.error_prefix + e.message);
+                    alert(window.HIST_T.error_prefix + evFriendly(e));
                 }
             };
             input.addEventListener('blur', save);
@@ -513,10 +513,10 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ ids: ids, charge_type: newType }),
                 });
-                if (!r.ok) throw new Error('HTTP ' + r.status);
+                if (!r.ok) throw new Error(evHttp(r.status));
                 location.reload();
             } catch (e) {
-                alert(window.HIST_T.error_prefix + ' ' + e.message);
+                alert(window.HIST_T.error_prefix + ' ' + evFriendly(e));
                 bulkApply.disabled = false;
             }
         });
@@ -637,7 +637,7 @@
             editModal.show();
             try {
                 const r = await fetch('/api/charges/' + chargeId);
-                if (!r.ok) throw new Error('HTTP ' + r.status);
+                if (!r.ok) throw new Error(evHttp(r.status));
                 const d = await r.json();
                 F.date.value    = d.date || '';
                 F.hour.value    = d.charge_hour != null ? d.charge_hour : '';
@@ -663,7 +663,7 @@
                 reviewBanner.style.display = d.needs_review ? '' : 'none';
                 setStatus('');
             } catch (e) {
-                setStatus('Fehler: ' + e.message, 'danger');
+                setStatus('Fehler: ' + evFriendly(e), 'danger');
             }
         }
 

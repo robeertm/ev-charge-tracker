@@ -951,8 +951,8 @@
     try { await fn(); }
     catch (e) {
       connState('failed');
-      log(T.fields.error + ': ' + (e && e.message || e));
-      status(T.fields.failed + ': ' + (e.message || e));
+      log(T.fields.error + ': ' + (e && evFriendly(e) || e));
+      status(T.fields.failed + ': ' + (evFriendly(e) || e));
     }
     finally {
       // Re-enable per the chosen adapter's constraints (not blindly both).
@@ -1307,7 +1307,7 @@
       if (useSerial) await serialCore(runLive);
       else await bleCore(true, runLive);
     } catch (e) {
-      liveStatus(T.fields.error + ': ' + (e && e.message || e));
+      liveStatus(T.fields.error + ': ' + (e && evFriendly(e) || e));
     } finally {
       liveActive = false;
       btnLiveStop.classList.add('d-none');

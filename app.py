@@ -26,6 +26,7 @@ from models.database import (
 )
 from config import Config, DATA_DIR
 from services.i18n import t
+from services import friendly_error as _fe
 from services import units as _units
 from services.co2_backfill import missing_co2_filter as _missing_co2_filter
 
@@ -3291,7 +3292,7 @@ def register_routes(app):
                     os.unlink(tmp.name)
             except Exception:
                 pass
-            return jsonify({'error': t('err.import_failed', error=str(e))}), 500
+            return jsonify({'error': t('err.import_failed', error=_fe.describe(e, context='import'))}), 500
 
     # ── Notify settings (ntfy and Telegram) ──────────────────────
     # Config lives in a file rather than the database because this
@@ -3328,7 +3329,7 @@ def register_routes(app):
             return jsonify({'ok': True, 'path': str(path)})
         except Exception as e:
             logger.error(f"Notify save failed: {e}")
-            return jsonify({'error': str(e)}), 500
+            return jsonify({'error': _fe.describe(e, context='generic', log=False)}), 500
 
     # ── System updates (unattended-upgrades security only) ─────
     @app.route('/api/system/updates/status', methods=['GET'])
@@ -3338,7 +3339,7 @@ def register_routes(app):
             return jsonify({'ok': True, **system_update_service.get_status()})
         except Exception as e:
             logger.error(f"System update status failed: {e}")
-            return jsonify({'error': str(e)}), 500
+            return jsonify({'error': _fe.describe(e, context='generic', log=False)}), 500
 
     @app.route('/api/system/updates/apply', methods=['POST'])
     def api_system_updates_apply():
@@ -3624,7 +3625,7 @@ def register_routes(app):
             pdf_bytes = generate_certificate(vid)
         except Exception as e:
             app.logger.exception('battery certificate generation failed')
-            flash(t('flash.cert_failed', name=v.name, error=str(e),
+            flash(t('flash.cert_failed', name=v.name, error=_fe.describe(e, context='generic'),
                     default='Zertifikat für {name} fehlgeschlagen: {error}'), 'danger')
             return redirect('/settings#sec-fleet')
         finally:
@@ -3960,8 +3961,8 @@ def register_routes(app):
                 flash(str(e), 'info')
                 return redirect(code_url)
             if _ajax:
-                return jsonify({'ok': False, 'error': t('flash.vehicle_test_failed', name=v.name, error=str(e))}), 200
-            flash(t('flash.vehicle_test_failed', name=v.name, error=str(e)), 'danger')
+                return jsonify({'ok': False, 'error': t('flash.vehicle_test_failed', name=v.name, error=_fe.describe(e, name=v.name))}), 200
+            flash(t('flash.vehicle_test_failed', name=v.name, error=_fe.describe(e, name=v.name)), 'danger')
         return redirect('/settings#sec-fleet')
 
     @app.route('/vehicles/<int:vid>/code', methods=['GET', 'POST'])
@@ -4197,7 +4198,7 @@ def register_routes(app):
                             'error': t('remote.err_unsupported')}), 400
         except Exception as e:
             kind = getattr(e, 'kind', 'error')
-            return jsonify({'ok': False, 'kind': kind, 'error': str(e),
+            return jsonify({'ok': False, 'kind': kind, 'error': _fe.describe(e, name=v.name),
                             'retry_after': getattr(e, 'retry_after', None)}), 200
 
         logger.info(f"Vehicle {v.id} ({v.api_brand}): remote command {command} sent")
@@ -4232,7 +4233,7 @@ def register_routes(app):
                 summary = ' · '.join(parts) if parts else 'OK'
                 flash(t('flash.vehicle_sync_ok', name=v.name, summary=summary), 'success')
         except Exception as e:
-            flash(t('flash.vehicle_sync_failed', name=v.name, error=str(e)), 'danger')
+            flash(t('flash.vehicle_sync_failed', name=v.name, error=_fe.describe(e, name=v.name)), 'danger')
         return redirect('/settings#sec-fleet')
 
     @app.route('/vehicles/<int:vid>/delete', methods=['POST'])
@@ -4577,7 +4578,7 @@ def register_routes(app):
 
             except Exception as e:
                 logger.error(f"Error saving charge: {e}")
-                flash(t('flash.save_error', error=e), 'danger')
+                flash(t('flash.save_error', error=_fe.describe(e, context='generic')), 'danger')
 
         # Pre-fill date with today
         last_charge = Charge.query.order_by(Charge.date.desc()).first()
@@ -4845,7 +4846,7 @@ def register_routes(app):
                     return redirect(_ref)
                 return redirect(url_for('history'))
             except Exception as e:
-                flash(t('flash.error', error=e), 'danger')
+                flash(t('flash.error', error=_fe.describe(e, context='generic')), 'danger')
 
         return render_template('edit.html', charge=charge,
                                operators=_get_operator_list(
@@ -5109,7 +5110,7 @@ def register_routes(app):
                     db.session.commit()
                     flash(t('flash.thg_added', period=f'{thg.year_from}/{thg.year_to}'), 'success')
                 except Exception as e:
-                    flash(t('flash.error', error=e), 'danger')
+                    flash(t('flash.error', error=_fe.describe(e, context='generic')), 'danger')
 
             elif action == 'delete_thg':
                 try:
@@ -5174,7 +5175,7 @@ def register_routes(app):
                             if start_backfill(app, force=True):
                                 flash(t('flash.co2_backfill_started'), 'info')
                     except Exception as e:
-                        flash(t('flash.import_error', error=e), 'danger')
+                        flash(t('flash.import_error', error=_fe.describe(e, context='import')), 'danger')
                 else:
                     flash(t('flash.no_file'), 'warning')
 
@@ -8144,7 +8145,7 @@ def register_routes(app):
                 )
                 flash(t('flash.maintenance_saved'), 'success')
             except Exception as e:
-                flash(t('flash.error', error=e), 'danger')
+                flash(t('flash.error', error=_fe.describe(e, context='generic')), 'danger')
             return redirect(url_for('maintenance_page'))
 
         # Determine current odometer (latest charge or vehicle sync) —
@@ -8194,7 +8195,7 @@ def register_routes(app):
             if updated is not None:
                 flash(t('flash.entry_updated'), 'success')
         except Exception as e:
-            flash(t('flash.error', error=e), 'danger')
+            flash(t('flash.error', error=_fe.describe(e, context='generic')), 'danger')
         return redirect(url_for('maintenance_page'))
 
     @app.route('/api/maintenance/<int:entry_id>', methods=['GET'])

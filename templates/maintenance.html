@@ -233,7 +233,7 @@ function _maintSetup() {
         modal.show();
         try {
             const r = await fetch('/api/maintenance/' + entryId);
-            if (!r.ok) throw new Error('HTTP ' + r.status);
+            if (!r.ok) throw new Error(evHttp(r.status));
             const d = await r.json();
             document.getElementById('itemTypeSel').value = d.item_type || 'other';
             document.getElementById('maintTitle').value = d.title || '';

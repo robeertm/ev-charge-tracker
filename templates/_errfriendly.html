@@ -1,0 +1,27 @@
+<script>
+/* Plain-language failures: no status codes, stack traces or raw JSON. */
+(function(){
+    var X = {
+        network: {{ t('errx.js_network')|tojson }},
+        reply:   {{ t('errx.js_reply')|tojson }},
+        server:  {{ t('errx.js_server')|tojson }},
+        auth:    {{ t('errx.js_auth')|tojson }},
+        rate:    {{ t('errx.js_rate')|tojson }},
+        other:   {{ t('errx.js_other')|tojson }}
+    };
+    window.evHttp = function(status){
+        status = parseInt(status, 10) || 0;
+        if (status === 401 || status === 403) return X.auth;
+        if (status === 429) return X.rate;
+        if (status >= 500) return X.server;
+        return X.other;
+    };
+    window.evFriendly = function(e){
+        var msg = String((e && e.message) || e || '');
+        if (/failed to fetch|load failed|networkerror|network request failed|fetch resource|aborted/i.test(msg)) return X.network;
+        if ((e && e.name === 'SyntaxError') || /JSON|Unexpected (token|end)|<!doctype/i.test(msg)) return X.reply;
+        if (/^\s*HTTP\s*\d+|:\s*HTTP\s*\d+/.test(msg)) return window.evHttp((msg.match(/\d{3}/) || [0])[0]);
+        return msg || X.other;
+    };
+})();
+</script>
