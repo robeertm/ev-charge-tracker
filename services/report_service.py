@@ -231,6 +231,15 @@ def _generate_vehicle_history_charts(vh, tmp_dir):
     return {k: v for k, v in out.items() if v}
 
 
+def _maint_type_label(item_type):
+    """Translated maintenance type; an unknown type keeps its raw text."""
+    if not item_type:
+        return ''
+    key = 'maint.type_' + item_type
+    label = _t(key)
+    return item_type if not label or label == key else label
+
+
 class EVReport(FPDF):
     @staticmethod
     def _clean(text):
@@ -261,7 +270,10 @@ class EVReport(FPDF):
         # '{nb}' is fpdf's page-count alias — passed through as itself
         self.cell(0, 10, self._clean(_t('rpdf.page', n=self.page_no(), nb='{nb}')), align='C')
 
-    def section_title(self, title):
+    def section_title(self, title, need=0):
+        # keep-with-next: a heading never sits alone at the foot of a page
+        if need and self.get_y() + need > self.h - 20:
+            self.add_page()
         self.set_font('Helvetica', 'B', 11)
         self.set_text_color(33, 150, 243)
         self.cell(0, 8, self._clean(title), new_x='LMARGIN', new_y='NEXT')
@@ -384,38 +396,38 @@ def generate_report():
         pdf.ln(3)
 
     # === Charts ===
-    pdf.section_title(_t('dash.monthly_cost'))
+    pdf.section_title(_t('dash.monthly_cost'), need=100)
     pdf.add_chart(charts.get('monthly_cost', ''))
 
-    pdf.section_title(_t('rpdf.monthly_kwh'))
+    pdf.section_title(_t('rpdf.monthly_kwh'), need=100)
     pdf.add_chart(charts.get('monthly_kwh', ''))
 
-    pdf.section_title(_t('dash.monthly_co2'))
+    pdf.section_title(_t('dash.monthly_co2'), need=100)
     pdf.add_chart(charts.get('monthly_co2', ''))
 
     pdf.add_page()
-    pdf.section_title(_t('rpdf.cum_cost'))
+    pdf.section_title(_t('rpdf.cum_cost'), need=100)
     pdf.add_chart(charts.get('cumulative_cost', ''))
 
-    pdf.section_title(_t('rpdf.cum_kwh'))
+    pdf.section_title(_t('rpdf.cum_kwh'), need=100)
     pdf.add_chart(charts.get('cumulative_kwh', ''))
 
-    pdf.section_title(_t('rpdf.co2_vs_ice'))
+    pdf.section_title(_t('rpdf.co2_vs_ice'), need=100)
     pdf.add_chart(charts.get('co2_breakeven', ''))
 
     pdf.add_page()
-    pdf.section_title(_t('rpdf.price_trend'))
+    pdf.section_title(_t('rpdf.price_trend'), need=100)
     pdf.add_chart(charts.get('price_trend', ''))
 
-    pdf.section_title(_t('rpdf.charges_per_month'))
+    pdf.section_title(_t('rpdf.charges_per_month'), need=100)
     pdf.add_chart(charts.get('monthly_count', ''))
 
     if 'acdc_pie' in charts:
-        pdf.section_title(_t('rpdf.acdc_cmp'))
+        pdf.section_title(_t('rpdf.acdc_cmp'), need=100)
         pdf.add_chart(charts.get('acdc_pie', ''))
 
     if 'yearly_comparison' in charts:
-        pdf.section_title(_t('rpdf.yearly_cmp'))
+        pdf.section_title(_t('rpdf.yearly_cmp'), need=100)
         pdf.add_chart(charts.get('yearly_comparison', ''))
 
     # === Vehicle history (if data available) ===
@@ -523,14 +535,16 @@ def generate_report():
         pdf.ln(2)
 
         headers = [_t('edit.date'), _t('trips.col_from'), _t('trips.col_to'), _U.dist_label(), 'SoC', _t('dash.recup_label')]
-        cw = [22, 72, 72, 14, 14, 16]
+        cw = [22, 58, 58, 16, 16, 20]   # = 190 mm, the usable A4 width
         rows = []
         for tr in trips[:80]:
             d = (tr['from'].get('departed_at') or '')[:10]
             from_ = (tr['from'].get('address') or tr['from'].get('name')
-                     or tr['from'].get('label') or '-')[:38]
+                     or tr['from'].get('label') or '-')[:36]
             to_ = (tr['to'].get('address') or tr['to'].get('name')
-                   or tr['to'].get('label') or '-')[:38]
+                   or tr['to'].get('label') or '-')[:36]
+            from_ = '-' if from_ == 'unknown' else from_
+            to_ = '-' if to_ == 'unknown' else to_
             soc = f"-{tr['soc_used']}%" if tr.get('soc_used') else '-'
             regen = f"+{tr['regen_kwh']:.1f}" if tr.get('regen_kwh') else '-'
             rows.append([d, from_, to_,
@@ -549,12 +563,12 @@ def generate_report():
                  align='C', new_x='LMARGIN', new_y='NEXT')
         pdf.ln(2)
         headers = [_t('edit.date'), _t('hist.type'), _t('maint.field_title'), _U.dist_label(), _U.cur_code()]
-        cw = [22, 30, 88, 22, 22]
+        cw = [22, 34, 84, 25, 25]
         rows = []
         for e in maint:
             rows.append([
                 e.date.strftime('%d.%m.%Y'),
-                (e.item_type or '')[:14],
+                _maint_type_label(e.item_type)[:18],
                 (e.title or '')[:42],
                 f"{_U.dist(e.odometer_km, 0):,}".replace(',', '.') if e.odometer_km else '-',
                 f"{e.cost_eur:.2f}" if e.cost_eur else '-',
