@@ -3416,6 +3416,20 @@ def register_routes(app):
             return jsonify({'ok': True})
         return jsonify({'error': info}), 502
 
+    @app.template_filter('badge_text')
+    def badge_text(color):
+        """Black or white text, whichever reaches the higher WCAG contrast on `color`."""
+        h = (color or '#0d6efd').lstrip('#')
+        try:
+            if len(h) == 3:
+                h = ''.join(c * 2 for c in h)
+            rgb = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        except (ValueError, IndexError):
+            return '#fff'
+        lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+        lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+        return '#000' if (lum + 0.05) / 0.05 > 1.05 / (lum + 0.05) else '#fff'
+
     @app.context_processor
     def inject_globals():
         # v2.29 fleet picker — drives the navbar dropdown so the user
