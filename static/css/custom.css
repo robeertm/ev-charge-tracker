@@ -264,3 +264,66 @@ footer {
     .select-all-hit { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -10px; cursor: pointer; }
     .select-all-hit > #selectAll { margin: 0; }
 }
+
+/* ---- WCAG AA contrast (v3.0.214) ------------------------------------
+   Measured per page, light and dark (tests/test_contrast_aa.py). Bootstrap's
+   stock palette misses 4.5:1 for text colours on white (warning 1.6, info 2,
+   success 4.5 on white but 3.4 on dark) and for muted outline buttons on the
+   dark page. Everything goes through the design variables below. */
+:root, [data-bs-theme="light"] {
+    --ev-text-primary: #0a58ca;
+    --ev-text-success: #146c43;
+    --ev-text-warning: #8a5a00;
+    --ev-text-info:    #087990;
+    --ev-text-danger:  #b02a37;
+    --ev-text-muted:   #5c636a;
+    --ev-focus:        #0a58ca;
+}
+[data-bs-theme="dark"] {
+    --ev-text-primary: #6ea8fe;
+    --ev-text-success: #75b798;
+    --ev-text-warning: #ffda6a;
+    --ev-text-info:    #6edff6;
+    --ev-text-danger:  #ea868f;
+    --ev-text-muted:   #adb5bd;
+    --ev-focus:        #6ea8fe;
+}
+.text-primary { color: var(--ev-text-primary) !important; }
+.text-success { color: var(--ev-text-success) !important; }
+.text-warning { color: var(--ev-text-warning) !important; }
+.text-info    { color: var(--ev-text-info) !important; }
+.text-danger  { color: var(--ev-text-danger) !important; }
+
+/* Filled buttons / badges: white text needs >= 4.5:1, yellow/cyan fills take dark text. */
+.btn-primary, .btn-outline-primary:hover, .btn-outline-primary.active {
+    --bs-btn-bg: #0a58ca; --bs-btn-border-color: #0a58ca;
+    --bs-btn-hover-bg: #084298; --bs-btn-hover-border-color: #084298;
+    --bs-btn-active-bg: #084298; --bs-btn-active-border-color: #084298;
+}
+.btn-outline-primary { --bs-btn-color: var(--ev-text-primary); --bs-btn-border-color: var(--ev-text-primary); }
+.btn-outline-primary:hover, .btn-outline-primary.active, .btn-outline-primary:active {
+    --bs-btn-hover-bg: var(--ev-text-primary); --bs-btn-active-bg: var(--ev-text-primary);
+    --bs-btn-hover-border-color: var(--ev-text-primary); --bs-btn-active-border-color: var(--ev-text-primary);
+}
+[data-bs-theme="dark"] .btn-outline-primary:hover, [data-bs-theme="dark"] .btn-outline-primary.active,
+[data-bs-theme="dark"] .btn-outline-primary:active { --bs-btn-hover-color: #000; --bs-btn-active-color: #000; }
+.btn-outline-secondary { --bs-btn-color: var(--ev-text-muted); --bs-btn-border-color: var(--ev-text-muted); }
+.btn-success, .badge.bg-success { --bs-btn-bg: #146c43; --bs-btn-border-color: #146c43;
+    --bs-btn-hover-bg: #0f5132; --bs-btn-hover-border-color: #0f5132;
+    --bs-btn-active-bg: #0f5132; --bs-btn-active-border-color: #0f5132; }
+.badge.bg-success { background-color: #146c43 !important; }
+.badge.bg-danger  { background-color: #b02a37 !important; }
+.badge.bg-warning, .badge.bg-info { color: #000 !important; }
+.badge:not([class*="bg-"]) { color: #fff; text-shadow: 0 0 2px rgba(0,0,0,.6); }
+.pagination { --bs-pagination-color: var(--ev-text-primary); --bs-pagination-hover-color: var(--ev-text-primary); --bs-pagination-disabled-color: var(--ev-text-muted); }
+.page-link { color: var(--ev-text-primary); }
+.log-ts { color: var(--ev-text-muted) !important; }
+.cert-pdf-link { color: var(--ev-text-primary); }
+
+/* Keyboard focus: a solid 3 px ring (>= 3:1 against the page in both themes),
+   not Bootstrap's 25 % alpha glow. */
+:where(a, button, input, select, textarea, summary, [tabindex], .btn, .page-link, .form-check-input):focus-visible {
+    outline: 3px solid var(--ev-focus);
+    outline-offset: 2px;
+    box-shadow: none;
+}

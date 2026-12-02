@@ -651,7 +651,7 @@
             <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <span><i class="bi bi-cash-coin"></i> {{ t('set.thg_title') }}</span>
                 {% if active_vehicle %}
-                <span class="badge rounded-pill" style="background:{{ active_vehicle.color or '#0d6efd' }};">
+                <span class="badge rounded-pill" style="background:{{ active_vehicle.color or '#0d6efd' }}; color:{{ (active_vehicle.color or '#0d6efd')|badge_text }};">
                     {{ active_vehicle.name }}
                 </span>
                 {% elif active_vehicle_filter == 'all' %}
@@ -1037,7 +1037,7 @@
             <div class="card-header bg-white fw-bold">
                 <i class="bi bi-arrow-repeat"></i> {{ t('set.sync_title') }}
                 {% if api_target_vehicle %}
-                <span class="badge ms-2" style="background:{{ api_target_vehicle.color or '#0d6efd' }};">
+                <span class="badge ms-2" style="background:{{ api_target_vehicle.color or '#0d6efd' }}; color:{{ (api_target_vehicle.color or '#0d6efd')|badge_text }};">
                     <i class="bi bi-car-front-fill"></i> {{ api_target_vehicle.name }}
                 </span>
                 {% endif %}
