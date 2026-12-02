@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Faster dashboard and driving log with years of data (measured on five years of invented data, server time per page): driving log about 10 s to 1 s, dashboard about 9 s to 4 s, charge list 1.5 s to 0.3 s. The trip feed is computed once per request instead of two or three times, the sync lookups read only the two columns they need and are indexed once instead of per trip, and the parking-event search for SDK trips no longer scans the whole timeline per trip. Pages render the same numbers (byte-identical output apart from clock text).
+
+### Added
+
+- `tools/perf_measure.py` (page load at 390 px in WebKit, throttled link, median of N runs) and `EV_SEED_DAYS` for `tools/seed_demo.py` (five-year fixture). `tests/test_trips_speed_same_numbers.py` proves the indexed lookups equal the linear scans.
+
 ## v3.0.215 (2026-12-02)
 
 ### Added
