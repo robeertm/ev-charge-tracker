@@ -31,7 +31,7 @@ from models.database import (Charge, MaintenanceEntry, ParkingEvent,  # noqa: E4
                              ThgQuota, Vehicle, VehicleSync, VehicleTrip, db)
 
 RNG = random.Random(20260909)          # fixed: same picture every time
-TAGE = 730                             # two years back from today
+TAGE = int(os.environ.get("EV_SEED_DAYS", "730"))   # days back from today (730 = two years)
 
 # Invented places. Coordinates are city centres / motorway services.
 ORTE = [

@@ -1082,16 +1082,33 @@ def get_parking_events(limit: Optional[int] = None,
     return q.all()
 
 
+class _Lookup(list):
+    """Sorted (timestamp, value) rows plus the timestamp column, built once.
+
+    The per-trip helpers below used to rebuild ``[r[0] for r in lookup]`` on
+    every call, which is quadratic for a long history."""
+
+    def __init__(self, rows):
+        super().__init__(rows)
+        self.keys = [r[0] for r in self]
+
+
+def _keys_of(lookup):
+    keys = getattr(lookup, 'keys', None)
+    return keys if keys is not None else [r[0] for r in lookup]
+
+
 def _load_regen_lookup():
     """Return a list of (timestamp, cumulative_kwh) for all vehicle syncs
     that have a cumulative regen value, sorted ascending. Used for O(log n)
     per-trip lookups via bisect."""
     from models.database import VehicleSync
-    rows = (VehicleSync.query
+    rows = (db.session.query(VehicleSync.timestamp,
+                             VehicleSync.regen_cumulative_kwh)
             .filter(VehicleSync.regen_cumulative_kwh.isnot(None))
             .order_by(VehicleSync.timestamp.asc())
             .all())
-    return [(r.timestamp, r.regen_cumulative_kwh) for r in rows]
+    return _Lookup((r[0], r[1]) for r in rows)
 
 
 def _cum_regen_at(lookup, ts, strict=False):
@@ -1099,7 +1116,7 @@ def _cum_regen_at(lookup, ts, strict=False):
     None if no data before ts."""
     if not lookup or ts is None:
         return None
-    keys = [r[0] for r in lookup]
+    keys = _keys_of(lookup)
     idx = (bisect.bisect_left(keys, ts) if strict else bisect.bisect_right(keys, ts)) - 1
     if idx < 0:
         return None
@@ -1113,7 +1130,7 @@ def _cum_regen_at_with_ts(lookup, ts, strict=False):
     no row qualifies."""
     if not lookup or ts is None:
         return (None, None)
-    keys = [r[0] for r in lookup]
+    keys = _keys_of(lookup)
     idx = (bisect.bisect_left(keys, ts) if strict else bisect.bisect_right(keys, ts)) - 1
     if idx < 0:
         return (None, None)
@@ -1131,7 +1148,7 @@ def _cum_regen_at_or_after(lookup, ts):
     post-arrival regen reading instead."""
     if not lookup or ts is None:
         return None
-    keys = [r[0] for r in lookup]
+    keys = _keys_of(lookup)
     idx = bisect.bisect_left(keys, ts)
     if idx >= len(lookup):
         return None
@@ -1142,7 +1159,7 @@ def _cum_regen_at_or_after_with_ts(lookup, ts):
     """Tuple variant of ``_cum_regen_at_or_after`` for gap detection."""
     if not lookup or ts is None:
         return (None, None)
-    keys = [r[0] for r in lookup]
+    keys = _keys_of(lookup)
     idx = bisect.bisect_left(keys, ts)
     if idx >= len(lookup):
         return (None, None)
@@ -1156,18 +1173,18 @@ def _load_soc_lookup():
     SoC *at origin* as the car leaves, because ParkingEvent.soc_departed
     is captured by the first sync at the *new* location (post-trip)."""
     from models.database import VehicleSync
-    rows = (VehicleSync.query
+    rows = (db.session.query(VehicleSync.timestamp, VehicleSync.soc_percent)
             .filter(VehicleSync.soc_percent.isnot(None))
             .order_by(VehicleSync.timestamp.asc())
             .all())
-    return [(r.timestamp, r.soc_percent) for r in rows]
+    return _Lookup((r[0], r[1]) for r in rows)
 
 
 def _soc_before(lookup, ts):
     """Most recent SoC strictly before ts. None if no earlier sync."""
     if not lookup or ts is None:
         return None
-    keys = [r[0] for r in lookup]
+    keys = _keys_of(lookup)
     idx = bisect.bisect_left(keys, ts) - 1
     if idx < 0:
         return None
@@ -1178,7 +1195,7 @@ def _soc_before_with_ts(lookup, ts):
     """Tuple variant of ``_soc_before`` for gap detection."""
     if not lookup or ts is None:
         return (None, None)
-    keys = [r[0] for r in lookup]
+    keys = _keys_of(lookup)
     idx = bisect.bisect_left(keys, ts) - 1
     if idx < 0:
         return (None, None)
@@ -1203,7 +1220,7 @@ def _soc_min_in(lookup, start_ts, end_ts):
     """
     if not lookup or start_ts is None or end_ts is None:
         return None
-    keys = [r[0] for r in lookup]
+    keys = _keys_of(lookup)
     lo = bisect.bisect_left(keys, start_ts)
     hi = bisect.bisect_right(keys, end_ts)
     if lo >= hi:
@@ -1217,7 +1234,7 @@ def _soc_min_in_with_ts(lookup, start_ts, end_ts):
     if the window is empty."""
     if not lookup or start_ts is None or end_ts is None:
         return (None, None)
-    keys = [r[0] for r in lookup]
+    keys = _keys_of(lookup)
     lo = bisect.bisect_left(keys, start_ts)
     hi = bisect.bisect_right(keys, end_ts)
     if lo >= hi:
@@ -1322,6 +1339,10 @@ def _event_to_dict(evt, include_departed: bool = False,
     return out
 
 
+class _EvList(list):
+    """List of ParkingEvent rows that may carry a precomputed index."""
+
+
 def _find_pe_containing(events, ts):
     """First PE whose [arrived_at, departed_at or +infinity] contains
     ``ts`` (inclusive on both ends). Returns None when no PE covers ts."""
@@ -1352,17 +1373,50 @@ def _find_pe_after(events, ts, max_gap_hours: float = _SDK_DEST_MAX_GAP_HOURS):
     """
     from datetime import timedelta as _td
     cap = ts + _td(hours=max_gap_hours)
-    for pe in events:
-        if pe.arrived_at is None:
-            continue
-        if ts <= pe.arrived_at <= cap:
-            return pe
+    # ``events`` is sorted by arrived_at (NULLs first in SQLite): jump to the
+    # first candidate instead of scanning the whole timeline per trip.
+    arrivals = getattr(events, '_arrivals', None)
+    if arrivals is None:
+        arrivals = [(pe.arrived_at is not None, pe.arrived_at) for pe in events]
+        try:
+            events._arrivals = arrivals
+        except AttributeError:
+            pass
+    i = bisect.bisect_left(arrivals, (True, ts))
+    while i < len(events):
+        a = events[i].arrived_at
+        if a is not None:
+            return events[i] if a <= cap else None
+        i += 1
     return None
 
 
 def get_trips(limit: Optional[int] = None,
               since: Optional[datetime] = None,
               vehicle_id: Optional[int] = None):
+    """Unified trip feed, computed once per request.
+
+    A page such as the dashboard or the driving log asked for the same
+    list two or three times (summary, regen buckets, the list itself).
+    The full list is kept for the rest of the request and ``limit`` only
+    cuts it; outside a request nothing is cached."""
+    try:
+        from flask import g, has_request_context
+        if not has_request_context():
+            raise RuntimeError
+        cache = g.__dict__.setdefault('_trips_cache', {})
+    except Exception:
+        return _get_trips_uncached(limit, since, vehicle_id)
+    key = (since, vehicle_id)
+    if key not in cache:
+        cache[key] = _get_trips_uncached(None, since, vehicle_id)
+    trips = cache[key]
+    return list(trips[:limit] if limit else trips)
+
+
+def _get_trips_uncached(limit: Optional[int] = None,
+                        since: Optional[datetime] = None,
+                        vehicle_id: Optional[int] = None):
     """Unified trip feed.
 
     Source of truth: ParkingEvent pairs (same as pre-v2.24). SDK data
@@ -1380,7 +1434,7 @@ def get_trips(limit: Optional[int] = None,
         ev_q = ev_q.filter(ParkingEvent.arrived_at >= since)
     if vehicle_id is not None:
         ev_q = ev_q.filter(ParkingEvent.vehicle_id == vehicle_id)
-    events = ev_q.all()
+    events = _EvList(ev_q.all())
 
     sdk_q = VehicleTrip.query.order_by(VehicleTrip.start_time.asc())
     if since:
@@ -1660,6 +1714,11 @@ def get_trips(limit: Optional[int] = None,
     # visually a "Home → Home" loop, which is more informative than
     # "unknown → unknown". Falls back to unknown when no PE covers the
     # time window at all.
+    # Loaded once: the full timeline does not change between SDK rows.
+    all_events = (ParkingEvent.query
+                  .order_by(ParkingEvent.arrived_at.asc())
+                  .all()) if since else events
+    all_events = _EvList(all_events)
     for row in sdk_rows:
         if row.trip_date in pe_covered_dates:
             continue
@@ -1672,9 +1731,6 @@ def get_trips(limit: Optional[int] = None,
         # but still covers the SDK trip's timestamp would be invisible
         # to the inference and the trip would degrade to
         # "unknown → other" even though its origin PE exists.
-        all_events = (ParkingEvent.query
-                      .order_by(ParkingEvent.arrived_at.asc())
-                      .all()) if since else events
         origin_pe = _find_pe_containing(all_events, start)
         dest_pe = _find_pe_containing(all_events, end) or _find_pe_after(all_events, end)
 

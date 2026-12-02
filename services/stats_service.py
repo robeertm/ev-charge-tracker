@@ -250,7 +250,10 @@ def get_regen_stats(vehicle_id=None):
     Returns None when there's no regen data at all (no Kia/Hyundai sync
     data and no completed trips).
     """
-    _q = VehicleSync.query.filter(VehicleSync.regen_cumulative_kwh.isnot(None))
+    from models.database import db as _rdb
+    _q = _rdb.session.query(VehicleSync.timestamp,
+                            VehicleSync.regen_cumulative_kwh).filter(
+        VehicleSync.regen_cumulative_kwh.isnot(None))
     _q = _filter_by_vehicle(_q, VehicleSync, vehicle_id)
     rows = _q.order_by(VehicleSync.timestamp.asc()).all()
 
@@ -263,7 +266,7 @@ def get_regen_stats(vehicle_id=None):
     d90_start = now - timedelta(days=90)
 
     if rows:
-        lookup = [(r.timestamp, r.regen_cumulative_kwh) for r in rows]
+        lookup = [(r[0], r[1]) for r in rows]
         cum_now = lookup[-1][1]
         first_ts = lookup[0][0]
         first_cum = lookup[0][1]
