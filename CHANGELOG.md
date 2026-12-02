@@ -8,6 +8,8 @@
 
 ### Fixed
 
+- README screenshots renewed against the current interface (phone table scroll shadow, full charge location in the history, contrast-corrected colours, focus ring): all desktop views and eleven phone views, re-shot on the seeded demo data in WebKit (1920x1080 and 390 px). The driving-log pictures are kept as they were.
+
 - PDF report: the driving-log table no longer runs past the right page edge (columns summed to 210 mm on a 190 mm page), chart headings no longer sit alone at the foot of a page with the chart on the next, maintenance types are translated instead of showing raw identifiers, and an unknown trip place prints as a dash. `tests/test_report_pdf_layout.py` guards all four.
 
 ### Added
