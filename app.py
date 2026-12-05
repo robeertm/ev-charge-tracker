@@ -153,6 +153,11 @@ def create_app(config_class=Config):
     # Permanent sessions: cookie survives browser restarts; stays valid 30 days.
     from datetime import timedelta as _td
     app.permanent_session_lifetime = _td(days=30)
+    # Session cookie: not readable by scripts, not sent on cross-site
+    # sub-requests. ``Secure`` stays off on purpose: instances are served
+    # over plain HTTP inside a private network as well as over HTTPS.
+    app.config['SESSION_COOKIE_HTTPONLY'] = True
+    app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
 
     with app.app_context():
         # v3.0.111: WAL + busy timeout BEFORE create_all() — the
@@ -1078,6 +1083,26 @@ def create_app(config_class=Config):
                 response.headers['Expires'] = '0'
         except Exception:
             pass
+        return response
+
+    # Standard security headers on every response. ``setdefault`` so a
+    # route that sets its own value keeps it. Framing is limited to the
+    # app itself (not DENY): the OBD page shows its own certificate PDF in
+    # an iframe. The referrer policy is ``same-origin`` rather than
+    # ``no-referrer`` because forms are checked against their origin and a
+    # POST would otherwise arrive with ``Origin: null``. The CSP is the
+    # base set only (no script-src): pages rely on inline scripts.
+    # ``object-src 'self'`` (not 'none'): the browser's PDF viewer inside
+    # that iframe counts as a plugin, 'none' left the preview blank.
+    @app.after_request
+    def _security_headers(response):
+        h = response.headers
+        h.setdefault('X-Content-Type-Options', 'nosniff')
+        h.setdefault('X-Frame-Options', 'SAMEORIGIN')
+        h.setdefault('Referrer-Policy', 'same-origin')
+        h.setdefault('Content-Security-Policy',
+                     "frame-ancestors 'self'; base-uri 'self'; "
+                     "object-src 'self'; form-action 'self'")
         return response
 
     return app

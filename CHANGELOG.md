@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Security
+
+- Every response now carries `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: same-origin` and a base Content-Security-Policy (`frame-ancestors 'self'; base-uri 'self'; object-src 'self'; form-action 'self'`). Framing is limited to the app itself (not denied outright) because the OBD page previews its own certificate PDF in a frame; `object-src 'self'` for the same reason (the PDF viewer counts as a plugin). The referrer policy is `same-origin` so form posts keep their origin check. No `script-src` yet: pages use inline scripts. A route that sets one of these headers itself keeps its value.
+- The session cookie is `HttpOnly` and `SameSite=Lax`; `Secure` stays off because instances are also served over plain HTTP inside a private network. `tests/test_security_headers.py` guards headers and cookie flags.
+
 ## v3.0.216 (2026-12-02)
 
 ### Changed
