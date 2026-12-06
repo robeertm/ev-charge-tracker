@@ -232,3 +232,13 @@ def test_the_g6_facelift_carries_its_lfp_packs_not_the_old_numbers():
     again = B.apply_corrections(stale)
     assert [r['net_kwh'] for r in again if r['variant'] == '2025 · AWD Performance'] == [80.0]
     assert B.apply_corrections(again) == again
+
+
+def test_display_name_not_raw_prefix():
+    from services.vehicle.connector_homeassistant import HomeAssistantConnector as C
+    c = C.__new__(C)
+    c.credentials = {'vin': 'sensor.xpeng_g6'}
+    roles = {'soc': {'attributes': {'friendly_name': 'XPENG G6 Battery'}},
+             'odometer': {'attributes': {'friendly_name': 'XPENG G6 Odometer'}}}
+    assert c._display_name(roles) == 'XPENG G6'
+    assert c._display_name({'soc': {'attributes': {}}}) == 'Xpeng G6'

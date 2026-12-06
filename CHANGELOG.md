@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Home Assistant connector: the vehicle card title no longer shows the raw entity prefix (`xpeng_g6`). It uses the device name from the entities' friendly names (`XPENG G6`), or a readable form of the prefix. Applies to every brand connected through Home Assistant.
+
 ## v3.0.217 (2026-12-06)
 
 ### Security
