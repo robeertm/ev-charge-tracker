@@ -668,6 +668,28 @@ class HomeAssistantConnector(VehicleConnector):
     def _unit(st):
         return ((st or {}).get('attributes') or {}).get('unit_of_measurement')
 
+    def _display_name(self, roles: dict) -> str:
+        """Name for the card title: what HA calls the device, never the raw
+        entity prefix.  Longest common word prefix of the matched entities'
+        friendly names (``XPENG G6 Battery`` + ``XPENG G6 Odometer`` →
+        ``XPENG G6``); else the prefix made readable."""
+        names = []
+        for st in roles.values():
+            fn = str(((st or {}).get('attributes') or {}).get('friendly_name') or '').strip()
+            if fn:
+                names.append(fn.split())
+        common = []
+        if len(names) >= 2:
+            for words in zip(*names):
+                if len({w.lower() for w in words}) != 1:
+                    break
+                common.append(words[0])
+        if common and '_' not in ' '.join(common):
+            return ' '.join(common)
+        words = [w for w in self._prefix().split('_') if w]
+        return ' '.join(w.upper() if any(c.isdigit() for c in w) else w.capitalize()
+                        for w in words)
+
     def _to_status(self, roles: dict) -> VehicleStatus:
         v, u = self._val, self._unit
         now = _now()
@@ -770,7 +792,8 @@ class HomeAssistantConnector(VehicleConnector):
             location_lat=lat,
             location_lon=lon,
             last_updated=last_updated,
-            vehicle_name=self._prefix(),
+            vehicle_name=self._display_name(roles),
+            vehicle_model=self._display_name(roles),
             distance_unit=('mi' if units_seen & {'mi', 'mile', 'miles'} else
                            'km' if units_seen & {'km'} else None),
             raw_data={
