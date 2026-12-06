@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+## v3.0.218 (2026-12-06)
+
+### Added
+
+- **Energy per day** (new page `/energy`, shown in the menu once data exists): the manufacturer's own daily energy report — consumption while driving (kWh/100 km), distance, total energy split into driving and parked, recovered energy, average speed and average outside temperature — per day, with 7/30/90-day and all-time totals, a stacked chart of driving vs. parked energy with the consumption line, consumption against outside temperature with a trend ("about x kWh/100 km more per 5 °C colder", needs at least five driving days of 5 km or more), where the energy went (drive system, climate, seat heating, 12 V top-up, other …) and the daily log (cards on phones, table on wider screens). All six languages.
+- `POST /api/energy-days/import`: per-day figures from a helper outside the container, behind a token of its own (`python3 -m services.energy_import_token new|off|status`, stored as a SHA-256 hash, 404 while no token exists, shares the failure brake of the read-only endpoint). One row per vehicle, day and source (`energy_days`, unique), so a day imported again updates instead of duplicating — the manufacturer corrects the last days after late uploads. The helper also reports whether its sign-in still works; an expired sign-in shows a notice on the page, a helper that has not reported for 36 h shows that the figures are the last known state.
+- `tools/xpeng_energy_fetch.py`: reads the XPENG car-owner web energy report (day list and day detail) with the owner's web session and posts the days to the tracker. Standard library only, read-only, never logs cookies, VIN or positions; the session file stays on the machine running the helper and is never sent to the tracker. Fetches every listed day on the first run and the newest three days on every later run, tries one silent renewal through the sign-in service when the report session has expired, and runs an optional notify command once per expiry. Account, vehicle and tracker are parameters. Secondary (shared) XPENG accounts do not receive energy data from the manufacturer, so the owner account's web session is needed.
+
 ## v3.0.217 (2026-12-06)
 
 ### Security

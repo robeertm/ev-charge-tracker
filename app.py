@@ -1502,6 +1502,16 @@ def _get_operator_prices():
         return {}
 
 
+def _has_energy_days():
+    """v3.0.218: show the "Energy" page in the menu only once a vendor
+    energy report has delivered at least one day."""
+    try:
+        from models.database import EnergyDay
+        return db.session.query(EnergyDay.id).first() is not None
+    except Exception:
+        return False
+
+
 def _active_vehicle_id():
     """Read the user's "currently focused" vehicle from the Flask session.
 
@@ -3085,7 +3095,8 @@ def register_routes(app):
     # v3.0.176: paths that check their OWN credential and therefore skip the
     # web login. Compared for equality, never as a prefix — a prefix entry
     # would also open every future route that happens to start the same way.
-    _AUTH_ALLOWED_EXACT = frozenset({'/api/readonly/vehicle'})
+    _AUTH_ALLOWED_EXACT = frozenset({'/api/readonly/vehicle',
+                                     '/api/energy-days/import'})
 
     @app.before_request
     def _auth_guard():
@@ -3506,6 +3517,7 @@ def register_routes(app):
             'fleet_vehicles': all_vehicles,
             'active_vehicle_filter': active_vid,  # 'all' or int or None
             'active_vehicle': active_vehicle,
+            'has_energy_days': _has_energy_days(),
         }
 
     # ── v2.29 Fleet CRUD ──────────────────────────────────────
@@ -8651,6 +8663,10 @@ def register_routes(app):
     def _data_act_co2():
         from services.co2_backfill import start_backfill
         start_backfill(app, force=True)
+
+    # Daily energy report of the vendor (XPENG web report), v3.0.218
+    from services import energy_days_web as _energy_days_web
+    _energy_days_web.register(app, active_vehicle_id=_active_vehicle_id, t=t)
 
     from services import data_act_web as _data_act_web
     _data_act_web.register(

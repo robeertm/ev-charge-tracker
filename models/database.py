@@ -882,3 +882,41 @@ class DiscardedReading(db.Model):
             'discarded_at': (self.discarded_at.isoformat()
                              if self.discarded_at else None),
         }
+
+
+class EnergyDay(db.Model):
+    """One day of the vendor's own energy report for one car (v3.0.218).
+
+    Filled by ``POST /api/energy-days/import`` from a helper that reads the
+    vendor's daily energy report outside the container (today: the XPENG
+    car-owner web report). One row per vehicle, day and source — a second
+    import of the same day updates the row instead of adding one, because the
+    vendor's cloud corrects the last days when the car uploads late.
+
+    All figures are the vendor's, unchanged: ``kwh_drive`` is net of
+    ``kwh_recovered`` (the vendor defines drive energy as output minus
+    recovery), ``kwh_total = kwh_drive + kwh_park``.
+    """
+    __tablename__ = 'energy_days'
+    __table_args__ = (
+        db.UniqueConstraint('vehicle_id', 'day', 'source',
+                            name='uq_energy_days_vehicle_day_source'),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    vehicle_id = db.Column(db.Integer, db.ForeignKey('vehicles.id'), index=True,
+                           nullable=False)
+    day = db.Column(db.Date, index=True, nullable=False)
+    source = db.Column(db.String(32), nullable=False, default='xpeng_web')
+    km = db.Column(db.Float)
+    kwh_per_100km = db.Column(db.Float)
+    kwh_total = db.Column(db.Float)
+    kwh_drive = db.Column(db.Float)
+    kwh_park = db.Column(db.Float)
+    kwh_recovered = db.Column(db.Float)
+    avg_speed_kmh = db.Column(db.Float)
+    avg_temp_c = db.Column(db.Float)
+    #: JSON {"drive": [{"type", "kwh"}], "park": [...]} — vendor categories.
+    categories_json = db.Column(db.Text)
+    source_updated_at = db.Column(db.DateTime)
+    imported_at = db.Column(db.DateTime, default=datetime.now)
