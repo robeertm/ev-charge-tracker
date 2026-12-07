@@ -49,11 +49,15 @@ def _vehicle_field(vehicle_id, attr, appconfig_key, default):
 
 
 def _is_original_vehicle(vehicle_id):
-    """The car a legacy single-vehicle install was set up for: the lowest
-    id. Settings from before per-vehicle fields (AppConfig) belong to it."""
-    from models.database import Vehicle
-    first = Vehicle.query.order_by(Vehicle.id.asc()).first()
-    return first is not None and first.id == vehicle_id
+    """The car the flat legacy settings (AppConfig) describe.
+
+    v3.0.224: that is the PRIMARY car (first non-archived), the one
+    ``app.mirror_primary_vehicle_to_legacy_config`` copies into AppConfig —
+    not the lowest id. With an archived first car the lowest id answered,
+    so the retired car read the new car's mirrored settings and the new car
+    fell to the defaults."""
+    from services.vehicle_figures import primary_vehicle_id
+    return vehicle_id is not None and primary_vehicle_id() == vehicle_id
 
 
 def _appconfig_value(appconfig_key, default):
@@ -80,6 +84,68 @@ def _filter_by_vehicle(query, model, vehicle_id):
     if vehicle_id is None:
         return query
     return query.filter(model.vehicle_id == vehicle_id)
+
+
+def _charge_groups(vehicle_id):
+    """The cars a figure covers: the one asked for, or — fleet view — every
+    car that has charges (rows from before vehicles existed form their own
+    group, ``None``)."""
+    if isinstance(vehicle_id, int):
+        return [vehicle_id]
+    rows = db.session.query(Charge.vehicle_id).distinct().all()
+    return [r[0] for r in rows]
+
+
+def tracked_basis(vehicle_id=None) -> dict:
+    """Kilometres driven while tracked and the energy, cost and CO2 that
+    belong to them (``services.vehicle_figures.km_basis``), per car and —
+    for the fleet view — summed over the cars whose own ratio is plausible.
+    ``ok`` is True when at least one car contributes."""
+    from services.vehicle_figures import km_basis
+    tot = {'km': 0.0, 'kwh': 0.0, 'cost': 0.0, 'co2': 0.0, 'ok': False,
+           'odometer': 0.0, 'per_vehicle': {}}
+    for vid in _charge_groups(vehicle_id):
+        bat = _vehicle_field(vid, 'battery_kwh', 'battery_kwh', 0.0) if vid is not None else 0.0
+        b = km_basis(vid, battery_kwh=bat or None)
+        tot['per_vehicle'][vid] = b
+        tot['odometer'] += b['odometer'] or 0
+        if b['ok']:
+            tot['ok'] = True
+            for k in ('km', 'kwh', 'cost', 'co2'):
+                tot[k] += b[k]
+    return tot
+
+
+def _km_per_kwh_of(vid, b):
+    """km per charged kWh of one car: its own tracked ratio when plausible,
+    else the documented default (``vehicle_figures.KM_PER_KWH_DEFAULT``)."""
+    from services.vehicle_figures import KM_PER_KWH_DEFAULT
+    if b and b.get('ok') and b.get('km_per_kwh'):
+        return b['km_per_kwh']
+    return KM_PER_KWH_DEFAULT
+
+
+def _fossil_g_of(vid):
+    from services.vehicle_figures import fossil_g_per_km, vehicle_row, FOSSIL_DEFAULT_G_PER_KM
+    if vid is None:
+        return _appconfig_value('fossil_co2_per_km', FOSSIL_DEFAULT_G_PER_KM)
+    return fossil_g_per_km(vehicle_row(vid))
+
+
+def _fossil_equivalent(vehicle_id, basis, charges):
+    """(kg CO2 a fuel car would have emitted, km) for the kilometres the
+    given charges paid for — each car with its own km/kWh and its own
+    fuel-car reference."""
+    kg = km = 0.0
+    by_vid = {}
+    for c in charges:
+        by_vid.setdefault(c.vehicle_id, 0.0)
+        by_vid[c.vehicle_id] += c.kwh_loaded or 0
+    for vid, kwh in by_vid.items():
+        k = kwh * _km_per_kwh_of(vid, basis['per_vehicle'].get(vid))
+        km += k
+        kg += k * _fossil_g_of(vid) / 1000.0
+    return kg, km
 
 
 def get_soh_baseline(vehicle_id=None) -> float:
@@ -182,34 +248,30 @@ def _measured_regen_rate_kwh_per_km(vehicle_id=None):
 
 
 def get_recup_rate_kwh_per_km(vehicle_id=None):
-    """Return the recuperation rate in kWh/km.
+    """Return the recuperation rate in kWh/km as ``(rate, source)``.
 
-    Prefers a measured rate from the last 90 days of vehicle syncs (when
-    available). Falls back to the user-configured static value (default 0.086).
-    Returns a tuple (rate, source) where source is 'measured' or 'configured'.
+    Order, always for the car in question:
+      1. ``measured`` — the vendor's cumulative regen counter over the last
+         90 days of this car's syncs,
+      2. the car's own rate (``report`` when carried over from the vendor's
+         daily energy report, else ``configured``), or the report rate,
+      3. ``default`` — the documented default.
 
-    ``vehicle_id`` (v2.29) restricts the measurement window to one car
-    so a fleet with mixed efficiencies (e.g. Niro + Skoda Enyaq) doesn't
-    average them into a meaningless number. Configured fallback still
-    comes from the global AppConfig — per-vehicle override is on the
-    Vehicle row but threading it everywhere is Phase 2 work.
+    v3.0.224: without a ``vehicle_id`` the dashboard got a rate measured
+    over ALL cars (an archived car's 90-day counter answered for the new
+    one), and a car without a rate borrowed the first car's. Fleet view
+    (None) now means the primary car's rate — one number cannot describe
+    several cars.
     """
-    measured = _measured_regen_rate_kwh_per_km(vehicle_id=vehicle_id)
-    if measured is not None and measured > 0:
-        return measured, 'measured'
-    # Configured fallback: per-vehicle row first, then AppConfig.
-    try:
-        from models.database import db as _db, Vehicle
-        if isinstance(vehicle_id, int):
-            v = _db.session.get(Vehicle, vehicle_id)
-            if v is not None and v.recuperation_kwh_per_km:
-                return float(v.recuperation_kwh_per_km), 'configured'
-        v = (Vehicle.query.filter_by(is_archived=False)
-             .order_by(Vehicle.id.asc()).first())
-        if v is not None and v.recuperation_kwh_per_km:
-            return float(v.recuperation_kwh_per_km), 'configured'
-    except Exception:
-        pass
+    from services.vehicle_figures import primary_vehicle_id, static_recup_rate
+    if not isinstance(vehicle_id, int):
+        vehicle_id = primary_vehicle_id()
+    if vehicle_id is not None:
+        measured = _measured_regen_rate_kwh_per_km(vehicle_id=vehicle_id)
+        if measured is not None and measured > 0:
+            return measured, 'measured'
+        return static_recup_rate(vehicle_id)
+    # legacy install without any vehicle row
     try:
         rate = float(AppConfig.get('recuperation_kwh_per_km', '0.086'))
     except (ValueError, TypeError):
@@ -309,7 +371,7 @@ def get_regen_stats(vehicle_id=None):
         lifetime = round(sum(kwh for _ts, kwh in trip_regens), 2)
 
     # Estimated km via recup rate — so "X kWh ≈ Y km range-equivalent"
-    rate, _ = get_recup_rate_kwh_per_km()
+    rate, _ = get_recup_rate_kwh_per_km(vehicle_id=vehicle_id)
 
     stats = {
         'today': _bucket(today_start),
@@ -326,11 +388,11 @@ def get_regen_stats(vehicle_id=None):
     }
     # km equivalents (how many km you could drive from that recuperated energy)
     # Using the average consumption as rough equivalence
+    # v3.0.224: the car's own tracked kilometres and energy, not the
+    # absolute odometer (which counted the km before tracking began).
     try:
-        _all_charges = _filter_by_vehicle(Charge.query, Charge, vehicle_id).all()
-        total_km = max((c.odometer for c in _all_charges if c.odometer), default=0)
-        total_kwh = sum(c.kwh_loaded or 0 for c in _all_charges)
-        kwh_per_100km = (total_kwh / (total_km / 100)) if total_km > 0 else 17
+        _b = tracked_basis(vehicle_id)
+        kwh_per_100km = (_b['kwh'] / _b['km'] * 100) if _b['ok'] else 17
     except Exception:
         kwh_per_100km = 17
     if kwh_per_100km > 0:
@@ -365,62 +427,93 @@ def get_summary_stats(vehicle_id=None):
     total_thg = sum(t.amount_eur for t in _thg_q.all())
     net_cost = total_cost - total_thg
 
-    # Total km = last (highest) odometer reading
+    # v3.0.224 — kilometres, per car:
+    #   ``total_km``  the odometer (what the "Odometer" tile shows; fleet:
+    #                 the cars' odometers added up),
+    #   ``km_basis``  what the car drove WHILE TRACKED, from its first
+    #                 odometer reading on. Every ratio (consumption, cost per
+    #                 100 km, recuperation, fuel-car comparison) divides by
+    #                 this, together with the energy, cost and CO2 of the
+    #                 same days (minus what is still stored in the battery).
+    # Before, the absolute odometer was the divisor: a car tracked from
+    # 56 000 km showed 2.8 kWh/100 km, and in a fleet view the highest
+    # odometer of ANY car (an archived one) counted.
+    basis = tracked_basis(vehicle_id)
     odo_values = [c.odometer for c in charges if c.odometer]
-    total_km = max(odo_values) if odo_values else 0
+    total_km = basis['odometer'] if basis['odometer'] else (max(odo_values) if odo_values else 0)
+    total_km = int(round(total_km))
+    km_basis = basis['km'] if basis['ok'] else 0.0
+    basis_kwh = basis['kwh'] if basis['ok'] else 0.0
+    basis_cost = basis['cost'] if basis['ok'] else 0.0
+    basis_co2 = basis['co2'] if basis['ok'] else 0.0
 
-    # Config values — v2.29 vehicle-aware with AppConfig fallback.
+    # Config values — the car's own, never another car's.
     battery_kwh = _vehicle_field(vehicle_id, 'battery_kwh', 'battery_kwh', 64.0)
-    static_recup_rate = _vehicle_field(vehicle_id, 'recuperation_kwh_per_km',
-                                        'recuperation_kwh_per_km', 0.086)
 
-    # Hybrid recuperation total:
-    #   km before vehicle-API tracking started → km × configured static rate (0.086)
-    #   km from first vehicle sync onwards     → real measured cumulative kWh
-    # This preserves the historical estimate AND layers measured values on top
-    # as they come in, without double-counting.
+    # Recuperation, per car (rate from the car's own counter, energy report
+    # or setting — see get_recup_rate_kwh_per_km):
+    #   with a vendor counter: km tracked before the first counter reading
+    #   × the car's static rate, plus the counter's lifetime value;
+    #   without one: all tracked km × the car's rate.
     regen_stats = get_regen_stats(vehicle_id=vehicle_id)
     historical_km = 0
-    historical_regen = 0
-    measured_regen = 0
-    if regen_stats:
-        first_sync_q = VehicleSync.query.filter(VehicleSync.odometer_km.isnot(None))
-        first_sync_q = _filter_by_vehicle(first_sync_q, VehicleSync, vehicle_id)
-        first_sync = first_sync_q.order_by(VehicleSync.timestamp.asc()).first()
-        if first_sync and first_sync.odometer_km:
-            historical_km = first_sync.odometer_km
-            historical_regen = historical_km * static_recup_rate
-        # trip-estimated lifetime (no vendor counter) is not "measured":
-        # the static-rate history above already covers those kilometres.
-        measured_regen = 0 if regen_stats.get('lifetime_estimated') else (
-            regen_stats.get('lifetime', 0) or 0)
-        total_recuperation = round(historical_regen + measured_regen, 1)
-    else:
-        total_recuperation = round(total_km * static_recup_rate, 1) if total_km > 0 else 0
+    historical_regen = 0.0
+    measured_regen = 0.0
+    estimated_regen = 0.0     # cars without a counter: tracked km × rate
+    static_recup_rate = None
+    for vid, b in basis['per_vehicle'].items():
+        rate_v, _src = get_recup_rate_kwh_per_km(vehicle_id=vid) if vid is not None else (
+            _appconfig_value('recuperation_kwh_per_km', 0.086), 'configured')
+        from services.vehicle_figures import static_recup_rate as _static
+        srate = _static(vid)[0] if vid is not None else rate_v
+        if static_recup_rate is None:
+            static_recup_rate = srate
+        rs = get_regen_stats(vehicle_id=vid) if vid is not None else None
+        counter = bool(rs) and not rs.get('lifetime_estimated') and rs.get('sync_count')
+        if counter:
+            first_sync = (VehicleSync.query
+                          .filter(VehicleSync.vehicle_id == vid,
+                                  VehicleSync.regen_cumulative_kwh.isnot(None),
+                                  VehicleSync.odometer_km.isnot(None))
+                          .order_by(VehicleSync.timestamp.asc()).first())
+            pre_km = 0.0
+            if b['ok'] and first_sync is not None and b['start_odo'] is not None:
+                pre_km = max(float(first_sync.odometer_km) - b['start_odo'], 0.0)
+            historical_km += pre_km
+            historical_regen += pre_km * srate
+            measured_regen += rs.get('lifetime', 0) or 0
+        elif b['ok']:
+            estimated_regen += b['km'] * srate
+    if static_recup_rate is None:
+        static_recup_rate = _vehicle_field(vehicle_id, 'recuperation_kwh_per_km',
+                                           'recuperation_kwh_per_km', 0.086)
+    total_recuperation = round(historical_regen + measured_regen + estimated_regen, 1)
 
-    # Rate shown on the dashboard is the CURRENT measured efficiency when
-    # we have it — useful for seeing real driving style. Historical portion
-    # still uses the static rate above.
-    recup_kwh_per_km, recup_rate_source = get_recup_rate_kwh_per_km()
+    # Rate shown on the dashboard: the car's current efficiency.
+    recup_kwh_per_km, recup_rate_source = get_recup_rate_kwh_per_km(vehicle_id=vehicle_id)
     # Verbrauch mit Rekup. = was aus dem Netz geladen wurde pro 100km
-    consumption_with_recup = round(total_kwh / (total_km / 100), 3) if total_km > 0 else 0
+    consumption_with_recup = round(basis_kwh / (km_basis / 100), 3) if km_basis > 0 else 0
     # Verbrauch ohne Rekup. = tatsächlicher Gesamtverbrauch des Autos pro 100km
-    consumption_without_recup = round((total_kwh + total_recuperation) / (total_km / 100), 3) if total_km > 0 else 0
+    consumption_without_recup = round((basis_kwh + total_recuperation) / (km_basis / 100), 3) if km_basis > 0 else 0
     # km extra durch Rekuperation
     recup_extra_km = round(total_recuperation / (consumption_without_recup / 100), 0) if consumption_without_recup > 0 else 0
-    # Ladezyklen
-    charge_cycles = int(round(total_kwh / battery_kwh)) if battery_kwh > 0 else 0
+    # Ladezyklen: energy that reached the battery (charging losses left
+    # out) per battery capacity — a full cycle is one battery's worth.
+    into_battery = sum(max((c.kwh_loaded or 0) - (c.loss_kwh or 0), 0) for c in charges)
+    charge_cycles = int(round(into_battery / battery_kwh)) if battery_kwh > 0 else 0
     recup_cycles = int(round(total_recuperation / battery_kwh)) if battery_kwh > 0 else 0
-    # Kosten pro 100km
-    cost_per_100km = round(total_cost / total_km * 100, 2) if total_km > 0 else 0
-    net_cost_per_100km = round((total_cost - total_thg) / total_km * 100, 2) if total_km > 0 else 0
-
-    # CO2 comparison — Well-to-Wheel, vehicle-aware in v2.29.
-    fossil_co2_g_per_km = _vehicle_field(vehicle_id, 'fossil_co2_per_km',
-                                          'fossil_co2_per_km', 164.0)
-    fossil_co2_per_km = fossil_co2_g_per_km / 1000  # g → kg
-    km_for_co2 = total_km if total_km > 0 else total_kwh * 5
-    fossil_co2_kg = km_for_co2 * fossil_co2_per_km
+    # CO2 comparison — Well-to-Wheel, per car: the fuel car drives the km
+    # the recorded charges paid for (charged kWh × the car's own km/kWh,
+    # default 5 km/kWh when its ratio cannot be formed).
+    fossil_co2_kg, km_powered = _fossil_equivalent(vehicle_id, basis, charges)
+    # Kosten pro 100km — ALL recorded charges over the km they paid for
+    # (same km as the fuel-car comparison), so the whole cost history
+    # counts, not only the months that happen to have odometer readings.
+    if basis['ok'] and km_powered > 0:
+        cost_per_100km = round(total_cost / km_powered * 100, 2)
+        net_cost_per_100km = round((total_cost - total_thg) / km_powered * 100, 2)
+    else:
+        cost_per_100km = net_cost_per_100km = 0
 
     return {
         'total_charges': len(charges),
@@ -437,6 +530,10 @@ def get_summary_stats(vehicle_id=None):
         'first_charge': min(c.date for c in charges) if charges else None,
         'last_charge': max(c.date for c in charges) if charges else None,
         'total_km': total_km,
+        'km_basis': round(km_basis, 1),
+        'km_basis_ok': bool(basis['ok']),
+        'km_basis_from': min((b['start'] for b in basis['per_vehicle'].values()
+                              if b['ok'] and b['start']), default=None),
         'consumption_with_recup': consumption_with_recup,
         'consumption_without_recup': consumption_without_recup,
         'total_recuperation': total_recuperation,
@@ -469,28 +566,48 @@ def get_monthly_stats(vehicle_id=None):
         func.max(Charge.odometer).label('odo_max'),
     )
     q = _filter_by_vehicle(q, Charge, vehicle_id)
+    # v3.0.224: grouped per car as well — km of a month is each car's own
+    # odometer span; in the fleet view one car's odometer minus another's
+    # made a month of 93 000 km.
+    q = q.add_columns(Charge.vehicle_id.label('vid'))
     results = q.group_by(
         extract('year', Charge.date),
-        extract('month', Charge.date)
+        extract('month', Charge.date),
+        Charge.vehicle_id,
     ).order_by(
         extract('year', Charge.date),
         extract('month', Charge.date)
     ).all()
 
-    months = []
+    merged = {}
     for r in results:
-        km = (r.odo_max - r.odo_min) if r.odo_min and r.odo_max and r.odo_max > r.odo_min else 0
+        key = (int(r.year), int(r.month))
+        m = merged.setdefault(key, {'kwh': 0.0, 'cost': 0.0, 'co2': 0.0, 'count': 0,
+                                    'km': 0, 'loss_sum': 0.0, 'loss_n': 0})
+        m['kwh'] += r.kwh or 0
+        m['cost'] += r.cost or 0
+        m['co2'] += r.co2 or 0
+        m['count'] += r.count
+        if r.odo_min and r.odo_max and r.odo_max > r.odo_min:
+            m['km'] += r.odo_max - r.odo_min
+        if r.avg_loss_pct is not None:
+            m['loss_sum'] += r.avg_loss_pct * r.count
+            m['loss_n'] += r.count
+
+    months = []
+    for (year, month) in sorted(merged):
+        m = merged[(year, month)]
         months.append({
-            'year': int(r.year),
-            'month': int(r.month),
-            'label': f"{int(r.month):02d}/{int(r.year)}",
-            'kwh': round(r.kwh or 0, 1),
-            'cost': round(r.cost or 0, 2),
-            'co2': round(r.co2 or 0, 2),
-            'count': r.count,
-            'km': km,
-            'avg_loss_pct': round(r.avg_loss_pct or 0, 1),
-            'cost_per_kwh': round((r.cost / r.kwh), 2) if r.cost and r.kwh and r.kwh > 0 else 0,
+            'year': year,
+            'month': month,
+            'label': f"{month:02d}/{year}",
+            'kwh': round(m['kwh'], 1),
+            'cost': round(m['cost'], 2),
+            'co2': round(m['co2'], 2),
+            'count': m['count'],
+            'km': m['km'],
+            'avg_loss_pct': round(m['loss_sum'] / m['loss_n'], 1) if m['loss_n'] else 0,
+            'cost_per_kwh': round((m['cost'] / m['kwh']), 2) if m['cost'] and m['kwh'] > 0 else 0,
         })
     return months
 
@@ -645,19 +762,28 @@ def get_chart_data(vehicle_id=None):
         cum_kwh += m['kwh']
         cumulative.append({'label': m['label'], 'cost': round(cum_cost, 2), 'kwh': round(cum_kwh, 1)})
 
-    # Cumulative CO2 and CO2 savings — Well-to-Wheel
-    try:
-        fossil_co2_g_per_km = float(AppConfig.get('fossil_co2_per_km', '164'))
-    except (ValueError, TypeError):
-        fossil_co2_g_per_km = 164.0
-    fossil_co2_per_km = fossil_co2_g_per_km / 1000  # g → kg
-    total_kwh_all = sum(m['kwh'] for m in monthly)
-    odo_max = 0
-    for c in Charge.query.all():
-        if c.odometer and c.odometer > odo_max:
-            odo_max = c.odometer
-    # km per kWh ratio from odometer, or fallback
-    km_per_kwh = odo_max / total_kwh_all if odo_max > 0 and total_kwh_all > 0 else 5.0
+    # Cumulative CO2 and CO2 savings vs. a fuel car — v3.0.224, per car:
+    # each month, the km the month's charges paid for (charged kWh × the
+    # car's OWN tracked km/kWh) × the car's fuel-car reference, minus the
+    # CO2 of that electricity. Before, one odometer (the highest of ANY
+    # car, an archived one included) was divided by this car's kWh: 580 km
+    # of a new car became 15 t "saved".
+    basis = tracked_basis(vehicle_id)
+    per_month = {}
+    pq = db.session.query(
+        extract('year', Charge.date).label('year'),
+        extract('month', Charge.date).label('month'),
+        Charge.vehicle_id.label('vid'),
+        func.sum(Charge.kwh_loaded).label('kwh'),
+        func.sum(Charge.co2_kg).label('co2'),
+    )
+    pq = _filter_by_vehicle(pq, Charge, vehicle_id)
+    for r in pq.group_by(extract('year', Charge.date), extract('month', Charge.date),
+                         Charge.vehicle_id).all():
+        key = (int(r.year), int(r.month))
+        km = (r.kwh or 0) * _km_per_kwh_of(r.vid, basis['per_vehicle'].get(r.vid))
+        fossil = km * _fossil_g_of(r.vid) / 1000.0
+        per_month[key] = per_month.get(key, 0.0) + fossil - (r.co2 or 0)
 
     cum_co2 = 0
     cum_savings = 0
@@ -665,22 +791,49 @@ def get_chart_data(vehicle_id=None):
     cumulative_co2_savings = []
     for m in monthly:
         cum_co2 += m['co2']
-        est_km = m['kwh'] * km_per_kwh
-        fossil_co2 = est_km * fossil_co2_per_km
-        cum_savings += (fossil_co2 - m['co2'])
+        cum_savings += per_month.get((m['year'], m['month']), 0.0)
         cumulative_co2.append(round(cum_co2, 2))
         cumulative_co2_savings.append(round(cum_savings, 2))
 
-    # Battery production CO2 for break-even line
-    try:
-        battery_kwh = float(AppConfig.get('battery_kwh', '64'))
-    except (ValueError, TypeError):
-        battery_kwh = 64.0
-    try:
-        co2_per_kwh = float(AppConfig.get('battery_co2_per_kwh', '100'))
-    except (ValueError, TypeError):
-        co2_per_kwh = 100.0
-    battery_production_co2 = round(battery_kwh * co2_per_kwh, 0)
+    # Battery production CO2 for the break-even line: the car's own pack
+    # (gross size when known) × its own kg/kWh, else the default of its
+    # cell chemistry (vehicle_figures.BATTERY_CO2_DEFAULTS). Fleet: the
+    # packs of the cars on screen added up.
+    from services.vehicle_figures import battery_production, vehicle_row
+    packs = [battery_production(vehicle_row(vid)) for vid in _charge_groups(vehicle_id)
+             if vid is not None]
+    packs = [p for p in packs if p]
+    if packs:
+        battery_production_co2 = round(sum(p['kg'] for p in packs), 0)
+        battery_info = packs[0] if len(packs) == 1 else {
+            'kg': battery_production_co2, 'per_kwh': None, 'source': 'fleet',
+            'kwh': sum(p['kwh'] for p in packs), 'range': None}
+    else:
+        try:
+            _bk = float(AppConfig.get('battery_kwh', '') or 0)
+        except (ValueError, TypeError):
+            _bk = 0.0
+        battery_production_co2 = round(_bk * _appconfig_value('battery_co2_per_kwh', 85.0), 0)
+        battery_info = {'kg': battery_production_co2,
+                        'per_kwh': _appconfig_value('battery_co2_per_kwh', 85.0),
+                        'source': 'vehicle', 'kwh': _bk, 'range': None}
+
+    # Break-even, honestly: what is left to make up, and — at the car's
+    # average saving per km so far — roughly how many km that takes.
+    saved = cumulative_co2_savings[-1] if cumulative_co2_savings else 0.0
+    remaining = max(battery_production_co2 - saved, 0.0)
+    _fossil_kg, km_powered = _fossil_equivalent(vehicle_id, basis,
+                                                _filter_by_vehicle(Charge.query, Charge, vehicle_id).all())
+    per_km = (saved / km_powered) if km_powered > 0 else 0.0
+    breakeven = {
+        'battery_kg': battery_production_co2,
+        'saved_kg': round(saved, 0),
+        'remaining_kg': round(remaining, 0),
+        'reached': battery_production_co2 > 0 and saved >= battery_production_co2,
+        'saving_per_km_g': round(per_km * 1000, 0),
+        'remaining_km': int(round(remaining / per_km, -2)) if per_km > 0 and remaining > 0 else None,
+        'battery': battery_info,
+    }
 
     return {
         'monthly_labels': [m['label'] for m in monthly],
@@ -695,4 +848,5 @@ def get_chart_data(vehicle_id=None):
         'cumulative_co2': cumulative_co2,
         'cumulative_co2_savings': cumulative_co2_savings,
         'battery_production_co2': battery_production_co2,
+        'co2_breakeven': breakeven,
     }

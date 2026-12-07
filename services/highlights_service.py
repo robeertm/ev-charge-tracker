@@ -5,15 +5,24 @@ from models.database import Charge, ParkingEvent, VehicleSync
 from services.trips_service import get_trips
 
 
-def get_highlights() -> dict:
-    """Compute interesting one-shot stats for the dashboard 'Highlights' card."""
+def _of(query, model, vehicle_id):
+    """One car's rows; ``None`` = every car (the fleet view)."""
+    if vehicle_id is None:
+        return query
+    return query.filter(model.vehicle_id == vehicle_id)
+
+
+def get_highlights(vehicle_id: Optional[int] = None) -> dict:
+    """Compute interesting one-shot stats for the dashboard 'Highlights' card.
+
+    v3.0.224: ``vehicle_id`` keeps them to the car on screen — the longest
+    trip of an archived car is not the new car's highlight."""
     out = {}
 
     # Cheapest / most expensive charge per kWh (must have meaningful kWh)
-    charges = (Charge.query
-               .filter(Charge.eur_per_kwh.isnot(None), Charge.kwh_loaded.isnot(None),
-                       Charge.kwh_loaded > 1)
-               .all())
+    charges = _of(Charge.query
+                  .filter(Charge.eur_per_kwh.isnot(None), Charge.kwh_loaded.isnot(None),
+                          Charge.kwh_loaded > 1), Charge, vehicle_id).all()
     if charges:
         cheap = min(charges, key=lambda c: c.eur_per_kwh)
         expensive = max(charges, key=lambda c: c.eur_per_kwh)
@@ -40,7 +49,7 @@ def get_highlights() -> dict:
         }
 
     # Trip-based highlights
-    trips = get_trips()
+    trips = get_trips(vehicle_id=vehicle_id)
     if trips:
         # Longest trip by km
         with_km = [t for t in trips if t['km']]
@@ -52,9 +61,9 @@ def get_highlights() -> dict:
             }
 
     # Longest park (closed events with longest spread)
-    closed_events = (ParkingEvent.query
-                     .filter(ParkingEvent.departed_at.isnot(None))
-                     .all())
+    closed_events = _of(ParkingEvent.query
+                        .filter(ParkingEvent.departed_at.isnot(None)),
+                        ParkingEvent, vehicle_id).all()
     if closed_events:
         def _duration_h(e):
             return (e.departed_at - e.arrived_at).total_seconds() / 3600.0
@@ -71,15 +80,14 @@ def get_highlights() -> dict:
     return out
 
 
-def get_charging_stations(limit: int = 10):
+def get_charging_stations(limit: int = 10, vehicle_id: Optional[int] = None):
     """Group charges with location into 'stations' (rounded coords).
 
-    Returns the cheapest / most-used stations.
+    Returns the cheapest / most-used stations (of one car when given).
     """
-    charges = (Charge.query
-               .filter(Charge.location_lat.isnot(None),
-                       Charge.location_lon.isnot(None))
-               .all())
+    charges = _of(Charge.query
+                  .filter(Charge.location_lat.isnot(None),
+                          Charge.location_lon.isnot(None)), Charge, vehicle_id).all()
     if not charges:
         return []
 

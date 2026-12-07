@@ -65,8 +65,13 @@ def test_summary_totals_and_per_100km(app):
     assert s['avg_eur_per_kwh'] == 0.40           # 40 EUR / 100 kWh
     assert s['total_co2_kg'] == 20.0
     assert s['ac_count'] == 2 and s['dc_count'] == 2
-    assert s['total_km'] == 11000                  # highest odometer reading
-    assert s['cost_per_100km'] == round(40.0 / 11000 * 100, 2)
+    assert s['total_km'] == 11000                  # odometer tile: highest reading
+    # v3.0.224: ratios use the km driven WHILE TRACKED (first reading 10 000
+    # → 11 000 = 1 000 km), not the absolute odometer: a car whose tracking
+    # began at 10 000 km did not cost 0.36 EUR/100 km.
+    assert s['km_basis'] == 1000.0
+    assert s['cost_per_100km'] == round(40.0 / 1000 * 100, 2)
+    assert s['consumption_with_recup'] == round(100.0 / 1000 * 100, 3)
     assert s['first_charge'] == date(2024, 12, 20)
     assert s['last_charge'] == date(2025, 2, 10)
     # Default 64 kWh battery -> 100/64 = 1.5625 -> 2 cycles
@@ -80,7 +85,7 @@ def test_summary_subtracts_thg_payout_from_net_cost(app):
     s = S.get_summary_stats()
     assert s['total_thg_eur'] == 12.5
     assert s['net_cost'] == 27.5
-    assert s['net_cost_per_100km'] == round((40.0 - 12.5) / 11000 * 100, 2)
+    assert s['net_cost_per_100km'] == round((40.0 - 12.5) / 1000 * 100, 2)
     assert s['total_cost'] == 40.0                 # gross stays gross
 
 
@@ -137,8 +142,8 @@ def test_a_second_car_never_borrows_the_legacy_battery_setting(app):
 def test_summary_total_recuperation_uses_static_rate_without_measurements(app):
     _ledger()
     s = S.get_summary_stats()
-    # no VehicleSync rows -> km x 0.086 kWh/km
-    assert s['total_recuperation'] == round(11000 * 0.086, 1)
+    # no VehicleSync rows -> tracked km (1 000) x 0.086 kWh/km
+    assert s['total_recuperation'] == round(1000 * 0.086, 1)
     assert s['historical_regen_kwh'] == 0
 
 

@@ -18,6 +18,9 @@ from services.stats_service import (
 from services.trips_service import get_trips, get_trip_summary
 from services.maintenance_service import list_entries as list_maintenance, get_summary as get_maint_summary
 from services.highlights_service import get_highlights
+
+# name of the car the PDF being built is about (set by generate_report)
+_REPORT_CAR = None
 from services import units as _U
 from services.i18n import t as _t
 
@@ -259,7 +262,7 @@ class EVReport(FPDF):
         self.cell(0, 8, 'EV Charge Tracker - Report', align='C', new_x='LMARGIN', new_y='NEXT')
         self.set_font('Helvetica', '', 8)
         self.set_text_color(120, 120, 120)
-        car = AppConfig.get('car_model', 'EV')
+        car = _REPORT_CAR or AppConfig.get('car_model', '') or 'EV'
         self.cell(0, 5, self._clean(_t('rpdf.created', car=car, date=date.today().strftime("%d.%m.%Y"))), align='C', new_x='LMARGIN', new_y='NEXT')
         self.ln(3)
 
@@ -334,17 +337,23 @@ class EVReport(FPDF):
             self.ln(3)
 
 
-def generate_report():
-    """Generate a full PDF report. Returns bytes."""
-    stats = get_summary_stats()
+def generate_report(vehicle_id=None, car_name=None):
+    """Generate a full PDF report. Returns bytes.
+
+    v3.0.224: ``vehicle_id`` keeps every page to the car on screen (as the
+    on-screen report does); None = all cars. ``car_name`` goes in the head.
+    """
+    global _REPORT_CAR
+    _REPORT_CAR = car_name
+    stats = get_summary_stats(vehicle_id=vehicle_id)
     if not stats:
         return None
 
-    monthly = get_monthly_stats()
-    yearly = get_yearly_stats()
-    acdc = get_ac_dc_stats()
-    chart_data = get_chart_data()
-    vehicle_history = get_vehicle_history()
+    monthly = get_monthly_stats(vehicle_id=vehicle_id)
+    yearly = get_yearly_stats(vehicle_id=vehicle_id)
+    acdc = get_ac_dc_stats(vehicle_id=vehicle_id)
+    chart_data = get_chart_data(vehicle_id=vehicle_id)
+    vehicle_history = get_vehicle_history(vehicle_id=vehicle_id)
 
     tmp_dir = tempfile.mkdtemp()
     charts = _generate_charts(stats, monthly, chart_data, acdc, tmp_dir)
@@ -489,7 +498,7 @@ def generate_report():
         pdf.kpi_table(regen_kpi)
 
     # === Highlights page ===
-    highlights = get_highlights()
+    highlights = get_highlights(vehicle_id=vehicle_id)
     if highlights:
         pdf.add_page()
         pdf.section_title(_t('dash.highlights'))
@@ -517,9 +526,9 @@ def generate_report():
         pdf.ln(3)
 
     # === Trips / Fahrtenbuch ===
-    trips = get_trips(limit=200)
+    trips = get_trips(limit=200, vehicle_id=vehicle_id)
     if trips:
-        trip_summary = get_trip_summary()
+        trip_summary = get_trip_summary(vehicle_id=vehicle_id)
         pdf.add_page()
         pdf.section_title(_t('nav.trips'))
         pdf.set_font('Helvetica', 'I', 8)

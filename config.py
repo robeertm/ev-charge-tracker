@@ -93,4 +93,6 @@ class Config:
     APP_PORT = int(os.environ.get('APP_PORT', '7654'))
 
     BATTERY_CAPACITY_KWH = 64.0
-    CAR_MODEL = 'Kia Niro EV 64kWh MY21'
+    # v3.0.224: no car of anyone's as a built-in default (was one real car
+    # model, shown as the vehicle on every fresh install and in reports).
+    CAR_MODEL = ''

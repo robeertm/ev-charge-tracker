@@ -1867,7 +1867,7 @@ def _get_trips_uncached(limit: Optional[int] = None,
     # rate. v2.29: per-vehicle when scoped, else first non-archived
     # vehicle's rate, else legacy AppConfig.
     static_recup_rate = 0.086
-    static_battery_kwh = 64.0   # Niro EV default; overridden by Vehicle.battery_kwh
+    static_battery_kwh = 64.0   # build default; overridden by Vehicle.battery_kwh
     static_consumption_kwh_per_km = 0.18  # ~18 kWh/100km, typical EV
     try:
         from models.database import db as _db, Vehicle, VehicleSync
@@ -1877,8 +1877,11 @@ def _get_trips_uncached(limit: Optional[int] = None,
         else:
             _vrow = (Vehicle.query.filter_by(is_archived=False)
                      .order_by(Vehicle.id.asc()).first())
-        if _vrow is not None and _vrow.recuperation_kwh_per_km:
-            static_recup_rate = float(_vrow.recuperation_kwh_per_km)
+        # v3.0.224: the car's own rate (setting, energy report, default) —
+        # the flat legacy setting only ever described the primary car.
+        if _vrow is not None:
+            from services.vehicle_figures import static_recup_rate as _srate
+            static_recup_rate = _srate(_vrow.id)[0]
         elif AppConfig.get('recuperation_kwh_per_km'):
             static_recup_rate = float(AppConfig.get('recuperation_kwh_per_km', '0.086'))
         if _vrow is not None and _vrow.battery_kwh:

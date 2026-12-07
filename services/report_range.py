@@ -57,7 +57,8 @@ def _format_month_year(d: date, lang: str) -> str:
 
 def resolve_range(preset: str, start: Optional[str] = None,
                   end: Optional[str] = None,
-                  lang: str = 'de') -> tuple[date, date, str]:
+                  lang: str = 'de',
+                  vehicle_id: Optional[int] = None) -> tuple[date, date, str]:
     """Turn a preset name (or custom start/end strings) into a concrete
     [start_date, end_date] pair (inclusive) plus a human-readable label.
 
@@ -109,11 +110,16 @@ def resolve_range(preset: str, start: Optional[str] = None,
         e = date(today.year, 12, 31)
         return s, e, str(today.year)
     if p == 'all':
-        earliest_charge = (Charge.query
-                           .order_by(Charge.date.asc())
+        # v3.0.224: "All" of the car on screen starts with ITS first entry —
+        # not with an archived car's history years earlier.
+        cq = Charge.query
+        tq = VehicleTrip.query
+        if vehicle_id is not None:
+            cq = cq.filter(Charge.vehicle_id == vehicle_id)
+            tq = tq.filter(VehicleTrip.vehicle_id == vehicle_id)
+        earliest_charge = (cq.order_by(Charge.date.asc())
                            .with_entities(Charge.date).first())
-        earliest_trip = (VehicleTrip.query
-                         .order_by(VehicleTrip.trip_date.asc())
+        earliest_trip = (tq.order_by(VehicleTrip.trip_date.asc())
                          .with_entities(VehicleTrip.trip_date).first())
         candidates = [d[0] for d in (earliest_charge, earliest_trip) if d and d[0]]
         s = min(candidates) if candidates else today
@@ -349,13 +355,17 @@ def build_report(start: date, end: date, lang: str = 'de',
     try:
         from models.database import db as _db, Vehicle as _V
         _vrow = None
+        # v3.0.224: the car's own reference (vehicle_figures.fossil_g_per_km:
+        # its setting, the flat setting only for the primary car, else 164);
+        # fleet view: the primary car's.
+        from services.vehicle_figures import fossil_g_per_km, primary_vehicle_id
         if vehicle_id is not None:
             _vrow = _db.session.get(_V, vehicle_id)
         if _vrow is None:
-            _vrow = (_V.query.filter_by(is_archived=False)
-                     .order_by(_V.id.asc()).first())
-        if _vrow is not None and _vrow.fossil_co2_per_km:
-            fossil_co2_per_km = float(_vrow.fossil_co2_per_km)
+            _pid = primary_vehicle_id()
+            _vrow = _db.session.get(_V, _pid) if _pid is not None else None
+        if _vrow is not None:
+            fossil_co2_per_km = fossil_g_per_km(_vrow)
         elif AppConfig.get('fossil_co2_per_km'):
             fossil_co2_per_km = float(AppConfig.get('fossil_co2_per_km', '164'))
     except (ValueError, TypeError, Exception):

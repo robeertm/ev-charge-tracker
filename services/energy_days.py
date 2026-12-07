@@ -189,6 +189,15 @@ def apply_import(payload: dict) -> dict:
         entry.value = json.dumps(state, sort_keys=True)
     else:
         db.session.add(AppConfig(key=key, value=json.dumps(state, sort_keys=True)))
+    # v3.0.224: the car's recuperation rate follows its own report
+    # (rolling 30 days) unless the owner typed a value in.
+    if rows:
+        try:
+            from services.vehicle_figures import refresh_auto_recup_rate
+            db.session.flush()
+            refresh_auto_recup_rate(vid)
+        except Exception:
+            pass
     db.session.commit()
     return counts
 

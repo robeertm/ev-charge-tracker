@@ -1162,7 +1162,7 @@
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('dash.odometer_label') }}</div>
                 <div class="kpi-value text-primary">{{ nf(stats.total_km|dist, 0) }} {{ dist_unit() }}</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ money(stats.cost_per_100km|per_dist, 2) }}/100 {{ dist_unit() }}{% if stats.total_thg_eur > 0 %} ({{ t('dash.net') | lower }} {{ money(stats.net_cost_per_100km|per_dist, 2) }}){% endif %}</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{% if stats.km_basis_ok %}{{ money(stats.cost_per_100km|per_dist, 2) }}/100 {{ dist_unit() }}{% if stats.total_thg_eur > 0 %} ({{ t('dash.net') | lower }} {{ money(stats.net_cost_per_100km|per_dist, 2) }}){% endif %}{% else %}&nbsp;{% endif %}</div>
             </div>
         </div>
     </div>
@@ -1174,8 +1174,13 @@
                 <div class="kpi-value text-warning">{{ nf(ek_all.kwh_per_100km|per_dist) }}<small class="text-nowrap"> {{ cons_unit() }}</small></div>
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.by_vehicle_since', day=ek.since.strftime('%d.%m.%Y')) }}</div>
                 {% else %}
-                <div class="kpi-value text-warning">{{ nf(stats.consumption_with_recup|per_dist) }}<small class="text-nowrap"> {{ cons_unit() }}</small></div>
+                {% if stats.km_basis_ok %}
+                <div class="kpi-value text-warning" title="{{ t('dash.basis_tip', km=nf(stats.km_basis|dist, 0), day=stats.km_basis_from.strftime('%d.%m.%Y') if stats.km_basis_from else '') }}">{{ nf(stats.consumption_with_recup|per_dist) }}<small class="text-nowrap"> {{ cons_unit() }}</small></div>
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.without_recup') }} {{ nf(stats.consumption_without_recup|per_dist) }} {{ cons_unit() }}</div>
+                {% else %}
+                <div class="kpi-value text-warning">—</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.basis_missing') }}</div>
+                {% endif %}
                 {% endif %}
             </div>
         </div>
@@ -1183,7 +1188,7 @@
     <div class="col-6 col-lg-3">
         <div class="card kpi-card h-100 border-success">
             <div class="card-body text-center p-2">
-                <div class="kpi-label">{{ t('dash.recuperation') }}{% if stats.recup_rate_source == 'measured' %} <i class="bi bi-broadcast text-success" title="{{ t('dash.regen_auto') }}"></i>{% endif %}</div>
+                <div class="kpi-label">{{ t('dash.recuperation') }}{% if stats.recup_rate_source == 'measured' %} <i class="bi bi-broadcast text-success" title="{{ t('dash.regen_auto') }}"></i>{% elif stats.recup_rate_source == 'report' %} <i class="bi bi-file-earmark-bar-graph text-success" title="{{ t('dash.regen_report') }}"></i>{% endif %}</div>
                 {% if ek_ok and ek_all.kwh_recovered is not none %}
                 <div class="kpi-value text-success">{{ nf(ek_all.kwh_recovered) }} kWh</div>
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.by_vehicle_since', day=ek.since.strftime('%d.%m.%Y')) }}</div>
@@ -1208,9 +1213,12 @@
                 {% set ek_km = ek_all.kwh_recovered / ek_all.kwh_per_100km * 100 %}
                 <div class="kpi-value text-secondary">{{ nf(ek_km|dist, 0) }} {{ dist_unit() }}</div>
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ nf(ek_km / ek_all.km * 100) }} % {{ t('dash.of_driven_since', day=ek.since.strftime('%d.%m.%Y')) }}</div>
+                {% elif not stats.km_basis_ok %}
+                <div class="kpi-value text-secondary">—</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.basis_missing') }}</div>
                 {% else %}
                 <div class="kpi-value text-secondary">{{ nf(stats.recup_extra_km|dist, 0) }} {{ dist_unit() }}</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ nf(stats.recup_extra_km / stats.total_km * 100) }} % {{ t('dash.of_total') }}</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{% if stats.km_basis %}{{ nf(stats.recup_extra_km / stats.km_basis * 100) }} % {{ t('dash.of_total') }}{% else %}&nbsp;{% endif %}</div>
                 {% endif %}
             </div>
         </div>
@@ -1367,6 +1375,21 @@
             </div>
             <div class="card-body">
                 <div style="position:relative; height:280px;"><canvas id="chartCumulativeCo2"></canvas></div>
+                {# v3.0.224: the break-even said "reached" from a wrong sum; now
+                   the battery figure, its source and what is left are spelled out. #}
+                {% set be = chart_data.co2_breakeven %}
+                {% if be and be.battery_kg %}
+                {% set bi = be.battery %}
+                {% if bi.source == 'vehicle' %}{% set bsrc = t('dash.battery_src_vehicle', per=nf(bi.per_kwh, 0)) %}
+                {% elif bi.source in ('lfp', 'lmfp', 'nmc') %}{% set bsrc = t('dash.battery_src_chem', chem=bi.source|upper, per=nf(bi.per_kwh, 0)) %}
+                {% elif bi.source == 'nmc_assumed' %}{% set bsrc = t('dash.battery_src_assumed', per=nf(bi.per_kwh, 0)) %}
+                {% else %}{% set bsrc = t('dash.battery_src_fleet') %}{% endif %}
+                <div class="small text-muted mt-2" id="co2Breakeven" title="{{ t('dash.battery_src_tip') }}">
+                    <i class="bi bi-info-circle" aria-hidden="true"></i>
+                    {% if be.reached %}{{ t('dash.co2_breakeven_done', kg=nf(be.battery_kg, 0)) }}
+                    {% else %}{{ t('dash.co2_breakeven_left', kg=nf(be.battery_kg, 0), src=bsrc, left=nf(be.remaining_kg, 0)) }}{% if be.remaining_km %} · {{ t('dash.co2_breakeven_km', km=nf(((be.remaining_km|dist) / 100)|round * 100, 0)) }}{% elif be.saving_per_km_g <= 0 %} · {{ t('dash.co2_breakeven_none') }}{% endif %}{% endif %}
+                </div>
+                {% endif %}
             </div>
         </div>
     </div>

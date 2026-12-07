@@ -520,6 +520,20 @@ def create_app(config_class=Config):
             except Exception as _e:
                 db.session.rollback()
                 logger.warning(f"v3.0.200 minute backfill failed (will retry): {_e}")
+        # v3.0.224: a car with a vendor energy report gets its recuperation
+        # rate from it (rolling 30 days). Idempotent on every start: writes
+        # only an empty setting or the value it wrote itself, never one the
+        # owner typed in; nothing is stored that cannot be recomputed.
+        try:
+            from models.database import Vehicle as _RV
+            from services.vehicle_figures import refresh_auto_recup_rate
+            _changed = [v.id for v in _RV.query.all() if refresh_auto_recup_rate(v.id)]
+            db.session.commit()
+            if _changed:
+                logger.info(f"v3.0.224: recuperation rate taken from the energy report for vehicle(s) {_changed}")
+        except Exception as _e:
+            db.session.rollback()
+            logger.warning(f"v3.0.224 recuperation rate from report skipped: {_e}")
         if AppConfig.get('co2_v3_0_65_cleanup', '') != 'done':
             grid = (Charge.query
                 .filter(Charge.charge_type != 'PV',
@@ -1378,8 +1392,10 @@ def _get_battery_kwh(vehicle_id=None):
     ``AppConfig.battery_kwh`` and then the build-time default.
     """
     from models.database import Vehicle
-    if isinstance(vehicle_id, int) and db.session.get(Vehicle, vehicle_id) is not None:
-        val = db.session.get(Vehicle, vehicle_id).battery_kwh
+    from services.vehicle_figures import primary_vehicle_id
+    own = db.session.get(Vehicle, vehicle_id) if isinstance(vehicle_id, int) else None
+    if own is not None:
+        val = own.battery_kwh
     else:
         val = _vehicle_attr(vehicle_id, 'battery_kwh', None)
     if val:
@@ -1387,6 +1403,20 @@ def _get_battery_kwh(vehicle_id=None):
             return float(val)
         except (ValueError, TypeError):
             pass
+    # v3.0.224: the flat setting mirrors the PRIMARY car only — a second car
+    # without a capacity must not inherit it (it is another car's battery).
+    if own is not None and own.id != primary_vehicle_id():
+        # The car's own catalogue entry when its name finds exactly one
+        # capacity; otherwise the build default.
+        spec = None
+        try:
+            from services.vehicle.ev_specs_service import search as _spec_search
+            hits = _spec_search(' '.join(x for x in (own.brand, own.model) if x), limit=20)
+            sizes = {h.get('net_kwh') for h in hits if h.get('net_kwh')}
+            spec = sizes.pop() if len(sizes) == 1 else None
+        except Exception:
+            spec = None
+        return float(spec) if spec else Config.BATTERY_CAPACITY_KWH
     raw = AppConfig.get('battery_kwh')
     try:
         return float(raw) if raw else Config.BATTERY_CAPACITY_KWH
@@ -4543,7 +4573,7 @@ def register_routes(app):
                                vehicle_history=vehicle_history,
                                vehicle_history_days=default_days,
                                vehicle_history_last_gps=last_gps,
-                               battery_kwh=_get_battery_kwh(),
+                               battery_kwh=_get_battery_kwh(vid_filter if isinstance(vid_filter, int) else None),
                                **dash_ctx)
 
     # ── EINGABE ────────────────────────────────────────────────
@@ -6124,10 +6154,10 @@ def register_routes(app):
         end = request.args.get('end')
         from services.i18n import get_language as _gl
         lang = _gl()   # v3.0.155: may be "auto" in the config — the resolved one
-        s, e, label = resolve_range(preset, start, end, lang=lang)
         # v2.29 fleet picker
         _picker = _active_vehicle_id()
         _vid = _picker if isinstance(_picker, int) else None
+        s, e, label = resolve_range(preset, start, end, lang=lang, vehicle_id=_vid)
         data = build_report(s, e, lang=lang, vehicle_id=_vid)
         data['label'] = label
         data['preset'] = preset
@@ -6139,12 +6169,19 @@ def register_routes(app):
         Respects the current preset via query params."""
         from services.report_service import generate_report
         from flask import send_file
-        pdf_bytes = generate_report()
+        from models.database import Vehicle
+        import re as _re
+        # v3.0.224: the PDF follows the vehicle picker like the report page
+        _p = _active_vehicle_id()
+        _vid = _p if isinstance(_p, int) else None
+        _vrow = db.session.get(Vehicle, _vid) if _vid is not None else None
+        car = ((_vrow.name if _vrow is not None else '') or AppConfig.get('car_model', '') or 'EV')
+        pdf_bytes = generate_report(vehicle_id=_vid, car_name=car)
         if not pdf_bytes:
             flash(t('flash.no_report_data'), 'warning')
             return redirect(url_for('report'))
-        car = AppConfig.get('car_model', 'EV')
-        filename = f'EV_Report_{car}_{date.today().strftime("%Y%m%d")}.pdf'
+        _safe_car = _re.sub(r'[^A-Za-z0-9._-]+', '_', car).strip('_') or 'EV'
+        filename = f'EV_Report_{_safe_car}_{date.today().strftime("%Y%m%d")}.pdf'
         return send_file(
             io.BytesIO(pdf_bytes),
             mimetype='application/pdf',
@@ -6510,7 +6547,10 @@ def register_routes(app):
             AppConfig.set('dash_history_days', str(days))
 
         from services.stats_service import get_vehicle_history
-        data = get_vehicle_history(days=days or None)
+        # v3.0.224: the car on screen, like the server-rendered first paint
+        _p = _active_vehicle_id()
+        data = get_vehicle_history(days=days or None,
+                                   vehicle_id=_p if isinstance(_p, int) else None)
         if data is None:
             return jsonify({'series': None, 'summary': {'count': 0}, 'days': days})
         data['days'] = days
@@ -6525,14 +6565,21 @@ def register_routes(app):
         instead of the browser's GPS (which requires HTTPS and isn't useful
         for charge sessions that happened before opening the phone).
         """
-        row = (VehicleSync.query
+        # v3.0.224: the position of the car on screen, not of whichever
+        # car synced last
+        _p = _active_vehicle_id()
+        _vid = _p if isinstance(_p, int) else None
+        base = VehicleSync.query
+        if _vid is not None:
+            base = base.filter(VehicleSync.vehicle_id == _vid)
+        row = (base
                .filter(VehicleSync.location_lat.isnot(None),
                        VehicleSync.location_lon.isnot(None))
                .order_by(VehicleSync.timestamp.desc())
                .first())
         if not row:
             return jsonify({'error': 'no_gps'}), 404
-        latest = VehicleSync.query.order_by(VehicleSync.timestamp.desc()).first()
+        latest = base.order_by(VehicleSync.timestamp.desc()).first()
         return jsonify({
             'lat': row.location_lat,
             'lon': row.location_lon,
@@ -6544,7 +6591,11 @@ def register_routes(app):
     def api_vehicle_sync_status():
         """Return vehicle sync service status."""
         from services.vehicle.sync_service import is_running
-        last_sync = VehicleSync.query.order_by(VehicleSync.timestamp.desc()).first()
+        _p = _active_vehicle_id()
+        _q = VehicleSync.query
+        if isinstance(_p, int):
+            _q = _q.filter(VehicleSync.vehicle_id == _p)
+        last_sync = _q.order_by(VehicleSync.timestamp.desc()).first()
         return jsonify({
             'running': is_running(),
             'last_sync': last_sync.timestamp.strftime('%d.%m.%Y %H:%M') if last_sync else None,
@@ -8383,9 +8434,13 @@ def register_routes(app):
     @app.route('/api/highlights')
     def api_highlights():
         from services.highlights_service import get_highlights, get_charging_stations
+        # v3.0.224: the car on screen only — an archived car's longest trip
+        # or cheapest charge is not this car's highlight.
+        _p = _active_vehicle_id()
+        _vid = None if _p == 'all' else _p
         return jsonify({
-            'highlights': get_highlights(),
-            'stations': get_charging_stations(limit=10),
+            'highlights': get_highlights(vehicle_id=_vid),
+            'stations': get_charging_stations(limit=10, vehicle_id=_vid),
         })
 
     @app.route('/api/range')
@@ -8397,23 +8452,40 @@ def register_routes(app):
             soc = float(request.args.get('soc')) if request.args.get('soc') else None
         except (TypeError, ValueError):
             soc = None
+        # v3.0.224: SoC, battery and consumption all of the car on screen —
+        # before, each came from whichever car synced last.
+        _p = _active_vehicle_id()
+        _vid = _p if isinstance(_p, int) else None
         if soc is None:
-            last = VehicleSync.query.order_by(VehicleSync.timestamp.desc()).first()
+            last = VehicleSync.query
+            if _vid is not None:
+                last = last.filter(VehicleSync.vehicle_id == _vid)
+            last = last.order_by(VehicleSync.timestamp.desc()).first()
             if last and last.soc_percent:
                 soc = last.soc_percent
         if soc is None:
             return jsonify({'error': 'no_soc'}), 400
 
-        battery = _get_battery_kwh()
-        # Recent consumption: prefer 30d API value, fallback to total avg
+        battery = _get_battery_kwh(_vid)
+        # Recent consumption: the car's 30-day value, then its vendor
+        # energy report (last 30 days), then its tracked average.
         cons = None
-        last = VehicleSync.query.filter(VehicleSync.consumption_30d_kwh_per_100km.isnot(None)) \
-                                .order_by(VehicleSync.timestamp.desc()).first()
+        last = VehicleSync.query.filter(VehicleSync.consumption_30d_kwh_per_100km.isnot(None))
+        if _vid is not None:
+            last = last.filter(VehicleSync.vehicle_id == _vid)
+        last = last.order_by(VehicleSync.timestamp.desc()).first()
         if last and last.consumption_30d_kwh_per_100km:
             cons = float(last.consumption_30d_kwh_per_100km)
-        else:
+        if not cons and _vid is not None:
+            try:
+                from services import energy_days as _ed
+                _w = _ed.summarize(_ed.window(_ed.all_rows(_vid), 30))
+                cons = _w.get('kwh_per_100km') or None
+            except Exception:
+                cons = None
+        if not cons:
             from services.stats_service import get_summary_stats
-            stats = get_summary_stats() or {}
+            stats = get_summary_stats(vehicle_id=_vid) or {}
             cons = stats.get('consumption_with_recup') or None
         if not cons:
             return jsonify({'error': 'no_consumption'}), 400
