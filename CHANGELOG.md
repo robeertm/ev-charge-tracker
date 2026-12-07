@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.224 (2026-12-07)
+
 ### Added
 
 - **Live values set up with a file picker**: in *Add XPENG* → *Live values* the xpengtoolkit way is now three steps — *Choose files* (or *Choose folder* on a computer; a zip or tar works too), tick *I have stopped the Home Assistant integration*, *Take over*. The browser sends only file names the tracker knows; the server collects them by base name from folders and archives (links, oversized entries, broken archives and packed bombs are refused within fixed limits, nothing is written to disk unsealed, `xpeng_api.py` is parsed, never executed), checks the whole set before it stores anything, names missing files in plain words, stores profile and sign-in sealed, switches the car to the live access and asks for a first refresh. Home Assistant's `core.config_entries` works as well; with several XPENG entries the one matching the car's VIN is taken. The shell commands stay, folded away under *For advanced users*.
