@@ -234,7 +234,7 @@ jobs:
           docker buildx imagetools create -t "$SLUG:latest" "$SLUG:${{ steps.fassung.outputs.version }}"
           echo "::notice::latest zeigt jetzt auf ${{ steps.fassung.outputs.version }}"
 
-      # 🔑 v3.0.219: der optionale Anmelde-Helfer zieht mit. Sein Abbild baut
+      # 🔑 v3.0.220: der optionale Anmelde-Helfer zieht mit. Sein Abbild baut
       # signin-helper-image.yml bei jeder Freigabe; hier wird gewartet, bis
       # es zu DIESER Fassung da ist, es wird einmal gestartet (Gesundheit +
       # Fassung aus /health) und erst dann wandert sein `:latest`. Ein

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Encrypt vendor web sessions at rest (v3.0.219).
+"""Encrypt vendor web sessions at rest (v3.0.220).
 
 A vendor web session (the cookies of a browser sign-in) is as good as the
 password for as long as it lives. It is therefore never stored in the clear:

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Optional sign-in helper of the EV Charge Tracker (v3.0.219).
+"""Optional sign-in helper of the EV Charge Tracker (v3.0.220).
 
 A small container next to the tracker that shows a real browser on the
 vendor's own sign-in page, so a driver can sign in and solve the vendor's
@@ -289,7 +289,7 @@ HELPER = Helper()
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = 'ev-login-helper'
+    server_version = 'ev-signin-helper'
     sys_version = ''
 
     def log_message(self, fmt, *args):  # no paths with secrets in the log

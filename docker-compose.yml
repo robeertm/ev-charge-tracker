@@ -67,7 +67,7 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     entrypoint: ["/bin/sh", "/project/deploy/updater.sh"]
 
-  # ── Optional: sign-in helper for "Add XPENG" (v3.0.219) ─────────────
+  # ── Optional: sign-in helper for "Add XPENG" (v3.0.220) ─────────────
   # A small browser on a virtual screen that the app shows inside its
   # "Add XPENG" assistant, so a driver can sign in on XPENG's own page and
   # solve its slider puzzle there. Off by default (it adds a few hundred

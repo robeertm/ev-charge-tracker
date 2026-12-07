@@ -923,7 +923,7 @@ class EnergyDay(db.Model):
 
 
 class VendorAccount(db.Model):
-    """A vendor web session the tracker reads a report with (v3.0.219).
+    """A vendor web session the tracker reads a report with (v3.0.220).
 
     Today one kind: the XPENG car-owner web energy report (``source =
     'xpeng_web'``). One row per tracker vehicle and source; several XPENG
