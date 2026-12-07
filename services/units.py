@@ -274,7 +274,7 @@ def cur_code():
     return _currency
 
 
-# v3.0.220: an amount of money as the page language writes it. The browser
+# v3.0.222: an amount of money as the page language writes it. The browser
 # side uses Intl.NumberFormat (U.money); this is the same CLDR pattern for
 # the six languages of the app, so server and page agree without pulling in
 # Babel: de/fr/es/it "55,00 €", nl "€ 55,00", en "€55.00" (a sign made of

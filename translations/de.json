@@ -2337,7 +2337,7 @@
   "xpc.add": "XPENG hinzufügen",
   "xpc.lead": "Verbindet den Tracker mit dem Energiebericht von XPENG. Danach holt er die Tageswerte zweimal am Tag selbst ab.",
   "xpc.what_title": "Was gelesen wird",
-  "xpc.what_1": "Nur der Energiebericht je Tag: km, kWh/100 km, Fahrt und Parken, zurückgewonnene Energie, Ø km/h und Ø Außentemperatur.",
+  "xpc.what_1": "Nur der Energiebericht je Tag: Strecke, Verbrauch, Fahrt und Parken, zurückgewonnene Energie, Ø Geschwindigkeit und Ø Außentemperatur.",
   "xpc.what_2": "Nur lesend. Der Tracker schickt keine Befehle ans Auto.",
   "xpc.what_3": "Das Passwort wird nie gespeichert. Gespeichert wird nur die Anmeldung, verschlüsselt.",
   "xpc.app_title": "Die Handy-App bleibt angemeldet",

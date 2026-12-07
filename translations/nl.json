@@ -2337,7 +2337,7 @@
   "xpc.add": "XPENG toevoegen",
   "xpc.lead": "Koppelt de tracker aan het energierapport van XPENG. Daarna haalt hij de dagwaarden zelf twee keer per dag op.",
   "xpc.what_title": "Wat wordt gelezen",
-  "xpc.what_1": "Alleen het energierapport per dag: km, kWh/100 km, rijden en geparkeerd, teruggewonnen energie, gemiddelde snelheid en gemiddelde buitentemperatuur.",
+  "xpc.what_1": "Alleen het energierapport per dag: afstand, verbruik, rijden en geparkeerd, teruggewonnen energie, gemiddelde snelheid en gemiddelde buitentemperatuur.",
   "xpc.what_2": "Alleen lezen. De tracker stuurt nooit opdrachten naar de auto.",
   "xpc.what_3": "Het wachtwoord wordt nooit opgeslagen. Alleen de aanmelding wordt bewaard, versleuteld.",
   "xpc.app_title": "De app op je telefoon blijft aangemeld",

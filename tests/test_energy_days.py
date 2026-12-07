@@ -226,7 +226,7 @@ def test_summary_and_temperature_trend():
 
 
 def test_scatter_axis_ticks_keep_the_decimals_their_step_needs():
-    """v3.0.220: the temperature scatter is server SVG now; a 2.5 step must
+    """v3.0.222: the temperature scatter is server SVG now; a 2.5 step must
     print 17.5/22.5, not rounded neighbours that look evenly spaced."""
     from services import energy_days as ed
     ticks, nd = ed._nice_ticks(19.0, 25.2)

@@ -2337,7 +2337,7 @@
   "xpc.add": "Add XPENG",
   "xpc.lead": "Connects the tracker to XPENG's energy report. After that it fetches the daily figures by itself twice a day.",
   "xpc.what_title": "What is read",
-  "xpc.what_1": "Only the daily energy report: km, kWh/100 km, driving and parked, recovered energy, average speed and average outside temperature.",
+  "xpc.what_1": "Only the daily energy report: distance, consumption, driving and parked, recovered energy, average speed and average outside temperature.",
   "xpc.what_2": "Read-only. The tracker never sends commands to the car.",
   "xpc.what_3": "The password is never stored. Only the sign-in is kept, encrypted.",
   "xpc.app_title": "Your phone app stays signed in",

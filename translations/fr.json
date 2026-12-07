@@ -2337,7 +2337,7 @@
   "xpc.add": "Ajouter XPENG",
   "xpc.lead": "Relie le suivi au rapport d’énergie de XPENG. Ensuite, il récupère lui-même les valeurs quotidiennes deux fois par jour.",
   "xpc.what_title": "Ce qui est lu",
-  "xpc.what_1": "Uniquement le rapport d’énergie de chaque jour : km, kWh/100 km, roulage et stationnement, énergie récupérée, vitesse moyenne et température extérieure moyenne.",
+  "xpc.what_1": "Uniquement le rapport d’énergie de chaque jour : distance, consommation, roulage et stationnement, énergie récupérée, vitesse moyenne et température extérieure moyenne.",
   "xpc.what_2": "Lecture seule. Le suivi n’envoie jamais de commandes à la voiture.",
   "xpc.what_3": "Le mot de passe n’est jamais enregistré. Seule la connexion est conservée, chiffrée.",
   "xpc.app_title": "L’application du téléphone reste connectée",

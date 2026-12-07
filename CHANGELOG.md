@@ -2,8 +2,18 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Report → Energy per day: two or more parked days in a row are folded into one line of the daily log (date range, number of days, parked energy in total) instead of one card per day.
+
 ### Fixed
 
+- Money amounts follow the page language everywhere (dashboard tiles and tables, highlights, chart axes and tooltips, report overview, charge input, history list): German, French, Spanish and Italian show "55 €" and "0,30 €/kWh", Dutch "€ 55", English "€55" — via `Intl.NumberFormat` in the browser and the same patterns on the server (`money()` in templates), instead of a fixed currency prefix.
+- Phones with a high pixel density (WebKit): the vehicle history plots (battery, range, odometer) showed axis labels about three times too large and no line once the live tiles above them had filled in. The history plots are now drawn as SVG, and every canvas chart is repainted when the page height changes after drawing. The "consumption by outside temperature" scatter on Report → Energy per day stayed broken under every repaint and is now drawn as SVG on the server as well (axis ticks keep the decimals their step needs, e.g. 17.5 / 20.0 / 22.5).
+- The "Charging costs" tile now carries the monthly average as a sub-line, so it is as tall as the tiles next to it on a phone; the four overview tiles of the report keep equal heights in a row.
+- A negative CO₂ saving reads "0.9 % more than a combustion car" instead of "-0.9 % less than a combustion car".
+- The consumption unit (kWh/100 km) no longer breaks inside the unit on narrow screens.
+- The sign-in assistant's list of what is fetched names distance and consumption without a fixed unit, so it reads right in miles mode too.
 - **A drive with a frozen GPS position is one trip again.** Some sources only take a GPS fix while the car is parked (the XPENG integration in Home Assistant is one): during a drive the coordinate stays at the spot the car left, with an honest fix age that is still under half an hour for the first 30 minutes, while the odometer keeps climbing. The trip log read every 10-minute poll with a higher odometer at that "unchanged" spot as an arrival and a new stop, so one 22 km drive home showed up as three drives "work → work" (4 + 14 + 4 km), and the arrival at home was never recognised although the next poll carried a fresh fix there. Now, for every source:
   - A position is only fresh if it is newer than the car's latest movement: a fix taken before the last poll that still showed the old odometer, a coordinate unchanged to the metre across an odometer advance, or (Home Assistant) a fix older than the odometer's own last change is treated like no position at all, whatever its age. Home Assistant readings now record when the odometer last changed (`odometer_changed_at` in the raw data).
   - While the odometer keeps climbing, the car is driving: a stop that was never seen standing (no poll at the same odometer at least 5 minutes after the arrival) and is followed within 20 minutes by a further odometer advance moves along with the car instead of becoming a stop of its own. Cars whose manufacturer reports trips keep their trip reconcile exactly as before.
@@ -39,18 +49,12 @@
 - For a single car with a daily energy report, the consumption, recuperation and "km by recuperation" figures on the dashboard come from that report (labelled "by vehicle · since …") instead of being derived from charges, so they agree with the report page. The monthly "consumption vs. temperature" card and "recuperation by period" give way to the energy card for such a car; every other car keeps them.
 - Numbers on the dashboard, in the energy card and on both report tabs follow the page language (the report overview always used German separators before) (decimal comma and thousands point in German, French, Spanish, Italian and Dutch; English as 1,234.5), including chart legends, the range calculator and the highlights. Time axes of the history plots use 24-hour times and day.month dates. Cards in one row of headline figures have equal heights.
 - Energy card and report page follow the distance unit: in miles mode distances, speeds and kWh/100 mi are converted from the vendor's kilometre figures (texts use the unit tokens instead of a fixed "km").
-- Report → Energy per day: two or more parked days in a row are folded into one line of the daily log (date range, number of days, parked energy in total) instead of one card per day.
 
 ### Fixed
 
 - Recuperation by period: for a car without metered regeneration from the vehicle API the "Total" column showed 0 while the periods showed the trip-based estimate; it now shows the estimate's sum too (the headline recuperation figure is unchanged, the estimate is not counted twice).
 - The range calculator no longer ends in a dash when no outside temperature is known.
 - A day with less than 1 km no longer shows a consumption of 0.0 kWh/100 km in the energy report.
-- Money amounts follow the page language everywhere (dashboard tiles and tables, highlights, chart axes and tooltips, report overview, charge input, history list): German, French, Spanish and Italian show "55 €" and "0,30 €/kWh", Dutch "€ 55", English "€55" — via `Intl.NumberFormat` in the browser and the same patterns on the server (`money()` in templates), instead of a fixed currency prefix.
-- Phones with a high pixel density (WebKit): the vehicle history plots (battery, range, odometer) showed axis labels about three times too large and no line once the live tiles above them had filled in. The history plots are now drawn as SVG, and every canvas chart is repainted when the page height changes after drawing. The "consumption by outside temperature" scatter on Report → Energy per day stayed broken under every repaint and is now drawn as SVG on the server as well (axis ticks keep the decimals their step needs, e.g. 17.5 / 20.0 / 22.5).
-- The "Charging costs" tile now carries the monthly average as a sub-line, so it is as tall as the tiles next to it on a phone; the four overview tiles of the report keep equal heights in a row.
-- A negative CO₂ saving reads "0.9 % more than a combustion car" instead of "-0.9 % less than a combustion car".
-- The consumption unit (kWh/100 km) no longer breaks inside the unit on narrow screens.
 
 ## v3.0.219 (2026-12-07)
 

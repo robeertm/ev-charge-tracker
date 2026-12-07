@@ -446,7 +446,7 @@ def mini_chart(rows) -> dict | None:
     }
 
 
-# ── daily log: parked days as one block (v3.0.220) ─────────────────────
+# ── daily log: parked days as one block (v3.0.222) ─────────────────────
 def _idle(r):
     return (r.km or 0) < 1
 
@@ -491,7 +491,7 @@ def log_entries(rows):
     return out
 
 
-# ── consumption vs. outside temperature as server SVG (v3.0.220) ────────
+# ── consumption vs. outside temperature as server SVG (v3.0.222) ────────
 def _nice_ticks(lo, hi, want=4):
     """Round tick values covering lo..hi (step 1, 2, 2.5 or 5 × 10^k)."""
     import math

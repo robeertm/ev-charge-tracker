@@ -116,7 +116,7 @@
         <h6 class="card-title">{{ t('energy.chart_temp') }}</h6>
         {% set tp = temp_plot %}
         {% if tp %}
-        {# v3.0.220: server SVG — WebKit on phones painted this canvas 3x zoomed #}
+        {# v3.0.222: server SVG — WebKit on phones painted this canvas 3x zoomed #}
         <div class="en-scatter">
             <div class="en-sc-ytitle" aria-hidden="true"><span>{{ cons_unit() }}</span></div>
             <div class="en-sc-y" aria-hidden="true">{% for v, y in tp.yticks %}<span style="top: {{ y }}%">{{ n(v, tp.yd) }}</span>{% endfor %}</div>

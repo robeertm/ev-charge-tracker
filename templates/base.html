@@ -23,7 +23,7 @@
       var L = {{ current_lang()|tojson }};
       return {
         // v3.0.220: a number for display, in the page language (1.234,5 / 1,234.5)
-        // v3.0.220: money in the page language and the chosen currency ("55,00 €", "€55.00", "€ 55,00")
+        // v3.0.222: money in the page language and the chosen currency ("55,00 €", "€55.00", "€ 55,00")
         money: function(v, nd){ v = n(v); nd = (nd === undefined) ? 2 : nd; if (v === null) return '–';
           try { return v.toLocaleString(L, {style: 'currency', currency: c.curCode, minimumFractionDigits: nd, maximumFractionDigits: nd}); }
           catch (e) { return c.curPre + v.toFixed(nd); } },
@@ -239,7 +239,7 @@
     </script>
     {% block scripts %}{% endblock %}
     <script>
-    // v3.0.220: WebKit on phones (pixel density 3) keeps painting a canvas
+    // v3.0.222: WebKit on phones (pixel density 3) keeps painting a canvas
     // with its old, unscaled backing store when content above it changes
     // height after the chart was drawn (live tiles, range box, highlights
     // loading in): giant axis labels, no line. Re-showing the canvas once

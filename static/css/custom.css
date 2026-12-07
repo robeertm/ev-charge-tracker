@@ -383,7 +383,7 @@ footer {
 /* v3.0.220: the "Map" link of the live tile is a 44 px tap target */
 .map-link { display: inline-flex; align-items: center; gap: .25rem; min-height: 44px; }
 
-/* v3.0.220: vehicle-history tiles as SVG (y labels left, time labels below) */
+/* v3.0.222: vehicle-history tiles as SVG (y labels left, time labels below) */
 .vh-mini { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
            column-gap: .3rem; row-gap: .15rem; height: 140px; }
 .vh-mini.has-leg { grid-template-rows: minmax(0, 1fr) auto auto; }

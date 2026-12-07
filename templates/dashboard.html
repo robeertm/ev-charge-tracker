@@ -583,7 +583,7 @@
                         <i class="bi bi-arrows-fullscreen text-muted"></i>
                     </div>
                     <div class="card-body p-2">
-                        {# v3.0.220: drawn as SVG (WebKit on phones showed canvas buffers unscaled, 3x zoomed) #}
+                        {# v3.0.222: drawn as SVG (WebKit on phones showed canvas buffers unscaled, 3x zoomed) #}
                         <div class="vh-mini" id="{{ chart_id }}" role="img" aria-label="{{ title }}"></div>
                     </div>
                 </div>
@@ -760,7 +760,7 @@
         return cfg;
     }
 
-    // v3.0.220: the small tiles are SVG built from the same series. WebKit
+    // v3.0.222: the small tiles are SVG built from the same series. WebKit
     // on phones (DPR 3) showed some Chart.js canvases with an unscaled
     // buffer — giant axis labels and no line. The fullscreen view keeps
     // Chart.js (tooltips, zoomed axes).
@@ -1110,7 +1110,7 @@
                 {% if stats.total_thg_eur > 0 %}
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.net') }}: {{ money(stats.net_cost, 0) }} ({{ t('dash.thg') }} −{{ money(stats.total_thg_eur, 0) }})</div>
                 {% else %}
-                {# v3.0.220: a sub-line like its neighbours — the same monthly mean as the cost chart's Ø line #}
+                {# v3.0.222: a sub-line like its neighbours — the same monthly mean as the cost chart's Ø line #}
                 {% set mc = (chart_data.monthly_cost if chart_data else none) or [] %}
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{% if mc %}{{ t('dash.avg_per_month', amount=money((mc|sum) / (mc|length), 0)) }}{% else %}&nbsp;{% endif %}</div>
                 {% endif %}

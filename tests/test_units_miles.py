@@ -730,7 +730,7 @@ def test_a_us_browser_on_a_fresh_install_gets_english_miles_and_dollars(server):
         # the next visitor with a German browser: German, km — and still
         # dollars, because money does not follow the device
         page = _get_as(base, '/history', 'de-DE,de;q=0.9')
-        # v3.0.220: amounts as the page language writes them ("9,00 $")
+        # v3.0.222: amounts as the page language writes them ("9,00 $")
         assert '<th class="text-end d-none d-md-table-cell">km</th>' in page and '9,00\u00a0$' in page
     finally:
         con.execute("DELETE FROM app_config WHERE key IN ('currency', 'currency_detected_from')")
@@ -749,7 +749,7 @@ def test_a_german_install_stays_exactly_as_it_was(server):
     con.commit()
     try:
         page = _get_as(base, '/history', 'de-DE,de;q=0.9,en;q=0.8')
-        # v3.0.220: euros as German writes them — "9,00 €", no longer "€9.00"
+        # v3.0.222: euros as German writes them — "9,00 €", no longer "€9.00"
         assert '9,00\u00a0€' in page and '38.750' in page and 'Ladeverlauf' in page
         assert con.execute("SELECT value FROM app_config WHERE key='currency'").fetchone()[0] == 'EUR'
     finally:

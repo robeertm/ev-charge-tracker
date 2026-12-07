@@ -2337,7 +2337,7 @@
   "xpc.add": "Añadir XPENG",
   "xpc.lead": "Conecta el tracker con el informe de energía de XPENG. Después recupera solo los valores diarios dos veces al día.",
   "xpc.what_title": "Qué se lee",
-  "xpc.what_1": "Solo el informe de energía de cada día: km, kWh/100 km, marcha y aparcado, energía recuperada, velocidad media y temperatura exterior media.",
+  "xpc.what_1": "Solo el informe de energía de cada día: distancia, consumo, marcha y aparcado, energía recuperada, velocidad media y temperatura exterior media.",
   "xpc.what_2": "Solo lectura. El tracker nunca envía órdenes al coche.",
   "xpc.what_3": "La contraseña nunca se guarda. Solo se guarda el inicio de sesión, cifrado.",
   "xpc.app_title": "La app del móvil sigue con la sesión iniciada",
