@@ -329,8 +329,17 @@ def register(app, *, active_vehicle_id):
                            v.brand, v.api_brand, v.name, v.model)).lower()), None)
             want = (xp or (vehicles[0] if vehicles else None))
             want = want.id if want else None
+        from services import runtime_env
+        helper = helper_info()
+        # The updater reports "absent" when the owner removed the sign-in
+        # window from the compose file: say so instead of offering a button.
+        switched_off = updater_can_start() and updater_state().get('state') == 'absent'
         return render_template('xpeng_connect.html', vehicles=vehicles, picked=want,
-                               helper=helper_info(), can_start=updater_can_start(),
+                               helper=helper,
+                               can_start=updater_can_start() and not switched_off,
+                               helper_off=switched_off,
+                               in_container=runtime_env.in_container(),
+                               updater_present=container_update.available(),
                                accounts=xpeng_accounts.accounts())
 
     @app.route('/api/xpeng/connect/helper')
@@ -468,6 +477,40 @@ def register(app, *, active_vehicle_id):
             return jsonify({'error': 'report_unreachable'}), 502
         with _lock:
             return jsonify(_finish(vid, doc, cars, request.form.get('car') or None))
+
+    @app.route('/api/xpeng/live/import', methods=['POST'])
+    def xpeng_live_import():
+        """Live values: take over an xpengtoolkit set-up picked in the page.
+
+        Same checks as the command lines; nothing is stored unless the whole
+        set fits and the driver confirmed the other client is stopped.
+        """
+        from services import xpeng_app_import as takeover
+        if not _same_origin():
+            return jsonify({'ok': False, 'error': 'origin'}), 403
+        # A browser always states the size of a form upload; without it the
+        # body could not be bounded before it is read.
+        if request.content_length is None:
+            return jsonify({'ok': False, 'error': 'failed'}), 411
+        if request.content_length > takeover.MAX_UPLOAD:
+            return jsonify({'ok': False, 'error': 'file_too_large'}), 413
+        parts = []
+        for f in request.files.getlist('files'):
+            name = f.filename or ''
+            if takeover.is_wanted(name):
+                parts.append((name, f.read(takeover.MAX_ARCHIVE + 1)))
+        try:
+            found = takeover.collect(parts)
+            out = takeover.take_over(found, request.form.get('vehicle_id'),
+                                     moved=request.form.get('moved') == '1')
+        except takeover.TakeoverError as exc:
+            return jsonify(exc.as_dict()), 400
+        try:
+            from services.vehicle.sync_service import request_force_refresh
+            request_force_refresh('xpeng_live_import', out['vehicle_id'])
+        except Exception:  # noqa: BLE001 — the next regular sync picks it up
+            pass
+        return jsonify(out)
 
     @app.route('/api/xpeng/accounts/<int:vid>/run', methods=['POST'])
     def xpeng_account_run(vid):

@@ -67,34 +67,30 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     entrypoint: ["/bin/sh", "/project/deploy/updater.sh"]
 
-  # ── Optional: sign-in helper for "Add XPENG" (v3.0.221) ─────────────
+  # ── Sign-in window for "Add XPENG" (part of the stack) ──────────────
   # A small browser on a virtual screen that the app shows inside its
   # "Add XPENG" assistant, so a driver can sign in on XPENG's own page and
-  # solve its slider puzzle there.
+  # solve its slider puzzle there — one tap, no command.
   #
-  # It starts by itself: when a driver opens "Add XPENG" and taps the sign-in
-  # button, the app asks the updater above (through a marker file in the
-  # shared inbox, nothing else) to start it, and asks for it to be stopped
-  # again when the sign-in is over. The first start downloads it once (a few
-  # hundred megabytes, a few minutes); a plain `docker compose up -d` never
-  # does, which is why it sits in a profile.
+  # Between sign-ins it is a tiny web server and nothing else (a few tens of
+  # megabytes of memory, no CPU): the virtual screen and the browser start
+  # only for a sign-in and are closed right after it. The image (a few
+  # hundred megabytes on disk) is downloaded once, with the rest of the stack.
   #
-  # Alternative, for setups without the updater: switch it on yourself with
+  # No port is published: only the app reaches it, on this stack's own
+  # network, and it shows its screen to the driver only through the app, with
+  # a short-lived token per sign-in. It runs as an unprivileged user with a
+  # read-only file system, and its browser may load only XPENG's sign-in and
+  # report pages and the puzzle provider. The in-app update button updates it
+  # together with the app.
   #
-  #   docker compose --profile signin-helper up -d
-  #
-  # or put COMPOSE_PROFILES=signin-helper into the .env file (then it simply
-  # keeps running). No port is
-  # published: only the app reaches it, on this stack's own network, and it
-  # shows its screen to the driver only through the app, with a short-lived
-  # token per sign-in. It runs as an unprivileged user with a read-only file
-  # system, and its browser may load only XPENG's sign-in and report pages
-  # and the puzzle provider. The in-app update button updates it together
-  # with the app.
+  # Don't want it? Delete this service: "Add XPENG" then offers to take over
+  # a sign-in saved on another computer instead. Re-running the installer
+  # brings the service back. (Older compose files kept it in the profile
+  # "signin-helper"; the updater still starts and updates it there.)
   ev-signin-helper:
     image: ghcr.io/robeertm/ev-charge-tracker-signin-helper:latest
     container_name: ev-charge-tracker-signin-helper
-    profiles: ["signin-helper"]
     restart: unless-stopped
     read_only: true
     tmpfs:

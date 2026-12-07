@@ -135,6 +135,10 @@ def test_the_installer_fetches_the_helper_script():
     re-running the same one-liner it was installed with."""
     inst = (ROOT / 'deploy' / 'docker-install.sh').read_text(encoding='utf-8')
     assert 'deploy/updater.sh' in inst
+    # ...and the running sibling picks the fetched script up: compose would
+    # leave it running the old one (its settings did not change).
+    up = inst.index('$DOCKER compose up -d\n')
+    assert inst.index('compose restart ev-updater', up) > up
 
 
 def test_charging_is_checked_before_the_container_branch():
@@ -203,3 +207,131 @@ def test_the_signin_helper_markers_are_handled_and_removed_first():
     assert '--profile signin-helper stop "$HELPER_SERVICE"' in SCRIPT
     # The idle net and the app-update flow stay.
     assert 'HELPER_IDLE_STOP' in SCRIPT and 'aktualisiere_helfer' in SCRIPT
+
+
+# ── sign-in helper: part of the stack, older profile setups keep working ──
+def _helper_block(compose: str) -> str:
+    start = compose.index('  ev-signin-helper:')
+    rest = compose[start + 1:]
+    nxt = re.search(r'^(  [a-z][\w-]*:|volumes:)', rest, re.M)
+    return compose[start:start + 1 + (nxt.start() if nxt else len(rest))]
+
+
+def test_the_signin_helper_is_part_of_the_stack():
+    """A plain `docker compose up -d` (the installer) brings the sign-in
+    window along: no profile to switch on, no command for the driver. It
+    keeps its hardening, and still publishes no port."""
+    compose = (ROOT / 'docker-compose.yml').read_text(encoding='utf-8')
+    block = _helper_block(compose)
+    assert 'profiles:' not in block
+    for must in ('read_only: true', 'cap_drop: [ALL]', 'no-new-privileges:true'):
+        assert must in block, must
+    assert 'ports:' not in block
+
+
+_FAKE_DOCKER = r'''#!/bin/sh
+# Records every call; answers the few questions the updater asks.
+printf '%s\n' "$*" >> "$FAKE_LOG"
+case "$*" in
+  *"--profile signin-helper config --services"*) printf '%s\n' $FAKE_SERVICES $FAKE_PROFILE ;;
+  *"config --services"*) printf '%s\n' $FAKE_SERVICES ;;
+  "ps -aq"*) [ -n "$FAKE_EXISTS" ] && echo c0ffee ;;
+  "ps -q"*) [ -n "$FAKE_RUNNING" ] && echo c0ffee ;;
+esac
+exit 0
+'''
+
+
+def _run_helper_fn(tmp_path, fn, *, services, running=False, exists=False,
+                   profile=('ev-signin-helper',)):
+    """Run one function of deploy/updater.sh with a fake docker on PATH.
+
+    Only the definitions are loaded (everything before the main loop), so
+    nothing waits or touches a real daemon. Returns the docker calls."""
+    import os
+    import subprocess
+    defs = SCRIPT[:SCRIPT.index('mkdir -p "$INBOX"\nermittle_projekt')]
+    bindir = tmp_path / 'bin'
+    bindir.mkdir(exist_ok=True)
+    fake = bindir / 'docker'
+    fake.write_text(_FAKE_DOCKER, encoding='utf-8')
+    fake.chmod(0o755)
+    project = tmp_path / 'project'
+    project.mkdir(exist_ok=True)
+    (project / 'docker-compose.yml').write_text('services: {}\n', encoding='utf-8')
+    inbox = tmp_path / 'inbox'
+    inbox.mkdir(exist_ok=True)
+    log = tmp_path / 'docker.log'
+    log.write_text('', encoding='utf-8')
+    (tmp_path / 'defs.sh').write_text(defs, encoding='utf-8')
+    env = dict(os.environ, PATH=f'{bindir}:{os.environ["PATH"]}',
+               EV_UPDATER_INBOX=str(inbox), EV_UPDATER_PROJECT=str(project),
+               FAKE_LOG=str(log), FAKE_SERVICES=' '.join(services),
+               FAKE_PROFILE=' '.join(profile),
+               FAKE_RUNNING='1' if running else '', FAKE_EXISTS='1' if exists or running else '')
+    script = f'. "{tmp_path / "defs.sh"}"; PROJEKT=evstack; HOSTDIR=/srv/ev; {fn}'
+    p = subprocess.run(['sh', '-c', script], env=env, capture_output=True, text=True, timeout=30)
+    assert p.returncode == 0, p.stderr
+    status = inbox / 'signin-helper.status'
+    return (log.read_text(encoding='utf-8').splitlines(),
+            json.loads(status.read_text()) if status.exists() else None)
+
+
+def _compose_calls(calls, verb):
+    return [c for c in calls if c.startswith('compose ') and f' {verb} ' in f' {c} '
+            and 'ev-signin-helper' in c]
+
+
+STACK = ('ev-charge-tracker', 'ev-updater', 'ev-signin-helper')
+PROFILE_ONLY = ('ev-charge-tracker', 'ev-updater')
+
+
+def test_an_app_update_creates_and_refreshes_a_standard_helper(tmp_path):
+    calls, _ = _run_helper_fn(tmp_path, 'aktualisiere_helfer', services=STACK)
+    assert _compose_calls(calls, 'pull') and _compose_calls(calls, 'up')
+    up = _compose_calls(calls, 'up')[0]
+    assert '--no-deps' in up and '--project-name evstack' in up
+
+
+def test_an_app_update_refreshes_a_running_profile_helper(tmp_path):
+    calls, _ = _run_helper_fn(tmp_path, 'aktualisiere_helfer', services=PROFILE_ONLY,
+                              running=True)
+    assert _compose_calls(calls, 'pull') and _compose_calls(calls, 'up')
+
+
+def test_a_sleeping_profile_helper_is_only_fetched(tmp_path):
+    calls, _ = _run_helper_fn(tmp_path, 'aktualisiere_helfer', services=PROFILE_ONLY,
+                              exists=True)
+    assert _compose_calls(calls, 'pull') and not _compose_calls(calls, 'up')
+
+
+def test_a_never_started_profile_helper_downloads_nothing(tmp_path):
+    calls, _ = _run_helper_fn(tmp_path, 'aktualisiere_helfer', services=PROFILE_ONLY)
+    assert not _compose_calls(calls, 'pull') and not _compose_calls(calls, 'up')
+
+
+def test_a_standard_helper_is_not_stopped_after_a_sign_in(tmp_path):
+    calls, status = _run_helper_fn(tmp_path, 'stoppe_helfer', services=STACK, running=True)
+    assert not _compose_calls(calls, 'stop')
+    assert status['state'] == 'running'
+
+
+def test_a_profile_helper_is_stopped_after_a_sign_in(tmp_path):
+    calls, status = _run_helper_fn(tmp_path, 'stoppe_helfer', services=PROFILE_ONLY,
+                                   running=True)
+    assert _compose_calls(calls, 'stop')
+    assert status['state'] == 'stopped'
+
+
+def test_a_removed_helper_is_reported_and_not_started(tmp_path):
+    """The owner deleted the service: the updater says "absent" (the page
+    then explains it in words) and tries nothing."""
+    calls, status = _run_helper_fn(tmp_path, 'starte_helfer', services=PROFILE_ONLY,
+                                   profile=())
+    assert not _compose_calls(calls, 'pull') and not _compose_calls(calls, 'up')
+    assert status['state'] == 'absent'
+
+
+def test_an_on_demand_start_still_works_for_a_profile_helper(tmp_path):
+    calls, status = _run_helper_fn(tmp_path, 'starte_helfer', services=PROFILE_ONLY)
+    assert _compose_calls(calls, 'up') and status['state'] == 'running'

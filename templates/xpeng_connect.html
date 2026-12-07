@@ -23,6 +23,14 @@ details.xpc-more > summary { cursor: pointer; min-height: 44px; display: flex; a
 details.xpc-more > summary::-webkit-details-marker { display: none; }
 details.xpc-more[open] > summary .bi-chevron-right { transform: rotate(90deg); }
 details.xpc-more > summary .bi-chevron-right { transition: transform .15s; }
+details.xpc-adv > summary { min-height: 44px; }
+.xpc-pick { display: flex; flex-wrap: wrap; gap: .5rem; }
+.xpc-check { display: flex; align-items: flex-start; gap: .6rem; min-height: 44px; padding: .55rem .75rem; border: 1px solid var(--bs-border-color); border-radius: .5rem; cursor: pointer; }
+.xpc-check .form-check-input { width: 1.25rem; height: 1.25rem; margin: 0; float: none; flex: 0 0 auto; }
+.xpc-way { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; }
+.xpc-way-text { flex: 1 1 22rem; min-width: 0; }
+.xpc-files { margin: .25rem 0 0; padding-left: 1.1rem; }
+.xpc-files code { overflow-wrap: anywhere; }
 </style>
 {% endblock %}
 {% block content %}
@@ -108,12 +116,21 @@ details.xpc-more > summary .bi-chevron-right { transition: transform .15s; }
                 </div>
             </div>
         {% else %}
-            <div class="alert alert-info mb-0" id="xpc-nohelper">
-                <div class="fw-semibold mb-1"><i class="bi bi-info-circle"></i> {{ t('xpc.helper_missing_title') }}</div>
-                <p class="small mb-2">{{ t('xpc.helper_missing_text') }}</p>
-                <div class="xpc-cmd mb-2"><code id="xpc-cmd">docker compose --profile signin-helper up -d</code>
-                    <button type="button" class="btn btn-outline-secondary" id="xpc-copy" title="{{ t('xpc.copy') }}" aria-label="{{ t('xpc.copy') }}"><i class="bi bi-clipboard"></i></button></div>
-                <p class="small mb-0">{{ t('xpc.helper_missing_then') }}</p>
+            {% set nh = 'native' if not in_container else ('old' if (updater_present and not helper_off) else 'off') %}
+            <div class="alert alert-info mb-0" id="xpc-nohelper" data-case="{{ nh }}">
+                <div class="fw-semibold mb-1"><i class="bi bi-info-circle"></i> {{ t('xpc.nh_title_' ~ nh) }}</div>
+                <p class="small mb-0">{{ t('xpc.nh_text_' ~ nh) }}</p>
+                {% if in_container %}
+                <details class="xpc-more xpc-adv mt-1" id="xpc-nohelper-adv">
+                    <summary class="small fw-semibold"><i class="bi bi-chevron-right"></i> {{ t('xpc.advanced') }}</summary>
+                    <p class="small mb-2">{{ t('xpc.nh_adv_installer') }}</p>
+                    <div class="xpc-cmd mb-2"><code id="xpc-cmd">curl -fsSL https://raw.githubusercontent.com/robeertm/ev-charge-tracker/main/deploy/docker-install.sh | EV_DIR="$PWD" bash</code>
+                        <button type="button" class="btn btn-outline-secondary" id="xpc-copy" title="{{ t('xpc.copy') }}" aria-label="{{ t('xpc.copy') }}"><i class="bi bi-clipboard"></i></button></div>
+                    <p class="small mb-2">{{ t('xpc.nh_adv_compose') }}</p>
+                    <div class="xpc-cmd mb-2"><code>docker compose up -d ev-signin-helper</code></div>
+                    <p class="small mb-0">{{ t('xpc.nh_adv_then') }}</p>
+                </details>
+                {% endif %}
             </div>
         {% endif %}
 
@@ -132,7 +149,7 @@ details.xpc-more > summary .bi-chevron-right { transition: transform .15s; }
 </div>
 
 {% if vehicles %}
-<details class="card mb-3 xpc-more" id="xpc-upload" {{ 'open' if not (helper.present or can_start) }}>
+<details class="card mb-3 xpc-more" id="xpc-upload">
     <summary class="card-header fw-bold"><i class="bi bi-chevron-right"></i> {{ t('xpc.upload_title') }}</summary>
     <div class="card-body">
         <p class="small text-muted">{{ t('xpc.upload_text') }}</p>
@@ -145,8 +162,11 @@ details.xpc-more > summary .bi-chevron-right { transition: transform .15s; }
                 <button type="submit" class="btn btn-outline-primary w-100 xpc-btn"><i class="bi bi-upload"></i> {{ t('xpc.upload_btn') }}</button>
             </div>
         </form>
-        <p class="small text-muted mt-3 mb-1">{{ t('xpc.upload_shell') }}</p>
-        <div class="xpc-cmd"><code>docker exec -i ev-charge-tracker python3 -m services.xpeng_session import --vehicle-id {{ picked or 1 }} &lt; cookies.json</code></div>
+        <details class="xpc-more xpc-adv mt-2">
+            <summary class="small fw-semibold"><i class="bi bi-chevron-right"></i> {{ t('xpc.advanced') }}</summary>
+            <p class="small text-muted mb-1">{{ t('xpc.upload_shell') }}</p>
+            <div class="xpc-cmd"><code>docker exec -i ev-charge-tracker python3 -m services.xpeng_session import --vehicle-id {{ picked or 1 }} &lt; cookies.json</code></div>
+        </details>
     </div>
 </details>
 {% endif %}
@@ -175,16 +195,58 @@ details.xpc-more > summary .bi-chevron-right { transition: transform .15s; }
         </div>
         <p class="fw-semibold mb-2">{{ t('xpc.lv_ways_title') }}</p>
         <div class="row g-3 xpc-steps">
-            <div class="col-12 col-md-6"><div class="card"><div class="card-body d-flex flex-column">
-                <div class="d-flex align-items-center gap-2 mb-2"><i class="bi bi-house-gear text-primary"></i><strong>{{ t('xpc.lv_ha_title') }}</strong></div>
-                <p class="small">{{ t('xpc.lv_ha_text') }}</p>
-                <a class="btn btn-outline-primary btn-sm xpc-btn mt-auto align-self-start" href="/settings#sec-fleet"><i class="bi bi-box-arrow-in-right"></i> {{ t('xpc.lv_ha_link') }}</a>
+            <div class="col-12"><div class="card"><div class="card-body xpc-way">
+                <div class="xpc-way-text">
+                    <div class="d-flex align-items-center gap-2 mb-2"><i class="bi bi-house-gear text-primary"></i><strong>{{ t('xpc.lv_ha_title') }}</strong></div>
+                    <p class="small mb-0">{{ t('xpc.lv_ha_text') }}</p>
+                </div>
+                <a class="btn btn-outline-primary btn-sm xpc-btn" href="/settings#sec-fleet"><i class="bi bi-box-arrow-in-right"></i> {{ t('xpc.lv_ha_link') }}</a>
             </div></div></div>
-            <div class="col-12 col-md-6"><div class="card"><div class="card-body">
-                <div class="d-flex align-items-center gap-2 mb-2"><i class="bi bi-terminal text-primary"></i><strong>{{ t('xpc.lv_xt_title') }}</strong></div>
+            <div class="col-12"><div class="card"><div class="card-body" id="xpc-xt">
+                <div class="row g-3">
+                <div class="col-12 col-lg-5">
+                <div class="d-flex align-items-center gap-2 mb-2"><i class="bi bi-folder-check text-primary"></i><strong>{{ t('xpc.lv_xt_title') }}</strong></div>
                 <p class="small">{{ t('xpc.lv_xt_text') }}</p>
-                <div class="xpc-cmd mb-2"><code>tar -c -C xpengtoolkit xpeng_tokens.json xpeng_tenant.json device_id.txt | docker exec -i ev-charge-tracker python3 -m services.xpeng_app_accounts import-xpengtoolkit --vehicle-id {{ picked or 1 }} --move --use-for-car</code></div>
                 <p class="small text-muted mb-0">{{ t('xpc.lv_xt_note') }}</p>
+                </div>
+                <div class="col-12 col-lg-7">
+                {% if vehicles %}
+                <form id="xpc-xt-form" novalidate>
+                    {% if vehicles|length > 1 %}
+                    <label class="form-label small mb-1" for="xpc-xt-vehicle">{{ t('xpc.vehicle') }}</label>
+                    <select class="form-select xpc-btn mb-2" id="xpc-xt-vehicle">
+                        {% for v in vehicles %}<option value="{{ v.id }}" {{ 'selected' if v.id == picked }}>{{ v.name }}</option>{% endfor %}
+                    </select>
+                    {% elif vehicles %}
+                    <input type="hidden" id="xpc-xt-vehicle" value="{{ vehicles[0].id }}">
+                    {% endif %}
+                    <div class="xpc-pick mb-2">
+                        <button type="button" class="btn btn-outline-primary xpc-btn" id="xpc-xt-pick-files"><i class="bi bi-file-earmark-arrow-up"></i> {{ t('xpc.lv_xt_files') }}</button>
+                        <button type="button" class="btn btn-outline-primary xpc-btn" id="xpc-xt-pick-dir" hidden><i class="bi bi-folder2-open"></i> {{ t('xpc.lv_xt_folder') }}</button>
+                        <input type="file" id="xpc-xt-files" multiple hidden>
+                        <input type="file" id="xpc-xt-dir" multiple webkitdirectory hidden>
+                    </div>
+                    <div class="small mb-2" id="xpc-xt-picked" aria-live="polite" hidden></div>
+                    <label class="xpc-check small mb-2" for="xpc-xt-moved">
+                        <input class="form-check-input" type="checkbox" id="xpc-xt-moved">
+                        <span>{{ t('xpc.lv_xt_moved') }}</span>
+                    </label>
+                    <button type="submit" class="btn btn-primary xpc-btn" id="xpc-xt-go" disabled><i class="bi bi-check2"></i> {{ t('xpc.lv_xt_go') }}</button>
+                </form>
+                {% else %}
+                <div class="alert alert-info small mb-0">{{ t('xpc.no_vehicle') }} <a href="/settings#sec-fleet">{{ t('xpc.no_vehicle_link') }}</a></div>
+                {% endif %}
+                <div class="alert alert-success small mt-2 mb-0" id="xpc-xt-done" role="status" hidden>
+                    <i class="bi bi-check-circle"></i> <span>{{ t('xpc.lv_xt_done') }} <a href="/settings#sec-xpeng">{{ t('xpc.lv_xt_done_link') }}</a></span></div>
+                <div class="alert alert-danger small mt-2 mb-0" id="xpc-xt-error" role="alert" hidden></div>
+                <details class="xpc-more xpc-adv mt-1">
+                    <summary class="small fw-semibold"><i class="bi bi-chevron-right"></i> {{ t('xpc.advanced') }}</summary>
+                    <p class="small text-muted mb-1">{{ t('xpc.lv_xt_adv') }}</p>
+                    <div class="xpc-cmd mb-2"><code>tar -C &lt;certs&gt; -cf - ca-chain.crt client-cert-0.pem client-key.pem -C &lt;integration&gt; xpeng_api.py | docker exec -i ev-charge-tracker python3 -m services.xpeng_app_profile import-xpengtoolkit</code></div>
+                    <div class="xpc-cmd"><code>tar -c -C xpengtoolkit xpeng_tokens.json xpeng_tenant.json device_id.txt | docker exec -i ev-charge-tracker python3 -m services.xpeng_app_accounts import-xpengtoolkit --vehicle-id {{ picked or 1 }} --move --use-for-car</code></div>
+                </details>
+                </div>
+                </div>
             </div></div></div>
         </div>
     </div>
@@ -205,7 +267,17 @@ const T = {{ {
   'e_no_report_cookies': t('xpc.e_no_report_cookies'), 'e_no_cookies': t('xpc.e_no_cookies'),
   'e_bad_vehicle': t('xpc.e_bad_vehicle'), 'e_report_unreachable': t('xpc.e_report_unreachable'),
   'blocked': t('xpc.blocked'), 'copied': t('xpc.copied'), 'hide_text': t('xpc.hide_text'),
-  'show_text': t('xpc.show_text')
+  'show_text': t('xpc.show_text'),
+  'xt_picked': t('xpc.lv_xt_picked'), 'xt_none': t('xpc.lv_xt_none'), 'xt_busy': t('xpc.lv_xt_busy'),
+  'xt_e_nothing_found': t('xpc.lv_e_nothing_found'), 'xt_e_no_profile_files': t('xpc.lv_e_no_profile_files'),
+  'xt_e_profile_incomplete': t('xpc.lv_e_profile_incomplete'), 'xt_e_profile_bad': t('xpc.lv_e_profile_bad'),
+  'xt_e_no_signin_files': t('xpc.lv_e_no_signin_files'), 'xt_e_signin_incomplete': t('xpc.lv_e_signin_incomplete'),
+  'xt_e_signin_bad': t('xpc.lv_e_signin_bad'), 'xt_e_several_entries': t('xpc.lv_e_several_entries'),
+  'xt_e_no_entry': t('xpc.lv_e_no_entry'), 'xt_e_move_not_confirmed': t('xpc.lv_e_move_not_confirmed'),
+  'xt_e_duplicate_files': t('xpc.lv_e_duplicate_files'), 'xt_e_file_too_large': t('xpc.lv_e_file_too_large'),
+  'xt_e_bad_archive': t('xpc.lv_e_bad_archive'), 'xt_e_bad_file': t('xpc.lv_e_bad_file'),
+  'xt_e_too_many_files': t('xpc.lv_e_too_many_files'), 'xt_e_bad_vehicle': t('xpc.e_bad_vehicle'),
+  'xt_e_failed': t('xpc.lv_e_failed')
 }|tojson }};
 const $ = (id) => document.getElementById(id);
 let login = null, rfb = null, poll = null, pendingId = null, preparing = null;
@@ -409,6 +481,83 @@ $('xpc-upload-form')?.addEventListener('submit', async (e) => {
   if (j.ok) { show('xpc-done', true); setTimeout(() => location.reload(), 4000); }
   else err(j.error || 'failed');
 });
+// ── Live values: take over an xpengtoolkit set-up ─────────────────────
+// The browser sends only files the tracker knows (and archives); the server
+// checks the whole set again before it stores anything.
+const XT_WANTED = ['ca-chain.crt', 'client-cert-0.pem', 'client-key.pem', 'xpeng_api.py',
+                   'xpeng_tokens.json', 'xpeng_tenant.json', 'device_id.txt', 'core.config_entries'];
+const XT_ARCHIVES = ['.zip', '.tar', '.tar.gz', '.tgz'];
+let xtFiles = [];
+function xtWanted(f) {
+  const n = f.name || '';
+  return XT_WANTED.includes(n) || XT_ARCHIVES.some(x => n.toLowerCase().endsWith(x));
+}
+function xtList(names) {
+  const ul = document.createElement('ul'); ul.className = 'xpc-files';
+  names.forEach(n => { const li = document.createElement('li'); const c = document.createElement('code');
+    c.textContent = n; li.appendChild(c); ul.appendChild(li); });
+  return ul;
+}
+function xtReady() {
+  const go = $('xpc-xt-go'); if (!go) return;
+  go.disabled = !(xtFiles.length && $('xpc-xt-moved').checked);
+}
+function xtPicked(list) {
+  xtFiles = Array.from(list || []).filter(xtWanted);
+  const box = $('xpc-xt-picked');
+  box.textContent = '';
+  show('xpc-xt-error', false); show('xpc-xt-done', false);
+  if (!list || !list.length) { box.hidden = true; xtReady(); return; }
+  if (!xtFiles.length) { box.textContent = T.xt_none; box.className = 'small mb-2 text-danger'; }
+  else {
+    box.className = 'small mb-2';
+    box.append(T.xt_picked, xtList([...new Set(xtFiles.map(f => f.name))].sort()));
+  }
+  box.hidden = false;
+  xtReady();
+}
+function xtError(j) {
+  const el = $('xpc-xt-error'); el.textContent = '';
+  el.append(T['xt_e_' + (j && j.error)] || T.xt_e_failed);
+  if (j && j.missing && j.missing.length) el.appendChild(xtList(j.missing));
+  el.hidden = false;
+}
+(() => {
+  const dir = $('xpc-xt-dir');
+  // Folder picking is a desktop feature; phones pick files (or a zip).
+  if (dir && 'webkitdirectory' in dir && !window.matchMedia('(pointer: coarse)').matches)
+    show('xpc-xt-pick-dir', true);
+})();
+$('xpc-xt-pick-files')?.addEventListener('click', () => $('xpc-xt-files').click());
+$('xpc-xt-pick-dir')?.addEventListener('click', () => $('xpc-xt-dir').click());
+$('xpc-xt-files')?.addEventListener('change', (e) => xtPicked(e.target.files));
+$('xpc-xt-dir')?.addEventListener('change', (e) => xtPicked(e.target.files));
+$('xpc-xt-moved')?.addEventListener('change', xtReady);
+$('xpc-xt-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (!xtFiles.length || !$('xpc-xt-moved').checked) { xtReady(); return; }
+  const go = $('xpc-xt-go'), label = go.innerHTML;
+  go.disabled = true;
+  go.textContent = T.xt_busy;
+  show('xpc-xt-error', false); show('xpc-xt-done', false);
+  const fd = new FormData();
+  fd.append('vehicle_id', $('xpc-xt-vehicle').value);
+  fd.append('moved', '1');
+  xtFiles.forEach(f => fd.append('files', f, f.name));
+  let j = {};
+  try {
+    const r = await fetch('/api/xpeng/live/import', {method: 'POST', body: fd});
+    j = await r.json().catch(() => ({}));
+  } catch (err) { j = {}; }
+  go.innerHTML = label;
+  if (j.ok) {
+    show('xpc-xt-done', true);
+    xtFiles = []; $('xpc-xt-files').value = ''; $('xpc-xt-dir').value = '';
+    $('xpc-xt-moved').checked = false; show('xpc-xt-picked', false);
+  } else xtError(j);
+  xtReady();
+});
+
 window.addEventListener('pagehide', () => {
   const gone = login ? {login} : (preparing ? {preparing: true} : null);
   if (gone) navigator.sendBeacon && navigator.sendBeacon('/api/xpeng/connect/cancel',

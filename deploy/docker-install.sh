@@ -61,6 +61,8 @@ hole() {   # hole <remote path> <local path>
   fi
 }
 
+# Fetched every run as well: it brings the stack's current services, such as
+# the sign-in window of "Add XPENG", to an existing install.
 hole docker-compose.yml docker-compose.yml
 ok "docker-compose.yml"
 
@@ -99,6 +101,10 @@ say "Pulling the image (no build — this is a download)"
 $DOCKER compose pull
 say "Starting"
 $DOCKER compose up -d
+# The updater sibling reads its script once, when it starts, and compose only
+# recreates a container whose settings changed: restart it so it runs the
+# script fetched above. (No updater in this compose file: nothing to do.)
+$DOCKER compose restart ev-updater >/dev/null 2>&1 || true
 
 # ── 5. Wait until it actually answers ─────────────────────────────────────
 # "Container started" is not the same as "the app is up". Ask the app.

@@ -199,8 +199,11 @@ print(json.dumps(out))
         code, html = res['novehicle']
         assert code == 200 and 'xpc.' not in html
         code, html = res['nohelper']
-        assert code == 200 and 'docker compose --profile signin-helper up -d' in html
+        # Not in a container: no window, no command, the fallback in words.
+        assert code == 200 and 'data-case="native"' in html and 'docker compose' not in html
         assert 'id="xpc-open"' not in html and 'xpc-upload-form' in html
+        # The fallback stays folded: it is a fallback, not the way in.
+        assert '<details class="card mb-3 xpc-more" id="xpc-upload">' in html
         assert res['start'][0] == 503 and res['start'][1]['error'] == 'helper_missing'
         code, html = res['settings']
         assert code == 200 and 'id="sec-xpeng"' in html and 'href="/xpeng/connect"' in html
@@ -278,11 +281,24 @@ xc.HELPER_OPEN = fake
 xc.CHECK_SESSION = lambda doc: [{'key': 'k1', 'type': 'G6', 'vin_tail': '1234'}]
 out = {}
 def markers(): return sorted(f.name for f in inbox.iterdir())
-# 1. updater too old (no status file): no marker, old fallback
+from services import runtime_env
+runtime_env._cached = True          # as inside the container
+def folded(html, cmd):
+    # the command exists, but only inside the closed "advanced" part
+    at = html.find(cmd)
+    adv = html.find('id="xpc-nohelper-adv"')
+    return 0 <= adv < at and '<details class="xpc-more xpc-adv mt-1" id="xpc-nohelper-adv">' in html
+# 1. no updater next to us: no marker, the case in words, commands folded
 out['old_start'] = post('/api/xpeng/connect/start', {'vehicle_id': 1})
 out['old_markers'] = markers()
 code, html = page('/xpeng/connect')
-out['old_page'] = ['docker compose --profile signin-helper up -d' in html, 'id="xpc-open"' in html]
+out['old_page'] = ['data-case="off"' in html, 'id="xpc-open"' in html,
+                   folded(html, 'docker-install.sh'), folded(html, 'docker compose up -d ev-signin-helper')]
+# 1b. an updater older than the on-demand start: "refresh the installation once"
+(inbox / 'update.status').write_text('{"state":"idle"}')
+code, html = page('/xpeng/connect')
+out['older_page'] = ['data-case="old"' in html, 'id="xpc-open"' in html, folded(html, 'docker-install.sh')]
+(inbox / 'update.status').unlink()
 # 2. updater supports it: one tap writes the marker, answers "preparing"
 (inbox / 'signin-helper.status').write_text('{"state":"idle","detail":"","at":""}')
 code, html = page('/xpeng/connect')
@@ -326,10 +342,16 @@ fake.version = None
 post('/api/xpeng/connect/start', {'vehicle_id': 1})
 post('/api/xpeng/connect/cancel', {'preparing': True})
 out['stop_after_preparing_cancel'] = 'signin-helper.stop' in markers()
+# 7. the owner removed the window from the compose file: said in words, no button
+(inbox / 'signin-helper.status').write_text('{"state":"absent","detail":"","at":""}')
+code, html = page('/xpeng/connect')
+out['absent_page'] = ['data-case="off"' in html, 'id="xpc-open"' in html]
 print(json.dumps(out))
 """ % os.path.join(d, 'inbox'))
         assert res['old_start'][0] == 503 and res['old_markers'] == []
-        assert res['old_page'] == [True, False]
+        assert res['old_page'] == [True, False, True, True]
+        assert res['older_page'] == [True, False, True]
+        assert res['absent_page'] == [True, False]
         assert res['new_page'] == [True, True, False]
         assert res['foreign'] == 403 and res['foreign_markers'] == ['signin-helper.status']
         assert res['start'] == [202, {'preparing': True}]

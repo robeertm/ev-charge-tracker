@@ -32,9 +32,10 @@ set -eu
 INBOX="${EV_UPDATER_INBOX:-/inbox}"
 PROJECT="${EV_UPDATER_PROJECT:-/project}"
 SERVICE="${EV_UPDATER_SERVICE:-ev-charge-tracker}"
-# v3.0.221: the optional sign-in helper (compose profile "signin-helper").
-# Updated together with the app, but only when it is already running —
-# an install that never switched it on must not download a browser.
+# The sign-in window of "Add XPENG". In current compose files it is part of
+# the stack: kept running (it idles as a small web server) and updated with
+# the app. Older compose files keep it in the profile "signin-helper": there
+# it is started on demand and only updated when it is there at all.
 HELPER_SERVICE="${EV_UPDATER_HELPER_SERVICE:-ev-signin-helper}"
 INTERVAL="${EV_UPDATER_INTERVAL:-5}"
 # On-demand sign-in helper: stopped again when nobody asked for it for this
@@ -91,22 +92,59 @@ compose_args() {
     printf '%s\n' "$@"
 }
 
-aktualisiere_helfer() {
-    # Fixed service name, never taken from the request. Only when a
-    # container of THIS project runs that service; a failure here leaves the
-    # app updated and is only logged (the helper keeps its old version).
-    [ -n "${PROJEKT:-}" ] || return 0
-    laeuft="$(docker ps -q \
+helfer_ist_standard() {
+    # Listed without any profile = part of this stack (current compose
+    # files). A compose file that keeps it in the profile "signin-helper"
+    # lists it only with that profile switched on.
+    # shellcheck disable=SC2046
+    docker compose $(compose_args) config --services 2>/dev/null \
+        | grep -qx "$HELPER_SERVICE"
+}
+
+helfer_definiert() {
+    # In the compose file at all, part of the stack or in the old profile.
+    # Not there = the owner removed it on purpose: the app then says so
+    # instead of offering a button that cannot work.
+    # shellcheck disable=SC2046
+    docker compose $(compose_args) --profile signin-helper config --services 2>/dev/null \
+        | grep -qx "$HELPER_SERVICE"
+}
+
+helfer_vorhanden() {
+    # A container of THIS project for the fixed service, running or not.
+    [ -n "${PROJEKT:-}" ] || return 1
+    da="$(docker ps -aq \
         --filter "label=com.docker.compose.project=$PROJEKT" \
         --filter "label=com.docker.compose.service=$HELPER_SERVICE" 2>/dev/null || true)"
-    [ -n "$laeuft" ] || return 0
-    echo "[updater] $(date -u +%FT%TZ) sign-in helper" >> "$LOG"
-    # shellcheck disable=SC2046
-    if docker compose $(compose_args) --profile signin-helper pull "$HELPER_SERVICE" >> "$LOG" 2>&1 \
-       && docker compose $(compose_args) --profile signin-helper up -d --no-deps "$HELPER_SERVICE" >> "$LOG" 2>&1; then
-        echo "[updater] sign-in helper updated" >> "$LOG"
-    else
-        echo "[updater] sign-in helper update FAILED (app is updated)" >> "$LOG"
+    [ -n "$da" ]
+}
+
+aktualisiere_helfer() {
+    # Fixed service name, never taken from the request. A failure here
+    # leaves the app updated and is only logged (the helper keeps its old
+    # version).
+    #
+    #   part of the stack      pull + up: created if missing, kept current
+    #                          and running
+    #   profile, running       pull + up: same version as the app
+    #   profile, stopped       pull only: the next start is quick and current
+    #   profile, never started nothing: no browser download for an install
+    #                          that never asked for it
+    [ -n "${PROJEKT:-}" ] || return 0
+    if helfer_ist_standard || helfer_laeuft; then
+        echo "[updater] $(date -u +%FT%TZ) sign-in helper" >> "$LOG"
+        # shellcheck disable=SC2046
+        if docker compose $(compose_args) --profile signin-helper pull "$HELPER_SERVICE" >> "$LOG" 2>&1 \
+           && docker compose $(compose_args) --profile signin-helper up -d --no-deps "$HELPER_SERVICE" >> "$LOG" 2>&1; then
+            echo "[updater] sign-in helper updated" >> "$LOG"
+        else
+            echo "[updater] sign-in helper update FAILED (app is updated)" >> "$LOG"
+        fi
+    elif helfer_vorhanden; then
+        echo "[updater] $(date -u +%FT%TZ) sign-in helper (sleeping): fetch only" >> "$LOG"
+        # shellcheck disable=SC2046
+        docker compose $(compose_args) --profile signin-helper pull "$HELPER_SERVICE" >> "$LOG" 2>&1 \
+            || echo "[updater] sign-in helper fetch FAILED (app is updated)" >> "$LOG"
     fi
 }
 
@@ -155,6 +193,11 @@ starte_helfer() {
         schreibe_helfer_status running "already running"
         return 0
     fi
+    if ! helfer_definiert; then
+        HELPER_SINCE=0
+        schreibe_helfer_status absent "not in the compose file"
+        return 0
+    fi
     schreibe_helfer_status pulling "downloading the sign-in window"
     echo "[updater] $(date -u +%FT%TZ) sign-in helper: start" >> "$LOG"
     # A failed pull is not fatal when the image is already on the host.
@@ -175,6 +218,12 @@ starte_helfer() {
 
 stoppe_helfer() {
     HELPER_SINCE=0
+    if helfer_ist_standard; then
+        # Part of the stack: between sign-ins it is a small idle web server
+        # and stays, so the next sign-in opens at once.
+        schreibe_helfer_status running "part of the stack"
+        return 0
+    fi
     schreibe_helfer_status stopping "stopping"
     echo "[updater] $(date -u +%FT%TZ) sign-in helper: stop" >> "$LOG"
     # The image stays, so the next start is quick.
@@ -216,7 +265,11 @@ if [ -z "${PROJEKT:-}" ]; then
     echo "[updater] no compose labels — cannot pin the project name" >> "$LOG"
 else
     schreibe_status idle "waiting"
-    schreibe_helfer_status idle "waiting"
+    if helfer_definiert; then
+        schreibe_helfer_status idle "waiting"
+    else
+        schreibe_helfer_status absent "not in the compose file"
+    fi
 fi
 echo "[updater] watching $REQUEST (service=$SERVICE, project=$PROJEKT, dir=$HOSTDIR)" >> "$LOG"
 

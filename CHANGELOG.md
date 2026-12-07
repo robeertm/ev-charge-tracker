@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Live values set up with a file picker**: in *Add XPENG* → *Live values* the xpengtoolkit way is now three steps — *Choose files* (or *Choose folder* on a computer; a zip or tar works too), tick *I have stopped the Home Assistant integration*, *Take over*. The browser sends only file names the tracker knows; the server collects them by base name from folders and archives (links, oversized entries, broken archives and packed bombs are refused within fixed limits, nothing is written to disk unsealed, `xpeng_api.py` is parsed, never executed), checks the whole set before it stores anything, names missing files in plain words, stores profile and sign-in sealed, switches the car to the live access and asks for a first refresh. Home Assistant's `core.config_entries` works as well; with several XPENG entries the one matching the car's VIN is taken. The shell commands stay, folded away under *For advanced users*.
+
+### Changed
+
+- **The sign-in window is part of the Docker stack**: the compose file runs `ev-signin-helper` by default (it idles as a small web server; the virtual screen and browser start only for a sign-in), so signing in for the energy report is two taps — *Add XPENG*, *Open sign-in window* — plus XPENG's own puzzle, with no command. The updater keeps it running and updates it with the app; older compose files that keep it in the profile `signin-helper` are still started on demand and updated when present. When the service was removed on purpose the updater reports that, and the page says so instead of offering a button. The installer restarts the updater after fetching its script, so a re-run takes effect at once.
+- "Add XPENG" without commands in view: when the sign-in window cannot open here, the page names the case in plain words (installation without Docker, installation older than the window, window switched off) and keeps the installer line and the compose command folded under *For advanced users*. The fallback "take over a sign-in from another computer" is always folded and worded without technical terms, in all six languages.
+- The two live-value ways sit one below the other, the xpengtoolkit card split into explanation and form, so no card stands next to an empty one at desktop width.
+
 ## v3.0.223 (2026-12-07)
 
 ### Added
