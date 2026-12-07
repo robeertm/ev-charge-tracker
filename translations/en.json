@@ -1262,6 +1262,7 @@
   "trips.total_km": "Total {u_dist}",
   "trips.total_trips": "Trips",
   "trips.unknown_location": "Unknown location",
+  "trips.via": "via {places}",
   "trips.work": "Work",
   "wiz.done": "Done!",
   "wiz.done_desc": "Your passphrase and password are set. Your EV Tracker instance is now yours alone.",

@@ -1275,6 +1275,7 @@
   "trips.total_km": "Gesamt {u_dist}",
   "trips.total_trips": "Fahrten",
   "trips.unknown_location": "Ort unbekannt",
+  "trips.via": "über {places}",
   "trips.work": "Arbeit",
   "wiz.done": "Fertig!",
   "wiz.done_desc": "Deine Passphrase und dein Passwort sind gesetzt. Ab jetzt gehört deine EV-Tracker-Instanz ganz dir.",

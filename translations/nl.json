@@ -1275,6 +1275,7 @@
   "trips.total_km": "Totaal {u_dist}",
   "trips.total_trips": "Ritten",
   "trips.unknown_location": "Onbekende locatie",
+  "trips.via": "via {places}",
   "trips.work": "Werk",
   "wiz.done": "Klaar!",
   "wiz.done_desc": "Je wachtwoord en passphrase zijn ingesteld. Je EV Tracker-instantie is nu volledig van jou.",

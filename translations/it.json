@@ -1275,6 +1275,7 @@
   "trips.total_km": "{u_dist} totali",
   "trips.total_trips": "Viaggi",
   "trips.unknown_location": "Luogo sconosciuto",
+  "trips.via": "via {places}",
   "trips.work": "Lavoro",
   "wiz.done": "Fatto!",
   "wiz.done_desc": "La tua passphrase e la tua password sono impostate. La tua istanza di EV Tracker è ora solo tua.",

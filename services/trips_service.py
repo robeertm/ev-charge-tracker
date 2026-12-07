@@ -276,6 +276,36 @@ def _odo_confirmed_departure(open_evt, sync):
     return row.timestamp if row is not None else None
 
 
+def _seen_standing_until(open_evt, sync):
+    """The last moment the car was seen standing at ``open_evt`` before the
+    move that ``sync`` shows — or ``None`` to keep the poll time.
+
+    A source that reports every ten minutes often shows a car that is
+    already several kilometres away with a fresh fix (measured: 6 km from
+    home at the first poll after leaving). Dating the departure on that
+    poll cut up to ten minutes off the drive and put it on the stop. When
+    the odometer advanced by at least 1 km, the car left after the last
+    poll that still showed it standing here: ``last_seen_at`` (advanced
+    only by fresh fixes on the spot or by unchanged polls at the stop's
+    odometer) or the last row at the stop's odometer, whichever is later.
+
+    Only for cars without their own trip source: a car whose manufacturer
+    reports trips gets its departure from the trip reconcile, as before.
+    """
+    odo = open_evt.odometer_departed or open_evt.odometer_arrived
+    if (odo is None or sync.odometer_km is None or sync.timestamp is None
+            or open_evt.arrived_at is None):
+        return None
+    if sync.odometer_km - odo < 1:
+        return None
+    if _records_own_trips(getattr(open_evt, 'vehicle_id', None)):
+        return None
+    cands = [t for t in (open_evt.last_seen_at,
+                         _odo_confirmed_departure(open_evt, sync))
+             if t is not None and open_evt.arrived_at < t < sync.timestamp]
+    return max(cands) if cands else None
+
+
 def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """Great-circle distance in meters between two coordinates."""
     R = 6_371_000.0
@@ -925,6 +955,12 @@ def update_parking_from_sync(sync, seen_at=None) -> Optional[ParkingEvent]:
         # trip start shortly afterwards anyway; for brands without
         # tripinfo this is the safest single-sync-sourced anchor.
         open_evt.departed_at = sync.timestamp
+        # Cars without their own trip source: the odometer says the car
+        # had already driven when this fix was taken, so it left after the
+        # last moment it was seen standing here, not at this poll.
+        _ab = _seen_standing_until(open_evt, sync)
+        if _ab is not None:
+            open_evt.departed_at = _ab
         if open_evt.odometer_departed is None and sync.odometer_km is not None:
             open_evt.odometer_departed = sync.odometer_km
         if open_evt.soc_departed is None and sync.soc_percent is not None:
@@ -1603,6 +1639,113 @@ class _EvList(list):
     """List of ParkingEvent rows that may carry a precomputed index."""
 
 
+# A waypoint only counts as "via" a saved place when its fix was taken
+# during the drive and is at most this old at its poll.
+VIA_FIX_MAX_MIN = STALE_GPS_MAX_MIN
+
+
+def _load_via_points(events, locations=None) -> dict:
+    """Polls taken DURING a drive at a saved place (home, work, favourite).
+
+    A source that reports about every ten minutes does not show a short
+    stop as a stop: one poll at the place, the next one already further on.
+    The trip log keeps such a drive as one trip (see ``_drove_through``)
+    and names the saved place it passed as "via …" instead of cutting the
+    drive into pieces. Only cars without their own trip source — a car whose
+    manufacturer reports trips has its stops from there.
+
+    Returns ``{vehicle_id: [(timestamp, odometer, fix, label, name, lat,
+    lon), …]}``, oldest first. Only polls with a position at a saved place
+    and an odometer; whether a point lies inside a drive is decided per trip
+    in ``_via_for_trip``.
+    """
+    if not events:
+        return {}
+    if locations is None:
+        locations = _load_locations()
+    if not (locations.get('home') or locations.get('work')
+            or locations.get('favorites')):
+        return {}
+    from models.database import VehicleSync
+    vids = {e.vehicle_id for e in events}
+    out = {}
+    for vid in vids:
+        if _records_own_trips(vid):
+            continue
+        first = min((e.arrived_at for e in events
+                     if e.vehicle_id == vid and e.arrived_at is not None),
+                    default=None)
+        if first is None:
+            continue
+        q = (db.session.query(VehicleSync.timestamp, VehicleSync.odometer_km,
+                              VehicleSync.location_last_updated_at,
+                              VehicleSync.location_lat, VehicleSync.location_lon)
+             .filter(VehicleSync.timestamp >= first,
+                     VehicleSync.odometer_km.isnot(None),
+                     VehicleSync.location_lat.isnot(None),
+                     VehicleSync.location_lon.isnot(None)))
+        if vid is not None:
+            q = q.filter(VehicleSync.vehicle_id == vid)
+        pts = []
+        for ts, odo, fix, lat, lon in q.order_by(VehicleSync.timestamp.asc()):
+            label, name = _classify_location(float(lat), float(lon), locations)
+            if label not in ('home', 'work', 'favorite'):
+                continue
+            pts.append((ts, odo, fix, label, name, float(lat), float(lon)))
+        if pts:
+            out[vid] = pts
+    return out
+
+
+def _same_place(evt, label, name, lat, lon) -> bool:
+    if evt is None:
+        return False
+    if evt.label in ('home', 'work') and evt.label == label:
+        return True
+    if evt.label == 'favorite' and label == 'favorite' and evt.favorite_name == name:
+        return True
+    if evt.lat and evt.lon:
+        return _haversine_m(float(evt.lat), float(evt.lon), lat, lon) <= 200.0
+    return False
+
+
+def _via_for_trip(points, prev, curr) -> list:
+    """Saved places a drive passed between ``prev`` and ``curr``.
+
+    A point belongs to the drive when its poll lies between departure and
+    arrival, its odometer strictly between the trip's start and end (the car
+    had driven and was not there yet), and its fix was taken after the
+    departure and is fresh at the poll. The start and end places themselves
+    are never "via". Consecutive repeats of one place count once.
+    """
+    if not points or prev.departed_at is None or curr.arrived_at is None:
+        return []
+    start_km = (prev.odometer_departed if prev.odometer_departed is not None
+                else prev.odometer_arrived)
+    end_km = curr.odometer_arrived
+    if start_km is None or end_km is None or end_km - start_km < 2:
+        return []
+    keys = [p[0] for p in points]
+    i = bisect.bisect_right(keys, prev.departed_at)
+    via = []
+    while i < len(points) and points[i][0] < curr.arrived_at:
+        ts, odo, fix, label, name, lat, lon = points[i]
+        i += 1
+        if not (start_km < odo < end_km):
+            continue
+        if fix is not None:
+            if fix <= prev.departed_at:
+                continue
+            if (ts - fix).total_seconds() / 60.0 > VIA_FIX_MAX_MIN:
+                continue
+        if _same_place(prev, label, name, lat, lon) or _same_place(curr, label, name, lat, lon):
+            continue
+        entry = {'label': label, 'name': None if label in ('home', 'work') else name}
+        if not via or via[-1] != entry:
+            via.append(entry)
+    return via
+
+
 def _find_pe_containing(events, ts):
     """First PE whose [arrived_at, departed_at or +infinity] contains
     ``ts`` (inclusive on both ends). Returns None when no PE covers ts."""
@@ -1760,6 +1903,12 @@ def _get_trips_uncached(limit: Optional[int] = None,
 
     trips = []
     pe_covered_dates = set()
+    # Saved places a drive passed ("via …"), see _load_via_points.
+    try:
+        via_points = _load_via_points(events)
+    except Exception:
+        db.session.rollback()
+        via_points = {}
     used_sdk_ids: set = set()
 
     # Primary: ParkingEvent pairs.
@@ -1856,6 +2005,16 @@ def _get_trips_uncached(limit: Optional[int] = None,
             (prev.departed_at - ts_start_soc).total_seconds() / 60.0
             if ts_start_soc is not None else None
         )
+        # The start reading was taken during this stop and the car
+        # was seen standing there, unchanged, until the departure (an
+        # unchanged poll writes no row, but it proves nothing changed — the
+        # state of charge included). Then the reading is the one at the
+        # departure, however long ago its row was written.
+        if (soc_dep_gap is not None and soc_dep_gap > _SYNC_GAP_TOLERANCE_MIN
+                and prev.arrived_at is not None and prev.last_seen_at is not None
+                and prev.arrived_at <= ts_start_soc <= prev.departed_at
+                and prev.departed_at <= prev.last_seen_at):
+            soc_dep_gap = 0.0
         soc_unreliable = (
             ts_start_soc is None or ts_end_soc is None
             or (soc_dep_gap is not None and soc_dep_gap > _SYNC_GAP_TOLERANCE_MIN)
@@ -1902,6 +2061,9 @@ def _get_trips_uncached(limit: Optional[int] = None,
             'source': 'polled',
             'vehicle_id': prev.vehicle_id,
         }
+        _via = _via_for_trip(via_points.get(prev.vehicle_id), prev, curr)
+        if _via:
+            trip['via'] = _via
 
         # Hyundai silence degradation: if the origin PE's last fresh-GPS
         # confirmation is more than ORIGIN_SILENCE_MAX_MIN before the trip's

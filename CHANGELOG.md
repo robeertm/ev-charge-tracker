@@ -15,6 +15,11 @@
 ### Fixed
 
 - Settings no longer reopens the car wizard on every visit for a car whose connection needs no password (a Leapmotor Mate without a Mate password, XPENG (live)): a car counts as connected when it has everything its brand needs, not only when a password is stored.
+- **Trips from a source that reports about every ten minutes** (the XPENG integration in Home Assistant is one) come out as whole drives. Replayed on a real afternoon that showed as nine pieces ("work → work", "city → city" …, arrival at home missing): it is now four trips — work → home, home → city *via work*, city → a second stop 2 km on, that stop → home.
+  - A drive that passes a saved place (home, work, favourite) with only one poll there, the next one already further on, stays one trip; the trip log names the place under the destination ("via Work"). Street names on the way are not listed. Only for cars without their own trip source.
+  - The departure of such a car is the last moment it was seen standing at its stop (an unchanged poll or the last row at the stop's odometer), no longer the first poll that already shows it kilometres away with a fresh fix — measured: up to ten minutes of driving were booked as parking.
+  - The state of charge at that departure counts as measured when the car was seen standing, unchanged, until then (an unchanged poll writes no row but proves nothing changed), instead of falling back to an estimate because its row is older than 30 minutes.
+  - A stop that only has the coordinate frozen since the previous stop stays "unknown location" (editable in the trip dialog) instead of repeating the previous place.
 
 ## v3.0.223 (2026-12-07)
 

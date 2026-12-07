@@ -196,6 +196,9 @@
                             {% elif tr.to.label == 'unknown' %}<span class="text-muted"><i class="bi bi-geo-alt-slash"></i> {{ t('trips.unknown_location') }}</span>
                             {% elif tr.to.address %}{{ tr.to.address }}
                             {% else %}<span class="text-muted fst-italic trip-resolving">{{ t('trips.resolving') }}</span>{% endif %}
+                            {# Saved places a drive passed without a stop of its own #}
+                            {% if tr.via %}{% set _via_names = [] %}{% for v in tr.via %}{% set _ = _via_names.append(v.name or (t('trips.home') if v.label == 'home' else t('trips.work') if v.label == 'work' else '')) %}{% endfor %}
+                            <div class="text-muted trip-via">{{ t('trips.via', places=_via_names | reject('equalto', '') | join(', ')) }}</div>{% endif %}
                         </td>
                         <td class="text-end">{% if tr.km %}{{ tr.km|dist(mi_nd=1) }}{% endif %}</td>
                         <td class="text-end">{% if tr.soc_used %}{% if tr.soc_estimated %}<i class="bi bi-asterisk small text-muted" title="{{ t('trips.soc_estimated') }}"></i> {% endif %}−{{ tr.soc_used }}%{% endif %}</td>
