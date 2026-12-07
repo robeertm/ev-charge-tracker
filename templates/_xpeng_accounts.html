@@ -1,0 +1,58 @@
+{# Connected XPENG energy-report accounts (v3.0.219). Used by the assistant
+   and by Settings. Expects `accounts` (xpeng_accounts.accounts()). #}
+{% macro when(d) -%}{{ d.strftime('%d.%m.%Y %H:%M') if d else '–' }}{%- endmacro %}
+<style>
+.xpc-acc { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .75rem; padding: .6rem 0; border-top: 1px solid var(--bs-border-color); }
+.xpc-acc:first-child { border-top: 0; padding-top: 0; }
+.xpc-acc-main { min-width: 0; flex: 1 1 16rem; }
+.xpc-acc-actions { display: flex; gap: .4rem; flex: 0 0 auto; }
+.xpc-acc-actions .btn { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .3rem; }
+</style>
+{% if accounts %}
+<ul class="list-unstyled mb-0 xpc-acc-list">
+{% for a in accounts %}
+<li class="xpc-acc" data-vehicle="{{ a.vehicle_id }}">
+    <div class="xpc-acc-main">
+        <div class="fw-semibold text-break">{{ a.vehicle_name or t('xpc.vehicle_n', n=a.vehicle_id) }}
+            {% if a.car_type %}<span class="text-muted fw-normal small">· {{ a.car_type }}{% if a.vin_tail %} ··{{ a.vin_tail }}{% endif %}</span>{% endif %}</div>
+        <div class="small text-muted">
+            {% if a.session == 'ok' %}<span class="badge text-bg-success">{{ t('xpc.st_ok') }}</span>
+            {% elif a.session == 'expired' %}<span class="badge text-bg-warning">{{ t('xpc.st_expired') }}</span>
+            {% elif a.session == 'error' %}<span class="badge text-bg-danger">{{ t('xpc.st_error') }}</span>
+            {% else %}<span class="badge text-bg-secondary">{{ t('xpc.st_new') }}</span>{% endif %}
+            <span class="ms-1">{{ t('xpc.last_fetch') }}: {{ when(a.last_run_at) }}</span>
+            {% if a.session == 'expired' and a.expired_since %}<span class="ms-1">· {{ t('xpc.expired_since', since=when(a.expired_since)) }}</span>{% endif %}
+        </div>
+    </div>
+    <div class="xpc-acc-actions">
+        {% if a.session == 'expired' %}
+        <a class="btn btn-sm btn-warning" href="/xpeng/connect?vehicle={{ a.vehicle_id }}"><i class="bi bi-box-arrow-in-right"></i> {{ t('xpc.sign_in_again') }}</a>
+        {% else %}
+        <button type="button" class="btn btn-sm btn-outline-primary" data-xpc-run="{{ a.vehicle_id }}"><i class="bi bi-arrow-repeat"></i> {{ t('xpc.fetch_now') }}</button>
+        {% endif %}
+        <button type="button" class="btn btn-sm btn-outline-danger" data-xpc-remove="{{ a.vehicle_id }}" title="{{ t('xpc.remove') }}" aria-label="{{ t('xpc.remove') }}"><i class="bi bi-trash"></i></button>
+    </div>
+</li>
+{% endfor %}
+</ul>
+<script>
+(function(){
+  if (window.__xpcAccBound) return; window.__xpcAccBound = true;
+  function post(url){ return fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'}).then(function(r){ return r.json(); }); }
+  document.addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-xpc-run],[data-xpc-remove]');
+    if (!b) return;
+    if (b.dataset.xpcRun) {
+      b.disabled = true;
+      post('/api/xpeng/accounts/' + b.dataset.xpcRun + '/run').then(function(){
+        b.innerHTML = '<i class="bi bi-hourglass-split"></i> ' + {{ t('xpc.fetch_queued')|tojson }};
+      });
+    } else if (confirm({{ t('xpc.remove_confirm')|tojson }})) {
+      post('/api/xpeng/accounts/' + b.dataset.xpcRemove + '/remove').then(function(){ location.reload(); });
+    }
+  });
+})();
+</script>
+{% else %}
+<p class="text-muted small mb-0">{{ t('xpc.no_accounts') }}</p>
+{% endif %}

@@ -67,6 +67,36 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock
     entrypoint: ["/bin/sh", "/project/deploy/updater.sh"]
 
+  # ── Optional: sign-in helper for "Add XPENG" (v3.0.219) ─────────────
+  # A small browser on a virtual screen that the app shows inside its
+  # "Add XPENG" assistant, so a driver can sign in on XPENG's own page and
+  # solve its slider puzzle there. Off by default (it adds a few hundred
+  # megabytes); switch it on once with
+  #
+  #   docker compose --profile signin-helper up -d
+  #
+  # or put COMPOSE_PROFILES=signin-helper into the .env file. No port is
+  # published: only the app reaches it, on this stack's own network, and it
+  # shows its screen to the driver only through the app, with a short-lived
+  # token per sign-in. It runs as an unprivileged user with a read-only file
+  # system, and its browser may load only XPENG's sign-in and report pages
+  # and the puzzle provider. The in-app update button updates it together
+  # with the app.
+  ev-signin-helper:
+    image: ghcr.io/robeertm/ev-charge-tracker-signin-helper:latest
+    container_name: ev-charge-tracker-signin-helper
+    profiles: ["signin-helper"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /home/helper:uid=10001,gid=10001,mode=0700
+    shm_size: "256m"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      TZ: "${TZ:-Europe/Berlin}"
+
 volumes:
   ev-tracker-data:
   ev-updater-inbox:

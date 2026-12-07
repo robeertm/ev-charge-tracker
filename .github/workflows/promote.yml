@@ -234,6 +234,44 @@ jobs:
           docker buildx imagetools create -t "$SLUG:latest" "$SLUG:${{ steps.fassung.outputs.version }}"
           echo "::notice::latest zeigt jetzt auf ${{ steps.fassung.outputs.version }}"
 
+      # 🔑 v3.0.219: der optionale Anmelde-Helfer zieht mit. Sein Abbild baut
+      # signin-helper-image.yml bei jeder Freigabe; hier wird gewartet, bis
+      # es zu DIESER Fassung da ist, es wird einmal gestartet (Gesundheit +
+      # Fassung aus /health) und erst dann wandert sein `:latest`. Ein
+      # fehlendes oder kaputtes Helfer-Abbild haelt das App-`:latest` nicht
+      # auf (das ist schon gesetzt), macht diesen Lauf aber rot.
+      - name: Anmelde-Helfer — Rauchprobe und :latest
+        run: |
+          set -euo pipefail
+          H="${{ env.REGISTRY }}/${{ steps.repo.outputs.slug }}-signin-helper"
+          VER="${{ steps.fassung.outputs.version }}"
+          ende=$((SECONDS + 2400))
+          until docker buildx imagetools inspect "$H:$VER" > /dev/null 2>&1; do
+            if [ $SECONDS -ge $ende ]; then
+              echo "::error::$H:$VER ist nach 40 Minuten nicht veroeffentlicht."
+              exit 1
+            fi
+            sleep 20
+          done
+          docker run -d --name helfer-probe --read-only --tmpfs /tmp \
+            --tmpfs /home/helper:uid=10001,gid=10001,mode=0700 \
+            --cap-drop ALL --security-opt no-new-privileges:true "$H:$VER"
+          ok=""
+          for i in $(seq 1 30); do
+            if out="$(docker exec helfer-probe python -c "import json,urllib.request;print(json.load(urllib.request.urlopen('http://127.0.0.1:7700/health',timeout=3))['version'])" 2>/dev/null)"; then
+              ok="$out"; break
+            fi
+            sleep 2
+          done
+          docker exec helfer-probe python -c "import playwright, os; assert os.path.isfile('/opt/novnc/core/rfb.js')"
+          docker rm -f helfer-probe >/dev/null
+          if [ "$ok" != "$VER" ]; then
+            echo "::error::Helfer meldet Fassung '$ok', erwartet $VER."
+            exit 1
+          fi
+          docker buildx imagetools create -t "$H:latest" "$H:$VER"
+          echo "::notice::Anmelde-Helfer latest zeigt jetzt auf $VER"
+
       - name: Nachlesen, worauf :latest zeigt
         run: |
           docker buildx imagetools inspect "${{ env.REGISTRY }}/${{ steps.repo.outputs.slug }}:latest" | head -20

@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+{% block title %}{{ t('xpc.title') }} — EV Charge Tracker{% endblock %}
+{% block head %}
+<style>
+.xpc-wrap { max-width: 1100px; margin: 0 auto; }
+.xpc-steps .card { height: 100%; }
+.xpc-steps .xpc-num { display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--bs-primary); color: #fff; font-weight: 600; font-size: .9rem; flex: 0 0 auto; }
+.xpc-steps ul { padding-left: 1.1rem; margin-bottom: 0; }
+.xpc-steps li { margin-bottom: .25rem; }
+.xpc-btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; }
+.xpc-screen { position: relative; width: 100%; aspect-ratio: var(--xpc-ratio, 1024 / 720); background: #1d2125; border: 1px solid var(--bs-border-color); border-radius: .5rem; overflow: hidden; }
+.xpc-screen > div { width: 100%; height: 100%; }
+.xpc-screen .xpc-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: .6rem; color: #dee2e6; font-size: .95rem; padding: 1rem; text-align: center; }
+.xpc-type { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; }
+.xpc-keys { display: flex; flex-wrap: wrap; gap: .5rem; }
+.xpc-keys .btn, .xpc-type .btn, .xpc-type .form-control { min-height: 44px; }
+.xpc-cmd { display: flex; align-items: stretch; gap: .5rem; }
+.xpc-cmd code { flex: 1 1 auto; min-width: 0; display: block; padding: .6rem .75rem; background: var(--bs-tertiary-bg); border-radius: .375rem; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--bs-body-color); }
+.xpc-cmd .btn { min-height: 44px; min-width: 44px; }
+.xpc-car { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding: .4rem .75rem; border: 1px solid var(--bs-border-color); border-radius: .5rem; margin-bottom: .5rem; cursor: pointer; }
+.xpc-car input { width: 1.2rem; height: 1.2rem; }
+details.xpc-more > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: .4rem; list-style: none; }
+details.xpc-more > summary::-webkit-details-marker { display: none; }
+details.xpc-more[open] > summary .bi-chevron-right { transform: rotate(90deg); }
+details.xpc-more > summary .bi-chevron-right { transition: transform .15s; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="xpc-wrap">
+<h4 class="mb-1"><i class="bi bi-plug"></i> {{ t('xpc.title') }}</h4>
+<p class="text-muted mb-3">{{ t('xpc.lead') }}</p>
+
+<div class="row g-3 xpc-steps mb-3">
+    <div class="col-12 col-md-4"><div class="card"><div class="card-body">
+        <div class="d-flex align-items-center gap-2 mb-2"><span class="xpc-num">1</span><strong>{{ t('xpc.what_title') }}</strong></div>
+        <ul class="small">
+            <li>{{ t('xpc.what_1') }}</li>
+            <li>{{ t('xpc.what_2') }}</li>
+            <li>{{ t('xpc.what_3') }}</li>
+        </ul>
+    </div></div></div>
+    <div class="col-12 col-md-4"><div class="card"><div class="card-body">
+        <div class="d-flex align-items-center gap-2 mb-2"><span class="xpc-num">2</span><strong>{{ t('xpc.app_title') }}</strong></div>
+        <ul class="small">
+            <li>{{ t('xpc.app_1') }}</li>
+            <li>{{ t('xpc.app_2') }}</li>
+        </ul>
+    </div></div></div>
+    <div class="col-12 col-md-4"><div class="card"><div class="card-body">
+        <div class="d-flex align-items-center gap-2 mb-2"><span class="xpc-num">3</span><strong>{{ t('xpc.need_title') }}</strong></div>
+        <ul class="small">
+            <li>{{ t('xpc.need_1') }}</li>
+            <li>{{ t('xpc.need_2') }}</li>
+            <li>{{ t('xpc.need_3') }}</li>
+        </ul>
+    </div></div></div>
+</div>
+
+<div class="card mb-3" id="xpc-signin">
+    <div class="card-header fw-bold"><i class="bi bi-box-arrow-in-right"></i> {{ t('xpc.signin_title') }}</div>
+    <div class="card-body">
+        {% if not vehicles %}
+        <div class="alert alert-info mb-0">{{ t('xpc.no_vehicle') }}
+            <a href="/settings#sec-fleet">{{ t('xpc.no_vehicle_link') }}</a></div>
+        {% else %}
+        <div class="row g-2 align-items-end mb-3">
+            <div class="col-12 col-sm-6 col-lg-5">
+                <label class="form-label small mb-1" for="xpc-vehicle">{{ t('xpc.vehicle') }}</label>
+                <select class="form-select xpc-btn" id="xpc-vehicle">
+                    {% for v in vehicles %}<option value="{{ v.id }}" {{ 'selected' if v.id == picked }}>{{ v.name }}</option>{% endfor %}
+                </select>
+            </div>
+            {% if helper.present %}
+            <div class="col-12 col-sm-6 col-lg-4">
+                <button type="button" class="btn btn-primary w-100 xpc-btn" id="xpc-open"><i class="bi bi-window"></i> {{ t('xpc.open') }}</button>
+            </div>
+            {% endif %}
+        </div>
+
+        {% if helper.present %}
+            {% if helper.outdated %}
+            <div class="alert alert-warning small py-2">{{ t('xpc.helper_outdated', helper=helper.version, app=app_version) }}</div>
+            {% endif %}
+            <div id="xpc-session" hidden>
+                <div class="d-flex align-items-center gap-2 mb-2" role="status" aria-live="polite">
+                    <span class="spinner-border spinner-border-sm text-primary" id="xpc-spin" aria-hidden="true"></span>
+                    <span id="xpc-state" class="small">{{ t('xpc.s_starting') }}</span>
+                </div>
+                <div class="xpc-screen mb-2" id="xpc-screen"><div class="xpc-wait" id="xpc-wait"><span class="spinner-border spinner-border-sm" aria-hidden="true"></span> {{ t('xpc.s_starting') }}</div></div>
+                <p class="small text-muted mb-2">{{ t('xpc.type_hint') }}</p>
+                <div class="xpc-type mb-2">
+                    <input type="password" class="form-control" id="xpc-text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="{{ t('xpc.type_placeholder') }}" aria-label="{{ t('xpc.type_placeholder') }}">
+                    <button type="button" class="btn btn-outline-primary" id="xpc-send"><i class="bi bi-send"></i> {{ t('xpc.send') }}</button>
+                </div>
+                <div class="xpc-keys mb-2">
+                    <button type="button" class="btn btn-outline-secondary" data-key="65293">{{ t('xpc.key_enter') }}</button>
+                    <button type="button" class="btn btn-outline-secondary" data-key="65288"><i class="bi bi-backspace"></i> {{ t('xpc.key_back') }}</button>
+                    <button type="button" class="btn btn-outline-secondary" data-key="65289">{{ t('xpc.key_tab') }}</button>
+                    <button type="button" class="btn btn-outline-secondary" id="xpc-show" aria-pressed="false"><i class="bi bi-eye"></i> {{ t('xpc.show_text') }}</button>
+                    <button type="button" class="btn btn-outline-danger ms-auto" id="xpc-cancel"><i class="bi bi-x-lg"></i> {{ t('xpc.cancel') }}</button>
+                </div>
+            </div>
+        {% else %}
+            <div class="alert alert-info mb-0" id="xpc-nohelper">
+                <div class="fw-semibold mb-1"><i class="bi bi-info-circle"></i> {{ t('xpc.helper_missing_title') }}</div>
+                <p class="small mb-2">{{ t('xpc.helper_missing_text') }}</p>
+                <div class="xpc-cmd mb-2"><code id="xpc-cmd">docker compose --profile signin-helper up -d</code>
+                    <button type="button" class="btn btn-outline-secondary" id="xpc-copy" title="{{ t('xpc.copy') }}" aria-label="{{ t('xpc.copy') }}"><i class="bi bi-clipboard"></i></button></div>
+                <p class="small mb-0">{{ t('xpc.helper_missing_then') }}</p>
+            </div>
+        {% endif %}
+
+        <div id="xpc-choose" hidden>
+            <p class="mb-2">{{ t('xpc.choose_car') }}</p>
+            <div id="xpc-cars"></div>
+            <button type="button" class="btn btn-primary xpc-btn" id="xpc-choose-save"><i class="bi bi-check2"></i> {{ t('xpc.save') }}</button>
+        </div>
+        <div class="alert alert-success mb-0" id="xpc-done" hidden>
+            <i class="bi bi-check-circle"></i> <strong>{{ t('xpc.done_title') }}</strong>
+            <div class="small">{{ t('xpc.done_text') }} <a href="/energy">{{ t('xpc.done_link') }}</a></div>
+        </div>
+        <div class="alert alert-danger mb-0 mt-2" id="xpc-error" role="alert" hidden></div>
+        {% endif %}
+    </div>
+</div>
+
+{% if vehicles %}
+<details class="card mb-3 xpc-more" id="xpc-upload" {{ 'open' if not helper.present }}>
+    <summary class="card-header fw-bold"><i class="bi bi-chevron-right"></i> {{ t('xpc.upload_title') }}</summary>
+    <div class="card-body">
+        <p class="small text-muted">{{ t('xpc.upload_text') }}</p>
+        <form id="xpc-upload-form" class="row g-2 align-items-end" enctype="multipart/form-data">
+            <div class="col-12 col-md-7">
+                <label class="form-label small mb-1" for="xpc-file">{{ t('xpc.upload_file') }}</label>
+                <input class="form-control xpc-btn" type="file" id="xpc-file" name="session" accept=".json,application/json" required>
+            </div>
+            <div class="col-12 col-md-5">
+                <button type="submit" class="btn btn-outline-primary w-100 xpc-btn"><i class="bi bi-upload"></i> {{ t('xpc.upload_btn') }}</button>
+            </div>
+        </form>
+        <p class="small text-muted mt-3 mb-1">{{ t('xpc.upload_shell') }}</p>
+        <div class="xpc-cmd"><code>docker exec -i ev-charge-tracker python3 -m services.xpeng_session import --vehicle-id {{ picked or 1 }} &lt; cookies.json</code></div>
+    </div>
+</details>
+{% endif %}
+
+<div class="card mb-3" id="xpc-accounts">
+    <div class="card-header fw-bold"><i class="bi bi-lightning-charge"></i> {{ t('xpc.accounts_title') }}</div>
+    <div class="card-body">{% include '_xpeng_accounts.html' %}</div>
+</div>
+<p class="small text-muted">{{ t('xpc.live_note') }}</p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script type="module">
+const T = {{ {
+  's_starting': t('xpc.s_starting'), 's_waiting_login': t('xpc.s_waiting_login'),
+  's_verifying': t('xpc.s_verifying'), 's_connecting': t('xpc.s_connecting'),
+  's_saving': t('xpc.s_saving'), 'e_timeout': t('xpc.e_timeout'),
+  'e_failed': t('xpc.e_failed'), 'e_session_not_accepted': t('xpc.e_session_not_accepted'),
+  'e_helper_missing': t('xpc.e_helper_missing'), 'e_helper_busy': t('xpc.e_helper_busy'),
+  'e_gone': t('xpc.e_gone'), 'e_screen': t('xpc.e_screen'), 'e_bad_format': t('xpc.e_bad_format'),
+  'e_no_report_cookies': t('xpc.e_no_report_cookies'), 'e_no_cookies': t('xpc.e_no_cookies'),
+  'e_bad_vehicle': t('xpc.e_bad_vehicle'), 'e_report_unreachable': t('xpc.e_report_unreachable'),
+  'blocked': t('xpc.blocked'), 'copied': t('xpc.copied'), 'hide_text': t('xpc.hide_text'),
+  'show_text': t('xpc.show_text')
+}|tojson }};
+const $ = (id) => document.getElementById(id);
+let login = null, rfb = null, poll = null, pendingId = null;
+
+function show(id, on) { const el = $(id); if (el) el.hidden = !on; }
+function err(word, extra) {
+  const el = $('xpc-error'); if (!el) return;
+  el.textContent = (T['e_' + word] || T.e_failed) + (extra ? ' ' + extra : '');
+  el.hidden = false;
+}
+function setState(text, busy) {
+  if ($('xpc-state')) $('xpc-state').textContent = text;
+  if ($('xpc-spin')) $('xpc-spin').hidden = !busy;
+}
+async function api(url, body) {
+  const r = await fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'},
+                              body: JSON.stringify(body || {})});
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  return [r.status, j];
+}
+function stopAll() {
+  if (poll) { clearInterval(poll); poll = null; }
+  if (rfb) { try { rfb.disconnect(); } catch (e) {} rfb = null; }
+}
+
+async function connectScreen(s) {
+  const box = $('xpc-screen');
+  if (s.width && s.height) box.style.setProperty('--xpc-ratio', s.width + ' / ' + s.height);
+  const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host +
+              '/xpeng/connect/vnc-ws?t=' + encodeURIComponent(s.token);
+  // The helper needs a moment to bring up its screen (and the server that
+  // hands out the viewer files): wait until it reports past "starting".
+  for (let i = 0; i < 45 && login; i++) {
+    const st = await fetch('/api/xpeng/connect/status?login=' + encodeURIComponent(login))
+      .then(r => r.json()).catch(() => ({}));
+    if (st && st.state && st.state !== 'starting') break;
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  if (!login) return;
+  let RFB;
+  try { RFB = (await import('/xpeng/connect/vnc/core/rfb.js')).default; }
+  catch (e) { err('screen'); return; }
+  $('xpc-wait').remove();
+  const holder = document.createElement('div');
+  box.appendChild(holder);
+  rfb = new RFB(holder, url, {credentials: {password: s.password}});
+  rfb.scaleViewport = true;
+  rfb.resizeSession = false;
+  rfb.focusOnClick = true;
+  rfb.addEventListener('disconnect', () => { if (login) setState(T.e_screen, false); });
+}
+
+async function status() {
+  if (!login) return;
+  const r = await fetch('/api/xpeng/connect/status?login=' + encodeURIComponent(login));
+  const s = await r.json().catch(() => ({}));
+  if (s.state === 'waiting_login') setState(T.s_waiting_login, true);
+  else if (s.state === 'verifying') setState(T.s_verifying, true);
+  else if (s.state === 'starting') setState(T.s_starting, true);
+  else if (s.state === 'done') { await finish({login}); }
+  else if (s.state === 'failed') { end(); err(s.detail === 'session_not_accepted' ? 'session_not_accepted' : 'failed',
+                                         (s.blocked && s.blocked.length) ? T.blocked + ' ' + s.blocked.join(', ') : ''); }
+  else if (s.state === 'timeout') { end(); err('timeout'); }
+  else if (s.state === 'helper_missing') { end(); err('helper_missing'); }
+  else if (s.state === 'gone' || s.state === 'stopped') { end(); err('gone'); }
+}
+function end() { stopAll(); login = null; show('xpc-session', false); show('xpc-open', true); }
+
+function renderChoose(j) {
+  pendingId = j.pending;
+  const box = $('xpc-cars'); box.textContent = '';
+  j.choose.forEach((c, i) => {
+    const lab = document.createElement('label'); lab.className = 'xpc-car';
+    const inp = document.createElement('input'); inp.type = 'radio'; inp.name = 'xpc-car';
+    inp.value = c.key; inp.checked = i === 0;
+    const txt = document.createElement('span');
+    txt.textContent = (c.type || 'XPENG') + (c.vin_tail ? ' ··' + c.vin_tail : '');
+    lab.append(inp, txt); box.appendChild(lab);
+  });
+  show('xpc-choose', true);
+}
+
+async function finish(body) {
+  if (poll) { clearInterval(poll); poll = null; }
+  setState(T.s_saving, true);
+  const [code, j] = await api('/api/xpeng/connect/finish', body);
+  if (j.choose) { end(); renderChoose(j); return; }
+  if (code === 409 && j.error === 'not_ready') { poll = setInterval(status, 2000); return; }
+  end();
+  if (j.ok) { show('xpc-choose', false); show('xpc-done', true); setTimeout(() => location.reload(), 4000); }
+  else err(j.error || 'failed');
+}
+
+$('xpc-open')?.addEventListener('click', async () => {
+  show('xpc-error', false); show('xpc-done', false); show('xpc-choose', false);
+  const vid = parseInt($('xpc-vehicle').value, 10);
+  $('xpc-open').disabled = true;
+  const [code, s] = await api('/api/xpeng/connect/start', {vehicle_id: vid});
+  $('xpc-open').disabled = false;
+  if (code !== 200) { err(s.error === 'helper_busy' ? 'helper_busy' : (s.error === 'helper_missing' ? 'helper_missing' : 'failed')); return; }
+  login = s.login;
+  show('xpc-open', false);
+  show('xpc-session', true);
+  setState(T.s_connecting, true);
+  $('xpc-screen').scrollIntoView({behavior: 'smooth', block: 'start'});
+  connectScreen(s);
+  poll = setInterval(status, 2000);
+});
+
+$('xpc-cancel')?.addEventListener('click', async () => {
+  const id = login; end();
+  if (id) await api('/api/xpeng/connect/cancel', {login: id});
+});
+
+function sendText() {
+  const inp = $('xpc-text'); if (!rfb || !inp.value) return;
+  for (const ch of inp.value) {
+    const cp = ch.codePointAt(0);
+    rfb.sendKey(cp < 0x100 ? cp : (0x01000000 | cp), null);
+  }
+  inp.value = '';
+  inp.focus();
+}
+$('xpc-send')?.addEventListener('click', sendText);
+$('xpc-text')?.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendText(); } });
+document.querySelectorAll('.xpc-keys [data-key]').forEach(b => b.addEventListener('click', () => {
+  if (rfb) rfb.sendKey(parseInt(b.dataset.key, 10), null);
+}));
+$('xpc-show')?.addEventListener('click', () => {
+  const inp = $('xpc-text'), b = $('xpc-show');
+  const showing = inp.type === 'text';
+  inp.type = showing ? 'password' : 'text';
+  b.setAttribute('aria-pressed', String(!showing));
+  b.innerHTML = '<i class="bi bi-eye' + (showing ? '' : '-slash') + '"></i> ' + (showing ? T.show_text : T.hide_text);
+});
+
+$('xpc-choose-save')?.addEventListener('click', () => {
+  const sel = document.querySelector('input[name="xpc-car"]:checked');
+  if (sel && pendingId) finish({pending: pendingId, car: sel.value});
+});
+
+$('xpc-copy')?.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('xpc-cmd').textContent); $('xpc-copy').title = T.copied; } catch (e) {}
+});
+
+$('xpc-upload-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  show('xpc-error', false);
+  const fd = new FormData($('xpc-upload-form'));
+  fd.append('vehicle_id', $('xpc-vehicle').value);
+  const r = await fetch('/api/xpeng/connect/upload', {method: 'POST', body: fd});
+  const j = await r.json().catch(() => ({}));
+  if (j.choose) { renderChoose(j); return; }
+  if (j.ok) { show('xpc-done', true); setTimeout(() => location.reload(), 4000); }
+  else err(j.error || 'failed');
+});
+window.addEventListener('pagehide', () => {
+  if (login) navigator.sendBeacon && navigator.sendBeacon('/api/xpeng/connect/cancel',
+    new Blob([JSON.stringify({login})], {type: 'application/json'}));
+});
+</script>
+{% endblock %}
