@@ -1,0 +1,75 @@
+{# v3.0.220: the vendor's daily energy report on the dashboard — the newest
+   day plus the last 30 days as a small chart. Overview only; the analysis
+   (temperature, categories, months, log, export) lives in Report → Energy,
+   one click away. The 30-day figures come from the same window function as
+   the report page's "30 days", so both show the same numbers.
+   Needs: ec (energy_days.dashboard_card), ec_name (or none), today. #}
+{% from '_energy_macros.html' import n with context %}
+{% set last = ec.last %}
+{% set s30 = ec.summary30 %}
+<div class="card mb-3 energy-card" id="energyCard{{ ec.vehicle_id }}" data-cap="energy_daily">
+    <div class="card-header py-2 d-flex justify-content-between align-items-center gap-2">
+        <span class="fw-bold small"><i class="bi bi-lightning-charge"></i> {{ t('dash.energy_title') }}{% if ec_name %} · {{ ec_name }}{% endif %}</span>
+        <a href="/report/energy" class="btn btn-sm btn-outline-primary ec-more flex-shrink-0">{{ t('dash.energy_details') }} <i class="bi bi-chevron-right"></i></a>
+    </div>
+    <div class="card-body ec-body">
+        {% if ec.state and ec.state.session == 'expired' %}
+        <div class="alert alert-warning py-2 px-3 small mb-3 d-flex gap-2 align-items-start" role="status">
+            <i class="bi bi-person-lock"></i><span><strong>{{ t('energy.expired_title') }}</strong> · {{ t('energy.expired_text', since=(ec.state.since or '')[:10]) }}</span>
+        </div>
+        {% elif ec.state and ec.state.stale %}
+        <div class="alert alert-secondary py-2 px-3 small mb-3 d-flex gap-2 align-items-start" role="status">
+            <i class="bi bi-hourglass-split"></i><span>{{ t('energy.stale_text', when=(ec.state.checked_at or '')[:16].replace('T', ' ')) }}</span>
+        </div>
+        {% endif %}
+        <div class="row g-3">
+            <div class="col-lg-5 ec-day">
+                <div class="ec-head">
+                    {%- if last.day == today -%}{{ t('dash.energy_today') }}
+                    {%- elif (today - last.day).days == 1 -%}{{ t('dash.energy_yesterday') }}
+                    {%- else -%}{{ t('dash.energy_last_day') }}{%- endif %}
+                    · {{ last.day.strftime('%d.%m.%Y') }}</div>
+                {% if ec.last_driven %}
+                <div class="ec-hero"><span class="ec-hero-v">{{ n(last.kwh_per_100km|per_dist) }}</span><span class="ec-hero-u">{{ cons_unit() }}</span></div>
+                {% else %}
+                <div class="ec-hero"><span class="ec-hero-v">{{ n(last.kwh_total) }}</span><span class="ec-hero-u">kWh · {{ t('dash.energy_parked_only') }}</span></div>
+                {% endif %}
+                <div class="ec-grid">
+                    <div><span>{{ t('energy.k_km') }}</span><b>{{ n(last.km|dist) }} {{ dist_unit() }}</b></div>
+                    <div><span>{{ t('energy.k_total') }}</span><b>{{ n(last.kwh_total) }} kWh</b></div>
+                    <div><span>{{ t('dash.energy_outside') }}</span><b>{{ n(last.avg_temp_c) }} °C</b></div>
+                    <div><span>{{ t('energy.drive') }}</span><b>{{ n(last.kwh_drive) }} kWh</b></div>
+                    <div><span>{{ t('energy.park') }}</span><b>{{ n(last.kwh_park) }} kWh</b></div>
+                    <div><span>{{ t('energy.col_recovered') }}</span><b>{{ n(last.kwh_recovered) }} kWh</b></div>
+                </div>
+            </div>
+            <div class="col-lg-7 ec-days">
+                <div class="ec-head">{{ t('dash.energy_30d') }}
+                    · <span class="text-nowrap">Ø {{ n(s30.kwh_per_100km|per_dist) }} {{ cons_unit() }}</span>
+                    · <span class="text-nowrap">{{ n(s30.km|dist, 0) }} {{ dist_unit() }}</span>
+                    · <span class="text-nowrap">{{ n(s30.kwh_total) }} kWh</span></div>
+                {% set ch = ec.chart %}
+                {% set top_per = ch.top_per|per_dist %}{% set dk = 0 if ch.top_kwh >= 10 else 1 %}{% set dp = 0 if top_per >= 10 else 1 %}
+                <div class="ec-plot">
+                    <div class="ec-y" aria-hidden="true"><span>{{ n(ch.top_kwh, dk) }}</span><span>{{ n(ch.top_kwh / 2, dk if ch.top_kwh % 2 == 0 else 1) }}</span><span>0</span></div>
+                    <svg class="ec-svg" viewBox="0 0 100 100" preserveAspectRatio="none" role="img"
+                         aria-label="{{ t('dash.energy_30d') }}: {{ t('energy.drive') }}, {{ t('energy.park') }}, {{ cons_unit() }}">
+                        <line class="ec-gl" x1="0" y1="0" x2="100" y2="0"/><line class="ec-gl" x1="0" y1="50" x2="100" y2="50"/><line class="ec-gl ec-base" x1="0" y1="100" x2="100" y2="100"/>
+                        {% for b in ch.bars %}<g><title>{{ b.row.day.strftime('%d.%m.') }}: {{ t('energy.drive') }} {{ n(b.row.kwh_drive) }} kWh · {{ t('energy.park') }} {{ n(b.row.kwh_park) }} kWh{% if b.per100 %} · {{ n(b.per100|per_dist) }} {{ cons_unit() }}{% endif %}</title>
+                            {% if b.hd > 0 %}<rect class="ec-b-drive" x="{{ b.x }}" y="{{ b.yd }}" width="{{ b.w }}" height="{{ b.hd }}"/>{% endif %}
+                            {% if b.hp > 0 %}<rect class="ec-b-park" x="{{ b.x }}" y="{{ b.yp }}" width="{{ b.w }}" height="{{ b.hp }}"/>{% endif %}</g>{% endfor %}
+                        {% for pts in ch.lines %}<polyline class="ec-line" points="{{ pts }}"/>{% endfor %}
+                        {% for x1, x2, y in ch.dots %}<line class="ec-line ec-dot" x1="{{ x1 }}" y1="{{ y }}" x2="{{ x2 }}" y2="{{ y }}"/>{% endfor %}
+                    </svg>
+                    <div class="ec-y ec-y-r" aria-hidden="true"><span>{{ n(top_per, dp) }}</span><span>{{ n(top_per / 2, dp if top_per % 2 == 0 else 1) }}</span><span>0</span></div>
+                    <div class="ec-x" aria-hidden="true"><span>{{ ch.first.strftime('%d.%m.') }}</span><span>{{ ch.mid.strftime('%d.%m.') }}</span><span>{{ ch.last.strftime('%d.%m.') }}</span></div>
+                </div>
+                <div class="ec-legend small">
+                    <span><i class="ec-sw ec-b-drive"></i>{{ t('energy.drive') }} (kWh)</span>
+                    <span><i class="ec-sw ec-b-park"></i>{{ t('energy.park') }} (kWh)</span>
+                    <span><i class="ec-sw ec-sw-line"></i>{{ cons_unit() }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

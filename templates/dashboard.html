@@ -9,6 +9,7 @@
 {% endif %}
 {% endblock %}
 
+{% from '_energy_macros.html' import n as nf with context %}
 {% block content %}
 <a href="/settings#sec-app" id="updateBanner" class="alert alert-warning mb-3 d-none text-decoration-none d-flex align-items-center gap-2" style="border-left: 5px solid #ff9500;">
     <i class="bi bi-arrow-up-circle-fill fs-4"></i>
@@ -135,100 +136,108 @@
         {# All dashboard tiles in a single wrapping row. Each tile is
            gated by the brand's feature matrix — tiles the connector
            doesn't populate for the active brand are not rendered, so
-           a permanent "—" placeholder never appears. Mandatory tiles
-           (SoC, range, odometer, status, registration) have no gate. #}
-        <div class="row g-2 text-center" id="vehicleData" style="display:none">
-            <div class="col-4 col-md-2">
+           a permanent "—" placeholder never appears. v3.0.220: the gate is
+           the car's capability set (services/vehicle/capabilities.py), not
+           the brand, and a tile still without a value after the live call
+           is hidden (tidyTiles) so the grid never shows a "—". #}
+        <div class="live-tiles text-center" id="vehicleData" style="display:none">
+            {% if 'live_soc' in caps %}
+            <div class="live-tile">
                 <div class="small text-muted">{{ t('dash.battery') }}</div>
                 <div class="fw-bold" id="vSoc">—</div>
                 <div class="progress" style="height:6px"><div class="progress-bar bg-success" id="vSocBar" style="width:0%"></div></div>
             </div>
-            <div class="col-4 col-md-2">
+            {% endif %}
+            {% if 'range' in caps %}
+            <div class="live-tile">
                 <div class="small text-muted">{{ t('dash.range') }}</div>
                 <div class="fw-bold" id="vRange">—</div>
             </div>
-            <div class="col-4 col-md-2">
+            {% endif %}
+            {% if 'odometer' in caps %}
+            <div class="live-tile">
                 <div class="small text-muted">{{ t('dash.odometer') }}</div>
                 <div class="fw-bold" id="vOdo">—</div>
             </div>
-            <div class="col-4 col-md-2">
+            {% endif %}
+            <div class="live-tile">
                 <div class="small text-muted">{{ t('dash.status') }}</div>
                 <div class="fw-bold" id="vStatus">—</div>
             </div>
-            {% if vehicle_features.get('battery_12v') != 'no' %}
-            <div class="col-4 col-md-2">
+            {% if 'battery_12v' in caps %}
+            <div class="live-tile">
                 <div class="small text-muted">{{ t('dash.v12') }}</div>
                 <div class="fw-bold" id="v12v">—</div>
             </div>
             {% endif %}
-            {% if vehicle_features.get('climate') != 'no' %}
-            <div class="col-4 col-md-2">
+            {% if 'climate' in caps %}
+            <div class="live-tile">
                 <div class="small text-muted">{{ t('dash.climate') }}</div>
                 <div class="fw-bold" id="vClimate">—</div>
             </div>
             {% endif %}
-            {% if vehicle_features.get('charge_limits') != 'no' %}
-            <div class="col-4 col-md-2">
+            {% if 'charge_limits' in caps %}
+            <div class="live-tile">
                 <div class="small text-muted">{{ t('dash.charge_limit_ac') }}</div>
                 <div class="fw-bold" id="vLimitAC">—</div>
             </div>
-            <div class="col-4 col-md-2">
+            <div class="live-tile">
                 <div class="small text-muted">{{ t('dash.charge_limit_dc') }}</div>
                 <div class="fw-bold" id="vLimitDC">—</div>
             </div>
             {% endif %}
-            {% if vehicle_features.get('charge_eta') != 'no' %}
-            <div class="col-4 col-md-2">
+            {% if 'charge_eta' in caps %}
+            <div class="live-tile">
                 <div class="small text-muted">{{ t('dash.charge_time_ac') }}</div>
                 <div class="fw-bold" id="vChargeTime">—</div>
             </div>
-            <div class="col-4 col-md-2">
+            <div class="live-tile">
                 <div class="small text-muted">{{ t('dash.charge_time_dc') }}</div>
                 <div class="fw-bold" id="vFastChargeTime">—</div>
             </div>
             {% endif %}
-            {% if vehicle_features.get('soh') != 'no' %}
-            <div class="col-4 col-md-2">
+            {% if 'soh' in caps %}
+            <div class="live-tile">
                 <div class="small text-muted">{{ t('dash.soh') }}</div>
                 <div class="fw-bold" id="vSoH">—</div>
             </div>
             {% endif %}
-            {% if vehicle_features.get('regenerated') != 'no' %}
-            <div class="col-4 col-md-2">
+            {% if 'regen' in caps %}
+            <div class="live-tile">
                 <div class="small text-muted">{{ t('dash.regenerated') }} <small>{{ t('dash.regen_window_short') }}</small></div>
                 <div class="fw-bold" id="vRegen">—</div>
             </div>
             {% endif %}
-            {% if vehicle_features.get('doors_locks') != 'no' %}
-            <div class="col-4 col-md-2">
+            {% if 'doors_locks' in caps %}
+            <div class="live-tile">
                 <div class="small text-muted">{{ t('dash.doors') }}</div>
                 <div class="fw-bold" id="vDoors">—</div>
             </div>
             {% endif %}
-            {% if vehicle_features.get('tires') != 'no' %}
-            <div class="col-4 col-md-2">
+            {% if 'tires' in caps %}
+            <div class="live-tile">
                 <div class="small text-muted">{{ t('dash.tires') }}</div>
                 <div class="fw-bold" id="vTires">—</div>
             </div>
             {% endif %}
-            {% if vehicle_features.get('consumption_30d') != 'no' %}
-            <div class="col-4 col-md-2">
+            {% if 'consumption_30d' in caps %}
+            <div class="live-tile">
                 <div class="small text-muted">{{ t('dash.avg_30d') }}</div>
                 <div class="fw-bold" id="vConsumption30d">—</div>
             </div>
             {% endif %}
-            {% if vehicle_features.get('portable_charge') != 'no' %}
-            <div class="col-4 col-md-2">
+            {% if 'portable_charge' in caps %}
+            <div class="live-tile">
                 <div class="small text-muted">{{ t('dash.portable_charge') }}</div>
                 <div class="fw-bold" id="vPortableCharge">—</div>
             </div>
             {% endif %}
-            <div class="col-4 col-md-2">
+            <div class="live-tile">
                 <div class="small text-muted">{{ t('dash.registration') }}</div>
                 <div class="fw-bold" id="vRegDate">—</div>
             </div>
-            {% if vehicle_features.get('location') != 'no' %}
-            <div class="col-4 col-md-2">
+            {% if 'position' in caps %}
+            <div class="live-tile">
                 <div class="small text-muted">{{ t('dash.location') }}</div>
                 <div class="fw-bold" id="vLocation">—</div>
             </div>
@@ -325,7 +334,7 @@
         // throughput as SoH and produced bogus values (e.g. 125 % on
         // Hyundai e-GMP). Show a neutral placeholder instead.
         setText('vSoH', d.battery_soh != null ? d.battery_soh + ' %' : '—');
-        setText('vRegen', d.total_regenerated_kwh != null ? d.total_regenerated_kwh.toFixed(1) + ' kWh' : '—');
+        setText('vRegen', d.total_regenerated_kwh != null ? U.fmt(d.total_regenerated_kwh, 1) + ' kWh' : '—');
         if (d.doors) {
             const dr = d.doors;
             const anyOpen = dr.fl || dr.fr || dr.bl || dr.br || dr.trunk || dr.hood;
@@ -349,7 +358,7 @@
                 setHtml('vTires', '<span class="text-success"><i class="bi bi-check-circle"></i> ' + T.tire_ok + '</span>');
             }
         }
-        if (d.consumption_30d) setText('vConsumption30d', U.r(d.consumption_30d / 10).toFixed(1) + ' ' + U.cons);  // Wh/km → kWh/100km = /10
+        if (d.consumption_30d) setText('vConsumption30d', U.fmt(U.r(d.consumption_30d / 10), 1) + ' ' + U.cons);  // Wh/km → kWh/100km = /10
         setText('vPortableCharge', d.est_portable_charge_min != null ? Math.round(d.est_portable_charge_min / 60) + 'h ' + (d.est_portable_charge_min % 60) + 'min' : '—');
         if (d.registration_date) setText('vRegDate', new Date(d.registration_date).toLocaleDateString('de'));
         if (d.location_lat && d.location_lon) {
@@ -359,6 +368,19 @@
         if (d.last_updated) updParts.push(T.vehicle_prefix + ' ' + new Date(d.last_updated).toLocaleString('de'));
         if (d.api_calls_today) updParts.push(T.api_prefix + ' ' + d.api_calls_today + '/200');
         document.getElementById('vUpdated').innerHTML = '<span class="text-muted">' + updParts.join(' · ') + '</span>';
+        tidyTiles();
+    }
+    // v3.0.220: a tile whose value never came is not a tile. The server
+    // already leaves out what the car cannot deliver; this catches what it
+    // could but did not (an empty field in the vendor's answer), so the
+    // grid never carries a "—". Toggles both ways — a later answer with
+    // the value brings the tile back.
+    function tidyTiles() {
+        document.querySelectorAll('#vehicleData .live-tile').forEach(tile => {
+            const v = tile.querySelector('.fw-bold');
+            const txt = v ? v.textContent.trim() : '';
+            tile.classList.toggle('d-none', txt === '' || txt === '—');
+        });
     }
 
     // Restore from cache on page load, then auto-fetch fresh cached data
@@ -506,7 +528,14 @@
 </script>
 {% endif %}
 
-{% if vehicle_history and vehicle_history.summary.count > 1 %}
+{# v3.0.220: energy of the car as its vendor reports it (capability
+   energy_daily). One card per car in view that has a report. #}
+{% for ec in energy_cards %}
+{% set ec_name = ec.name if energy_cards|length > 1 or active_vehicle_filter == 'all' else none %}
+{% include '_energy_card.html' %}
+{% endfor %}
+
+{% if vehicle_history and vehicle_history.summary.count > 1 and (vh_span or vehicle_history_last_gps) %}
 <!-- Vehicle History (time series) -->
 <div class="card mb-3" id="vehicleHistoryCard">
     <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -543,8 +572,8 @@
                 ('vhRegen', t('dash.regenerated')  ~ ' (' ~ t('dash.regen_measured') ~ ')'),
                 ('vhCons',  t('dash.avg_30d')      ~ ' (' ~ cons_unit() ~ ')'),
             ] %}
-            {% for chart_id, title in vh_plots %}
-            <div class="col-lg-4 col-md-6">
+            {% for chart_id, title in vh_plots if chart_id in vh_span %}
+            <div class="{{ vh_span[chart_id] }}">
                 <div class="card h-100 vh-chart-tile shadow-sm" data-chart="{{ chart_id }}"
                      role="button" tabindex="0"
                      title="{{ t('dash.vh_click_fullscreen') }}"
@@ -563,7 +592,7 @@
                map appears even if the *most recent* sync itself had no
                GPS (common under Kia/Hyundai "cached" mode). #}
             {% if vehicle_history_last_gps %}
-            <div class="col-lg-8 col-md-12">
+            <div class="{{ vh_map_span }}">
                 <div class="card h-100 shadow-sm">
                     <div class="card-header py-1 px-2 bg-white small">
                         <span class="fw-semibold"><i class="bi bi-geo-alt"></i> {{ t('dash.location') }}</span>
@@ -613,11 +642,11 @@
     const CHART_DEFS = [
         { id: 'vhSoc',   field: 'soc',             color: 'rgba(76, 175, 80, 1)',  fmt: v => v + '%',             label: {{ t('dash.battery')|tojson }} + ' (SoC %)' },
         { id: 'vhRange', field: 'range_km',        color: 'rgba(33, 150, 243, 1)', fmt: v => v + ' ' + U.dist,    label: {{ t('dash.range')|tojson }} + ' (' + U.dist + ')', conv: 'd' },
-        { id: 'vhOdo',   field: 'odometer_km',     color: 'rgba(96, 125, 139, 1)', fmt: v => v.toLocaleString('de'), label: {{ t('dash.odometer')|tojson }} + ' (' + U.dist + ')', conv: 'd' },
+        { id: 'vhOdo',   field: 'odometer_km',     color: 'rgba(96, 125, 139, 1)', fmt: v => U.fmt(v, 0), label: {{ t('dash.odometer')|tojson }} + ' (' + U.dist + ')', conv: 'd' },
         { id: 'vh12v',   field: 'battery_12v',     color: 'rgba(255, 193, 7, 1)',  fmt: v => v + '%',             label: {{ t('dash.v12')|tojson }} + ' (%)', threshold: { value: {{ low_12v_threshold|default(60) }}, color: 'rgba(220, 53, 69, 0.9)', label: {{ t('dash.low_12v_threshold_label', pct=low_12v_threshold|default(60))|tojson }} } },
         { id: 'vhSoh',   field: 'soh',             color: 'rgba(244, 67, 54, 1)',  fmt: v => v + '%',             label: {{ t('dash.soh')|tojson }} + ' (%)', withAvg: true },
-        { id: 'vhRegen', field: 'regen_kwh',       color: 'rgba(0, 188, 212, 1)',  fmt: v => v.toFixed(0),        label: {{ t('dash.regenerated')|tojson }} },
-        { id: 'vhCons',  field: 'consumption_30d', color: 'rgba(255, 152, 0, 1)',  fmt: v => v.toFixed(1),        label: {{ t('dash.avg_30d')|tojson }} + ' (' + U.cons + ')', conv: 'r' },
+        { id: 'vhRegen', field: 'regen_kwh',       color: 'rgba(0, 188, 212, 1)',  fmt: v => U.fmt(v, 0),        label: {{ t('dash.regenerated')|tojson }} },
+        { id: 'vhCons',  field: 'consumption_30d', color: 'rgba(255, 152, 0, 1)',  fmt: v => U.fmt(v, 1),        label: {{ t('dash.avg_30d')|tojson }} + ' (' + U.cons + ')', conv: 'r' },
     ];
 
     function pairs(ts, values) {
@@ -654,7 +683,9 @@
                     tooltip: { intersect: false, mode: 'index' },
                 },
                 scales: {
-                    x: { type: 'time', ticks: { font: { size: isFull ? 12 : 9 }, maxTicksLimit: isFull ? 12 : 5 }, grid: { display: isFull } },
+                    // v3.0.220: 24-hour clock and day.month — no "8PM" in a German page
+                    x: { type: 'time', time: { displayFormats: { minute: 'HH:mm', hour: 'HH:mm', day: 'dd.MM.', week: 'dd.MM.', month: 'MM/yyyy', quarter: 'MM/yyyy' } },
+                         ticks: { font: { size: isFull ? 12 : 9 }, maxTicksLimit: isFull ? 12 : 5 }, grid: { display: isFull } },
                     y: { ticks: { font: { size: isFull ? 12 : 9 }, callback: v => fmt ? fmt(v) : v }, grid: { display: true } },
                 }
             }
@@ -703,7 +734,7 @@
         if (def.withAvg && data.length >= 3) {
             const avg = data.reduce((s, p) => s + p.y, 0) / data.length;
             cfg.data.datasets.push({
-                label: 'Ø ' + (def.fmt ? def.fmt(avg.toFixed(1)) : avg.toFixed(1)),
+                label: 'Ø ' + (def.fmt ? def.fmt(U.fmt(avg, 1)) : U.fmt(avg, 1)),
                 data: [
                     { x: data[0].x, y: avg },
                     { x: data[data.length - 1].x, y: avg },
@@ -876,8 +907,12 @@
 {% else %}
 
 <!-- Range / Highlights / Weather row -->
+{# With a vendor energy report the monthly "charged kWh vs. temperature"
+   card would be a second, rougher answer to the question the report
+   answers per day — it gives way, the other two share the row. #}
+{% set extra_col = 'col-md-6' if energy_cards else 'col-md-4' %}
 <div class="row g-2 mb-3" id="extrasRow">
-    <div class="col-md-4">
+    <div class="{{ extra_col }}">
         <div class="card h-100 border-info">
             <div class="card-header bg-white py-2 fw-bold small"><i class="bi bi-speedometer"></i> {{ t('dash.range_calc') }}</div>
             <div class="card-body p-2 text-center" id="rangeBox">
@@ -885,7 +920,7 @@
             </div>
         </div>
     </div>
-    <div class="col-md-4">
+    <div class="{{ extra_col }}">
         <div class="card h-100 border-warning">
             <div class="card-header bg-white py-2 fw-bold small"><i class="bi bi-trophy"></i> {{ t('dash.highlights') }}</div>
             <div class="card-body p-2 small" id="highlightsBox">
@@ -893,6 +928,7 @@
             </div>
         </div>
     </div>
+    {% if not energy_cards %}
     <div class="col-md-4">
         <div class="card h-100 border-secondary">
             <div class="card-header bg-white py-2 fw-bold small"><i class="bi bi-thermometer-half"></i> {{ t('dash.weather_corr') }}</div>
@@ -902,10 +938,12 @@
             </div>
         </div>
     </div>
+    {% endif %}
 </div>
 
 <script>
 (function() {
+    const rcNum = (v, d) => Number(v).toLocaleString({{ current_lang()|tojson }}, {minimumFractionDigits: d, maximumFractionDigits: d});
     // Range calculator
     fetch('/api/range').then(r => r.json()).then(d => {
         const box = document.getElementById('rangeBox');
@@ -913,34 +951,37 @@
             box.innerHTML = '<div class="text-muted small">{{ t("dash.range_no_data") }}</div>';
             return;
         }
-        const tempStr = d.temp_c != null ? (d.temp_c.toFixed(1) + '°C') : '—';
+        // v3.0.220: no "—" tail when the weather has no temperature
+        const tempStr = d.temp_c != null ? ' &middot; ' + rcNum(d.temp_c, 1) + ' °C' : '';
         box.innerHTML =
             '<div class="display-6 text-info mb-1">' + U.d(d.range_km, 0) + ' ' + U.dist + '</div>' +
             '<div class="small text-muted">' +
-            'SoC ' + d.soc + '% &middot; ' + U.r(d.consumption, 1) + ' ' + U.cons + ' &middot; ' + tempStr +
+            'SoC ' + d.soc + ' % &middot; ' + rcNum(U.r(d.consumption, 1), 1) + ' ' + U.cons + tempStr +
             '</div>';
     }).catch(() => {});
 
-    // Highlights
+    // Highlights (v3.0.220: decimals in the page language)
+    const hlLang = {{ current_lang()|tojson }};
+    const hlNum = (v, d) => Number(v).toLocaleString(hlLang, {minimumFractionDigits: d, maximumFractionDigits: d});
     fetch('/api/highlights').then(r => r.json()).then(d => {
         const box = document.getElementById('highlightsBox');
         const h = d.highlights || {};
         const lines = [];
         if (h.cheapest_charge)
-            lines.push('<i class="bi bi-tag text-success"></i> {{ t("dash.h_cheapest") }} <strong>' + h.cheapest_charge.eur_per_kwh.toFixed(3) + ' ' + U.cur + '/kWh</strong>');
+            lines.push('<i class="bi bi-tag text-success"></i> {{ t("dash.h_cheapest") }} <strong>' + hlNum(h.cheapest_charge.eur_per_kwh, 3) + ' ' + U.cur + '/kWh</strong>');
         if (h.most_expensive_charge)
-            lines.push('<i class="bi bi-tag text-danger"></i> {{ t("dash.h_expensive") }} <strong>' + h.most_expensive_charge.eur_per_kwh.toFixed(3) + ' ' + U.cur + '/kWh</strong>');
+            lines.push('<i class="bi bi-tag text-danger"></i> {{ t("dash.h_expensive") }} <strong>' + hlNum(h.most_expensive_charge.eur_per_kwh, 3) + ' ' + U.cur + '/kWh</strong>');
         if (h.biggest_charge)
-            lines.push('<i class="bi bi-battery-charging text-info"></i> {{ t("dash.h_biggest") }} <strong>' + h.biggest_charge.kwh.toFixed(1) + ' kWh</strong>');
+            lines.push('<i class="bi bi-battery-charging text-info"></i> {{ t("dash.h_biggest") }} <strong>' + hlNum(h.biggest_charge.kwh, 1) + ' kWh</strong>');
         if (h.longest_trip)
-            lines.push('<i class="bi bi-signpost text-primary"></i> {{ t("dash.h_longest_trip") }} <strong>' + U.d(h.longest_trip.km, 1) + ' ' + U.dist + '</strong>');
+            lines.push('<i class="bi bi-signpost text-primary"></i> {{ t("dash.h_longest_trip") }} <strong>' + hlNum(U.d(h.longest_trip.km, 1), 1) + ' ' + U.dist + '</strong>');
         if (h.longest_park)
-            lines.push('<i class="bi bi-p-square text-secondary"></i> {{ t("dash.h_longest_park") }} <strong>' + h.longest_park.days + ' d</strong>');
+            lines.push('<i class="bi bi-p-square text-secondary"></i> {{ t("dash.h_longest_park") }} <strong>' + hlNum(h.longest_park.days, 1) + ' d</strong>');
         box.innerHTML = lines.length ? lines.join('<br>') : '<div class="text-muted">{{ t("dash.h_empty") }}</div>';
     }).catch(() => {});
 
-    // Weather correlation chart
-    fetch('/api/weather/correlation').then(r => r.json()).then(d => {
+    // Weather correlation chart (absent when an energy report replaces it)
+    if (document.getElementById('weatherChart')) fetch('/api/weather/correlation').then(r => r.json()).then(d => {
         if (!d.months || !d.months.length) {
             document.getElementById('weatherHint').textContent = '{{ t("dash.weather_no_data") }}';
             return;
@@ -978,36 +1019,36 @@
 <!-- KPI Cards Row 1 -->
 <div class="row g-2 mb-3">
     <div class="col-6 col-lg-3">
-        <div class="card kpi-card border-primary">
+        <div class="card kpi-card h-100 border-primary">
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('dash.total_cost') }}</div>
-                <div class="kpi-value text-primary">{{ cur_pre() }}{{ "{:,.0f}".format(stats.total_cost).replace(",", ".") }}</div>
+                <div class="kpi-value text-primary">{{ cur_pre() }}{{ nf(stats.total_cost, 0) }}</div>
                 {% if stats.total_thg_eur > 0 %}
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.net') }}: {{ cur_pre() }}{{ "{:,.0f}".format(stats.net_cost).replace(",", ".") }} ({{ t('dash.thg') }} −{{ cur_pre() }}{{ "{:,.0f}".format(stats.total_thg_eur).replace(",", ".") }})</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.net') }}: {{ cur_pre() }}{{ nf(stats.net_cost, 0) }} ({{ t('dash.thg') }} −{{ cur_pre() }}{{ nf(stats.total_thg_eur, 0) }})</div>
                 {% endif %}
             </div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card kpi-card border-info">
+        <div class="card kpi-card h-100 border-info">
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('dash.total_kwh') }}</div>
-                <div class="kpi-value text-info">{{ "{:,.0f}".format(stats.total_kwh).replace(",", ".") }} kWh</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ stats.total_charges }}× · Ø {{ cur_pre() }}{{ "%.2f"|format(stats.avg_eur_per_kwh) }}/kWh</div>
+                <div class="kpi-value text-info">{{ nf(stats.total_kwh, 0) }} kWh</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ stats.total_charges }}× · Ø {{ cur_pre() }}{{ nf(stats.avg_eur_per_kwh, 2) }}/kWh</div>
             </div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card kpi-card border-danger">
+        <div class="card kpi-card h-100 border-danger">
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('dash.co2') }}</div>
-                <div class="kpi-value text-danger">{{ "{:,.0f}".format(stats.total_co2_kg).replace(",", ".") }} kg</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ stats.co2_savings_pct }}% {{ t('dash.less_than_ice') }}</div>
+                <div class="kpi-value text-danger">{{ nf(stats.total_co2_kg, 0) }} kg</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ nf(stats.co2_savings_pct) }} % {{ t('dash.less_than_ice') }}</div>
             </div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card kpi-card border-secondary">
+        <div class="card kpi-card h-100 border-secondary">
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('dash.charge_cycles') }}</div>
                 <div class="kpi-value text-secondary">{{ stats.charge_cycles + stats.recup_cycles }}</div>
@@ -1017,55 +1058,81 @@
     </div>
 </div>
 
+{# v3.0.220: one car on screen with a vendor energy report → consumption
+   and recuperation are the vendor's figures (the same as Report → Energy,
+   range "All"), labelled with their source and start. Charge-derived
+   values stay for every other car and for the fleet view. #}
+{% set ek = energy_cards[0] if energy_cards|length == 1 and active_vehicle_filter != 'all' else none %}
+{% set ek_all = ek.summary_all if ek else none %}
+{% set ek_ok = ek_all and ek_all.kwh_per_100km and ek_all.km %}
 {% if stats.total_km > 0 %}
 <!-- KPI Cards Row 2: km-basiert -->
 <div class="row g-2 mb-3">
     <div class="col-6 col-lg-3">
-        <div class="card kpi-card border-primary">
+        <div class="card kpi-card h-100 border-primary">
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('dash.odometer_label') }}</div>
-                <div class="kpi-value text-primary">{{ "{:,.0f}".format(stats.total_km|dist).replace(",", ".") }} {{ dist_unit() }}</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ "%.2f"|format(stats.cost_per_100km|per_dist) }} {{ cur() }}/100 {{ dist_unit() }}{% if stats.total_thg_eur > 0 %} ({{ t('dash.net') | lower }} {{ "%.2f"|format(stats.net_cost_per_100km|per_dist) }}){% endif %}</div>
+                <div class="kpi-value text-primary">{{ nf(stats.total_km|dist, 0) }} {{ dist_unit() }}</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ nf(stats.cost_per_100km|per_dist, 2) }} {{ cur() }}/100 {{ dist_unit() }}{% if stats.total_thg_eur > 0 %} ({{ t('dash.net') | lower }} {{ nf(stats.net_cost_per_100km|per_dist, 2) }}){% endif %}</div>
             </div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card kpi-card border-warning">
+        <div class="card kpi-card h-100 border-warning">
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('dash.consumption') }}</div>
-                <div class="kpi-value text-warning">{{ "%.1f"|format(stats.consumption_with_recup|per_dist) }}<small> {{ cons_unit() }}</small></div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.without_recup') }} {{ "%.1f"|format(stats.consumption_without_recup|per_dist) }} {{ cons_unit() }}</div>
+                {% if ek_ok %}
+                <div class="kpi-value text-warning">{{ nf(ek_all.kwh_per_100km|per_dist) }}<small> {{ cons_unit() }}</small></div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.by_vehicle_since', day=ek.since.strftime('%d.%m.%Y')) }}</div>
+                {% else %}
+                <div class="kpi-value text-warning">{{ nf(stats.consumption_with_recup|per_dist) }}<small> {{ cons_unit() }}</small></div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.without_recup') }} {{ nf(stats.consumption_without_recup|per_dist) }} {{ cons_unit() }}</div>
+                {% endif %}
             </div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card kpi-card border-success">
+        <div class="card kpi-card h-100 border-success">
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('dash.recuperation') }}{% if stats.recup_rate_source == 'measured' %} <i class="bi bi-broadcast text-success" title="{{ t('dash.regen_auto') }}"></i>{% endif %}</div>
-                <div class="kpi-value text-success">{{ "{:,.0f}".format(stats.total_recuperation).replace(",", ".") }} kWh</div>
+                {% if ek_ok and ek_all.kwh_recovered is not none %}
+                <div class="kpi-value text-success">{{ nf(ek_all.kwh_recovered) }} kWh</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.by_vehicle_since', day=ek.since.strftime('%d.%m.%Y')) }}</div>
+                {% else %}
+                <div class="kpi-value text-success">{{ nf(stats.total_recuperation, 0) }} kWh</div>
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">
                     {% if stats.historical_regen_kwh > 0 and stats.measured_regen_kwh is defined %}
-                    {{ "{:,.0f}".format(stats.historical_regen_kwh).replace(",", ".") }} + {{ "%.1f"|format(stats.measured_regen_kwh) }} <small>({{ t('dash.regen_measured') }})</small>
+                    {{ nf(stats.historical_regen_kwh, 0) }} + {{ nf(stats.measured_regen_kwh, 1) }} <small>({{ t('dash.regen_measured') }})</small>
                     {% else %}
-                    {{ stats.recup_cycles }} {{ t('dash.cycles') }} · {{ "%.3f"|format(stats.recup_rate_kwh_per_km|per_dist) }} kWh/{{ dist_unit() }}
+                    {{ stats.recup_cycles }} {{ t('dash.cycles') }} · {{ nf(stats.recup_rate_kwh_per_km|per_dist, 3) }} kWh/{{ dist_unit() }}
                     {% endif %}
                 </div>
+                {% endif %}
             </div>
         </div>
     </div>
     <div class="col-6 col-lg-3">
-        <div class="card kpi-card border-secondary">
+        <div class="card kpi-card h-100 border-secondary">
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('dash.km_by_recup') }}</div>
-                <div class="kpi-value text-secondary">{{ "{:,.0f}".format(stats.recup_extra_km|dist).replace(",", ".") }} {{ dist_unit() }}</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ "%.1f"|format(stats.recup_extra_km / stats.total_km * 100) }}% {{ t('dash.of_total') }}</div>
+                {% if ek_ok and ek_all.kwh_recovered is not none %}
+                {% set ek_km = ek_all.kwh_recovered / ek_all.kwh_per_100km * 100 %}
+                <div class="kpi-value text-secondary">{{ nf(ek_km|dist, 0) }} {{ dist_unit() }}</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ nf(ek_km / ek_all.km * 100) }} % {{ t('dash.of_driven_since', day=ek.since.strftime('%d.%m.%Y')) }}</div>
+                {% else %}
+                <div class="kpi-value text-secondary">{{ nf(stats.recup_extra_km|dist, 0) }} {{ dist_unit() }}</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ nf(stats.recup_extra_km / stats.total_km * 100) }} % {{ t('dash.of_total') }}</div>
+                {% endif %}
             </div>
         </div>
     </div>
 </div>
 {% endif %}
 
-{% if stats.regen_stats %}
+{# v3.0.220: with a vendor energy report the recovered energy per day is
+   on the energy card and in Report → Energy; the trip-estimated buckets
+   would be a second, different answer. #}
+{% if stats.regen_stats and not energy_cards %}
 <!-- Measured Recuperation by period -->
 <div class="card mb-3 border-success">
     <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
@@ -1078,28 +1145,28 @@
         <div class="row g-2 text-center">
             <div class="col-6 col-md-2">
                 <div class="small text-muted">{{ t('dash.regen_today') }}</div>
-                <div class="fw-bold text-success">{{ "%.1f"|format(stats.regen_stats.today) }} kWh</div>
+                <div class="fw-bold text-success">{{ nf(stats.regen_stats.today, 1) }} kWh</div>
             </div>
             <div class="col-6 col-md-2">
                 <div class="small text-muted">{{ t('dash.regen_week') }}</div>
-                <div class="fw-bold text-success">{{ "%.1f"|format(stats.regen_stats.this_week) }} kWh</div>
+                <div class="fw-bold text-success">{{ nf(stats.regen_stats.this_week, 1) }} kWh</div>
             </div>
             <div class="col-6 col-md-2">
                 <div class="small text-muted">{{ t('dash.regen_month') }}</div>
-                <div class="fw-bold text-success">{{ "%.1f"|format(stats.regen_stats.this_month) }} kWh</div>
+                <div class="fw-bold text-success">{{ nf(stats.regen_stats.this_month, 1) }} kWh</div>
             </div>
             <div class="col-6 col-md-2">
                 <div class="small text-muted">{{ t('dash.regen_30d') }}</div>
-                <div class="fw-bold text-success">{{ "%.1f"|format(stats.regen_stats.last_30d) }} kWh</div>
+                <div class="fw-bold text-success">{{ nf(stats.regen_stats.last_30d, 1) }} kWh</div>
             </div>
             <div class="col-6 col-md-2">
                 <div class="small text-muted">{{ t('dash.regen_year') }}</div>
-                <div class="fw-bold text-success">{{ "%.1f"|format(stats.regen_stats.this_year) }} kWh</div>
+                <div class="fw-bold text-success">{{ nf(stats.regen_stats.this_year, 1) }} kWh</div>
             </div>
             <div class="col-6 col-md-2">
                 <div class="small text-muted">{{ t('dash.regen_total') }}</div>
-                <div class="fw-bold text-success">{{ "{:,.0f}".format(stats.regen_stats.lifetime).replace(",", ".") }} kWh</div>
-                <div class="small text-muted">≈ {{ "{:,.0f}".format(stats.regen_stats.lifetime_km_equiv|dist).replace(",", ".") }} {{ dist_unit() }}</div>
+                <div class="fw-bold text-success">{{ nf(stats.regen_stats.lifetime, 0) }} kWh</div>
+                <div class="small text-muted">≈ {{ nf(stats.regen_stats.lifetime_km_equiv|dist, 0) }} {{ dist_unit() }}</div>
             </div>
         </div>
     </div>
@@ -1133,10 +1200,10 @@
                     <thead><tr><th></th><th class="text-success">AC</th><th class="text-warning">DC</th>{% if acdc.get('PV') %}<th class="text-info">PV</th>{% endif %}</tr></thead>
                     <tbody>
                         <tr><td>{{ t('dash.count') }}</td><td>{{ acdc.get('AC', {}).get('count', 0) }}</td><td>{{ acdc.get('DC', {}).get('count', 0) }}</td>{% if acdc.get('PV') %}<td>{{ acdc.PV.count }}</td>{% endif %}</tr>
-                        <tr><td>{{ t('dash.avg_eur_kwh') }}</td><td>{{ "%.2f"|format(acdc.get('AC', {}).get('avg_eur_per_kwh', 0)) }}</td><td>{{ "%.2f"|format(acdc.get('DC', {}).get('avg_eur_per_kwh', 0)) }}</td>{% if acdc.get('PV') %}<td>{{ "%.2f"|format(acdc.PV.avg_eur_per_kwh) }}</td>{% endif %}</tr>
-                        <tr><td>{{ t('dash.total_kwh_label') }}</td><td>{{ "{:,.0f}".format(acdc.get('AC', {}).get('total_kwh', 0)) }}</td><td>{{ "{:,.0f}".format(acdc.get('DC', {}).get('total_kwh', 0)) }}</td>{% if acdc.get('PV') %}<td>{{ "{:,.0f}".format(acdc.PV.total_kwh) }}</td>{% endif %}</tr>
-                        <tr><td>{{ t('dash.total_eur') }}</td><td>{{ "{:,.0f}".format(acdc.get('AC', {}).get('total_cost', 0)) }}</td><td>{{ "{:,.0f}".format(acdc.get('DC', {}).get('total_cost', 0)) }}</td>{% if acdc.get('PV') %}<td>{{ "{:,.0f}".format(acdc.PV.total_cost) }}</td>{% endif %}</tr>
-                        <tr><td>{{ t('dash.avg_loss') }}</td><td>{{ acdc.get('AC', {}).get('avg_loss_pct', '-') }}</td><td>{{ acdc.get('DC', {}).get('avg_loss_pct', '-') }}</td>{% if acdc.get('PV') %}<td>{{ acdc.PV.avg_loss_pct }}</td>{% endif %}</tr>
+                        <tr><td>{{ t('dash.avg_eur_kwh') }}</td><td>{{ nf(acdc.get('AC', {}).get('avg_eur_per_kwh', 0), 2) }}</td><td>{{ nf(acdc.get('DC', {}).get('avg_eur_per_kwh', 0), 2) }}</td>{% if acdc.get('PV') %}<td>{{ nf(acdc.PV.avg_eur_per_kwh, 2) }}</td>{% endif %}</tr>
+                        <tr><td>{{ t('dash.total_kwh_label') }}</td><td>{{ nf(acdc.get('AC', {}).get('total_kwh', 0), 0) }}</td><td>{{ nf(acdc.get('DC', {}).get('total_kwh', 0), 0) }}</td>{% if acdc.get('PV') %}<td>{{ nf(acdc.PV.total_kwh, 0) }}</td>{% endif %}</tr>
+                        <tr><td>{{ t('dash.total_eur') }}</td><td>{{ nf(acdc.get('AC', {}).get('total_cost', 0), 0) }}</td><td>{{ nf(acdc.get('DC', {}).get('total_cost', 0), 0) }}</td>{% if acdc.get('PV') %}<td>{{ nf(acdc.PV.total_cost, 0) }}</td>{% endif %}</tr>
+                        <tr><td>{{ t('dash.avg_loss') }}</td>{% for kind in ('AC', 'DC') %}{% set l = acdc.get(kind, {}).get('avg_loss_pct', '-') %}<td>{{ nf(l, 1) if l is number else l }}</td>{% endfor %}{% if acdc.get('PV') %}{% set l = acdc.PV.avg_loss_pct %}<td>{{ nf(l, 1) if l is number else l }}</td>{% endif %}</tr>
                     </tbody>
                 </table>
                 {% endif %}
@@ -1155,10 +1222,10 @@
                     {% for y in yearly %}
                         <tr>
                             <td>{{ y.year }}</td>
-                            <td>{{ "{:,.0f}".format(y.kwh) }}</td>
-                            <td>{{ cur_pre() }}{{ "{:,.0f}".format(y.cost) }}</td>
-                            <td class="text-success">{% if y.thg > 0 %}−{{ cur_pre() }}{{ "{:,.0f}".format(y.thg) }}{% else %}–{% endif %}</td>
-                            <td>{{ cur_pre() }}{{ "{:,.0f}".format(y.net_cost) }}</td>
+                            <td>{{ nf(y.kwh, 0) }}</td>
+                            <td>{{ cur_pre() }}{{ nf(y.cost, 0) }}</td>
+                            <td class="text-success">{% if y.thg > 0 %}−{{ cur_pre() }}{{ nf(y.thg, 0) }}{% else %}–{% endif %}</td>
+                            <td>{{ cur_pre() }}{{ nf(y.net_cost, 0) }}</td>
                         </tr>
                     {% endfor %}
                     </tbody>
@@ -1353,7 +1420,7 @@ makeExpandableChart('chartMonthlyCost', {
             backgroundColor: chartColors.primary,
             borderRadius: isMobile ? 2 : 4,
         }, {
-            label: 'Ø ' + monthlyCostAvg.toFixed(2) + ' ' + U.cur,
+            label: 'Ø ' + U.fmt(monthlyCostAvg, 2) + ' ' + U.cur,
             data: Array(labels.length).fill(monthlyCostAvg),
             type: 'line',
             borderColor: chartColors.danger,
@@ -1409,7 +1476,7 @@ makeExpandableChart('chartMonthlyKwh', {
             backgroundColor: chartColors.success,
             borderRadius: isMobile ? 2 : 4,
         }, {
-            label: 'Ø ' + monthlyKwhAvg.toFixed(1) + ' kWh',
+            label: 'Ø ' + U.fmt(monthlyKwhAvg, 1) + ' kWh',
             data: Array(labels.length).fill(monthlyKwhAvg),
             type: 'line',
             borderColor: chartColors.danger,
@@ -1441,7 +1508,7 @@ makeExpandableChart('chartMonthlyCo2', {
             backgroundColor: chartColors.warning,
             borderRadius: isMobile ? 2 : 4,
         }, {
-            label: 'Ø ' + monthlyCo2Avg.toFixed(2) + ' kg',
+            label: 'Ø ' + U.fmt(monthlyCo2Avg, 2) + ' kg',
             data: Array(labels.length).fill(monthlyCo2Avg),
             type: 'line',
             borderColor: chartColors.danger,

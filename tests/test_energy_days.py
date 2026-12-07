@@ -94,13 +94,13 @@ res['expired'] = post({'vehicle_id': vid, 'session': 'expired', 'days': []}, tok
 with app.app_context():
     res['rows'] = EnergyDay.query.count()
     res['state'] = json.loads(AppConfig.get('vehicle_%%d_energy_report_xpeng_web' %% vid))
-r = client.get('/energy')
+r = client.get('/report/energy')
 res['page_anon'] = [r.status_code, r.headers.get('Location', '')]
 client.post('/login', data={'username': 'owner', 'password': 'owner-password-123'})
-r = client.get('/energy?range=all')
+r = client.get('/report/energy?range=all')
 res['page'] = [r.status_code, r.get_data(as_text=True)]
-r = client.get('/trips')
-res['nav'] = [r.status_code, 'href="/energy"' in r.get_data(as_text=True)]
+r = client.get('/report')
+res['nav'] = [r.status_code, 'href="/report/energy"' in r.get_data(as_text=True)]
 print(json.dumps(res))
 """ % {'tok': token, 'vid': vid, 'day': DAY, 'day2': DAY2})
     finally:
@@ -123,8 +123,8 @@ print(json.dumps(res))
                  'Elektrisches Antriebssystem', 'Nachladen 12-V-Batterie'):
         assert frag in html, frag
     assert 'Anmeldung für den Energiebericht abgelaufen' in html
-    assert out['nav'] == [200, True]           # menu entry once data exists
-    assert 'href="/energy"' in html
+    assert out['nav'] == [200, True]           # report tab once data exists (v3.0.220)
+    assert 'href="/report/energy"' in html
 
 
 # ── fetch helper (pure) ───────────────────────────────────────────────

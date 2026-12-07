@@ -279,3 +279,168 @@ def temperature_trend(rows, min_points: int = 5):
     slope = sum((p[0] - mx) * (p[1] - my) for p in pts) / sxx
     return {'slope': round(slope, 3), 'intercept': round(my - slope * mx, 3),
             'points': n}
+
+
+# ── shared windows (v3.0.220) ─────────────────────────────────────────
+# Dashboard card, report page and export cut their window with the SAME
+# function, so "30 days" on the dashboard and "30 days" in the report can
+# never disagree. The window ends at the newest reported day, not today:
+# the vendor reports yesterday at the earliest.
+RANGES = {'7': 7, '30': 30, '90': 90, 'all': None}
+
+
+def all_rows(vid):
+    from models.database import EnergyDay
+    if not vid:
+        return []
+    return EnergyDay.query.filter_by(vehicle_id=vid).order_by(EnergyDay.day.asc()).all()
+
+
+def window(rows, days):
+    """The rows of the last ``days`` days up to the newest reported day."""
+    if not rows or not days:
+        return list(rows)
+    cutoff = rows[-1].day - timedelta(days=days - 1)
+    return [r for r in rows if r.day >= cutoff]
+
+
+def previous_window(rows, days):
+    """The ``days`` days right before ``window(rows, days)`` — for the
+    period comparison. Empty when the history does not reach back."""
+    if not rows or not days:
+        return []
+    end = rows[-1].day - timedelta(days=days)
+    start = end - timedelta(days=days - 1)
+    return [r for r in rows if start <= r.day <= end]
+
+
+def compare(cur: dict, prev: dict, days: int) -> dict | None:
+    """Change of the main figures against the previous period, or None
+    when there is nothing fair to compare with: no driving day before, or
+    a previous period that the history covers less than 80 % of (30 days
+    of kilometres against 10 would read as a drop that never happened)."""
+    if not prev or not prev.get('driving_days') or prev.get('days', 0) < 0.8 * days:
+        return None
+
+    def d(f):
+        a, b = cur.get(f), prev.get(f)
+        return None if a is None or b is None else round(a - b, 1)
+    return {'kwh_per_100km': d('kwh_per_100km'), 'km': d('km'),
+            'kwh_total': d('kwh_total'), 'avg_temp_c': d('avg_temp_c'),
+            'prev_days': days}
+
+
+def months(rows) -> list:
+    """One summary per calendar month, newest first."""
+    by = {}
+    for r in rows:
+        by.setdefault((r.day.year, r.day.month), []).append(r)
+    out = []
+    for (y, m) in sorted(by, reverse=True):
+        s = summarize(by[(y, m)])
+        s['year'], s['month'] = y, m
+        out.append(s)
+    return out
+
+
+def latest_day(rows):
+    """The newest reported day (the "today" of a report that lags a day)."""
+    return rows[-1] if rows else None
+
+
+CSV_FIELDS = ('day', 'km', 'kwh_per_100km', 'kwh_total', 'kwh_drive',
+              'kwh_park', 'kwh_recovered', 'avg_speed_kmh', 'avg_temp_c')
+
+
+def to_csv(rows) -> str:
+    """Plain CSV of the days (dot decimals, ISO dates) — for spreadsheets
+    and anybody who wants the raw figures, in any language."""
+    import csv
+    import io
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator='\n')
+    w.writerow(CSV_FIELDS)
+    for r in rows:
+        w.writerow([r.day.isoformat()] + [
+            '' if getattr(r, f) is None else getattr(r, f) for f in CSV_FIELDS[1:]])
+    return buf.getvalue()
+
+
+def dashboard_card(vid) -> dict | None:
+    """What the dashboard's energy card shows for one car, or None."""
+    rows = all_rows(vid)
+    if not rows:
+        return None
+    last = latest_day(rows)
+    w30 = window(rows, 30)
+    return {
+        'vehicle_id': vid,
+        'last': last,
+        'last_driven': (last.km or 0) > 0,
+        'summary30': summarize(w30),
+        'summary_all': summarize(rows),
+        'since': rows[0].day,
+        'chart': mini_chart(w30),
+        'trend': temperature_trend(w30),
+        'state': report_state(vid),
+    }
+
+
+def _nice_top(v):
+    """Round an axis maximum up to 1, 2, 2.5 or 5 × 10^k."""
+    import math
+    if not v or v <= 0:
+        return 1
+    k = 10 ** math.floor(math.log10(v))
+    for m in (1, 2, 2.5, 5, 10):
+        if v <= m * k + 1e-9:
+            return m * k
+    return 10 * k
+
+
+def per100_of(r):
+    """Consumption of a day worth plotting: the vendor reports 0.0 kWh/100 km
+    for a 100 m shunt, which would draw a dive to zero."""
+    return r.kwh_per_100km if (r.km or 0) >= 1 and r.kwh_per_100km else None
+
+
+def mini_chart(rows) -> dict | None:
+    """Geometry of the dashboard's 30-day chart, drawn as inline SVG.
+
+    SVG instead of a canvas: crisp at any pixel density, nothing to
+    initialise, and WebKit showed the dashboard canvas at 3× zoom on a
+    phone. Units are percent of the plot box (viewBox 0 0 100 100,
+    stretched); text stays in HTML so it never stretches with it."""
+    if not rows:
+        return None
+    n = len(rows)
+    top_kwh = _nice_top(max(((r.kwh_drive or 0) + (r.kwh_park or 0)) for r in rows))
+    per = [per100_of(r) for r in rows]
+    top_per = _nice_top(max([p for p in per if p] or [1]))
+    slot = 100.0 / n
+    w = slot * 0.68
+    bars, line, seg = [], [], []
+    for i, r in enumerate(rows):
+        x = i * slot + (slot - w) / 2
+        hd = 100.0 * (r.kwh_drive or 0) / top_kwh
+        hp = 100.0 * (r.kwh_park or 0) / top_kwh
+        bars.append({'x': round(x, 3), 'w': round(w, 3),
+                     'yd': round(100 - hd, 3), 'hd': round(hd, 3),
+                     'yp': round(100 - hd - hp, 3), 'hp': round(hp, 3),
+                     'row': r, 'per100': per[i]})
+        if per[i] is None:
+            if seg:
+                line.append(seg)
+            seg = []
+        else:
+            seg.append((round(i * slot + slot / 2, 3), round(100 - 100.0 * per[i] / top_per, 3)))
+    if seg:
+        line.append(seg)
+    return {
+        'bars': bars,
+        'lines': [' '.join('%s,%s' % p for p in s) for s in line if len(s) > 1],
+        'dots': [(round(max(0, s[0][0] - w / 2), 3), round(min(100, s[0][0] + w / 2), 3), s[0][1])
+                 for s in line if len(s) == 1],
+        'top_kwh': top_kwh, 'top_per': top_per,
+        'first': rows[0].day, 'mid': rows[n // 2].day, 'last': rows[-1].day,
+    }

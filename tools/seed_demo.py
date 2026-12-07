@@ -62,6 +62,41 @@ def _stromkosten(art):
     return round(RNG.uniform(0.49, 0.79), 4)         # public fast charging
 
 
+def _energietage(vid, heute, tage=60):
+    """v3.0.220: a vendor energy report for the last ``tage`` days, so the
+    dashboard's energy card and Report -> Energy have something to show in
+    screenshots. Own generator: the numbers above stay what they were.
+    Consumption rises when it is cold, like a real car."""
+    import math
+    from services import energy_days as ed
+    rng = random.Random(20261207)
+    days = []
+    for back in range(tage, 0, -1):
+        d = heute - timedelta(days=back)
+        jahrestag = d.timetuple().tm_yday
+        temp = round(9.5 - 9.0 * math.cos(2 * math.pi * (jahrestag - 15) / 365.0)
+                     + rng.uniform(-3.5, 3.5), 1)
+        km = 0.0 if rng.random() < 0.18 else round(rng.uniform(6, 95), 1)
+        per100 = round(15.5 + 0.32 * max(0.0, 18 - temp) + rng.uniform(-1.2, 1.2), 1)
+        drive = round(km * per100 / 100, 1)
+        park = round(rng.uniform(0.2, 1.4), 1)
+        hvac = round(drive * rng.uniform(0.06, 0.16), 1)
+        days.append({
+            'day': d.isoformat(), 'km': km,
+            'kwh_per_100km': per100 if km else None,
+            'kwh_total': round(drive + park, 1), 'kwh_drive': drive, 'kwh_park': park,
+            'kwh_recovered': round(drive * rng.uniform(0.14, 0.24), 1),
+            'avg_speed_kmh': round(rng.uniform(28, 68), 1) if km else None,
+            'avg_temp_c': temp,
+            'drive_categories': [{'type': '__evSys', 'kwh': round(drive - hvac, 1)},
+                                 {'type': '__hvac', 'kwh': hvac}] if km else [],
+            'park_categories': [{'type': '__battRecharging', 'kwh': round(park * .4, 1)},
+                                {'type': '__others', 'kwh': round(park * .6, 1)}],
+        })
+    ed.apply_import({'vehicle_id': vid, 'session': 'ok', 'days': days})
+    return len(days)
+
+
 def baue(app):
     with app.app_context():
         # Guard on real HISTORY, not on the scaffold: a fresh install already
@@ -226,8 +261,10 @@ def baue(app):
             d += timedelta(days=1)
 
         db.session.commit()
-        print("Seeded: %d charges, %d trips, %d km driven, %d maintenance entries."
-              % (ladungen, fahrten, km - 12500, len(WARTUNG)))
+        tage_energie = _energietage(auto.id, heute)
+        print("Seeded: %d charges, %d trips, %d km driven, %d maintenance entries, "
+              "%d energy-report days."
+              % (ladungen, fahrten, km - 12500, len(WARTUNG), tage_energie))
         return 0
 
 

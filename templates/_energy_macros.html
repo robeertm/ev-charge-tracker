@@ -1,0 +1,13 @@
+{# v3.0.220: number formatting of the energy views, shared by the dashboard
+   card and the report page so both print the same figure the same way.
+   Import WITH context (current_lang). Thousands grouped, decimal comma in
+   every language but English. #}
+{% macro n(v, d=1) -%}
+{%- if v is none -%}–{%- else -%}
+{%- set s = ("{:,.%df}" % d).format(v) -%}
+{{ s if current_lang() == 'en' else s.replace(',', '#').replace('.', ',').replace('#', '.') }}
+{%- endif -%}
+{%- endmacro %}
+{% macro sgn(v, d=1) -%}
+{%- if v is none -%}–{%- elif v > 0 -%}+{{ n(v, d) }}{%- elif v < 0 -%}−{{ n(-v, d) }}{%- else -%}±{{ n(0, d) }}{%- endif -%}
+{%- endmacro %}

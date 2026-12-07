@@ -1,0 +1,17 @@
+{# v3.0.220: "Report" has two parts once a vendor energy report delivers
+   days — the charge/trip overview and the per-day energy of the car. One
+   menu entry, two tabs: no second way to the same figures. #}
+{% if has_energy_days %}
+<ul class="nav nav-tabs report-tabs mb-3">
+    <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'report' %}active{% endif %}" href="/report"
+           {% if request.endpoint == 'report' %}aria-current="page"{% endif %}>
+            <i class="bi bi-bar-chart-line"></i> {{ t('report.tab_overview') }}</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'energy_days_page' %}active{% endif %}" href="/report/energy"
+           {% if request.endpoint == 'energy_days_page' %}aria-current="page"{% endif %}>
+            <i class="bi bi-lightning-charge"></i> {{ t('report.tab_energy') }}</a>
+    </li>
+</ul>
+{% endif %}

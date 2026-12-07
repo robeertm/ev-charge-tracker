@@ -1237,6 +1237,52 @@ def _credential_fields_for_ui():
     return out
 
 
+def _dashboard_cards(brand, dash_vid, vid_filter, vehicle_history, last_gps):
+    """Card selection of the dashboard (v3.0.220), in one place.
+
+    * ``caps`` — capability set of the car on the live card;
+    * ``energy_cards`` — one per car in view with a vendor energy report
+      (the picked car, or every active car of the fleet view);
+    * ``vh_span`` / ``vh_map_span`` — the vehicle-history plots that have
+      something to draw, with column widths that fill every row.
+    """
+    from datetime import date as _date
+    from models.database import Vehicle
+    from services import energy_days as _ed
+    from services.vehicle import capabilities as _caps
+    caps = _caps.capabilities(brand, dash_vid)
+    energy_cards = []
+    try:
+        with_days = set(_ed.vehicles_with_days())
+        if isinstance(vid_filter, int):
+            vids = [vid_filter] if vid_filter in with_days else []
+        else:
+            vids = [v.id for v in Vehicle.query.filter(Vehicle.id.in_(with_days),
+                                                       Vehicle.is_archived.is_(False))
+                    .order_by(Vehicle.id.asc()).all()] if with_days else []
+        for vid in vids:
+            card = _ed.dashboard_card(vid)
+            if card:
+                v = db.session.get(Vehicle, vid)
+                card['name'] = v.name if v else None
+                energy_cards.append(card)
+    except Exception as e:
+        logger.warning(f"dashboard energy cards failed ({type(e).__name__}: {e})")
+        energy_cards = []
+    plots = _caps.history_plots((vehicle_history or {}).get('series')) if vehicle_history else []
+    weights = [1] * len(plots) + ([2] if last_gps else [])
+    lg = _caps.grid_classes(weights, 3)
+    md = _caps.grid_classes(weights, 2)
+    spans = [f'col-lg-{a} col-md-{b}' for a, b in zip(lg, md)]
+    return {
+        'caps': caps,
+        'energy_cards': energy_cards,
+        'vh_span': dict(zip(plots, spans)),
+        'vh_map_span': spans[-1] if last_gps and spans else 'col-12',
+        'today': _date.today(),
+    }
+
+
 def _active_vehicle_api(vehicle_id=None):
     """Which car does a dashboard request act on — and with whose key?
 
@@ -4429,6 +4475,11 @@ def register_routes(app):
         # showing a permanent "—" placeholder.
         from services.vehicle.feature_matrix import get_features
         vehicle_features = get_features(_dash_brand)
+        # v3.0.220: which cards appear is decided by the car's capability
+        # set (declared by its connector, proven by stored data), never by
+        # the brand name — services/vehicle/capabilities.py.
+        dash_ctx = _dashboard_cards(_dash_brand, _dash_vid, vid_filter,
+                                    vehicle_history, last_gps)
         # Fernsteuerung aufs Dashboard — aber NUR fuer Fahrzeuge, deren
         # Besitzer sie ausdruecklich eingeschaltet hat. Ist nichts
         # eingeschaltet, erscheint hier auch nichts: das Opt-in ist die
@@ -4472,7 +4523,8 @@ def register_routes(app):
                                vehicle_history=vehicle_history,
                                vehicle_history_days=default_days,
                                vehicle_history_last_gps=last_gps,
-                               battery_kwh=_get_battery_kwh())
+                               battery_kwh=_get_battery_kwh(),
+                               **dash_ctx)
 
     # ── EINGABE ────────────────────────────────────────────────
     @app.route('/input', methods=['GET', 'POST'])

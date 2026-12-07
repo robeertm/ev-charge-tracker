@@ -6,6 +6,25 @@
 
 - Home Assistant connector: the vehicle card title no longer shows the raw entity prefix (`xpeng_g6`). It uses the device name from the entities' friendly names (`XPENG G6`), or a readable form of the prefix. Applies to every brand connected through Home Assistant.
 
+### Added
+
+- **Dashboard by capability**: which cards and tiles the dashboard shows is decided per car from what its data source can deliver and what it has actually delivered (`services/vehicle/capabilities.py`: declared feature matrix of the connector plus observed data, e.g. live state of charge, 12 V battery, state of health, regeneration, position, charges, trips, daily energy report). A car read through Home Assistant no longer shows the tiles of a manufacturer cloud it never had (12 V, tyres, doors, charge limits …), history plots without any value are left out, and the remaining plots and the map always fill their rows (no half-empty row, no hole). A car without a daily energy report keeps its dashboard as before.
+- **Energy card on the dashboard** for cars with the manufacturer's daily energy report: the newest reported day (today, yesterday or last reported day) with kWh/100 km, distance, total energy, driving, parked, recovered and outside temperature, next to a small 30-day chart of driving and parked energy with the consumption line. Drawn as inline SVG on the server (no canvas). "Details" opens the full analysis. In the fleet view each car with a report gets its own card, labelled with its name.
+- **Report → Energy per day** (`/report/energy`): the energy page is now a tab of the report (tabs "Overview" and "Energy per day"), with a comparison against the period before (shown only when the previous period is covered to at least 80 %), a month-by-month table and a CSV export of the selected range (`/report/energy.csv`). The dashboard card, the report and the export use one window function, so all three show the same numbers. The old address `/energy` redirects permanently; the separate menu entry is gone.
+- Demo data (`tools/seed_demo.py`) includes 60 days of an invented daily energy report.
+
+### Changed
+
+- For a single car with a daily energy report, the consumption, recuperation and "km by recuperation" figures on the dashboard come from that report (labelled "by vehicle · since …") instead of being derived from charges, so they agree with the report page. The monthly "consumption vs. temperature" card and "recuperation by period" give way to the energy card for such a car; every other car keeps them.
+- Numbers on the dashboard, in the energy card and on the report page follow the page language (decimal comma and thousands point in German, French, Spanish, Italian and Dutch; English as 1,234.5), including chart legends, the range calculator and the highlights. Time axes of the history plots use 24-hour times and day.month dates. Cards in one row of headline figures have equal heights.
+- Energy card and report page follow the distance unit: in miles mode distances, speeds and kWh/100 mi are converted from the vendor's kilometre figures (texts use the unit tokens instead of a fixed "km").
+
+### Fixed
+
+- Recuperation by period: for a car without metered regeneration from the vehicle API the "Total" column showed 0 while the periods showed the trip-based estimate; it now shows the estimate's sum too (the headline recuperation figure is unchanged, the estimate is not counted twice).
+- The range calculator no longer ends in a dash when no outside temperature is known.
+- A day with less than 1 km no longer shows a consumption of 0.0 kWh/100 km in the energy report.
+
 ## v3.0.218 (2026-12-06)
 
 ### Added

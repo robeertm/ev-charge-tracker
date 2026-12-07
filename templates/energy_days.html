@@ -1,11 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ t('energy.title') }} — EV Charge Tracker{% endblock %}
-{% macro n(v, d=1) -%}
-{%- if v is none -%}–{%- else -%}
-{%- set s = ("%." ~ d ~ "f")|format(v) -%}
-{{ s if current_lang() == 'en' else s.replace('.', ',') }}
-{%- endif -%}
-{%- endmacro %}
+{% from '_energy_macros.html' import n, sgn with context %}
 {% block head %}
 <script src="{{ url_for('static', filename='vendor/chartjs-4.4.6/chart.umd.js') }}"></script>
 <style>
@@ -13,7 +8,7 @@
 .en-kpis .kpi-card { height: 100%; }
 .en-kpis .kpi-value { font-size: 1.3rem; }
 .en-kpis .kpi-sub { font-size: .72rem; color: var(--bs-secondary-color); }
-.en-range .btn { min-height: 44px; min-width: 56px; display: inline-flex; align-items: center; justify-content: center; }
+.en-range .btn, .en-export { min-height: 44px; min-width: 56px; display: inline-flex; align-items: center; justify-content: center; gap: .3rem; }
 .en-chart { position: relative; height: 260px; }
 .en-cat { display: grid; grid-template-columns: minmax(0, 1fr) 30% 5.6rem; gap: .35rem .6rem; align-items: center; font-size: .85rem; }
 .en-cat .bar { height: .55rem; border-radius: .3rem; background: var(--bs-secondary-bg); overflow: hidden; }
@@ -33,13 +28,20 @@
 {% endblock %}
 {% block content %}
 <div class="en-wrap">
+{% include '_report_tabs.html' %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <h4 class="mb-0"><i class="bi bi-lightning-charge"></i> {{ t('energy.title') }}
         {% if vehicle %}<small class="text-muted fs-6">· {{ vehicle.name }}</small>{% endif %}</h4>
-    <div class="btn-group en-range" role="group" aria-label="{{ t('energy.range') }}">
-        {% for r in ranges %}
-        <a class="btn btn-sm {{ 'btn-primary' if r == rng else 'btn-outline-primary' }}" href="?range={{ r }}">{{ t('energy.range_' ~ r) }}</a>
-        {% endfor %}
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <div class="btn-group en-range" role="group" aria-label="{{ t('energy.range') }}">
+            {% for r in ranges %}
+            <a class="btn btn-sm {{ 'btn-primary' if r == rng else 'btn-outline-primary' }}" href="?range={{ r }}">{{ t('energy.range_' ~ r) }}</a>
+            {% endfor %}
+        </div>
+        {% if rows %}
+        <a class="btn btn-sm btn-outline-secondary en-export" href="/report/energy.csv?range={{ rng }}" download>
+            <i class="bi bi-filetype-csv"></i> {{ t('energy.export_csv') }}</a>
+        {% endif %}
     </div>
 </div>
 
@@ -62,12 +64,12 @@
 <div class="row g-2 mb-3 en-kpis">
     <div class="col-6 col-md-3"><div class="card kpi-card border-primary"><div class="card-body text-center p-2">
         <div class="kpi-label">{{ t('energy.k_per100') }}</div>
-        <div class="kpi-value text-primary">{{ n(summary.kwh_per_100km) }}</div>
-        <div class="kpi-sub">kWh/100 km</div></div></div></div>
+        <div class="kpi-value text-primary">{{ n(summary.kwh_per_100km|per_dist) }}</div>
+        <div class="kpi-sub">{{ cons_unit() }}</div></div></div></div>
     <div class="col-6 col-md-3"><div class="card kpi-card border-info"><div class="card-body text-center p-2">
         <div class="kpi-label">{{ t('energy.k_km') }}</div>
-        <div class="kpi-value text-info">{{ n(summary.km) }}</div>
-        <div class="kpi-sub"><span class="text-nowrap">km · {{ t('energy.days_n', n=summary.days) }}</span></div></div></div></div>
+        <div class="kpi-value text-info">{{ n(summary.km|dist) }}</div>
+        <div class="kpi-sub"><span class="text-nowrap">{{ dist_unit() }} · {{ t('energy.days_n', n=summary.days) }}</span></div></div></div></div>
     <div class="col-6 col-md-3"><div class="card kpi-card border-success"><div class="card-body text-center p-2">
         <div class="kpi-label">{{ t('energy.k_total') }}</div>
         <div class="kpi-value text-success">{{ n(summary.kwh_total) }}</div>
@@ -75,8 +77,15 @@
     <div class="col-6 col-md-3"><div class="card kpi-card border-warning"><div class="card-body text-center p-2">
         <div class="kpi-label">{{ t('energy.k_recovered') }}</div>
         <div class="kpi-value text-warning">{{ n(summary.kwh_recovered) }}</div>
-        <div class="kpi-sub">kWh · <span class="text-nowrap">Ø {{ n(summary.avg_speed_kmh) }} km/h</span> · <span class="text-nowrap">Ø {{ n(summary.avg_temp_c) }} °C</span></div></div></div></div>
+        <div class="kpi-sub">kWh · <span class="text-nowrap">Ø {{ n(summary.avg_speed_kmh|dist) }} {{ speed_unit() }}</span> · <span class="text-nowrap">Ø {{ n(summary.avg_temp_c) }} °C</span></div></div></div></div>
 </div>
+{% if delta %}
+<p class="small text-muted mb-3 en-delta">{{ t('energy.vs_prev', n=delta.prev_days) }}:
+    <span class="text-nowrap">{{ sgn(delta.kwh_per_100km|per_dist) }} {{ cons_unit() }}</span> ·
+    <span class="text-nowrap">{{ sgn(delta.km|dist) }} {{ dist_unit() }}</span> ·
+    <span class="text-nowrap">{{ sgn(delta.kwh_total) }} kWh</span> ·
+    <span class="text-nowrap">{{ sgn(delta.avg_temp_c) }} °C</span></p>
+{% endif %}
 
 <div class="row g-3 mb-3">
     <div class="col-lg-7"><div class="card h-100"><div class="card-body">
@@ -87,8 +96,8 @@
         <h6 class="card-title">{{ t('energy.chart_temp') }}</h6>
         <div class="en-chart"><canvas id="enTemp" aria-label="{{ t('energy.chart_temp') }}"></canvas></div>
         <p class="small text-muted mb-0 mt-2">
-        {% if trend %}{{ t('energy.trend_text', delta=n(-trend.slope * 5), n=trend.points) }}
-        {% else %}{{ t('energy.trend_few') }}{% endif %}</p>
+        {% set trend_min = (5|dist(mi_nd=0))|string ~ ' ' ~ dist_unit() %}{% if trend %}{{ t('energy.trend_text', delta=n((-trend.slope * 5)|per_dist), n=trend.points, min=trend_min) }}
+        {% else %}{{ t('energy.trend_few', min=trend_min) }}{% endif %}</p>
     </div></div></div>
 </div>
 
@@ -112,6 +121,40 @@
 </div></div>
 {% endif %}
 
+{% if months %}
+<div class="card mb-3"><div class="card-body">
+    <h6 class="card-title">{{ t('energy.months') }}</h6>
+    <div class="table-responsive">
+    <table class="table table-sm en-table en-months mb-0">
+        <thead><tr>
+            <th>{{ t('energy.col_month') }}</th>
+            <th class="num">{{ t('energy.col_per100') }}</th>
+            <th class="num">{{ dist_unit() }}</th>
+            <th class="num">{{ t('energy.col_total') }}</th>
+            <th class="num d-none d-md-table-cell">{{ t('energy.drive') }}</th>
+            <th class="num d-none d-md-table-cell">{{ t('energy.park') }}</th>
+            <th class="num d-none d-md-table-cell">{{ t('energy.col_recovered') }}</th>
+            <th class="num">Ø °C</th>
+        </tr></thead>
+        <tbody>
+        {% for m in months %}
+        <tr>
+            <td>{{ t('energy.month_' ~ m.month) }} {{ m.year }}<span class="text-muted small d-block d-md-inline ms-md-1">{{ t('energy.days_n', n=m.days) }}</span></td>
+            <td class="num">{{ n(m.kwh_per_100km|per_dist) }}</td>
+            <td class="num">{{ n(m.km|dist, 0) }}</td>
+            <td class="num">{{ n(m.kwh_total) }}</td>
+            <td class="num d-none d-md-table-cell">{{ n(m.kwh_drive) }}</td>
+            <td class="num d-none d-md-table-cell">{{ n(m.kwh_park) }}</td>
+            <td class="num d-none d-md-table-cell">{{ n(m.kwh_recovered) }}</td>
+            <td class="num">{{ n(m.avg_temp_c) }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div></div>
+{% endif %}
+
 <div class="card mb-3"><div class="card-body">
     <h6 class="card-title">{{ t('energy.log') }}</h6>
     <div class="d-md-none">
@@ -120,8 +163,8 @@
             <div class="hd"><span>{{ r.day.strftime('%d.%m.%Y') }}</span>
                 <span class="text-muted small">{{ n(r.avg_temp_c) }} °C</span></div>
             <div class="grid">
-                <div>{{ t('energy.col_per100') }}<b>{{ n(r.kwh_per_100km if r.km else none) }}</b></div>
-                <div>km<b>{{ n(r.km) }}</b></div>
+                <div>{{ t('energy.col_per100') }}<b>{{ n((r.kwh_per_100km if (r.km or 0) >= 1 else none)|per_dist) }}</b></div>
+                <div>{{ dist_unit() }}<b>{{ n(r.km|dist) }}</b></div>
                 <div>{{ t('energy.col_total') }}<b>{{ n(r.kwh_total) }}</b></div>
                 <div>{{ t('energy.drive') }}<b>{{ n(r.kwh_drive) }}</b></div>
                 <div>{{ t('energy.park') }}<b>{{ n(r.kwh_park) }}</b></div>
@@ -135,25 +178,25 @@
         <thead><tr>
             <th>{{ t('energy.col_day') }}</th>
             <th class="num">{{ t('energy.col_per100') }}</th>
-            <th class="num">km</th>
+            <th class="num">{{ dist_unit() }}</th>
             <th class="num">{{ t('energy.col_total') }}</th>
             <th class="num">{{ t('energy.drive') }}</th>
             <th class="num">{{ t('energy.park') }}</th>
             <th class="num">{{ t('energy.col_recovered') }}</th>
-            <th class="num">Ø km/h</th>
+            <th class="num">Ø {{ speed_unit() }}</th>
             <th class="num">Ø °C</th>
         </tr></thead>
         <tbody>
         {% for r in rows %}
         <tr>
             <td>{{ r.day.strftime('%d.%m.%Y') }}</td>
-            <td class="num">{{ n(r.kwh_per_100km if r.km else none) }}</td>
-            <td class="num">{{ n(r.km) }}</td>
+            <td class="num">{{ n((r.kwh_per_100km if (r.km or 0) >= 1 else none)|per_dist) }}</td>
+            <td class="num">{{ n(r.km|dist) }}</td>
             <td class="num">{{ n(r.kwh_total) }}</td>
             <td class="num">{{ n(r.kwh_drive) }}</td>
             <td class="num">{{ n(r.kwh_park) }}</td>
             <td class="num">{{ n(r.kwh_recovered) }}</td>
-            <td class="num">{{ n(r.avg_speed_kmh if r.km else none) }}</td>
+            <td class="num">{{ n((r.avg_speed_kmh if r.km else none)|dist) }}</td>
             <td class="num">{{ n(r.avg_temp_c) }}</td>
         </tr>
         {% endfor %}
@@ -199,7 +242,7 @@
                 x: {stacked: true, ticks: {color: tick, maxRotation: 0, autoSkip: true}, grid: {display: false}},
                 y: {stacked: true, beginAtZero: true, title: {display: true, text: 'kWh', color: tick},
                     ticks: {color: tick}, grid: {color: grid}},
-                y2: {position: 'right', beginAtZero: true, title: {display: true, text: 'kWh/100 km', color: tick},
+                y2: {position: 'right', beginAtZero: true, title: {display: true, text: T.per100, color: tick},
                      ticks: {color: tick}, grid: {display: false}}
             }
         }
@@ -217,11 +260,11 @@
             responsive: true, maintainAspectRatio: false,
             plugins: {legend: {labels: {color: tick, boxWidth: 12}},
                       tooltip: {callbacks: {label: c => (c.raw.d ? short(c.raw.d) + ' · ' : '') +
-                          fmt(c.parsed.x) + ' °C · ' + fmt(c.parsed.y) + ' kWh/100 km' +
-                          (c.raw.km != null ? ' · ' + fmt(c.raw.km) + ' km' : '')}}},
+                          fmt(c.parsed.x) + ' °C · ' + fmt(c.parsed.y) + ' ' + T.per100 +
+                          (c.raw.km != null ? ' · ' + fmt(c.raw.km) + ' ' + U.dist : '')}}},
             scales: {
                 x: {type: 'linear', title: {display: true, text: T.temp, color: tick}, ticks: {color: tick}, grid: {color: grid}},
-                y: {beginAtZero: false, title: {display: true, text: 'kWh/100 km', color: tick}, ticks: {color: tick}, grid: {color: grid}}
+                y: {beginAtZero: false, title: {display: true, text: T.per100, color: tick}, ticks: {color: tick}, grid: {color: grid}}
             }
         }
     });

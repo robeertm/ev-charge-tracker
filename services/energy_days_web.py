@@ -1,22 +1,26 @@
 # -*- coding: utf-8 -*-
-"""Routes of the daily energy report: the page and the import (v3.0.218)."""
+"""Routes of the daily energy report: the page and the import (v3.0.218).
+
+v3.0.220: the page lives under "Report" (``/report/energy``) with the
+month and period comparison and a CSV export; ``/energy`` redirects."""
 from __future__ import annotations
 
 import json
 import logging
-from datetime import date, timedelta
 
-from flask import jsonify, render_template, request
+from flask import Response, jsonify, redirect, render_template, request, url_for
+
+from services.energy_days import RANGES  # one definition for every window
 
 logger = logging.getLogger(__name__)
 
 IMPORT_PATH = '/api/energy-days/import'
-RANGES = {'7': 7, '30': 30, '90': 90, 'all': None}
 
 
 def register(app, *, active_vehicle_id, t):
     from services import energy_days as ed
     from services import readonly_api as ro
+    from services import units as U
 
     @app.route(IMPORT_PATH, methods=['POST'])
     def energy_days_import():
@@ -54,23 +58,34 @@ def register(app, *, active_vehicle_id, t):
                     counts)
         return jsonify({'ok': True, **counts})
 
-    @app.route('/energy')
-    def energy_days_page():
-        from models.database import EnergyDay, Vehicle, db
+    def _pick_vehicle():
+        from models.database import Vehicle, db
         with_days = ed.vehicles_with_days()
         picked = active_vehicle_id()
         vid = picked if isinstance(picked, int) and picked in with_days else (
             with_days[0] if with_days else (picked if isinstance(picked, int) else None))
-        vehicle = db.session.get(Vehicle, vid) if vid else None
+        return vid, (db.session.get(Vehicle, vid) if vid else None)
+
+    def _range():
         rng = request.args.get('range', '30')
-        if rng not in RANGES:
-            rng = '30'
-        q = EnergyDay.query.filter_by(vehicle_id=vid) if vid else None
-        rows = q.order_by(EnergyDay.day.asc()).all() if q is not None else []
-        if rows and RANGES[rng]:
-            cutoff = rows[-1].day - timedelta(days=RANGES[rng] - 1)
-            rows = [r for r in rows if r.day >= cutoff]
+        return rng if rng in RANGES else '30'
+
+    @app.route('/energy')
+    def energy_days_old():
+        """v3.0.220: the page moved under "Report". Old bookmarks land there."""
+        rng = request.args.get('range')
+        return redirect(url_for('energy_days_page', **({'range': rng} if rng else {})), code=301)
+
+    @app.route('/report/energy')
+    def energy_days_page():
+        vid, vehicle = _pick_vehicle()
+        rng = _range()
+        everything = ed.all_rows(vid)
+        rows = ed.window(everything, RANGES[rng])
         summary = ed.summarize(rows)
+        previous = ed.summarize(ed.previous_window(everything, RANGES[rng])) \
+            if RANGES[rng] else None
+        delta = ed.compare(summary, previous, RANGES[rng]) if previous else None
         trend = ed.temperature_trend(rows)
         state = ed.report_state(vid) if vid else None
         last_import = max((r.imported_at for r in rows if r.imported_at), default=None)
@@ -78,17 +93,28 @@ def register(app, *, active_vehicle_id, t):
             'labels': [r.day.isoformat() for r in rows],
             'drive': [r.kwh_drive for r in rows],
             'park': [r.kwh_park for r in rows],
-            'per100': [r.kwh_per_100km if (r.km or 0) > 0 else None for r in rows],
-            'scatter': [{'x': r.avg_temp_c, 'y': r.kwh_per_100km, 'd': r.day.isoformat(),
-                         'km': r.km}
+            # v3.0.220: distances and rates in the owner's unit (km or mi)
+            'per100': [U.per_dist(ed.per100_of(r)) for r in rows],
+            'scatter': [{'x': r.avg_temp_c, 'y': U.per_dist(r.kwh_per_100km), 'd': r.day.isoformat(),
+                         'km': U.dist(r.km)}
                         for r in rows
                         if r.avg_temp_c is not None and r.kwh_per_100km and (r.km or 0) >= 5],
-            'trend': trend,
+            'trend': trend and {'slope': U.per_dist(trend['slope']),
+                                'intercept': U.per_dist(trend['intercept'])},
         }
         cat_max = max([v for side in summary['categories'].values() for _, v in side] or [0])
         return render_template(
             'energy_days.html', vehicle=vehicle, rows=list(reversed(rows)),
-            summary=summary, trend=trend, state=state, rng=rng,
-            ranges=list(RANGES), last_import=last_import,
+            summary=summary, trend=trend, state=state, rng=rng, delta=delta,
+            months=ed.months(everything), ranges=list(RANGES), last_import=last_import,
             chart_json=json.dumps(chart), cat_max=cat_max,
             category_keys=ed.CATEGORY_KEYS)
+
+    @app.route('/report/energy.csv')
+    def energy_days_csv():
+        vid, vehicle = _pick_vehicle()
+        rng = _range()
+        rows = ed.window(ed.all_rows(vid), RANGES[rng])
+        name = 'energy-days-%s.csv' % (rows[-1].day.isoformat() if rows else 'empty')
+        return Response(ed.to_csv(rows), mimetype='text/csv; charset=utf-8',
+                        headers={'Content-Disposition': 'attachment; filename="%s"' % name})

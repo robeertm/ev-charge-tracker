@@ -64,8 +64,10 @@ one screenful, so what you see is what you get when you open the page.
 
 ### Dashboard
 ![Dashboard](docs/screenshots/dashboard.png)
-*Range estimate, highlights, cost and CO2 headline figures, consumption against
-outside temperature, and the monthly cost chart across the whole history.*
+*Only the cards the car's data source can fill: here the daily energy report of
+the car (newest day, 30-day chart), range estimate, highlights, cost and CO2
+headline figures and the monthly cost chart across the whole history. A car
+without an energy report shows consumption against outside temperature instead.*
 
 ### Dark mode
 ![Dark mode](docs/screenshots/dashboard-dark.png)
@@ -93,6 +95,13 @@ for you; start/stop asks the car directly.*
 ### Report
 ![Report](docs/screenshots/report.png)
 *Any period as a printable summary — cost, energy, CO2, price per kilometre.*
+
+### Energy per day
+![Energy per day](docs/screenshots/report-energy.png)
+*The second tab of the report, for cars that deliver the manufacturer's daily
+energy report: driving vs. parked energy per day with the consumption line,
+consumption against outside temperature, where the energy went, the comparison
+with the period before, a month-by-month table, the daily log and CSV export.*
 
 ### Maintenance log
 ![Maintenance](docs/screenshots/maintenance.png)
@@ -141,12 +150,13 @@ and the charts keep their labels.
 </table>
 
 <details>
-<summary>6 more pictures</summary>
+<summary>7 more pictures</summary>
 
 <table>
-<tr><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/report.png" width="150" alt="Report on a phone"><br><sub><b>Report</b></sub></td><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/maintenance.png" width="150" alt="Maintenance on a phone"><br><sub><b>Maintenance</b></sub></td></tr>
-<tr><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/settings.png" width="150" alt="Settings on a phone"><br><sub><b>Settings</b></sub></td><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/vehicle-dark.png" width="150" alt="Vehicle dark on a phone"><br><sub><b>Vehicle, dark</b></sub></td></tr>
-<tr><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/obd.png" width="150" alt="OBD on a phone"><br><sub><b>OBD</b></sub></td><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/logs.png" width="150" alt="Logs on a phone"><br><sub><b>Logs</b></sub></td></tr>
+<tr><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/report.png" width="150" alt="Report on a phone"><br><sub><b>Report</b></sub></td><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/report-energy.png" width="150" alt="Energy per day on a phone"><br><sub><b>Energy per day</b></sub></td></tr>
+<tr><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/maintenance.png" width="150" alt="Maintenance on a phone"><br><sub><b>Maintenance</b></sub></td><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/settings.png" width="150" alt="Settings on a phone"><br><sub><b>Settings</b></sub></td></tr>
+<tr><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/vehicle-dark.png" width="150" alt="Vehicle dark on a phone"><br><sub><b>Vehicle, dark</b></sub></td><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/obd.png" width="150" alt="OBD on a phone"><br><sub><b>OBD</b></sub></td></tr>
+<tr><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/logs.png" width="150" alt="Logs on a phone"><br><sub><b>Logs</b></sub></td><td width="50%" align="center" valign="top"></td></tr>
 </table>
 
 </details>
@@ -214,7 +224,9 @@ never mix with a real history.
 - **Smart reminders** — entries can have a `next_due_km` and/or `next_due_date`; due-soon / overdue banner with sensible defaults per item type (e.g. inspection = 12 months / 30 000 km)
 
 ### Analytics
-- **Dashboard** with KPI cards, Chart.js visualizations, and 7 vehicle-history mini time-series (SoC, range, odometer, 12V, SoH, recuperation, consumption)
+- **Dashboard** with KPI cards, Chart.js visualizations, and up to 7 vehicle-history mini time-series (SoC, range, odometer, 12V, SoH, recuperation, consumption)
+- **Cards by capability** — tiles, history plots and cards are chosen per car from what its data source can deliver and has delivered (a car read through Home Assistant shows no 12 V or tyre tiles it never had); plots and map always fill their rows
+- **Energy per day** — for cars with the manufacturer's daily energy report (XPENG via `tools/xpeng_energy_fetch.py`): an energy card on the dashboard (newest day, 30-day chart) and an "Energy per day" tab in the report with temperature trend, energy split, period and month comparison, daily log and CSV export
 - **Click-to-fullscreen on every plot** — each mini-chart is its own framed card with a fullscreen icon; click opens a Bootstrap `modal-fullscreen` with a larger version (thicker line, more axis ticks, grid, data-point circles). Time-range selector in the card header: 24h / 7d / 30d / 90d / 1y / all. Chosen range persists per-user in `AppConfig`
 - **Last-known GPS** — the dashboard location card walks the vehicle-history series backwards to find the most recent GPS-bearing sync, so the map still renders under Kia/Hyundai cached mode where the latest sync typically has no coordinates
 - **Range calculator** card — uses live SoC + battery capacity + 30-day consumption + outdoor temperature (Open-Meteo at home location), with a temperature penalty curve

@@ -29,7 +29,7 @@ sync_api = pytest.importorskip(
     'playwright.sync_api', reason='Playwright not installed')
 
 LANGS = ('de', 'en', 'fr', 'es', 'it', 'nl')
-PAGES = ('/', '/input', '/history', '/trips', '/report', '/maintenance',
+PAGES = ('/', '/input', '/history', '/trips', '/report', '/report/energy', '/maintenance',
          '/obd', '/logs')
 LANG_PAGES = ('/', '/input', '/trips')
 

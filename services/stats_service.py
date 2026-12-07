@@ -303,6 +303,11 @@ def get_regen_stats(vehicle_id=None):
     def _bucket(start):
         return round(sum(kwh for ts, kwh in trip_regens if ts >= start), 2)
 
+    # v3.0.220: without a vendor cumulative counter the lifetime is the sum
+    # of the trips — the card showed "today 1.5 kWh, total 0 kWh" before.
+    if not rows:
+        lifetime = round(sum(kwh for _ts, kwh in trip_regens), 2)
+
     # Estimated km via recup rate — so "X kWh ≈ Y km range-equivalent"
     rate, _ = get_recup_rate_kwh_per_km()
 
@@ -314,6 +319,7 @@ def get_regen_stats(vehicle_id=None):
         'last_90d': _bucket(d90_start),
         'this_year': _bucket(year_start),
         'lifetime': lifetime,
+        'lifetime_estimated': not rows,
         'first_sync': first_sync_iso,
         'sync_count': sync_count,
         'rate_kwh_per_km': rate,
@@ -384,7 +390,10 @@ def get_summary_stats(vehicle_id=None):
         if first_sync and first_sync.odometer_km:
             historical_km = first_sync.odometer_km
             historical_regen = historical_km * static_recup_rate
-        measured_regen = regen_stats.get('lifetime', 0) or 0
+        # trip-estimated lifetime (no vendor counter) is not "measured":
+        # the static-rate history above already covers those kilometres.
+        measured_regen = 0 if regen_stats.get('lifetime_estimated') else (
+            regen_stats.get('lifetime', 0) or 0)
         total_recuperation = round(historical_regen + measured_regen, 1)
     else:
         total_recuperation = round(total_km * static_recup_rate, 1) if total_km > 0 else 0

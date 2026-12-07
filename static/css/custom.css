@@ -327,3 +327,55 @@ footer {
     outline-offset: 2px;
     box-shadow: none;
 }
+
+/* v3.0.220: live tiles of the dashboard's car card. Flex instead of fixed
+   Bootstrap columns: three per row on a phone, six on wider screens, and
+   the tiles of an unfilled last row share its width — no hole after the
+   last tile, whatever number of tiles the car's capabilities leave. */
+.live-tiles { display: flex; flex-wrap: wrap; gap: .5rem; }
+.live-tile { flex: 1 0 calc((100% - 1rem) / 3); min-width: 0; padding: .15rem 0; }
+@media (min-width: 768px) {
+    .live-tile { flex-basis: calc((100% - 2.5rem) / 6); }
+}
+
+/* v3.0.220: energy card of the dashboard (vendor daily report). */
+.energy-card .ec-body { padding: .75rem; }
+@media (min-width: 768px) { .energy-card .ec-body { padding: 1rem; } }
+.energy-card .ec-more { min-height: 32px; display: inline-flex; align-items: center; gap: .25rem; }
+@media (max-width: 767.98px) { .energy-card .ec-more { min-height: 44px; } }
+.energy-card .ec-head { font-size: .8rem; color: var(--bs-secondary-color); margin-bottom: .35rem; }
+.energy-card .ec-hero { display: flex; align-items: baseline; gap: .4rem; flex-wrap: wrap; margin-bottom: .6rem; }
+.energy-card .ec-hero-v { font-size: 2.1rem; font-weight: 700; line-height: 1; color: var(--bs-primary-text-emphasis); font-variant-numeric: tabular-nums; }
+.energy-card .ec-hero-u { font-size: .9rem; color: var(--bs-secondary-color); }
+.energy-card .ec-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.energy-card .ec-grid > div { border: 1px solid var(--bs-border-color); border-radius: .4rem; padding: .35rem .45rem; min-width: 0; }
+.energy-card .ec-grid span { display: block; font-size: .7rem; line-height: 1.2; color: var(--bs-secondary-color); }
+.energy-card .ec-grid b { display: block; font-size: .95rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.energy-card .ec-plot { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; gap: .3rem .4rem; height: 184px; }
+.energy-card .ec-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.energy-card .ec-y { display: flex; flex-direction: column; justify-content: space-between; font-size: .7rem; line-height: 1;
+    color: var(--bs-secondary-color); text-align: right; font-variant-numeric: tabular-nums; margin: -.35em 0; }
+.energy-card .ec-y-r { text-align: left; }
+.energy-card .ec-x { grid-column: 2; display: flex; justify-content: space-between; font-size: .7rem; line-height: 1;
+    color: var(--bs-secondary-color); }
+.energy-card .ec-legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; justify-content: center; margin-top: .45rem;
+    color: var(--bs-secondary-color); }
+.energy-card .ec-legend span { display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+.energy-card .ec-sw { display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; }
+.energy-card .ec-sw-line { height: 3px; background: #d62728; border-radius: 2px; }
+.energy-card .ec-gl { stroke: var(--bs-border-color); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.energy-card .ec-base { stroke: var(--bs-secondary-color); }
+.energy-card rect.ec-b-drive, .energy-card .ec-sw.ec-b-drive { fill: #1f77b4; background: #1f77b4; }
+.energy-card rect.ec-b-park, .energy-card .ec-sw.ec-b-park { fill: #8c6d31; background: #8c6d31; }
+[data-bs-theme="dark"] .energy-card rect.ec-b-park, [data-bs-theme="dark"] .energy-card .ec-sw.ec-b-park { fill: #b8924a; background: #b8924a; }
+.energy-card .ec-line { fill: none; stroke: #d62728; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+[data-bs-theme="dark"] .energy-card .ec-line, [data-bs-theme="dark"] .energy-card .ec-sw-line { stroke: #ff6b6b; background: #ff6b6b; }
+.energy-card .ec-dot { stroke-width: 3; stroke-linecap: butt; }
+/* wide: both halves end on the same line — the six figures stretch to the
+   height of the chart column instead of leaving a gap under them */
+@media (min-width: 992px) {
+    .energy-card .ec-day { display: flex; flex-direction: column; }
+    .energy-card .ec-day .ec-grid { flex: 1 1 auto; grid-auto-rows: 1fr; }
+    .energy-card .ec-day .ec-grid > div { display: flex; flex-direction: column; justify-content: center; }
+}
+.report-tabs .nav-link { min-height: 44px; display: inline-flex; align-items: center; gap: .35rem; }
