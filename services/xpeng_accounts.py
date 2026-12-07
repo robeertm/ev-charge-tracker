@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The tracker reads the XPENG web energy report itself (v3.0.219).
+"""The tracker reads the XPENG web energy report itself (v3.0.220).
 
 Until v3.0.218 a helper outside the container held the web session and
 posted the days to ``/api/energy-days/import``. Now the session can live in

@@ -768,7 +768,7 @@ def create_app(config_class=Config):
         except Exception as _e:
             logger.warning(f"Wallbox link loop could not start: {_e}")
 
-        # ── v3.0.219: the tracker reads the XPENG web energy report itself ──
+        # ── v3.0.220: the tracker reads the XPENG web energy report itself ──
         # Same shape as the wallbox loop: always started, sleeps while no
         # account is set up, so connecting one in Settings needs no restart.
         try:
@@ -8729,7 +8729,7 @@ def register_routes(app):
     # Daily energy report of the vendor (XPENG web report), v3.0.218
     from services import energy_days_web as _energy_days_web
     _energy_days_web.register(app, active_vehicle_id=_active_vehicle_id, t=t)
-    # "Add XPENG": sign-in assistant + optional sign-in helper, v3.0.219
+    # "Add XPENG": sign-in assistant + optional sign-in helper, v3.0.220
     from services import xpeng_connect_web as _xpeng_connect_web
     _xpeng_connect_web.register(app, active_vehicle_id=_active_vehicle_id)
 

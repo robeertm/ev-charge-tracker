@@ -10,7 +10,7 @@ page's JSON endpoints — nothing else, and never anything that acts on the car.
 
 Used by three callers, so it depends on the standard library only:
 
-* the tracker's own fetch loop (``services.xpeng_accounts``, v3.0.219),
+* the tracker's own fetch loop (``services.xpeng_accounts``, v3.0.220),
 * the optional sign-in helper image (``login_helper/``), which only needs
   :func:`begin_login` and :func:`check_session`,
 * the stand-alone helper ``tools/xpeng_energy_fetch.py`` (v3.0.218 path,

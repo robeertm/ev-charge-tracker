@@ -1,4 +1,4 @@
-# EV Charge Tracker — optional sign-in helper (v3.0.219).
+# EV Charge Tracker — optional sign-in helper (v3.0.220).
 #
 # Shows a real browser on the vendor's sign-in page through a remote screen
 # (noVNC) that the tracker embeds, so a driver can sign in and solve the

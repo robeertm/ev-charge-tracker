@@ -30,7 +30,7 @@ one silent renewal through the sign-in service with the stored sign-in
 cookies; if that fails too it reports ``session: expired`` to the tracker and
 (once per episode) runs ``--notify-cmd``.
 
-Since v3.0.219 the tracker can hold the session itself and fetch on its own
+Since v3.0.220 the tracker can hold the session itself and fetch on its own
 (Settings → "Add XPENG"); this helper stays as the path for installs that
 keep the session outside. The report client lives in ``services/xpeng_web.py``
 — install both files side by side (or run from a checkout).

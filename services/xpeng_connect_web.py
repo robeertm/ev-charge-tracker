@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-""""Add XPENG": the sign-in assistant and its routes (v3.0.219).
+""""Add XPENG": the sign-in assistant and its routes (v3.0.220).
 
 The driver signs in on XPENG's own page inside the tracker, through the
 optional sign-in helper (``login_helper/``, compose profile
