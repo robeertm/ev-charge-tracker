@@ -1,10 +1,6 @@
 # Changelog
 
-## v3.0.219 (2026-12-07)
-
-### Fixed
-
-- Home Assistant connector: the vehicle card title no longer shows the raw entity prefix (`xpeng_g6`). It uses the device name from the entities' friendly names (`XPENG G6`), or a readable form of the prefix. Applies to every brand connected through Home Assistant.
+## [Unreleased]
 
 ### Added
 
@@ -24,6 +20,12 @@
 - Recuperation by period: for a car without metered regeneration from the vehicle API the "Total" column showed 0 while the periods showed the trip-based estimate; it now shows the estimate's sum too (the headline recuperation figure is unchanged, the estimate is not counted twice).
 - The range calculator no longer ends in a dash when no outside temperature is known.
 - A day with less than 1 km no longer shows a consumption of 0.0 kWh/100 km in the energy report.
+
+## v3.0.219 (2026-12-07)
+
+### Fixed
+
+- Home Assistant connector: the vehicle card title no longer shows the raw entity prefix (`xpeng_g6`). It uses the device name from the entities' friendly names (`XPENG G6`), or a readable form of the prefix. Applies to every brand connected through Home Assistant.
 
 ## v3.0.218 (2026-12-06)
 
