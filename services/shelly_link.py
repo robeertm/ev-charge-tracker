@@ -622,6 +622,7 @@ def apply_measurement(wc, charge, battery_kwh=None, efficiency=None, pv_co2=None
     odometer, location and notes belong to the car and the meter knows nothing
     about them.
     """
+    _before = charge.loss_basis()
     if wc.applied_at is None:
         wc.prev_kwh_loaded = charge.kwh_loaded
         wc.prev_total_cost = charge.total_cost
@@ -655,6 +656,9 @@ def apply_measurement(wc, charge, battery_kwh=None, efficiency=None, pv_co2=None
             wc.prev_co2_g_per_kwh = charge.co2_g_per_kwh
         charge.co2_g_per_kwh = _misch
 
+    # v3.0.223: the meter's kWh replaced the estimate the loss was derived
+    # from — derive it again from the measured figure and the car's own pack.
+    charge.drop_stale_loss(_before)
     charge.calculate_fields(battery_kwh, efficiency)
 
     # 🔑 A charge the house meter has measured is not a charge that needs
@@ -752,6 +756,7 @@ def unapply_measurement(wc, charge, battery_kwh=None, efficiency=None):
     """Put back what the entry said before the meter's numbers were adopted."""
     if wc.applied_at is None:
         return False
+    _before = charge.loss_basis()
     charge.kwh_loaded = wc.prev_kwh_loaded
     charge.eur_per_kwh = wc.prev_eur_per_kwh
     charge.total_cost = wc.prev_total_cost
@@ -766,6 +771,7 @@ def unapply_measurement(wc, charge, battery_kwh=None, efficiency=None):
         charge.charge_type = wc.prev_charge_type
     if wc.prev_co2_g_per_kwh is not None:
         charge.co2_g_per_kwh = wc.prev_co2_g_per_kwh
+    charge.drop_stale_loss(_before)
     charge.calculate_fields(battery_kwh, efficiency)
     wc.applied_at = None
     wc.undone_at = datetime.now()

@@ -600,7 +600,9 @@ def _derive(state, battery_kwh_fn, efficiency_fn, prev=None):
         tmp.co2_kg = prev.get('co2_kg')
         # Same rule as the edit form: switching AC/PV <-> DC voids a loss
         # derived for the old type, unless the loss itself was edited.
-        if (prev.get('charge_type') != state.get('charge_type')
+        # v3.0.223: the same goes for every other input of the loss (kWh,
+        # SoC, vehicle) — one rule, Charge.drop_stale_loss.
+        if (any(prev.get(c) != state.get(c) for c in Charge._LOSS_BASIS)
                 and same_value('loss_kwh', prev.get('loss_kwh'), state.get('loss_kwh'))):
             tmp.loss_kwh = None
             tmp.loss_pct = None
