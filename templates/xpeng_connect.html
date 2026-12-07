@@ -155,7 +155,40 @@ details.xpc-more > summary .bi-chevron-right { transition: transform .15s; }
     <div class="card-header fw-bold"><i class="bi bi-lightning-charge"></i> {{ t('xpc.accounts_title') }}</div>
     <div class="card-body">{% include '_xpeng_accounts.html' %}</div>
 </div>
-<p class="small text-muted">{{ t('xpc.live_note') }}</p>
+<div class="card mb-3" id="xpc-live">
+    <div class="card-header fw-bold"><i class="bi bi-speedometer2"></i> {{ t('xpc.lv_title') }}</div>
+    <div class="card-body">
+        <p class="small text-muted mb-3">{{ t('xpc.lv_intro') }}</p>
+        <div class="row g-3 xpc-steps mb-3">
+            <div class="col-12 col-md-6"><div class="card"><div class="card-body">
+                <div class="d-flex align-items-center gap-2 mb-2"><i class="bi bi-question-circle text-primary"></i><strong>{{ t('xpc.lv_why_title') }}</strong></div>
+                <p class="small mb-0">{{ t('xpc.lv_why_text') }}</p>
+            </div></div></div>
+            <div class="col-12 col-md-6"><div class="card"><div class="card-body">
+                <div class="d-flex align-items-center gap-2 mb-2"><i class="bi bi-list-ol text-primary"></i><strong>{{ t('xpc.lv_do_title') }}</strong></div>
+                <ol class="small mb-0 ps-3">
+                    <li>{{ t('xpc.lv_do_1') }}</li>
+                    <li>{{ t('xpc.lv_do_2') }}</li>
+                    <li>{{ t('xpc.lv_do_3') }}</li>
+                </ol>
+            </div></div></div>
+        </div>
+        <p class="fw-semibold mb-2">{{ t('xpc.lv_ways_title') }}</p>
+        <div class="row g-3 xpc-steps">
+            <div class="col-12 col-md-6"><div class="card"><div class="card-body d-flex flex-column">
+                <div class="d-flex align-items-center gap-2 mb-2"><i class="bi bi-house-gear text-primary"></i><strong>{{ t('xpc.lv_ha_title') }}</strong></div>
+                <p class="small">{{ t('xpc.lv_ha_text') }}</p>
+                <a class="btn btn-outline-primary btn-sm xpc-btn mt-auto align-self-start" href="/settings#sec-fleet"><i class="bi bi-box-arrow-in-right"></i> {{ t('xpc.lv_ha_link') }}</a>
+            </div></div></div>
+            <div class="col-12 col-md-6"><div class="card"><div class="card-body">
+                <div class="d-flex align-items-center gap-2 mb-2"><i class="bi bi-terminal text-primary"></i><strong>{{ t('xpc.lv_xt_title') }}</strong></div>
+                <p class="small">{{ t('xpc.lv_xt_text') }}</p>
+                <div class="xpc-cmd mb-2"><code>tar -c -C xpengtoolkit xpeng_tokens.json xpeng_tenant.json device_id.txt | docker exec -i ev-charge-tracker python3 -m services.xpeng_app_accounts import-xpengtoolkit --vehicle-id {{ picked or 1 }} --move --use-for-car</code></div>
+                <p class="small text-muted mb-0">{{ t('xpc.lv_xt_note') }}</p>
+            </div></div></div>
+        </div>
+    </div>
+</div>
 </div>
 {% endblock %}
 {% block scripts %}
