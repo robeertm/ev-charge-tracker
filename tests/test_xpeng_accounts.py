@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The tracker fetches the XPENG web energy report itself (v3.0.220).
+"""The tracker fetches the XPENG web energy report itself (v3.0.221).
 
 Pure parts (vault, session check, schedule) run in-process; the app part runs
 in a subprocess on a throwaway data folder (``config`` fixes DATA_DIR at

@@ -32,7 +32,7 @@ set -eu
 INBOX="${EV_UPDATER_INBOX:-/inbox}"
 PROJECT="${EV_UPDATER_PROJECT:-/project}"
 SERVICE="${EV_UPDATER_SERVICE:-ev-charge-tracker}"
-# v3.0.220: the optional sign-in helper (compose profile "signin-helper").
+# v3.0.221: the optional sign-in helper (compose profile "signin-helper").
 # Updated together with the app, but only when it is already running —
 # an install that never switched it on must not download a browser.
 HELPER_SERVICE="${EV_UPDATER_HELPER_SERVICE:-ev-signin-helper}"

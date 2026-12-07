@@ -120,7 +120,7 @@ def main(argv=None) -> int:
     try:
         if not _has_table(conn):
             _err("error: this database has no vendor_accounts table yet — "
-                 "start the app once on v3.0.220 or newer")
+                 "start the app once on v3.0.221 or newer")
             return 2
         return COMMANDS[a.command](conn, a, os.path.dirname(os.path.abspath(path)))
     finally:
