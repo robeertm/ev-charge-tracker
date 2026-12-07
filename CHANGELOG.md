@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.223 (2026-12-07)
+
 ### Added
 
 - **XPENG (live), experimental and unofficial**: a new brand that reads an XPENG car from the XPENG app's own cloud, without Home Assistant, with a second XPENG account (XPENG allows one app session per account, so the phone keeps the main one). It delivers state of charge, range, odometer, plugged in / charging, charging power, voltage and current, and the position with the time of its last valid GPS fix: a fix the car marks invalid keeps the previous position and its age. Values come from the car's live feed while it is awake and from the cloud's last known state while it sleeps (every 5 minutes while driving or charging, hourly while parked, and only while the feed is older than 5 minutes; an older snapshot, door/window/mode sections and a range in a different standard are never merged over newer values). Changes of plug, charging or driving ask for an immediate sync, so charge detection, parking events and the trip log follow within seconds. Strictly read-only: the connector only subscribes and its client cannot publish, so it can neither send a command nor wake the car. The sign-in renews itself silently; when XPENG ends it for good the account is marked once, the sync pauses this car instead of retrying every tick, and Settings shows *Please sign in again* with a button. No XPENG certificate, key or app constant is part of the project or the image: an install imports them from its own xpengtoolkit installation (`python3 -m services.xpeng_app_profile import-xpengtoolkit`, the integration's file is parsed and never executed) and keeps them encrypted next to the database, as is the sign-in of the second account (`python3 -m services.xpeng_app_accounts import-ha|import-xpengtoolkit --move`, `switch-back` returns the car to its previous source). The protocol was learned from xpengtoolkit (MIT, credited in THIRD-PARTY-NOTICES.md). All six languages.
@@ -20,11 +22,6 @@
   - The departure of such a car is the last moment it was seen standing at its stop (an unchanged poll or the last row at the stop's odometer), no longer the first poll that already shows it kilometres away with a fresh fix — measured: up to ten minutes of driving were booked as parking.
   - The state of charge at that departure counts as measured when the car was seen standing, unchanged, until then (an unchanged poll writes no row but proves nothing changed), instead of falling back to an estimate because its row is older than 30 minutes.
   - A stop that only has the coordinate frozen since the previous stop stays "unknown location" (editable in the trip dialog) instead of repeating the previous place.
-
-## v3.0.223 (2026-12-07)
-
-### Fixed
-
 - A charge's loss is always measured against the battery of the charge's own vehicle. A vehicle without a capacity entered no longer borrows the capacity of another vehicle (it used to take the first one, even an archived one): it uses the install-wide setting instead. This was the cause of a new car's first charge showing a loss of 33 % instead of about 17 %.
 - A stored loss no longer goes stale. When the kWh figure of a charge is replaced (metered value taken over from the wallbox or the entry edited), the SoC corrected, the vehicle or the charge type changed, and the loss field was not retyped, the loss is derived again from the new figures. Applies to the edit form, the spreadsheet import and the wallbox adoption (and its undo); a loss typed by hand still wins. Setting the type of several charges at once and the PV price now use each charge's own battery.
 - Charges up to 100 % on an LFP battery show their loss as "≈" with a hint: near 100 % the displayed percentage says little about the energy that went in, so the value is only a rough one.
