@@ -416,13 +416,13 @@
     }
     function fmtNum(n, d=0) {
         if (n == null) return '–';
-        return Number(n).toLocaleString('de-DE', {minimumFractionDigits: d, maximumFractionDigits: d});
+        return U.fmt(n, d);   // v3.0.220: page language, not always German
     }
 
     function renderKPIs(data) {
         const s = data.summary;
         document.getElementById('kpiKwh').textContent = fmtNum(s.total_kwh, 1) + ' kWh';
-        document.getElementById('kpiKwhSub').textContent = s.count_charges + ' × · Ø ' + fmtNum(s.avg_eur_per_kwh, 3).replace('.', ',') + ' ' + U.cur + '/kWh';
+        document.getElementById('kpiKwhSub').textContent = s.count_charges + ' × · Ø ' + fmtNum(s.avg_eur_per_kwh, 3) + ' ' + U.cur + '/kWh';
         document.getElementById('kpiCost').textContent = U.curPre + fmtNum(s.total_cost, 2);
         // v3.0.133: the ratio is formed only over the days that have kilometre
         // data; when that is a sub-span of the range, say so (dates only, language-neutral).
@@ -457,7 +457,7 @@
         }
         const cc = hl.cheapest_charge;
         if (cc) {
-            document.getElementById('hlCheapestCharge').textContent = U.curPre + fmtNum(cc.eur_per_kwh, 4).replace('.', ',') + '/kWh';
+            document.getElementById('hlCheapestCharge').textContent = U.curPre + fmtNum(cc.eur_per_kwh, 4) + '/kWh';
             document.getElementById('hlCheapestChargeSub').textContent = cc.date + ' · ' + fmtNum(cc.kwh, 1) + ' kWh';
         } else {
             document.getElementById('hlCheapestCharge').textContent = '–';
@@ -476,7 +476,7 @@
         if (s.total_blocking_fee_eur > 0) eParts.push(T.block_fee + ' ' + U.curPre + fmtNum(s.total_blocking_fee_eur, 2));
         document.getElementById('kpiExtrasSub').textContent = eParts.join(' · ');
         document.getElementById('kpiAvgPrice').textContent = s.avg_eur_per_kwh > 0
-            ? U.curPre + fmtNum(s.avg_eur_per_kwh, 3).replace('.', ',') + '/kWh' : '–';
+            ? U.curPre + fmtNum(s.avg_eur_per_kwh, 3) + '/kWh' : '–';
         document.getElementById('kpiAvgPriceSub').textContent = s.count_charges + ' × ' + T.charges;
     }
 
@@ -672,14 +672,14 @@
                     plugins: {
                         legend: {display: true, position: 'bottom', labels: {usePointStyle: true}},
                         tooltip: {callbacks: {
-                            label: ctx => ctx.dataset.label + ' · ' + ctx.raw.x + ' · ' + U.curPre + ctx.raw.y.toFixed(4),
+                            label: ctx => ctx.dataset.label + ' · ' + ctx.raw.x + ' · ' + U.curPre + fmtNum(ctx.raw.y, 4),
                         }},
                     },
                     scales: {
                         x: {type: 'category',
                             labels: pp.map(p => p.x),
                             ticks: {font: {size: 9}, maxTicksLimit: 8, autoSkip: true}},
-                        y: {ticks: {font:{size:10}, callback: v => U.curPre + v.toFixed(2)}},
+                        y: {ticks: {font:{size:10}, callback: v => U.curPre + fmtNum(v, 2)}},
                     }
                 }
             });

@@ -379,3 +379,6 @@ footer {
     .energy-card .ec-day .ec-grid > div { display: flex; flex-direction: column; justify-content: center; }
 }
 .report-tabs .nav-link { min-height: 44px; display: inline-flex; align-items: center; gap: .35rem; }
+
+/* v3.0.220: the "Map" link of the live tile is a 44 px tap target */
+.map-link { display: inline-flex; align-items: center; gap: .25rem; min-height: 44px; }

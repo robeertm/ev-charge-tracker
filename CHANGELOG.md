@@ -12,7 +12,7 @@
 ### Changed
 
 - For a single car with a daily energy report, the consumption, recuperation and "km by recuperation" figures on the dashboard come from that report (labelled "by vehicle · since …") instead of being derived from charges, so they agree with the report page. The monthly "consumption vs. temperature" card and "recuperation by period" give way to the energy card for such a car; every other car keeps them.
-- Numbers on the dashboard, in the energy card and on the report page follow the page language (decimal comma and thousands point in German, French, Spanish, Italian and Dutch; English as 1,234.5), including chart legends, the range calculator and the highlights. Time axes of the history plots use 24-hour times and day.month dates. Cards in one row of headline figures have equal heights.
+- Numbers on the dashboard, in the energy card and on both report tabs follow the page language (the report overview always used German separators before) (decimal comma and thousands point in German, French, Spanish, Italian and Dutch; English as 1,234.5), including chart legends, the range calculator and the highlights. Time axes of the history plots use 24-hour times and day.month dates. Cards in one row of headline figures have equal heights.
 - Energy card and report page follow the distance unit: in miles mode distances, speeds and kWh/100 mi are converted from the vendor's kilometre figures (texts use the unit tokens instead of a fixed "km").
 
 ### Fixed

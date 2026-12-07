@@ -362,7 +362,7 @@
         setText('vPortableCharge', d.est_portable_charge_min != null ? Math.round(d.est_portable_charge_min / 60) + 'h ' + (d.est_portable_charge_min % 60) + 'min' : '—');
         if (d.registration_date) setText('vRegDate', new Date(d.registration_date).toLocaleDateString('de'));
         if (d.location_lat && d.location_lon) {
-            setHtml('vLocation', '<a href="https://www.google.com/maps?q=' + d.location_lat + ',' + d.location_lon + '" target="_blank" class="text-decoration-none"><i class="bi bi-geo-alt"></i> ' + T.map + '</a>');
+            setHtml('vLocation', '<a href="https://www.google.com/maps?q=' + d.location_lat + ',' + d.location_lon + '" target="_blank" rel="noopener" class="text-decoration-none map-link"><i class="bi bi-geo-alt"></i> ' + T.map + '</a>');
         }
         let updParts = [];
         if (d.last_updated) updParts.push(T.vehicle_prefix + ' ' + new Date(d.last_updated).toLocaleString('de'));

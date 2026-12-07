@@ -11,6 +11,11 @@
   },
   {
     "art": "abgeschnitten",
+    "muster": "vhMap",
+    "grund": "Leaflet map: tile layer is wider than the viewport by design, the map pans inside its box."
+  },
+  {
+    "art": "abgeschnitten",
     "muster": "object.w-100",
     "grund": "Embedded report PDF viewer scrolls inside its own frame by design."
   },
