@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.222 (2026-12-07)
+
 ### Changed
 
 - Report → Energy per day: two or more parked days in a row are folded into one line of the daily log (date range, number of days, parked energy in total) instead of one card per day.
