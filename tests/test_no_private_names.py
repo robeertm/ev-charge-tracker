@@ -50,6 +50,12 @@ ERLAUBT = (
     'ev-tracker', 'ev-charge', 'ev-charging', 'ev-data', 'ev-unlock',
     'ev-provision', 'ev-updater', 'ev-update', 'ev-luks', 'ev-notify',
     'ev-front', 'ev-station', 'ev-trouble',
+    # v3.0.219: the optional sign-in helper service of the compose stack.
+    'ev-signin-helper',
+    # Colour utility classes of the stylesheet (contrast work, v3.0.216).
+    'ev-text-', 'ev-focus',
+    # Throwaway temp-folder prefix of tests/test_security_headers.py.
+    'ev-sechead-',
     # Placeholders used in the docs and in all six translations to show
     # what a hostname looks like. Deliberately not real.
     'ev-my-name', 'ev-mein-name', 'ev-meine-vm', 'ev-mi-nombre',

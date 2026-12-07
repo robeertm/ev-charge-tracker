@@ -32,6 +32,10 @@ set -eu
 INBOX="${EV_UPDATER_INBOX:-/inbox}"
 PROJECT="${EV_UPDATER_PROJECT:-/project}"
 SERVICE="${EV_UPDATER_SERVICE:-ev-charge-tracker}"
+# v3.0.219: the optional sign-in helper (compose profile "signin-helper").
+# Updated together with the app, but only when it is already running —
+# an install that never switched it on must not download a browser.
+HELPER_SERVICE="${EV_UPDATER_HELPER_SERVICE:-ev-signin-helper}"
 INTERVAL="${EV_UPDATER_INTERVAL:-5}"
 
 # 🔴 THE PROJECT NAME MUST BE PINNED.
@@ -84,6 +88,25 @@ compose_args() {
     printf '%s\n' "$@"
 }
 
+aktualisiere_helfer() {
+    # Fixed service name, never taken from the request. Only when a
+    # container of THIS project runs that service; a failure here leaves the
+    # app updated and is only logged (the helper keeps its old version).
+    [ -n "${PROJEKT:-}" ] || return 0
+    laeuft="$(docker ps -q \
+        --filter "label=com.docker.compose.project=$PROJEKT" \
+        --filter "label=com.docker.compose.service=$HELPER_SERVICE" 2>/dev/null || true)"
+    [ -n "$laeuft" ] || return 0
+    echo "[updater] $(date -u +%FT%TZ) sign-in helper" >> "$LOG"
+    # shellcheck disable=SC2046
+    if docker compose $(compose_args) --profile signin-helper pull "$HELPER_SERVICE" >> "$LOG" 2>&1 \
+       && docker compose $(compose_args) --profile signin-helper up -d --no-deps "$HELPER_SERVICE" >> "$LOG" 2>&1; then
+        echo "[updater] sign-in helper updated" >> "$LOG"
+    else
+        echo "[updater] sign-in helper update FAILED (app is updated)" >> "$LOG"
+    fi
+}
+
 REQUEST="$INBOX/update.request"
 STATUS="$INBOX/update.status"
 LOG="$INBOX/update.log"
@@ -132,6 +155,7 @@ while true; do
         if docker compose $(compose_args) up -d --no-deps "$SERVICE" >> "$LOG" 2>&1; then
             schreibe_status done "recreated"
             echo "[updater] done" >> "$LOG"
+            aktualisiere_helfer
         else
             schreibe_status failed "recreate failed — see update.log"
             echo "[updater] recreate FAILED" >> "$LOG"

@@ -128,6 +128,12 @@ invalid before anything is saved — and the last import can be undone.*
 derives trips and charges from the raw signals and shows what is new before anything is
 saved; the same export imported twice adds nothing.*
 
+### Add XPENG: the manufacturer's daily energy report
+![The "Add XPENG" assistant with the sign-in window](docs/screenshots/xpeng-connect.png)
+*Sign in once on XPENG's own page inside the tracker — you type and solve the slider puzzle
+yourself — and the tracker fetches the daily energy report by itself from then on. Read-only;
+the password is never stored and the phone app stays signed in.*
+
 ### Leapmotor via Leapmotor Mate (experimental)
 ![Setting up a Leapmotor read from Leapmotor Mate](docs/screenshots/leapmotor-mate.png)
 *Pick "Leapmotor (Mate)" in the car wizard, enter the address of your Leapmotor Mate, and the
@@ -256,6 +262,7 @@ never mix with a real history.
 - **Nominatim reverse geocoding** — for street addresses on parking events and charge locations, with permanent DB cache and ToS-compliant rate limiter
 - **Spreadsheet round trip for charges** — Settings > Database exports every charge (optionally one vehicle or a date range) as CSV (UTF-8 with BOM, `;` separator, the decimal mark of your language) or XLSX, each row with its stable `id`. Edit the file anywhere and import it back: rows are matched by `id`, rows without one become new charges, and a charge is deleted only when its `delete` column says yes — rows missing from the file are kept. The preview shows new / changed (field: old → new) / unchanged / invalid (row + reason) before you confirm. Checks: required fields, numbers and ranges (kWh and costs ≥ 0, start SoC ≤ end SoC, hours 0–23), date formats, duplicate IDs and duplicate charges. Cost, loss and CO₂ are recalculated the way the edit form does. Every import first copies the database and writes a journal, and **Undo last import** puts every touched charge back. Text cells starting with `=`, `+`, `-` or `@` are prefixed with `'` on export so a spreadsheet does not run them as formulas
 - **XPENG Data Act import (v3.0.193)** — Settings > Database links to a page that takes the export requested at the manufacturer's data portal (ZIP or the three CSV streams, 7/14/30 days, large files are streamed and the upload is deleted after analysis). The export holds raw signals once a second and no GPS, so trips (distance, SoC, consumption, regeneration) and charges (kWh as the integral of charging power, SoC from/to, peak power, AC/DC) are derived from them. Overlapping exports and live data are never counted twice: a charge or trip that overlaps one already there is skipped, completed (only empty fields are filled) or extended, nothing is overwritten. Preview first, database copy before applying, undo for the last import. A file in a layout the importer does not know is refused with a clear message and a short head of it (VIN masked) is kept in the data folder so the importer can be improved
+- **XPENG energy report, fetched by the tracker (v3.0.219)** — Settings > Manufacturer's energy report > *Add XPENG* opens an assistant: pick the vehicle, press *Open sign-in window* and sign in on XPENG's own page, shown inside the tracker by the optional sign-in helper (a small browser container, see *Install with Docker*). You type e-mail and password and solve XPENG's slider puzzle yourself; there is no captcha solver and the password is never stored. The tracker keeps only the resulting web session, encrypted (key file outside the database), and reads the daily figures twice a day — km, kWh/100 km, driving and parked energy, recovered energy, average speed and outside temperature (page *Energy*). Only the vehicle owner's account receives these figures from XPENG. When the sign-in expires the page says so with a button back to the assistant. Without the helper a session file from a browser sign-in tool can be uploaded instead. Live values (charge level, odometer, charging) keep coming from the vehicle connection
 - **Leapmotor via Leapmotor Mate (v3.0.195, experimental)** — reads a self-hosted Leapmotor Mate directly over the home network (no Home Assistant, no MQTT broker): SoC, odometer, charging state, and every finished charge filed automatically from Mate's own detection, never twice; since v3.0.197 Mate's finished trips fill the trip log too (start and end time, duration, distance, SoC used and Mate's place names — Mate's trips have no GPS position)
 - **CSV import with live preview** — upload your Google Sheet or exported CSV in Settings, get a dry-run preview showing detected delimiter, column mapping (per-column dropdown to correct misdetections), per-row action badges (`new` / `update` / `duplicate` / `empty` / `error`), and an error list with line numbers. Only when you hit "Import" does the data actually land in the DB. Automatic dedup by (date, hour, kWh) with 0.1 kWh tolerance
 - **OBD/ELM327 via the browser** — Web Serial / Web Bluetooth transport with a data-driven PID table per vehicle family: `kia_hyundai_ext` (7E4, Kona/e-Niro/Soul), `xpeng`, `jaguar_ipace`, `mg_saic` (ZS EV/MG5) + `mg_mulan` (MG4), `byd_atto` (Atto 3/Dolphin, little-endian), `nissan_leaf` (LBC, KWP service 21), `renault_zoe_ph1` + `renault_zoe_ph2` (ZE50, 29-bit), `vw_meb` (ID.3/4/5, Enyaq, Born, Q4 — 29-bit), plus a generic `generic_ev` fallback on standard PID 015B. ISO-TP frame reassembly, service 0x21/0x22 + 11-bit/29-bit addressing, raw frames persisted for re-decoding. (Tesla omitted — no standard UDS battery PIDs; needs raw-CAN sniffing)
@@ -380,6 +387,21 @@ your compose file: the update card then shows the command above instead, and
 nothing else changes. Installations created before this existed gain the
 sibling by re-running the same one-line installer.
 
+**Optional: the sign-in helper for "Add XPENG".** The compose file also
+describes a small browser container that the "Add XPENG" assistant shows as its
+sign-in window. It is off by default, because most installs never need it and it
+adds a few hundred megabytes. Switch it on once with
+
+```bash
+docker compose --profile signin-helper up -d
+```
+
+(or add `COMPOSE_PROFILES=signin-helper` to `.env`). It publishes no port, runs
+as an unprivileged user on a read-only file system, its browser may only load
+XPENG's sign-in and report pages and the slider-puzzle provider, and its screen
+reaches you only through the tracker, with a short-lived token per sign-in. The
+in-app update button updates it together with the app.
+
 **Options** — put them in `.env` next to the compose file:
 
 | Variable | Default | What it does |
@@ -388,6 +410,7 @@ sibling by re-running the same one-line installer.
 | `TZ` | `Europe/Berlin` | Time zone used for timestamps |
 | `ENTSOE_API_KEY` | empty | Enables the real CO2 intensity of your grid |
 | `SECRET_KEY` | — | Required. Signs the session cookie |
+| `COMPOSE_PROFILES` | empty | `signin-helper` starts the optional sign-in helper with the stack |
 
 > The app speaks plain HTTP. Put it behind a reverse proxy, a VPN or Tailscale
 > before exposing it to the internet.

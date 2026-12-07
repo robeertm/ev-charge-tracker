@@ -1,0 +1,68 @@
+# Build the optional sign-in helper image (login_helper/) and publish it to
+# the GitHub Container Registry, next to the app image.
+#
+# Separate from docker-image.yml on purpose: the helper carries a browser and
+# takes several minutes to build on two architectures, while it changes far
+# less often than the app. A push to main builds it only when its own files
+# change; every release builds it, so each published app version has a
+# helper with the same version tag (the app compares the two). `:latest`
+# moves only in promote.yml, after the helper of that version has started.
+name: Sign-in helper image
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'login_helper/**'
+      - 'services/xpeng_web.py'
+      - '.github/workflows/signin-helper-image.yml'
+  release:
+    types: [published]
+  workflow_dispatch:
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}-signin-helper
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to the registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Work out the tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          # No `latest` here — same rule as the app image (see docker-image.yml).
+          tags: |
+            type=raw,value=edge,enable={{is_default_branch}}
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha,format=short
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: login_helper/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=signin-helper
+          cache-to: type=gha,mode=max,scope=signin-helper

@@ -920,3 +920,43 @@ class EnergyDay(db.Model):
     categories_json = db.Column(db.Text)
     source_updated_at = db.Column(db.DateTime)
     imported_at = db.Column(db.DateTime, default=datetime.now)
+
+
+class VendorAccount(db.Model):
+    """A vendor web session the tracker reads a report with (v3.0.219).
+
+    Today one kind: the XPENG car-owner web energy report (``source =
+    'xpeng_web'``). One row per tracker vehicle and source; several XPENG
+    accounts or cars per install are several rows.
+
+    ``session_enc`` is the session document (cookies of the vendor's web
+    sign-in) sealed by ``services.session_vault`` — never plain, never in a
+    log, never in an export. ``report_vehicle_key`` tells the cars of one
+    account apart without storing the VIN (``xpeng_web.vehicle_key``).
+    """
+    __tablename__ = 'vendor_accounts'
+    __table_args__ = (
+        db.UniqueConstraint('vehicle_id', 'source', name='uq_vendor_accounts_vehicle_source'),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    vehicle_id = db.Column(db.Integer, db.ForeignKey('vehicles.id'), index=True,
+                           nullable=False)
+    source = db.Column(db.String(32), nullable=False, default='xpeng_web')
+    session_enc = db.Column(db.Text)
+    report_vehicle_key = db.Column(db.String(32))
+    report_vehicle_type = db.Column(db.String(64))
+    report_vin_tail = db.Column(db.String(8))
+    #: JSON list of days already fetched (only the last 3 are fetched again).
+    known_days = db.Column(db.Text)
+    enabled = db.Column(db.Boolean, default=True, nullable=False)
+    #: ok | expired | error | new
+    last_session = db.Column(db.String(16), default='new')
+    last_detail = db.Column(db.String(200))
+    last_run_at = db.Column(db.DateTime)
+    last_ok_at = db.Column(db.DateTime)
+    expired_since = db.Column(db.DateTime)
+    #: set when a run is wanted soon (new sign-in, button) — cleared by the run
+    run_requested_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+    updated_at = db.Column(db.DateTime, default=datetime.now)
