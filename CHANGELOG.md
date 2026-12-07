@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **A drive with a frozen GPS position is one trip again.** Some sources only take a GPS fix while the car is parked (the XPENG integration in Home Assistant is one): during a drive the coordinate stays at the spot the car left, with an honest fix age that is still under half an hour for the first 30 minutes, while the odometer keeps climbing. The trip log read every 10-minute poll with a higher odometer at that "unchanged" spot as an arrival and a new stop, so one 22 km drive home showed up as three drives "work → work" (4 + 14 + 4 km), and the arrival at home was never recognised although the next poll carried a fresh fix there. Now, for every source:
+  - A position is only fresh if it is newer than the car's latest movement: a fix taken before the last poll that still showed the old odometer, a coordinate unchanged to the metre across an odometer advance, or (Home Assistant) a fix older than the odometer's own last change is treated like no position at all, whatever its age. Home Assistant readings now record when the odometer last changed (`odometer_changed_at` in the raw data).
+  - While the odometer keeps climbing, the car is driving: a stop that was never seen standing (no poll at the same odometer at least 5 minutes after the arrival) and is followed within 20 minutes by a further odometer advance moves along with the car instead of becoming a stop of its own. Cars whose manufacturer reports trips keep their trip reconcile exactly as before.
+  - The drive ends when the odometer stands; the destination is the first fresh fix after that, stamped onto the stop when it arrives. A position from before the drive never names a stop or a favourite place, also not in the self-heal of unknown stops.
+  - When the position cannot be trusted, a stop ends at the last poll that still showed its odometer (cars without their own trip source), not hours earlier at its last fresh fix.
+
 ## v3.0.221 (2026-12-07)
 
 ### Added

@@ -821,6 +821,11 @@ class HomeAssistantConnector(VehicleConnector):
                 'polling_status': v(roles.get('polling_status')),
                 'charge_state_word': v(roles.get('charging_state')),
                 'data_time': data_iso,
+                # When the odometer last changed value. Lets the trip log
+                # tell a GPS fix taken before the latest drive (some
+                # integrations only fix while parked) from one taken after.
+                'odometer_changed_at': _utc_iso(
+                    (roles.get('odometer') or {}).get('last_changed')),
             },
         )
         if fix_ts:
