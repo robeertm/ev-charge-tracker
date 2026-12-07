@@ -15,6 +15,14 @@
 
 - Settings no longer reopens the car wizard on every visit for a car whose connection needs no password (a Leapmotor Mate without a Mate password, XPENG (live)): a car counts as connected when it has everything its brand needs, not only when a password is stored.
 
+## v3.0.223 (2026-12-07)
+
+### Fixed
+
+- A charge's loss is always measured against the battery of the charge's own vehicle. A vehicle without a capacity entered no longer borrows the capacity of another vehicle (it used to take the first one, even an archived one): it uses the install-wide setting instead. This was the cause of a new car's first charge showing a loss of 33 % instead of about 17 %.
+- A stored loss no longer goes stale. When the kWh figure of a charge is replaced (metered value taken over from the wallbox or the entry edited), the SoC corrected, the vehicle or the charge type changed, and the loss field was not retyped, the loss is derived again from the new figures. Applies to the edit form, the spreadsheet import and the wallbox adoption (and its undo); a loss typed by hand still wins. Setting the type of several charges at once and the PV price now use each charge's own battery.
+- Charges up to 100 % on an LFP battery show their loss as "≈" with a hint: near 100 % the displayed percentage says little about the energy that went in, so the value is only a rough one.
+
 ## v3.0.222 (2026-12-07)
 
 ### Changed

@@ -345,6 +345,7 @@
   "hist.km": "{u_dist}",
   "hist.kwh": "kWh",
   "hist.co2_estimated": "Estimé à partir de votre propre historique — la valeur réelle du réseau sera ajoutée dès que la plateforme répondra à nouveau",
+  "hist.loss_estimated": "Estimé — sur une batterie LFP, le pourcentage proche de 100 % renseigne peu sur l'énergie entrée, cette perte n'est donc qu'approximative",
   "hist.loss": "Pertes",
   "hist.needs_review": "Vérifier",
   "hist.needs_review_hint": "Charge détectée automatiquement — touchez pour modifier/confirmer",

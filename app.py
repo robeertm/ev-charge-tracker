@@ -1367,11 +1367,21 @@ def _vehicle_attr(vehicle_id, attr, fallback):
 def _get_battery_kwh(vehicle_id=None):
     """Return battery capacity in kWh for the given (or active) vehicle.
 
-    v2.29: prefers the Vehicle row's value; falls back to legacy
-    AppConfig.battery_kwh for installs that still write there, and
-    finally to the hard-coded build-time default.
+    A charge is always measured against ITS OWN vehicle's battery. When that
+    vehicle has no capacity yet the answer is the install-wide setting, never
+    another car's value: until 06.12.2026 the XPENG row had no capacity, the
+    lookup walked on to the archived Kia (64.8 kWh) and every loss on the new
+    car was derived from the wrong pack (v3.0.223).
+
+    Without a ``vehicle_id`` (page-level defaults) the first non-archived
+    vehicle answers, as before. The last resort is the legacy
+    ``AppConfig.battery_kwh`` and then the build-time default.
     """
-    val = _vehicle_attr(vehicle_id, 'battery_kwh', None)
+    from models.database import Vehicle
+    if isinstance(vehicle_id, int) and db.session.get(Vehicle, vehicle_id) is not None:
+        val = db.session.get(Vehicle, vehicle_id).battery_kwh
+    else:
+        val = _vehicle_attr(vehicle_id, 'battery_kwh', None)
     if val:
         try:
             return float(val)
@@ -4929,6 +4939,7 @@ def register_routes(app):
                 # that was derived for the old type (see below).
                 _prev_type = charge.charge_type
                 _prev_loss = charge.loss_kwh
+                _before = charge.loss_basis()
                 charge.date = datetime.strptime(request.form['date'], '%Y-%m-%d').date()
                 charge.charge_hour = _int(request.form.get('charge_hour'))
                 charge.charge_end_hour = _int(request.form.get('charge_end_hour'))
@@ -4962,6 +4973,10 @@ def register_routes(app):
                         and charge.loss_kwh == _prev_loss):
                     charge.loss_kwh = None
                     charge.loss_pct = None
+                # v3.0.223: the same for every other input of the loss —
+                # a measured kWh figure or a corrected SoC must not leave the
+                # loss of the old figures standing.
+                charge.drop_stale_loss(_before)
                 # v3.0.18: editing+saving an auto-detected charge confirms
                 # it — clear the red needs_review flag.
                 charge.needs_review = False
@@ -5204,13 +5219,12 @@ def register_routes(app):
                 except ValueError:
                     new_price = 0.0
                 new_co2 = _get_pv_co2()
-                bk = _get_battery_kwh()
                 pv_charges = Charge.query.filter_by(charge_type='PV').all()
                 for c in pv_charges:
                     c.eur_per_kwh = new_price
                     c.co2_g_per_kwh = new_co2
                     c.co2_estimated = False
-                    c.calculate_fields(bk)
+                    c.calculate_fields(_get_battery_kwh(vehicle_id=c.vehicle_id))
                 if pv_charges:
                     db.session.commit()
                 flash(t('flash.pv_saved'), 'success')
@@ -6243,7 +6257,6 @@ def register_routes(app):
 
         rows = Charge.query.filter(Charge.id.in_(ids)).all()
         pv_co2 = _get_pv_co2()
-        battery_kwh = _get_battery_kwh()
         updated = 0
         for c in rows:
             old = c.charge_type
@@ -6266,7 +6279,7 @@ def register_routes(app):
                 c.co2_kg = None
                 c.co2_attempts = 0  # give the fresh lookup full retries
                 c.co2_estimated = False
-            c.calculate_fields(battery_kwh)
+            c.calculate_fields(_get_battery_kwh(vehicle_id=c.vehicle_id))
             updated += 1
         db.session.commit()
 

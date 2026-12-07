@@ -345,6 +345,7 @@
   "hist.km": "{u_dist}",
   "hist.kwh": "kWh",
   "hist.co2_estimated": "Geschätzt aus der eigenen Historie — der echte Netzwert wird nachgetragen, sobald die Plattform wieder antwortet",
+  "hist.loss_estimated": "Geschätzt — bei einer LFP-Batterie sagt die Anzeige kurz vor 100 % wenig über die eingeflossene Energie, der Verlust ist hier nur grob",
   "hist.loss": "Verluste",
   "hist.needs_review": "Prüfen",
   "hist.needs_review_hint": "Automatisch erkannte Ladung — zum Bearbeiten/Bestätigen tippen",

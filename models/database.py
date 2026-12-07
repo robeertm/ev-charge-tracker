@@ -304,6 +304,48 @@ class Charge(db.Model):
     wallbox_charge_id = db.Column(db.Integer, index=True)
     created_at = db.Column(db.DateTime, default=datetime.now)
 
+    # The inputs a derived loss depends on. ``calculate_fields`` only derives a
+    # loss while none is stored, so when one of these changes behind a stored
+    # loss the number silently keeps describing a charge that no longer exists
+    # (v3.0.223: a metered kWh figure replaced the estimate, the loss stayed).
+    _LOSS_BASIS = ('kwh_loaded', 'soc_from', 'soc_to', 'charge_type',
+                   'vehicle_id')
+
+    def loss_basis(self):
+        """Snapshot of everything the loss is derived from, plus the loss."""
+        return {k: getattr(self, k) for k in self._LOSS_BASIS + ('loss_kwh',)}
+
+    def drop_stale_loss(self, before):
+        """One rule: a loss nobody retyped is re-derived when its basis moved.
+
+        ``before`` is :meth:`loss_basis` taken before the change. A loss the
+        person edited by hand (it differs from ``before``) always wins; one
+        that is merely carried along unchanged is cleared so
+        :meth:`calculate_fields` derives it again from the vehicle's own
+        battery. Returns True when the loss was cleared.
+        """
+        if before.get('loss_kwh') is None or self.loss_kwh != before['loss_kwh']:
+            return False
+        if all(getattr(self, k) == before.get(k) for k in self._LOSS_BASIS):
+            return False
+        self.loss_kwh = None
+        self.loss_pct = None
+        return True
+
+    @property
+    def loss_estimated(self):
+        """True where the loss is a rough estimate rather than a measurement.
+
+        An LFP pack's state-of-charge is nearly flat over most of the range
+        and the last stretch up to 100 % is balancing, not storing: the
+        displayed percentage there says little about the energy that landed
+        in the pack, so ΔSoC × capacity is not a trustworthy net figure.
+        """
+        if self.soc_to is None or self.soc_to < 100 or not self.vehicle_id:
+            return False
+        v = db.session.get(Vehicle, self.vehicle_id)
+        return bool(v is not None and (v.battery_chemistry or '').lower() == 'lfp')
+
     def calculate_fields(self, battery_kwh=None, efficiency=None):
         """Auto-calculate derived fields.
 
@@ -371,6 +413,7 @@ class Charge(db.Model):
             'soc_charged': self.soc_charged,
             'loss_kwh': self.loss_kwh,
             'loss_pct': self.loss_pct,
+            'loss_estimated': self.loss_estimated,
             'co2_g_per_kwh': self.co2_g_per_kwh,
             'co2_kg': self.co2_kg,
             'co2_estimated': bool(self.co2_estimated),

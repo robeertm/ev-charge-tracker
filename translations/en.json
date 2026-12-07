@@ -345,6 +345,7 @@
   "hist.km": "{u_dist}",
   "hist.kwh": "kWh",
   "hist.co2_estimated": "Estimated from your own history — the real grid value is filled in as soon as the platform answers again",
+  "hist.loss_estimated": "Estimated — on an LFP battery the percentage close to 100 % says little about the energy that went in, so this loss is only a rough figure",
   "hist.loss": "Losses",
   "hist.needs_review": "Review",
   "hist.needs_review_hint": "Auto-detected charge — tap to edit/confirm",

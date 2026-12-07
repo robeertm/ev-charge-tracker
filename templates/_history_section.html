@@ -151,7 +151,7 @@
                     {% set _mobile_bits = [] %}
                     {% if c.odometer %}{% set _ = _mobile_bits.append(('{:,.0f} ' ~ dist_unit()).format(c.odometer|dist).replace(',', '.')) %}{% endif %}
                     {% if c.soc_from is not none %}{% set _ = _mobile_bits.append(c.soc_from|string + '→' + c.soc_to|string + '%') %}{% endif %}
-                    {% if c.loss_pct is not none %}{% set _ = _mobile_bits.append('%.1f%% %s'|format(c.loss_pct, t('hist.loss'))) %}{% endif %}
+                    {% if c.loss_pct is not none %}{% set _ = _mobile_bits.append('%s%.1f%% %s'|format('≈ ' if c.loss_estimated else '', c.loss_pct, t('hist.loss'))) %}{% endif %}
                     {% if c.co2_kg is not none %}{% set _ = _mobile_bits.append('%s%.1f kg CO₂'|format('≈ ' if c.co2_estimated else '', c.co2_kg)) %}{% endif %}
                     {% if _mobile_bits %}
                     <div class="small text-muted d-md-none">{{ _mobile_bits|join(' · ') }}</div>
@@ -190,7 +190,7 @@
                     {% if c.soc_from is not none %}{{ c.soc_from }}→{{ c.soc_to }}%{% else %}—{% endif %}
                 </td>
                 <td class="text-end d-none d-md-table-cell">
-                    {% if c.loss_pct is not none %}{{ "%.1f"|format(c.loss_pct) }}%{% else %}—{% endif %}
+                    {% if c.loss_pct is not none %}{% if c.loss_estimated %}<span class="text-muted" title="{{ t('hist.loss_estimated') }}">≈ {{ "%.1f"|format(c.loss_pct) }}%</span>{% else %}{{ "%.1f"|format(c.loss_pct) }}%{% endif %}{% else %}—{% endif %}
                 </td>
                 <td class="text-end d-none d-md-table-cell">
                     {% if c.co2_kg is not none %}{% if c.co2_estimated %}<span class="text-muted" title="{{ t('hist.co2_estimated') }}">≈ {{ "%.1f"|format(c.co2_kg) }} kg</span>{% else %}{{ "%.1f"|format(c.co2_kg) }} kg{% endif %}{% else %}—{% endif %}
