@@ -10,6 +10,21 @@
 .en-kpis .kpi-sub { font-size: .72rem; color: var(--bs-secondary-color); }
 .en-range .btn, .en-export { min-height: 44px; min-width: 56px; display: inline-flex; align-items: center; justify-content: center; gap: .3rem; }
 .en-chart { position: relative; height: 260px; }
+.en-scatter { display: grid; grid-template-columns: auto auto minmax(0, 1fr); grid-template-rows: 220px auto auto; column-gap: .25rem; }
+.en-sc-ytitle { grid-row: 1; grid-column: 1; writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; font-size: .7rem; color: var(--bs-secondary-color); white-space: nowrap; }
+.en-sc-y { grid-row: 1; grid-column: 2; position: relative; min-width: 2.2em; font-size: .7rem; color: var(--bs-secondary-color); font-variant-numeric: tabular-nums; }
+.en-sc-y span { position: absolute; right: 0; transform: translateY(-50%); line-height: 1; }
+.en-sc-svg { grid-row: 1; grid-column: 3; width: 100%; height: 100%; overflow: visible; display: block; }
+.en-sc-x { grid-row: 2; grid-column: 3; position: relative; height: 1.2rem; font-size: .7rem; color: var(--bs-secondary-color); }
+.en-sc-x span { position: absolute; top: .2rem; transform: translateX(-50%); line-height: 1; white-space: nowrap; }
+.en-sc-xtitle { grid-row: 3; grid-column: 3; text-align: center; font-size: .7rem; color: var(--bs-secondary-color); }
+.en-sc-gl { stroke: var(--bs-border-color); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.en-sc-trend { stroke: #d62728; stroke-width: 1.6; stroke-dasharray: 5 4; vector-effect: non-scaling-stroke; }
+.en-sc-pt { stroke: #1f77b4; stroke-width: 8; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.en-sc-legend { display: flex; flex-wrap: wrap; gap: .25rem 1rem; justify-content: center; margin-top: .3rem; color: var(--bs-secondary-color); }
+.en-sc-legend span { display: inline-flex; align-items: center; white-space: nowrap; }
+.en-sc-sw-pt { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #1f77b4; margin-right: .3rem; vertical-align: middle; }
+.en-sc-sw-tr { display: inline-block; width: 16px; border-top: 2px dashed #d62728; margin-right: .3rem; vertical-align: middle; }
 .en-cat { display: grid; grid-template-columns: minmax(0, 1fr) 30% 5.6rem; gap: .35rem .6rem; align-items: center; font-size: .85rem; }
 .en-cat .bar { height: .55rem; border-radius: .3rem; background: var(--bs-secondary-bg); overflow: hidden; }
 .en-cat .bar > span { display: block; height: 100%; border-radius: .3rem; }
@@ -22,6 +37,10 @@
 .en-day .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem .5rem; margin-top: .4rem; }
 .en-day .grid div { font-size: .78rem; color: var(--bs-secondary-color); }
 .en-day .grid b { display: block; font-size: .95rem; color: var(--bs-body-color); font-variant-numeric: tabular-nums; }
+.en-day.en-idle { background: var(--bs-tertiary-bg); border-style: dashed; }
+.en-day.en-idle .hd { font-weight: 500; }
+.en-day.en-idle .text-muted.small { margin-top: .2rem; }
+.en-table tr.en-idle td { background: var(--bs-tertiary-bg); font-style: italic; }
 .en-drive { background: #1f77b4; }
 .en-park { background: #8c6d31; }
 </style>
@@ -95,7 +114,26 @@
     </div></div></div>
     <div class="col-lg-5"><div class="card h-100"><div class="card-body">
         <h6 class="card-title">{{ t('energy.chart_temp') }}</h6>
-        <div class="en-chart"><canvas id="enTemp" aria-label="{{ t('energy.chart_temp') }}"></canvas></div>
+        {% set tp = temp_plot %}
+        {% if tp %}
+        {# v3.0.220: server SVG — WebKit on phones painted this canvas 3x zoomed #}
+        <div class="en-scatter">
+            <div class="en-sc-ytitle" aria-hidden="true"><span>{{ cons_unit() }}</span></div>
+            <div class="en-sc-y" aria-hidden="true">{% for v, y in tp.yticks %}<span style="top: {{ y }}%">{{ n(v, tp.yd) }}</span>{% endfor %}</div>
+            <svg class="en-sc-svg" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="{{ t('energy.chart_temp') }}">
+                {% for v, y in tp.yticks %}<line class="en-sc-gl" x1="0" y1="{{ y }}" x2="100" y2="{{ y }}"/>{% endfor %}
+                {% for v, x in tp.xticks %}<line class="en-sc-gl" x1="{{ x }}" y1="0" x2="{{ x }}" y2="100"/>{% endfor %}
+                {% if tp.trend %}<line class="en-sc-trend" x1="{{ tp.trend.x1 }}" y1="{{ tp.trend.y1 }}" x2="{{ tp.trend.x2 }}" y2="{{ tp.trend.y2 }}"/>{% endif %}
+                {% for p in tp.points %}<g><title>{{ p.d[8:10] }}.{{ p.d[5:7] }}. · {{ n(p.x) }} °C · {{ n(p.y) }} {{ cons_unit() }}{% if p.km is not none %} · {{ n(p.km) }} {{ dist_unit() }}{% endif %}</title><line class="en-sc-pt" x1="{{ p.cx }}" y1="{{ p.cy }}" x2="{{ p.cx + 0.01 }}" y2="{{ p.cy }}"/></g>{% endfor %}
+            </svg>
+            <div class="en-sc-x" aria-hidden="true">{% for v, x in tp.xticks %}<span style="left: {{ x }}%">{{ n(v, tp.xd) }}</span>{% endfor %}</div>
+            <div class="en-sc-xtitle" aria-hidden="true">{{ t('energy.axis_temp') }}</div>
+        </div>
+        <div class="ec-legend small en-sc-legend">
+            <span><i class="en-sc-sw-pt"></i>{{ t('energy.col_per100') }}</span>
+            {% if tp.trend %}<span><i class="en-sc-sw-tr"></i>{{ t('energy.trend') }}</span>{% endif %}
+        </div>
+        {% endif %}
         <p class="small text-muted mb-0 mt-2">
         {% set trend_min = (5|dist(mi_nd=0))|string ~ ' ' ~ dist_unit() %}{% if trend %}{{ t('energy.trend_text', delta=n((-trend.slope * 5)|per_dist), n=trend.points, min=trend_min) }}
         {% else %}{{ t('energy.trend_few', min=trend_min) }}{% endif %}</p>
@@ -159,7 +197,13 @@
 <div class="card mb-3"><div class="card-body">
     <h6 class="card-title">{{ t('energy.log') }}</h6>
     <div class="d-md-none">
-    {% for r in rows %}
+    {% for e in log %}{% if e.idle %}{% set b = e.idle %}
+        <div class="en-day en-idle">
+            <div class="hd"><span>{{ b.label }}</span>
+                <span class="text-muted small">{% if b.avg_temp_c is not none %}Ø {{ n(b.avg_temp_c) }} °C{% endif %}</span></div>
+            <div class="text-muted small">{{ t('energy.idle_days', n=b.n, kwh=n(b.kwh_park)) }}</div>
+        </div>
+    {% else %}{% set r = e.day %}
         <div class="en-day">
             <div class="hd"><span>{{ r.day.strftime('%d.%m.%Y') }}</span>
                 <span class="text-muted small">{{ n(r.avg_temp_c) }} °C</span></div>
@@ -172,7 +216,7 @@
                 <div>{{ t('energy.col_recovered') }}<b>{{ n(r.kwh_recovered) }}</b></div>
             </div>
         </div>
-    {% endfor %}
+    {% endif %}{% endfor %}
     </div>
     <div class="table-responsive d-none d-md-block">
     <table class="table table-sm table-hover en-table mb-0">
@@ -188,7 +232,13 @@
             <th class="num">Ø °C</th>
         </tr></thead>
         <tbody>
-        {% for r in rows %}
+        {% for e in log %}{% if e.idle %}{% set b = e.idle %}
+        <tr class="en-idle">
+            <td>{{ b.label }}</td>
+            <td colspan="7" class="text-muted">{{ t('energy.idle_days', n=b.n, kwh=n(b.kwh_park)) }}</td>
+            <td class="num text-muted">{{ n(b.avg_temp_c) }}</td>
+        </tr>
+        {% else %}{% set r = e.day %}
         <tr>
             <td>{{ r.day.strftime('%d.%m.%Y') }}</td>
             <td class="num">{{ n((r.kwh_per_100km if (r.km or 0) >= 1 else none)|per_dist) }}</td>
@@ -200,7 +250,7 @@
             <td class="num">{{ n((r.avg_speed_kmh if r.km else none)|dist) }}</td>
             <td class="num">{{ n(r.avg_temp_c) }}</td>
         </tr>
-        {% endfor %}
+        {% endif %}{% endfor %}
         </tbody>
     </table>
     </div>
@@ -245,27 +295,6 @@
                     ticks: {color: tick}, grid: {color: grid}},
                 y2: {position: 'right', beginAtZero: true, title: {display: true, text: T.per100, color: tick},
                      ticks: {color: tick}, grid: {display: false}}
-            }
-        }
-    });
-    const ds = [{type: 'scatter', label: T.per100, data: D.scatter, backgroundColor: '#1f77b4', pointRadius: 4}];
-    if (D.trend && D.scatter.length) {
-        const xs = D.scatter.map(p => p.x), lo = Math.min(...xs), hi = Math.max(...xs);
-        ds.push({type: 'line', label: T.trend, data: [{x: lo, y: D.trend.intercept + D.trend.slope * lo},
-                 {x: hi, y: D.trend.intercept + D.trend.slope * hi}], borderColor: '#d62728',
-                 borderDash: [5, 4], pointRadius: 0});
-    }
-    new Chart(document.getElementById('enTemp'), {
-        data: {datasets: ds},
-        options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: {legend: {labels: {color: tick, boxWidth: 12}},
-                      tooltip: {callbacks: {label: c => (c.raw.d ? short(c.raw.d) + ' · ' : '') +
-                          fmt(c.parsed.x) + ' °C · ' + fmt(c.parsed.y) + ' ' + T.per100 +
-                          (c.raw.km != null ? ' · ' + fmt(c.raw.km) + ' ' + U.dist : '')}}},
-            scales: {
-                x: {type: 'linear', title: {display: true, text: T.temp, color: tick}, ticks: {color: tick}, grid: {color: grid}},
-                y: {beginAtZero: false, title: {display: true, text: T.per100, color: tick}, ticks: {color: tick}, grid: {color: grid}}
             }
         }
     });

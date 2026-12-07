@@ -219,3 +219,41 @@ def test_dashboard_and_report_pick_cards_by_capability():
     assert out['mi_card'] == [True, False]
     assert out['mi_report'] == [200, True, False, False]
     assert lines[0].startswith('day,km,kwh_per_100km') and len(lines) == 8   # header + 7 days
+
+
+# ── money and the daily log (pure) ────────────────────────────────────
+def test_money_follows_the_page_language():
+    from services import units as U
+    from services.i18n import set_language
+    U.set_currency('EUR')
+    try:
+        want = {'de': '1.234,50 €', 'fr': '1.234,50 €', 'es': '1.234,50 €',
+                'it': '1.234,50 €', 'nl': '€ 1.234,50', 'en': '€1,234.50'}
+        for lang, s in want.items():
+            set_language(lang)
+            assert U.money(1234.5) == s, lang
+        set_language('de')
+        assert U.money(55, 0) == '55 €' and U.money(None) == '–'
+        U.set_currency('CHF')
+        set_language('en')
+        assert U.money(9) == 'CHF 9.00'
+    finally:
+        set_language('de')
+        U.set_currency('EUR')
+
+
+def test_parked_days_fold_into_one_block():
+    from datetime import date, timedelta
+    from types import SimpleNamespace as R
+    from services import energy_days as ed
+    d0 = date(2026, 11, 30)
+    km = [12, 0, 0.4, 0, 30, 0, 8]          # newest first
+    rows = [R(day=d0 - timedelta(days=i), km=k, kwh_park=0.5, kwh_total=1.0 + k / 10,
+              avg_temp_c=2.0) for i, k in enumerate(km)]
+    log = ed.log_entries(rows)
+    kinds = ['idle' if 'idle' in e else 'day' for e in log]
+    assert kinds == ['day', 'idle', 'day', 'day', 'day']   # a lone parked day stays a row
+    b = log[1]['idle']
+    assert b['n'] == 3 and b['kwh_park'] == 1.5 and b['label'] == '27.–29.11.2026'
+    assert ed.span_label(date(2026, 10, 28), date(2026, 11, 3)) == '28.10.–03.11.2026'
+    assert ed.span_label(date(2025, 12, 30), date(2026, 1, 2)) == '30.12.2025–02.01.2026'

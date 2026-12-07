@@ -23,6 +23,10 @@
       var L = {{ current_lang()|tojson }};
       return {
         // v3.0.220: a number for display, in the page language (1.234,5 / 1,234.5)
+        // v3.0.220: money in the page language and the chosen currency ("55,00 €", "€55.00", "€ 55,00")
+        money: function(v, nd){ v = n(v); nd = (nd === undefined) ? 2 : nd; if (v === null) return '–';
+          try { return v.toLocaleString(L, {style: 'currency', currency: c.curCode, minimumFractionDigits: nd, maximumFractionDigits: nd}); }
+          catch (e) { return c.curPre + v.toFixed(nd); } },
         fmt: function(v, nd){ v = n(v); nd = nd || 0; return v === null ? '—' : v.toLocaleString(L, {minimumFractionDigits: nd, maximumFractionDigits: nd}); },
         mi: c.unit === 'mi', dist: c.dist, speed: c.speed, cons: c.cons, per: c.per, per100: c.per100,
         cur: c.cur, curPre: c.curPre, curCode: c.curCode,   // money: the sign only, never converted
@@ -234,5 +238,36 @@
     })();
     </script>
     {% block scripts %}{% endblock %}
+    <script>
+    // v3.0.220: WebKit on phones (pixel density 3) keeps painting a canvas
+    // with its old, unscaled backing store when content above it changes
+    // height after the chart was drawn (live tiles, range box, highlights
+    // loading in): giant axis labels, no line. Re-showing the canvas once
+    // the page height or a canvas size has settled makes WebKit repaint
+    // it at the right scale. No-op everywhere else.
+    (function(){
+        if (!window.ResizeObserver) return;
+        var last = -1, timer = null;
+        function repaint(){
+            document.querySelectorAll('canvas').forEach(function(c){
+                if (!c.offsetParent) return;
+                var d = c.style.display;
+                c.style.display = 'none'; void c.offsetHeight; c.style.display = d;
+            });
+        }
+        function later(){ clearTimeout(timer); timer = setTimeout(repaint, 250); }
+        new ResizeObserver(function(){
+            var h = document.body.scrollHeight;
+            if (h === last) return;
+            last = h; later();
+        }).observe(document.body);
+        // Chart.js sizes its backing store again after the first draw
+        // (its own resize observer) — the same stale-scale case.
+        new MutationObserver(function(list){
+            for (var i = 0; i < list.length; i++) if (list[i].target.tagName === 'CANVAS') { later(); return; }
+        }).observe(document.body, {subtree: true, attributes: true, attributeFilter: ['width', 'height']});
+        window.addEventListener('load', later);
+    })();
+    </script>
 </body>
 </html>

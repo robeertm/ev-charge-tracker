@@ -2439,5 +2439,8 @@
   "energy.month_11": "November",
   "energy.month_12": "Dezember",
   "dash.by_vehicle_since": "laut Fahrzeug · seit {day}",
-  "dash.of_driven_since": "der gefahrenen Strecke seit {day}"
+  "dash.of_driven_since": "der gefahrenen Strecke seit {day}",
+  "dash.avg_per_month": "Ø {amount} je Monat",
+  "energy.idle_days": "{n} Standtage ohne Fahrt · zusammen {kwh}\u00a0kWh Parken",
+  "dash.more_than_ice": "mehr als Verbrenner"
 }

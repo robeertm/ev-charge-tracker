@@ -196,6 +196,14 @@ def fill(text):
     return text
 
 
+def _lang_or_de():
+    try:
+        from services.i18n import get_language
+        return get_language()
+    except Exception:
+        return 'de'
+
+
 def js_config():
     """What the page's own scripts need to convert API numbers (which stay
     in km — Home Assistant and every other caller rely on that)."""
@@ -210,6 +218,7 @@ def js_config():
         'cur': cur(),
         'curPre': cur_pre(),
         'curCode': cur_code(),
+        'lang': _lang_or_de(),
     }
 
 
@@ -263,6 +272,36 @@ def cur_pre():
 
 def cur_code():
     return _currency
+
+
+# v3.0.220: an amount of money as the page language writes it. The browser
+# side uses Intl.NumberFormat (U.money); this is the same CLDR pattern for
+# the six languages of the app, so server and page agree without pulling in
+# Babel: de/fr/es/it "55,00 €", nl "€ 55,00", en "€55.00" (a sign made of
+# letters always gets a space: "CHF 55.00").
+_MONEY_SIGN_AFTER = {'de', 'fr', 'es', 'it'}
+_MONEY_SIGN_BEFORE_SPACED = {'nl'}
+
+
+def money(value, nd=2):
+    v = _num(value)
+    if v is None:
+        return '–'
+    try:
+        from services.i18n import get_language
+        lang = get_language()
+    except Exception:
+        lang = 'de'
+    txt = ('{:,.%df}' % nd).format(abs(v))
+    if lang != 'en':
+        txt = txt.replace(',', '#').replace('.', ',').replace('#', '.')
+    sign = '\u2212' if v < 0 and round(abs(v), nd) else ''
+    sym = cur()
+    if lang in _MONEY_SIGN_AFTER:
+        return sign + txt + '\u00a0' + sym
+    if lang in _MONEY_SIGN_BEFORE_SPACED or sym[-1:].isalpha():
+        return sign + sym + '\u00a0' + txt
+    return sign + sym + txt
 
 
 def country_of(accept_languages):
@@ -384,3 +423,4 @@ def register_jinja(env):
     env.globals['cur_pre'] = cur_pre
     env.globals['cur_code'] = cur_code
     env.globals['currencies'] = CURRENCIES
+    env.globals['money'] = money

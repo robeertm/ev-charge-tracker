@@ -223,3 +223,19 @@ def test_summary_and_temperature_trend():
     tr = ed.temperature_trend(rows)
     assert tr['points'] == 5 and tr['slope'] == -0.25    # 1 kWh/100 km per 4 °C
     assert ed.temperature_trend(rows[:3]) is None
+
+
+def test_scatter_axis_ticks_keep_the_decimals_their_step_needs():
+    """v3.0.220: the temperature scatter is server SVG now; a 2.5 step must
+    print 17.5/22.5, not rounded neighbours that look evenly spaced."""
+    from services import energy_days as ed
+    ticks, nd = ed._nice_ticks(19.0, 25.2)
+    assert ticks == [17.5, 20.0, 22.5, 25.0, 27.5] and nd == 1
+    assert ed._nice_ticks(-2.0, 10.5) == ([-5.0, 0.0, 5.0, 10.0, 15.0], 0)
+    plot = ed.scatter_plot(
+        [{'x': -2.0, 'y': 25.2, 'd': '01.12.', 'km': 30.0},
+         {'x': 10.5, 'y': 19.0, 'd': '09.11.', 'km': 79.0}],
+        {'slope': -0.3, 'intercept': 22.0})
+    assert all(0 <= p['cx'] <= 100 and 0 <= p['cy'] <= 100 for p in plot['points'])
+    assert plot['yticks'][0][1] == 0.0 and plot['yticks'][-1][1] == 100.0
+    assert ed.scatter_plot([], None) is None

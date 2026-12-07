@@ -105,9 +105,11 @@ def register(app, *, active_vehicle_id, t):
         cat_max = max([v for side in summary['categories'].values() for _, v in side] or [0])
         return render_template(
             'energy_days.html', vehicle=vehicle, rows=list(reversed(rows)),
+            log=ed.log_entries(list(reversed(rows))),
             summary=summary, trend=trend, state=state, rng=rng, delta=delta,
             months=ed.months(everything), ranges=list(RANGES), last_import=last_import,
             chart_json=json.dumps(chart), cat_max=cat_max,
+            temp_plot=ed.scatter_plot(chart['scatter'], chart['trend']),
             category_keys=ed.CATEGORY_KEYS)
 
     @app.route('/report/energy.csv')

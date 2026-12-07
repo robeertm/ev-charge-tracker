@@ -2439,5 +2439,8 @@
   "energy.month_11": "Novembre",
   "energy.month_12": "Dicembre",
   "dash.by_vehicle_since": "secondo il veicolo · dal {day}",
-  "dash.of_driven_since": "della distanza percorsa dal {day}"
+  "dash.of_driven_since": "della distanza percorsa dal {day}",
+  "dash.avg_per_month": "Ø {amount} al mese",
+  "energy.idle_days": "{n} giorni in sosta senza guida · {kwh}\u00a0kWh in sosta in totale",
+  "dash.more_than_ice": "in più rispetto a un veicolo termico"
 }

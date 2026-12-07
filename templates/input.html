@@ -472,7 +472,7 @@ function updateCalcPrice() {
         total = startFee + blockFee;
     }
     if (total != null) {
-        let txt = U.curPre + total.toFixed(2);
+        let txt = U.money(total, 2);
         if (startFee || blockFee) {
             const base = (!isNaN(eur) && !isNaN(kwh)) ? (eur * kwh) : 0;
             const extra = startFee + blockFee;

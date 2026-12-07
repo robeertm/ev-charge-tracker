@@ -444,3 +444,101 @@ def mini_chart(rows) -> dict | None:
         'top_kwh': top_kwh, 'top_per': top_per,
         'first': rows[0].day, 'mid': rows[n // 2].day, 'last': rows[-1].day,
     }
+
+
+# ── daily log: parked days as one block (v3.0.220) ─────────────────────
+def _idle(r):
+    return (r.km or 0) < 1
+
+
+def span_label(first, last):
+    """"15.–29.11.2026", "28.10.–03.11.2026", "30.12.2025–02.01.2026"."""
+    if first.year != last.year:
+        return '%s–%s' % (first.strftime('%d.%m.%Y'), last.strftime('%d.%m.%Y'))
+    if first.month != last.month:
+        return '%s–%s' % (first.strftime('%d.%m.'), last.strftime('%d.%m.%Y'))
+    return '%s–%s' % (first.strftime('%d.'), last.strftime('%d.%m.%Y'))
+
+
+def log_entries(rows):
+    """The daily log, newest first: driving days one by one, two or more
+    reported days in a row without driving (< 1 km) as one block — a car
+    that stood for two weeks should not push the driving days off screen.
+    Each entry is ``{'day': row}`` or ``{'idle': {...}}``."""
+    out, run = [], []
+
+    def flush():
+        if len(run) >= 2:
+            temps = [r.avg_temp_c for r in run if r.avg_temp_c is not None]
+            out.append({'idle': {
+                'first': run[-1].day, 'last': run[0].day, 'n': len(run),
+                'label': span_label(run[-1].day, run[0].day),
+                'kwh_park': round(sum(r.kwh_park or 0 for r in run), 2),
+                'kwh_total': round(sum(r.kwh_total or 0 for r in run), 2),
+                'avg_temp_c': round(sum(temps) / len(temps), 1) if temps else None,
+            }})
+        else:
+            out.extend({'day': r} for r in run)
+        run.clear()
+
+    for r in rows:
+        if _idle(r):
+            run.append(r)
+            continue
+        flush()
+        out.append({'day': r})
+    flush()
+    return out
+
+
+# ── consumption vs. outside temperature as server SVG (v3.0.220) ────────
+def _nice_ticks(lo, hi, want=4):
+    """Round tick values covering lo..hi (step 1, 2, 2.5 or 5 × 10^k)."""
+    import math
+    if hi - lo < 1e-9:
+        lo, hi = lo - 1, hi + 1
+    raw = (hi - lo) / max(1, want - 1)
+    k = 10 ** math.floor(math.log10(raw))
+    step = next((m * k for m in (1, 2, 2.5, 5, 10) if raw <= m * k + 1e-9), 10 * k)
+    first = math.floor(lo / step) * step
+    last = math.ceil(hi / step) * step
+    ticks, v = [], first
+    while v <= last + step / 1000:
+        ticks.append(round(v, 6))
+        v += step
+    # As many decimals as the step needs: 2.5 → 1, 0.25 → 2 (17.5 must not
+    # print as 18 next to 20).
+    nd = next((d for d in range(4) if abs(round(step, d) - step) < 1e-9), 3)
+    return ticks, nd
+
+
+def scatter_plot(points, trend):
+    """Points ``{'x': °C, 'y': per 100, 'd': day, 'km': distance}`` (already
+    in the owner's unit) and the trend ``{'slope', 'intercept'}`` → positions
+    in a 0..100 box plus round axis ticks. WebKit on phones painted the
+    canvas version 3× zoomed; an SVG has no backing store to get wrong."""
+    if not points:
+        return None
+    xs = [p['x'] for p in points]
+    ys = [p['y'] for p in points]
+    tl = None
+    if trend:
+        lo_x, hi_x = min(xs), max(xs)
+        tl = (lo_x, trend['intercept'] + trend['slope'] * lo_x, hi_x, trend['intercept'] + trend['slope'] * hi_x)
+        ys = ys + [tl[1], tl[3]]
+    xt, xd = _nice_ticks(min(xs), max(xs))
+    yt, yd = _nice_ticks(min(ys), max(ys))
+    x0, x1, y0, y1 = xt[0], xt[-1], yt[0], yt[-1]
+
+    def X(v):
+        return round((v - x0) / (x1 - x0) * 100, 2)
+
+    def Y(v):
+        return round((y1 - v) / (y1 - y0) * 100, 2)
+
+    return {
+        'points': [dict(p, cx=X(p['x']), cy=Y(p['y'])) for p in points],
+        'trend': tl and {'x1': X(tl[0]), 'y1': Y(tl[1]), 'x2': X(tl[2]), 'y2': Y(tl[3])},
+        'xticks': [(v, X(v)) for v in xt], 'yticks': [(v, Y(v)) for v in reversed(yt)],
+        'xd': xd, 'yd': yd,
+    }

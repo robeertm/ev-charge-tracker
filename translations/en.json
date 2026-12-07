@@ -2439,5 +2439,8 @@
   "energy.month_11": "November",
   "energy.month_12": "December",
   "dash.by_vehicle_since": "as reported by the car · since {day}",
-  "dash.of_driven_since": "of the distance driven since {day}"
+  "dash.of_driven_since": "of the distance driven since {day}",
+  "dash.avg_per_month": "Ø {amount} per month",
+  "energy.idle_days": "{n} parked days without driving · {kwh}\u00a0kWh parked in total",
+  "dash.more_than_ice": "more than ICE vehicle"
 }

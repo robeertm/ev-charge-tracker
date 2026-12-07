@@ -583,7 +583,8 @@
                         <i class="bi bi-arrows-fullscreen text-muted"></i>
                     </div>
                     <div class="card-body p-2">
-                        <div style="position:relative; height:140px;"><canvas id="{{ chart_id }}"></canvas></div>
+                        {# v3.0.220: drawn as SVG (WebKit on phones showed canvas buffers unscaled, 3x zoomed) #}
+                        <div class="vh-mini" id="{{ chart_id }}" role="img" aria-label="{{ title }}"></div>
                     </div>
                 </div>
             </div>
@@ -638,15 +639,14 @@
     // Chart.js instances keyed by canvas id so we can destroy + recreate
     // on range change. We also keep the config descriptor so the
     // fullscreen modal can clone the exact same chart with the same data.
-    const charts = {};
     const CHART_DEFS = [
-        { id: 'vhSoc',   field: 'soc',             color: 'rgba(76, 175, 80, 1)',  fmt: v => v + '%',             label: {{ t('dash.battery')|tojson }} + ' (SoC %)' },
-        { id: 'vhRange', field: 'range_km',        color: 'rgba(33, 150, 243, 1)', fmt: v => v + ' ' + U.dist,    label: {{ t('dash.range')|tojson }} + ' (' + U.dist + ')', conv: 'd' },
-        { id: 'vhOdo',   field: 'odometer_km',     color: 'rgba(96, 125, 139, 1)', fmt: v => U.fmt(v, 0), label: {{ t('dash.odometer')|tojson }} + ' (' + U.dist + ')', conv: 'd' },
-        { id: 'vh12v',   field: 'battery_12v',     color: 'rgba(255, 193, 7, 1)',  fmt: v => v + '%',             label: {{ t('dash.v12')|tojson }} + ' (%)', threshold: { value: {{ low_12v_threshold|default(60) }}, color: 'rgba(220, 53, 69, 0.9)', label: {{ t('dash.low_12v_threshold_label', pct=low_12v_threshold|default(60))|tojson }} } },
-        { id: 'vhSoh',   field: 'soh',             color: 'rgba(244, 67, 54, 1)',  fmt: v => v + '%',             label: {{ t('dash.soh')|tojson }} + ' (%)', withAvg: true },
-        { id: 'vhRegen', field: 'regen_kwh',       color: 'rgba(0, 188, 212, 1)',  fmt: v => U.fmt(v, 0),        label: {{ t('dash.regenerated')|tojson }} },
-        { id: 'vhCons',  field: 'consumption_30d', color: 'rgba(255, 152, 0, 1)',  fmt: v => U.fmt(v, 1),        label: {{ t('dash.avg_30d')|tojson }} + ' (' + U.cons + ')', conv: 'r' },
+        { id: 'vhSoc',   field: 'soc',             color: 'rgba(76, 175, 80, 1)',  suf: ' %', fmt: v => v + '%',             label: {{ t('dash.battery')|tojson }} + ' (SoC %)' },
+        { id: 'vhRange', field: 'range_km',        color: 'rgba(33, 150, 243, 1)', suf: ' ' + U.dist, fmt: v => v + ' ' + U.dist,    label: {{ t('dash.range')|tojson }} + ' (' + U.dist + ')', conv: 'd' },
+        { id: 'vhOdo',   field: 'odometer_km',     color: 'rgba(96, 125, 139, 1)', suf: '', fmt: v => U.fmt(v, 0), label: {{ t('dash.odometer')|tojson }} + ' (' + U.dist + ')', conv: 'd' },
+        { id: 'vh12v',   field: 'battery_12v',     color: 'rgba(255, 193, 7, 1)',  suf: ' %', fmt: v => v + '%',             label: {{ t('dash.v12')|tojson }} + ' (%)', threshold: { value: {{ low_12v_threshold|default(60) }}, color: 'rgba(220, 53, 69, 0.9)', label: {{ t('dash.low_12v_threshold_label', pct=low_12v_threshold|default(60))|tojson }} } },
+        { id: 'vhSoh',   field: 'soh',             color: 'rgba(244, 67, 54, 1)',  suf: ' %', fmt: v => v + '%',             label: {{ t('dash.soh')|tojson }} + ' (%)', withAvg: true },
+        { id: 'vhRegen', field: 'regen_kwh',       color: 'rgba(0, 188, 212, 1)',  suf: '', fmt: v => U.fmt(v, 0),        label: {{ t('dash.regenerated')|tojson }} },
+        { id: 'vhCons',  field: 'consumption_30d', color: 'rgba(255, 152, 0, 1)',  suf: '', fmt: v => U.fmt(v, 1),        label: {{ t('dash.avg_30d')|tojson }} + ' (' + U.cons + ')', conv: 'r' },
     ];
 
     function pairs(ts, values) {
@@ -760,17 +760,101 @@
         return cfg;
     }
 
+    // v3.0.220: the small tiles are SVG built from the same series. WebKit
+    // on phones (DPR 3) showed some Chart.js canvases with an unscaled
+    // buffer — giant axis labels and no line. The fullscreen view keeps
+    // Chart.js (tooltips, zoomed axes).
+    const SVGNS = 'http://www.w3.org/2000/svg';
+    function svgEl(tag, attrs) {
+        const e = document.createElementNS(SVGNS, tag);
+        for (const k in attrs) e.setAttribute(k, attrs[k]);
+        return e;
+    }
+    function timeLabel(d, span) {
+        const p = n => String(n).padStart(2, '0');
+        if (span <= 2 * 86400000) return p(d.getHours()) + ':' + p(d.getMinutes());
+        if (span <= 120 * 86400000) return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.';
+        return p(d.getMonth() + 1) + '/' + d.getFullYear();
+    }
+    function renderMini(def, ts, values) {
+        const box = document.getElementById(def.id);
+        if (!box) return;
+        box.textContent = '';
+        if (def.conv) values = values.map(v => (v === null || v === undefined) ? v : U[def.conv](v, def.conv === 'd' ? 0 : 2));
+        const data = pairs(ts, values);
+        if (!data.length) {
+            box.innerHTML = '<div class="vh-empty">—</div>';
+            return;
+        }
+        const extra = [];
+        if (def.threshold) extra.push(def.threshold.value);
+        let avg = null;
+        if (def.withAvg && data.length >= 3) { avg = data.reduce((s, q) => s + q.y, 0) / data.length; extra.push(avg); }
+        let lo = Math.min(...data.map(q => q.y), ...extra), hi = Math.max(...data.map(q => q.y), ...extra);
+        if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+        const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+        const t0 = data[0].x.getTime(), t1 = data[data.length - 1].x.getTime(), span = Math.max(1, t1 - t0);
+        const X = t => data.length === 1 ? 50 : (t - t0) / span * 100;
+        const Y = v => (hi - v) / (hi - lo) * 100;
+        const r2 = v => Math.round(v * 100) / 100;
+        const dec = (hi - lo) >= 10 ? 0 : 1;
+        const lbl = v => U.fmt(v, dec) + (def.suf || '');
+
+        const ylab = document.createElement('div');
+        ylab.className = 'vh-y';
+        ylab.setAttribute('aria-hidden', 'true');
+        for (const v of [hi, (hi + lo) / 2, lo]) {
+            const sp = document.createElement('span'); sp.textContent = lbl(v); ylab.appendChild(sp);
+        }
+        const svg = svgEl('svg', {viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'class': 'vh-svg'});
+        const col = def.color, fill = col.replace('1)', '0.15)');
+        for (const y of [0, 50, 100]) svg.appendChild(svgEl('line', {x1: 0, y1: y, x2: 100, y2: y, 'class': 'vh-gl'}));
+        if (data.length === 1) {
+            const y = r2(Y(data[0].y));
+            svg.appendChild(svgEl('line', {x1: 40, y1: y, x2: 60, y2: y, stroke: col, 'class': 'vh-line vh-dot'}));
+        } else {
+            const pts = data.map(q => r2(X(q.x.getTime())) + ',' + r2(Y(q.y))).join(' ');
+            svg.appendChild(svgEl('path', {d: 'M0,100 L' + pts.split(' ').join(' L') + ' L100,100 Z', fill: fill, 'class': 'vh-area'}));
+            svg.appendChild(svgEl('polyline', {points: pts, stroke: col, 'class': 'vh-line'}));
+        }
+        const legend = [];
+        if (def.threshold) {
+            const y = r2(Y(def.threshold.value));
+            svg.appendChild(svgEl('line', {x1: 0, y1: y, x2: 100, y2: y, stroke: def.threshold.color, 'class': 'vh-ref'}));
+            legend.push(['vh-sw-thr', def.threshold.label || (def.threshold.value + ' %'), def.threshold.color]);
+        }
+        if (avg !== null) {
+            const y = r2(Y(avg));
+            svg.appendChild(svgEl('line', {x1: 0, y1: y, x2: 100, y2: y, stroke: 'rgba(120,120,120,.9)', 'class': 'vh-ref'}));
+            legend.push(['vh-sw-avg', 'Ø ' + lbl(avg), 'rgba(120,120,120,.9)']);
+        }
+        const last = data[data.length - 1];
+        const title = svgEl('title', {});
+        title.textContent = def.label + ': ' + lbl(last.y) + ' · ' + last.x.toLocaleString({{ current_lang()|tojson }});
+        svg.appendChild(title);
+
+        const xlab = document.createElement('div');
+        xlab.className = 'vh-x';
+        xlab.setAttribute('aria-hidden', 'true');
+        const marks = data.length === 1 ? [data[0].x] : [new Date(t0), new Date(t0 + span / 2), new Date(t1)];
+        for (const d of marks) { const sp = document.createElement('span'); sp.textContent = timeLabel(d, span); xlab.appendChild(sp); }
+        box.append(ylab, svg, xlab);
+        if (legend.length) {
+            const lg = document.createElement('div');
+            lg.className = 'vh-leg';
+            for (const [cls, text, color] of legend) {
+                const sp = document.createElement('span');
+                const sw = document.createElement('i'); sw.className = 'vh-sw'; sw.style.borderColor = color;
+                sp.append(sw, document.createTextNode(text)); lg.appendChild(sp);
+            }
+            box.appendChild(lg);
+            box.classList.add('has-leg');
+        }
+    }
+
     function renderAll(series) {
         const ts = series.timestamps.map(s => new Date(s));
-        for (const def of CHART_DEFS) {
-            const cfg = buildChartConfig(def, ts, series[def.field] || []);
-            const el = document.getElementById(def.id);
-            if (!el) continue;
-            if (charts[def.id]) {
-                try { charts[def.id].destroy(); } catch(e) {}
-            }
-            charts[def.id] = new Chart(el, cfg);
-        }
+        for (const def of CHART_DEFS) renderMini(def, ts, series[def.field] || []);
     }
 
     // Initial render
@@ -968,9 +1052,9 @@
         const h = d.highlights || {};
         const lines = [];
         if (h.cheapest_charge)
-            lines.push('<i class="bi bi-tag text-success"></i> {{ t("dash.h_cheapest") }} <strong>' + hlNum(h.cheapest_charge.eur_per_kwh, 3) + ' ' + U.cur + '/kWh</strong>');
+            lines.push('<i class="bi bi-tag text-success"></i> {{ t("dash.h_cheapest") }} <strong>' + U.money(h.cheapest_charge.eur_per_kwh, 3) + '/kWh</strong>');
         if (h.most_expensive_charge)
-            lines.push('<i class="bi bi-tag text-danger"></i> {{ t("dash.h_expensive") }} <strong>' + hlNum(h.most_expensive_charge.eur_per_kwh, 3) + ' ' + U.cur + '/kWh</strong>');
+            lines.push('<i class="bi bi-tag text-danger"></i> {{ t("dash.h_expensive") }} <strong>' + U.money(h.most_expensive_charge.eur_per_kwh, 3) + '/kWh</strong>');
         if (h.biggest_charge)
             lines.push('<i class="bi bi-battery-charging text-info"></i> {{ t("dash.h_biggest") }} <strong>' + hlNum(h.biggest_charge.kwh, 1) + ' kWh</strong>');
         if (h.longest_trip)
@@ -1022,9 +1106,13 @@
         <div class="card kpi-card h-100 border-primary">
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('dash.total_cost') }}</div>
-                <div class="kpi-value text-primary">{{ cur_pre() }}{{ nf(stats.total_cost, 0) }}</div>
+                <div class="kpi-value text-primary">{{ money(stats.total_cost, 0) }}</div>
                 {% if stats.total_thg_eur > 0 %}
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.net') }}: {{ cur_pre() }}{{ nf(stats.net_cost, 0) }} ({{ t('dash.thg') }} −{{ cur_pre() }}{{ nf(stats.total_thg_eur, 0) }})</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.net') }}: {{ money(stats.net_cost, 0) }} ({{ t('dash.thg') }} −{{ money(stats.total_thg_eur, 0) }})</div>
+                {% else %}
+                {# v3.0.220: a sub-line like its neighbours — the same monthly mean as the cost chart's Ø line #}
+                {% set mc = (chart_data.monthly_cost if chart_data else none) or [] %}
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{% if mc %}{{ t('dash.avg_per_month', amount=money((mc|sum) / (mc|length), 0)) }}{% else %}&nbsp;{% endif %}</div>
                 {% endif %}
             </div>
         </div>
@@ -1034,7 +1122,7 @@
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('dash.total_kwh') }}</div>
                 <div class="kpi-value text-info">{{ nf(stats.total_kwh, 0) }} kWh</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ stats.total_charges }}× · Ø {{ cur_pre() }}{{ nf(stats.avg_eur_per_kwh, 2) }}/kWh</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ stats.total_charges }}× · Ø {{ money(stats.avg_eur_per_kwh, 2) }}/kWh</div>
             </div>
         </div>
     </div>
@@ -1043,7 +1131,7 @@
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('dash.co2') }}</div>
                 <div class="kpi-value text-danger">{{ nf(stats.total_co2_kg, 0) }} kg</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ nf(stats.co2_savings_pct) }} % {{ t('dash.less_than_ice') }}</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{% if stats.co2_savings_pct < 0 %}{{ nf(-stats.co2_savings_pct) }} % {{ t('dash.more_than_ice') }}{% else %}{{ nf(stats.co2_savings_pct) }} % {{ t('dash.less_than_ice') }}{% endif %}</div>
             </div>
         </div>
     </div>
@@ -1073,7 +1161,7 @@
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('dash.odometer_label') }}</div>
                 <div class="kpi-value text-primary">{{ nf(stats.total_km|dist, 0) }} {{ dist_unit() }}</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ nf(stats.cost_per_100km|per_dist, 2) }} {{ cur() }}/100 {{ dist_unit() }}{% if stats.total_thg_eur > 0 %} ({{ t('dash.net') | lower }} {{ nf(stats.net_cost_per_100km|per_dist, 2) }}){% endif %}</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ money(stats.cost_per_100km|per_dist, 2) }}/100 {{ dist_unit() }}{% if stats.total_thg_eur > 0 %} ({{ t('dash.net') | lower }} {{ money(stats.net_cost_per_100km|per_dist, 2) }}){% endif %}</div>
             </div>
         </div>
     </div>
@@ -1082,10 +1170,10 @@
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('dash.consumption') }}</div>
                 {% if ek_ok %}
-                <div class="kpi-value text-warning">{{ nf(ek_all.kwh_per_100km|per_dist) }}<small> {{ cons_unit() }}</small></div>
+                <div class="kpi-value text-warning">{{ nf(ek_all.kwh_per_100km|per_dist) }}<small class="text-nowrap"> {{ cons_unit() }}</small></div>
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.by_vehicle_since', day=ek.since.strftime('%d.%m.%Y')) }}</div>
                 {% else %}
-                <div class="kpi-value text-warning">{{ nf(stats.consumption_with_recup|per_dist) }}<small> {{ cons_unit() }}</small></div>
+                <div class="kpi-value text-warning">{{ nf(stats.consumption_with_recup|per_dist) }}<small class="text-nowrap"> {{ cons_unit() }}</small></div>
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.without_recup') }} {{ nf(stats.consumption_without_recup|per_dist) }} {{ cons_unit() }}</div>
                 {% endif %}
             </div>
@@ -1223,9 +1311,9 @@
                         <tr>
                             <td>{{ y.year }}</td>
                             <td>{{ nf(y.kwh, 0) }}</td>
-                            <td>{{ cur_pre() }}{{ nf(y.cost, 0) }}</td>
-                            <td class="text-success">{% if y.thg > 0 %}−{{ cur_pre() }}{{ nf(y.thg, 0) }}{% else %}–{% endif %}</td>
-                            <td>{{ cur_pre() }}{{ nf(y.net_cost, 0) }}</td>
+                            <td>{{ money(y.cost, 0) }}</td>
+                            <td class="text-success">{% if y.thg > 0 %}−{{ money(y.thg, 0) }}{% else %}–{% endif %}</td>
+                            <td>{{ money(y.net_cost, 0) }}</td>
                         </tr>
                     {% endfor %}
                     </tbody>
@@ -1420,7 +1508,7 @@ makeExpandableChart('chartMonthlyCost', {
             backgroundColor: chartColors.primary,
             borderRadius: isMobile ? 2 : 4,
         }, {
-            label: 'Ø ' + U.fmt(monthlyCostAvg, 2) + ' ' + U.cur,
+            label: 'Ø ' + U.money(monthlyCostAvg, 2),
             data: Array(labels.length).fill(monthlyCostAvg),
             type: 'line',
             borderColor: chartColors.danger,
@@ -1434,7 +1522,7 @@ makeExpandableChart('chartMonthlyCost', {
         plugins: { legend: mobileLegend },
         scales: {
             x: { ticks: mobileBarTicks },
-            y: { beginAtZero: true, ticks: { ...mobileYTicks, callback: v => U.curPre + v } }
+            y: { beginAtZero: true, ticks: { ...mobileYTicks, callback: v => U.money(v, 0) } }
         }
     }
 }, T.chart_cost_eur);
@@ -1458,7 +1546,7 @@ makeExpandableChart('chartCumulative', {
         plugins: { legend: { display: false } },
         scales: {
             x: { ticks: mobileLineTicks },
-            y: { ticks: { ...mobileYTicks, callback: v => U.curPre + v.toLocaleString() } }
+            y: { ticks: { ...mobileYTicks, callback: v => U.money(v, 0) } }
         }
     }
 }, T.cumulative_cost);

@@ -7,7 +7,7 @@
 .report-kpi .kpi-value{font-size:1.7rem;font-weight:700;line-height:1;margin:0.25rem 0}
 .report-kpi .kpi-label{font-size:.72rem;color:var(--bs-secondary-color);text-transform:uppercase;letter-spacing:.04em}
 .report-kpi .kpi-sub{font-size:.72rem;color:var(--bs-secondary-color)}
-.report-kpi{border-radius:.5rem}
+.report-kpi{border-radius:.5rem;height:100%}
 .plot-card{border-radius:.5rem}
 .plot-card .card-header{font-weight:600;border-bottom:1px solid var(--bs-border-color);background:transparent}
 /* Fixed card-body height + cap on the canvas via the wrapper so every
@@ -422,27 +422,27 @@
     function renderKPIs(data) {
         const s = data.summary;
         document.getElementById('kpiKwh').textContent = fmtNum(s.total_kwh, 1) + ' kWh';
-        document.getElementById('kpiKwhSub').textContent = s.count_charges + ' × · Ø ' + fmtNum(s.avg_eur_per_kwh, 3) + ' ' + U.cur + '/kWh';
-        document.getElementById('kpiCost').textContent = U.curPre + fmtNum(s.total_cost, 2);
+        document.getElementById('kpiKwhSub').textContent = s.count_charges + ' × · Ø ' + U.money(s.avg_eur_per_kwh, 3) + '/kWh';
+        document.getElementById('kpiCost').textContent = U.money(s.total_cost, 2);
         // v3.0.133: the ratio is formed only over the days that have kilometre
         // data; when that is a sub-span of the range, say so (dates only, language-neutral).
         const _rf = s.km_basis_from, _rt = s.km_basis_to, _rg = (data.range || {});
         const _ratioSpan = (s.avg_eur_per_100km > 0 && (_rf !== _rg.start || _rt !== _rg.end))
             ? ' · ' + fmtDateShort(_rf) + '–' + fmtDateShort(_rt) : '';
-        document.getElementById('kpiCostSub').textContent = s.avg_eur_per_100km > 0 ? fmtNum(U.r(s.avg_eur_per_100km), 2) + ' ' + U.cur + U.per100 + _ratioSpan : '';
+        document.getElementById('kpiCostSub').textContent = s.avg_eur_per_100km > 0 ? U.money(U.r(s.avg_eur_per_100km), 2) + U.per100 + _ratioSpan : '';
         document.getElementById('kpiKm').textContent = fmtNum(U.d(s.total_km), 0) + ' ' + U.dist;
         document.getElementById('kpiKmSub').textContent = s.count_trips + ' ' + T.trips + (s.total_km > 0 ? ' · Ø ' + fmtNum(U.r(s.avg_efficiency_kwh_per_100km), 1) + ' ' + U.cons : '');
         document.getElementById('kpiCo2Saved').textContent = fmtNum(s.co2_saved_kg, 1) + ' kg';
         document.getElementById('kpiCo2Sub').textContent = (s.ice_co2_kg > 0 ? T.fossil_co2 + ' ' + fmtNum(s.ice_co2_kg, 1) + ' kg' : '');
 
-        document.getElementById('hlCostSaved').textContent = U.curPre + fmtNum(s.cost_saved_eur, 2);
-        document.getElementById('hlCostSavedSub').textContent = T.fossil_eur + ' ' + U.curPre + fmtNum(s.ice_cost_eur, 2);
+        document.getElementById('hlCostSaved').textContent = U.money(s.cost_saved_eur, 2);
+        document.getElementById('hlCostSavedSub').textContent = T.fossil_eur + ' ' + U.money(s.ice_cost_eur, 2);
 
         const hl = data.highlights || {};
         const bc = hl.biggest_charge;
         if (bc) {
             document.getElementById('hlBiggestCharge').textContent = fmtNum(bc.kwh, 1) + ' kWh';
-            document.getElementById('hlBiggestChargeSub').textContent = bc.date + ' · ' + (bc.type || '–') + ' · ' + U.curPre + fmtNum(bc.cost, 2);
+            document.getElementById('hlBiggestChargeSub').textContent = bc.date + ' · ' + (bc.type || '–') + ' · ' + U.money(bc.cost, 2);
         } else {
             document.getElementById('hlBiggestCharge').textContent = '–';
             document.getElementById('hlBiggestChargeSub').textContent = '';
@@ -457,7 +457,7 @@
         }
         const cc = hl.cheapest_charge;
         if (cc) {
-            document.getElementById('hlCheapestCharge').textContent = U.curPre + fmtNum(cc.eur_per_kwh, 4) + '/kWh';
+            document.getElementById('hlCheapestCharge').textContent = U.money(cc.eur_per_kwh, 4) + '/kWh';
             document.getElementById('hlCheapestChargeSub').textContent = cc.date + ' · ' + fmtNum(cc.kwh, 1) + ' kWh';
         } else {
             document.getElementById('hlCheapestCharge').textContent = '–';
@@ -470,13 +470,13 @@
         document.getElementById('kpiRegen').textContent = '+ ' + fmtNum(s.total_regen_kwh, 1) + ' kWh';
         document.getElementById('kpiRegenSub').textContent = (s.total_km > 0 && s.total_regen_kwh > 0)
             ? fmtNum(U.r(s.total_regen_kwh / s.total_km * 100), 2) + ' ' + U.cons : '';
-        document.getElementById('kpiExtras').textContent = U.curPre + fmtNum(s.total_extras_eur, 2);
+        document.getElementById('kpiExtras').textContent = U.money(s.total_extras_eur, 2);
         const eParts = [];
-        if (s.total_start_fee_eur > 0) eParts.push(T.start_fee + ' ' + U.curPre + fmtNum(s.total_start_fee_eur, 2));
-        if (s.total_blocking_fee_eur > 0) eParts.push(T.block_fee + ' ' + U.curPre + fmtNum(s.total_blocking_fee_eur, 2));
+        if (s.total_start_fee_eur > 0) eParts.push(T.start_fee + ' ' + U.money(s.total_start_fee_eur, 2));
+        if (s.total_blocking_fee_eur > 0) eParts.push(T.block_fee + ' ' + U.money(s.total_blocking_fee_eur, 2));
         document.getElementById('kpiExtrasSub').textContent = eParts.join(' · ');
         document.getElementById('kpiAvgPrice').textContent = s.avg_eur_per_kwh > 0
-            ? U.curPre + fmtNum(s.avg_eur_per_kwh, 3) + '/kWh' : '–';
+            ? U.money(s.avg_eur_per_kwh, 3) + '/kWh' : '–';
         document.getElementById('kpiAvgPriceSub').textContent = s.count_charges + ' × ' + T.charges;
     }
 
@@ -507,7 +507,7 @@
         const labels = s.bucket_labels || [];
 
         makeBar('plotKwh',  labels, s.kwh,    C.blue,   v => v + ' kWh');
-        makeBar('plotCost', labels, s.cost,   C.red,    v => U.curPre + v);
+        makeBar('plotCost', labels, s.cost,   C.red,    v => U.money(v, 0));
         makeBar('plotKm',   labels, (s.km || []).map(v => v == null ? v : U.d(v, 1)), C.green, v => v + ' ' + U.dist);
         makeBar('plotCo2',  labels, s.co2_kg, C.orange, v => v + ' kg');
 
@@ -672,14 +672,14 @@
                     plugins: {
                         legend: {display: true, position: 'bottom', labels: {usePointStyle: true}},
                         tooltip: {callbacks: {
-                            label: ctx => ctx.dataset.label + ' · ' + ctx.raw.x + ' · ' + U.curPre + fmtNum(ctx.raw.y, 4),
+                            label: ctx => ctx.dataset.label + ' · ' + ctx.raw.x + ' · ' + U.money(ctx.raw.y, 4),
                         }},
                     },
                     scales: {
                         x: {type: 'category',
                             labels: pp.map(p => p.x),
                             ticks: {font: {size: 9}, maxTicksLimit: 8, autoSkip: true}},
-                        y: {ticks: {font:{size:10}, callback: v => U.curPre + fmtNum(v, 2)}},
+                        y: {ticks: {font:{size:10}, callback: v => U.money(v, 2)}},
                     }
                 }
             });
@@ -706,7 +706,7 @@
                         legend: {display: false},
                         tooltip: {callbacks: {label: ctx => {
                             const o = ops[ctx.dataIndex];
-                            return `${o.kwh} kWh · ${U.curPre}${o.cost} · ${o.count}×`;
+                            return `${o.kwh} kWh · ${U.money(o.cost, 2)} · ${o.count}×`;
                         }}}
                     },
                     scales: {x: {ticks: {font: {size: 10}}}, y: {ticks: {font: {size: 10}}}}
@@ -766,7 +766,7 @@
                     plugins: {legend: {position: 'bottom', labels: {font: {size: 10}}}},
                     scales: {
                         x: {stacked: true, ticks: {font: {size: 9}, maxTicksLimit: 12, autoSkip: true}},
-                        y: {stacked: true, beginAtZero: true, ticks: {font: {size: 10}, callback: v => U.curPre + v}},
+                        y: {stacked: true, beginAtZero: true, ticks: {font: {size: 10}, callback: v => U.money(v, 0)}},
                     }
                 }
             });

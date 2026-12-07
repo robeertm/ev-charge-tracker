@@ -179,7 +179,7 @@
                     {% endif %}
                 </td>
                 <td class="text-end">{{ "%.2f"|format(c.eur_per_kwh or 0) }}</td>
-                <td class="text-end fw-bold">{{ cur_pre() }}{{ "%.2f"|format(c.total_cost or 0) }}</td>
+                <td class="text-end fw-bold">{{ money(c.total_cost or 0, 2) }}</td>
                 <td class="text-end d-none d-md-table-cell rowStop">
                     <span class="editable-km" data-id="{{ c.id }}" data-km="{{ c.odometer if c.odometer else '' }}" role="button" title="{{ t('hist.click_edit_km') }}"
                           style="cursor:pointer; border-bottom:1px dashed #aaa;">

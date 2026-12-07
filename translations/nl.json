@@ -2439,5 +2439,8 @@
   "energy.month_11": "November",
   "energy.month_12": "December",
   "dash.by_vehicle_since": "volgens de auto · sinds {day}",
-  "dash.of_driven_since": "van de gereden afstand sinds {day}"
+  "dash.of_driven_since": "van de gereden afstand sinds {day}",
+  "dash.avg_per_month": "Ø {amount} per maand",
+  "energy.idle_days": "{n} stilstanddagen zonder rit · samen {kwh}\u00a0kWh geparkeerd",
+  "dash.more_than_ice": "meer dan een brandstofauto"
 }
