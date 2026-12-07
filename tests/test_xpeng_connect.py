@@ -264,6 +264,89 @@ print(json.dumps(out))
         shutil.rmtree(d, ignore_errors=True)
 
 
+def test_helper_starts_on_demand_through_the_updater_markers():
+    d = tempfile.mkdtemp(prefix='evct-xpc-')
+    try:
+        res = _run(d, r"""
+import pathlib
+from services import container_update
+from config import Config
+inbox = pathlib.Path(%r); inbox.mkdir()
+container_update.INBOX = inbox
+fake = FakeHelper(None)
+xc.HELPER_OPEN = fake
+xc.CHECK_SESSION = lambda doc: [{'key': 'k1', 'type': 'G6', 'vin_tail': '1234'}]
+out = {}
+def markers(): return sorted(f.name for f in inbox.iterdir())
+# 1. updater too old (no status file): no marker, old fallback
+out['old_start'] = post('/api/xpeng/connect/start', {'vehicle_id': 1})
+out['old_markers'] = markers()
+code, html = page('/xpeng/connect')
+out['old_page'] = ['docker compose --profile signin-helper up -d' in html, 'id="xpc-open"' in html]
+# 2. updater supports it: one tap writes the marker, answers "preparing"
+(inbox / 'signin-helper.status').write_text('{"state":"idle","detail":"","at":""}')
+code, html = page('/xpeng/connect')
+out['new_page'] = ['id="xpc-open"' in html, 'id="xpc-prepare"' in html, 'docker compose --profile' in html]
+out['foreign'] = post('/api/xpeng/connect/start', {'vehicle_id': 1}, origin='https://evil.example')[0]
+out['foreign_markers'] = markers()
+code, j = post('/api/xpeng/connect/start', {'vehicle_id': 1})
+out['start'] = [code, j]
+out['markers'] = markers()
+out['marker_text'] = (inbox / 'signin-helper.request').read_text()
+(inbox / 'signin-helper.status').write_text('{"state":"pulling","detail":"","at":""}')
+out['poll'] = client.get('/api/xpeng/connect/helper').get_json()
+# 3. the helper is up: the page starts the sign-in, finish stops it again
+(inbox / 'signin-helper.request').unlink()
+fake.version = Config.APP_VERSION
+out['up'] = client.get('/api/xpeng/connect/helper').get_json()['present']
+code, s = post('/api/xpeng/connect/start', {'vehicle_id': 1})
+out['signin'] = code
+out['stop_during'] = 'signin-helper.stop' in markers()
+fake.state = 'done'
+out['finish'] = post('/api/xpeng/connect/finish', {'login': s['login']})[0]
+out['stop_after_finish'] = 'signin-helper.stop' in markers()
+out['stop_text'] = (inbox / 'signin-helper.stop').read_text()
+# 4. cancel: stop marker as well (the app started the helper again first)
+(inbox / 'signin-helper.stop').unlink()
+fake.version = None
+post('/api/xpeng/connect/start', {'vehicle_id': 1})
+(inbox / 'signin-helper.request').unlink()
+fake.version = Config.APP_VERSION
+code, s = post('/api/xpeng/connect/start', {'vehicle_id': 1})
+out['stop_before_cancel'] = 'signin-helper.stop' in markers()
+post('/api/xpeng/connect/cancel', {'login': s['login']})
+out['stop_after_cancel'] = 'signin-helper.stop' in markers()
+# 5. a helper the owner started by hand is never stopped by the app
+(inbox / 'signin-helper.stop').unlink()
+code, s = post('/api/xpeng/connect/start', {'vehicle_id': 1})
+post('/api/xpeng/connect/cancel', {'login': s['login']})
+out['manual_helper_stop'] = 'signin-helper.stop' in markers()
+# 6. gave up while preparing
+fake.version = None
+post('/api/xpeng/connect/start', {'vehicle_id': 1})
+post('/api/xpeng/connect/cancel', {'preparing': True})
+out['stop_after_preparing_cancel'] = 'signin-helper.stop' in markers()
+print(json.dumps(out))
+""" % os.path.join(d, 'inbox'))
+        assert res['old_start'][0] == 503 and res['old_markers'] == []
+        assert res['old_page'] == [True, False]
+        assert res['new_page'] == [True, True, False]
+        assert res['foreign'] == 403 and res['foreign_markers'] == ['signin-helper.status']
+        assert res['start'] == [202, {'preparing': True}]
+        assert res['markers'] == ['signin-helper.request', 'signin-helper.status']
+        assert res['marker_text'].strip() == '1'            # a trigger, no request data
+        assert res['poll']['present'] is False and res['poll']['updater'] == 'pulling'
+        assert res['up'] is True and res['signin'] == 200
+        assert res['stop_during'] is False
+        assert res['finish'] == 200 and res['stop_after_finish'] is True
+        assert res['stop_text'].strip() == '1'
+        assert res['stop_before_cancel'] is False and res['stop_after_cancel'] is True
+        assert res['manual_helper_stop'] is False
+        assert res['stop_after_preparing_cancel'] is True
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+
+
 def test_several_cars_ask_which_one_and_upload_fallback():
     d = tempfile.mkdtemp(prefix='evct-xpc-')
     try:

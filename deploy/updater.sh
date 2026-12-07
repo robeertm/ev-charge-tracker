@@ -37,6 +37,9 @@ SERVICE="${EV_UPDATER_SERVICE:-ev-charge-tracker}"
 # an install that never switched it on must not download a browser.
 HELPER_SERVICE="${EV_UPDATER_HELPER_SERVICE:-ev-signin-helper}"
 INTERVAL="${EV_UPDATER_INTERVAL:-5}"
+# On-demand sign-in helper: stopped again when nobody asked for it for this
+# long (seconds). The app stops it itself after a sign-in; this is the net.
+HELPER_IDLE_STOP="${EV_UPDATER_HELPER_IDLE_STOP:-1800}"
 
 # 🔴 THE PROJECT NAME MUST BE PINNED.
 #
@@ -110,6 +113,14 @@ aktualisiere_helfer() {
 REQUEST="$INBOX/update.request"
 STATUS="$INBOX/update.status"
 LOG="$INBOX/update.log"
+# On-demand sign-in helper. Two fixed markers, same rule as the
+# update request: a trigger, never an instruction. The service name is the
+# fixed HELPER_SERVICE above, whatever the marker contains.
+HELPER_START="$INBOX/signin-helper.request"
+HELPER_STOP="$INBOX/signin-helper.stop"
+HELPER_STATUS="$INBOX/signin-helper.status"
+# Epoch seconds of the last start request, 0 = not started by this script.
+HELPER_SINCE=0
 
 schreibe_status() {
     # state, plus an optional detail line. Read by the app for the UI.
@@ -117,6 +128,83 @@ schreibe_status() {
         "$1" "$(printf '%s' "${2:-}" | tr -d '"\\')" \
         "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$STATUS.tmp"
     mv "$STATUS.tmp" "$STATUS"
+}
+
+schreibe_helfer_status() {
+    # Same shape as schreibe_status, own file: the app reads it to show
+    # progress. Its existence also tells the app that THIS updater can start
+    # the helper on demand (an older updater never writes it).
+    printf '{"state":"%s","detail":"%s","at":"%s"}\n' \
+        "$1" "$(printf '%s' "${2:-}" | tr -d '"\\')" \
+        "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$HELPER_STATUS.tmp"
+    mv "$HELPER_STATUS.tmp" "$HELPER_STATUS"
+}
+
+helfer_laeuft() {
+    [ -n "${PROJEKT:-}" ] || return 1
+    laeuft="$(docker ps -q \
+        --filter "label=com.docker.compose.project=$PROJEKT" \
+        --filter "label=com.docker.compose.service=$HELPER_SERVICE" 2>/dev/null || true)"
+    [ -n "$laeuft" ]
+}
+
+starte_helfer() {
+    # Fixed service, fixed profile. Already running: only keep it alive.
+    HELPER_SINCE="$(date +%s)"
+    if helfer_laeuft; then
+        schreibe_helfer_status running "already running"
+        return 0
+    fi
+    schreibe_helfer_status pulling "downloading the sign-in window"
+    echo "[updater] $(date -u +%FT%TZ) sign-in helper: start" >> "$LOG"
+    # A failed pull is not fatal when the image is already on the host.
+    # shellcheck disable=SC2046
+    docker compose $(compose_args) --profile signin-helper pull "$HELPER_SERVICE" >> "$LOG" 2>&1 \
+        || echo "[updater] sign-in helper pull failed, trying the local image" >> "$LOG"
+    schreibe_helfer_status starting "starting"
+    # shellcheck disable=SC2046
+    if docker compose $(compose_args) --profile signin-helper up -d --no-deps "$HELPER_SERVICE" >> "$LOG" 2>&1; then
+        schreibe_helfer_status running "started"
+        echo "[updater] sign-in helper running" >> "$LOG"
+    else
+        HELPER_SINCE=0
+        schreibe_helfer_status failed "start failed - see update.log"
+        echo "[updater] sign-in helper start FAILED" >> "$LOG"
+    fi
+}
+
+stoppe_helfer() {
+    HELPER_SINCE=0
+    schreibe_helfer_status stopping "stopping"
+    echo "[updater] $(date -u +%FT%TZ) sign-in helper: stop" >> "$LOG"
+    # The image stays, so the next start is quick.
+    # shellcheck disable=SC2046
+    if docker compose $(compose_args) --profile signin-helper stop "$HELPER_SERVICE" >> "$LOG" 2>&1; then
+        schreibe_helfer_status stopped "stopped"
+    else
+        schreibe_helfer_status failed "stop failed - see update.log"
+    fi
+}
+
+bediene_helfer() {
+    [ -n "${PROJEKT:-}" ] || { rm -f "$HELPER_START" "$HELPER_STOP"; return 0; }
+    if [ -f "$HELPER_STOP" ]; then
+        rm -f "$HELPER_STOP"
+        # A start request that arrived with it wins: the driver is back.
+        if [ ! -f "$HELPER_START" ]; then
+            stoppe_helfer
+        fi
+    fi
+    if [ -f "$HELPER_START" ]; then
+        # Out of the way FIRST, like the update request.
+        rm -f "$HELPER_START"
+        starte_helfer
+    fi
+    if [ "$HELPER_SINCE" -gt 0 ] \
+       && [ $(( $(date +%s) - HELPER_SINCE )) -ge "$HELPER_IDLE_STOP" ]; then
+        echo "[updater] sign-in helper idle - stopping" >> "$LOG"
+        stoppe_helfer
+    fi
 }
 
 mkdir -p "$INBOX"
@@ -128,10 +216,12 @@ if [ -z "${PROJEKT:-}" ]; then
     echo "[updater] no compose labels — cannot pin the project name" >> "$LOG"
 else
     schreibe_status idle "waiting"
+    schreibe_helfer_status idle "waiting"
 fi
 echo "[updater] watching $REQUEST (service=$SERVICE, project=$PROJEKT, dir=$HOSTDIR)" >> "$LOG"
 
 while true; do
+    bediene_helfer
     if [ -f "$REQUEST" ]; then
         # Take the request out of the way FIRST. If anything below dies,
         # we must not spin on the same request forever.

@@ -70,17 +70,24 @@ details.xpc-more > summary .bi-chevron-right { transition: transform .15s; }
                     {% for v in vehicles %}<option value="{{ v.id }}" {{ 'selected' if v.id == picked }}>{{ v.name }}</option>{% endfor %}
                 </select>
             </div>
-            {% if helper.present %}
+            {% if helper.present or can_start %}
             <div class="col-12 col-sm-6 col-lg-4">
                 <button type="button" class="btn btn-primary w-100 xpc-btn" id="xpc-open"><i class="bi bi-window"></i> {{ t('xpc.open') }}</button>
             </div>
             {% endif %}
         </div>
 
-        {% if helper.present %}
-            {% if helper.outdated %}
+        {% if helper.present or can_start %}
+            {% if helper.present and helper.outdated %}
             <div class="alert alert-warning small py-2">{{ t('xpc.helper_outdated', helper=helper.version, app=app_version) }}</div>
             {% endif %}
+            <div id="xpc-prepare" hidden>
+                <div class="d-flex align-items-center flex-wrap gap-2 mb-2" role="status" aria-live="polite">
+                    <span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span>
+                    <span id="xpc-prepare-text" class="small flex-grow-1">{{ t('xpc.s_preparing_download') }}</span>
+                    <button type="button" class="btn btn-outline-danger btn-sm xpc-btn" id="xpc-prepare-cancel"><i class="bi bi-x-lg"></i> {{ t('xpc.cancel') }}</button>
+                </div>
+            </div>
             <div id="xpc-session" hidden>
                 <div class="d-flex align-items-center gap-2 mb-2" role="status" aria-live="polite">
                     <span class="spinner-border spinner-border-sm text-primary" id="xpc-spin" aria-hidden="true"></span>
@@ -125,7 +132,7 @@ details.xpc-more > summary .bi-chevron-right { transition: transform .15s; }
 </div>
 
 {% if vehicles %}
-<details class="card mb-3 xpc-more" id="xpc-upload" {{ 'open' if not helper.present }}>
+<details class="card mb-3 xpc-more" id="xpc-upload" {{ 'open' if not (helper.present or can_start) }}>
     <summary class="card-header fw-bold"><i class="bi bi-chevron-right"></i> {{ t('xpc.upload_title') }}</summary>
     <div class="card-body">
         <p class="small text-muted">{{ t('xpc.upload_text') }}</p>
@@ -154,7 +161,9 @@ details.xpc-more > summary .bi-chevron-right { transition: transform .15s; }
 {% block scripts %}
 <script type="module">
 const T = {{ {
-  's_starting': t('xpc.s_starting'), 's_waiting_login': t('xpc.s_waiting_login'),
+  's_starting': t('xpc.s_starting'), 's_preparing_download': t('xpc.s_preparing_download'),
+  's_preparing_start': t('xpc.s_preparing_start'), 'e_prepare_failed': t('xpc.e_prepare_failed'),
+  'e_prepare_timeout': t('xpc.e_prepare_timeout'), 's_waiting_login': t('xpc.s_waiting_login'),
   's_verifying': t('xpc.s_verifying'), 's_connecting': t('xpc.s_connecting'),
   's_saving': t('xpc.s_saving'), 'e_timeout': t('xpc.e_timeout'),
   'e_failed': t('xpc.e_failed'), 'e_session_not_accepted': t('xpc.e_session_not_accepted'),
@@ -166,7 +175,7 @@ const T = {{ {
   'show_text': t('xpc.show_text')
 }|tojson }};
 const $ = (id) => document.getElementById(id);
-let login = null, rfb = null, poll = null, pendingId = null;
+let login = null, rfb = null, poll = null, pendingId = null, preparing = null;
 
 function show(id, on) { const el = $(id); if (el) el.hidden = !on; }
 function err(word, extra) {
@@ -257,12 +266,15 @@ async function finish(body) {
   else err(j.error || 'failed');
 }
 
-$('xpc-open')?.addEventListener('click', async () => {
-  show('xpc-error', false); show('xpc-done', false); show('xpc-choose', false);
+// Asks for a sign-in. Answers 202 "preparing" when the sign-in window is not
+// running yet: the tracker has asked for it to be started, and we wait (no
+// second tap) until it answers, then start the sign-in by ourselves.
+async function begin() {
   const vid = parseInt($('xpc-vehicle').value, 10);
-  $('xpc-open').disabled = true;
   const [code, s] = await api('/api/xpeng/connect/start', {vehicle_id: vid});
+  if (code === 202 && s.preparing) { waitForWindow(); return; }
   $('xpc-open').disabled = false;
+  stopPreparing();
   if (code !== 200) { err(s.error === 'helper_busy' ? 'helper_busy' : (s.error === 'helper_missing' ? 'helper_missing' : 'failed')); return; }
   login = s.login;
   show('xpc-open', false);
@@ -271,6 +283,50 @@ $('xpc-open')?.addEventListener('click', async () => {
   $('xpc-screen').scrollIntoView({behavior: 'smooth', block: 'start'});
   connectScreen(s);
   poll = setInterval(status, 2000);
+}
+function stopPreparing() {
+  if (preparing) { clearInterval(preparing.timer); preparing = null; }
+  show('xpc-prepare', false);
+}
+function waitForWindow() {
+  if (preparing) return;
+  show('xpc-open', false);
+  show('xpc-prepare', true);
+  $('xpc-prepare-text').textContent = T.s_preparing_download;
+  preparing = {since: Date.now(), busy: false, timer: null};
+  const tick = async () => {
+    const cur = preparing; if (!cur || cur.busy) return;
+    cur.busy = true;
+    const h = await fetch('/api/xpeng/connect/helper').then(r => r.json()).catch(() => ({}));
+    if (preparing !== cur) return;
+    cur.busy = false;
+    if (h.present) { stopPreparing(); await begin(); return; }
+    if (h.updater === 'failed') { giveUp('prepare_failed'); return; }
+    if (Date.now() - cur.since > 10 * 60 * 1000) { giveUp('prepare_timeout'); return; }
+    $('xpc-prepare-text').textContent =
+      (h.updater === 'starting' || h.updater === 'running') ? T.s_preparing_start : T.s_preparing_download;
+  };
+  preparing.timer = setInterval(tick, 2000);
+}
+async function giveUp(word) {
+  stopPreparing();
+  show('xpc-open', true);
+  $('xpc-open').disabled = false;
+  err(word);
+  await api('/api/xpeng/connect/cancel', {preparing: true});
+}
+
+$('xpc-open')?.addEventListener('click', async () => {
+  show('xpc-error', false); show('xpc-done', false); show('xpc-choose', false);
+  $('xpc-open').disabled = true;
+  await begin();
+});
+
+$('xpc-prepare-cancel')?.addEventListener('click', async () => {
+  stopPreparing();
+  show('xpc-open', true);
+  $('xpc-open').disabled = false;
+  await api('/api/xpeng/connect/cancel', {preparing: true});
 });
 
 $('xpc-cancel')?.addEventListener('click', async () => {
@@ -321,8 +377,9 @@ $('xpc-upload-form')?.addEventListener('submit', async (e) => {
   else err(j.error || 'failed');
 });
 window.addEventListener('pagehide', () => {
-  if (login) navigator.sendBeacon && navigator.sendBeacon('/api/xpeng/connect/cancel',
-    new Blob([JSON.stringify({login})], {type: 'application/json'}));
+  const gone = login ? {login} : (preparing ? {preparing: true} : null);
+  if (gone) navigator.sendBeacon && navigator.sendBeacon('/api/xpeng/connect/cancel',
+    new Blob([JSON.stringify(gone)], {type: 'application/json'}));
 });
 </script>
 {% endblock %}

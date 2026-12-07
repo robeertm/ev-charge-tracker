@@ -187,3 +187,19 @@ def test_a_missing_compose_label_is_reported_not_guessed():
     """Started outside compose there is nothing to pin to. Saying so
     beats letting the first update fail with a name conflict."""
     assert 'unconfigured' in SCRIPT
+
+
+def test_the_signin_helper_markers_are_handled_and_removed_first():
+    """The helper starts on demand, by marker, never by content."""
+    for name in ('signin-helper.request', 'signin-helper.stop', 'signin-helper.status'):
+        assert name in SCRIPT
+    # Each marker goes before any docker call of its handler.
+    start = SCRIPT[SCRIPT.index('bediene_helfer() {'):SCRIPT.index('mkdir -p "$INBOX"\nermittle_projekt')]
+    assert start.index('rm -f "$HELPER_STOP"') < start.index('stoppe_helfer')
+    assert start.index('rm -f "$HELPER_START"') < start.index('starte_helfer')
+    # Fixed service and profile, markers never read.
+    assert 'cat "$HELPER_' not in SCRIPT and '< "$HELPER_' not in SCRIPT
+    assert '--profile signin-helper up -d --no-deps "$HELPER_SERVICE"' in SCRIPT
+    assert '--profile signin-helper stop "$HELPER_SERVICE"' in SCRIPT
+    # The idle net and the app-update flow stay.
+    assert 'HELPER_IDLE_STOP' in SCRIPT and 'aktualisiere_helfer' in SCRIPT

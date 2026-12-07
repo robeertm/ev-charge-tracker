@@ -16,9 +16,16 @@ screen reaches the driver exclusively through this module:
   is passed through only with the short-lived token of the running sign-in
   (and from the tracker's own origin).
 
-Without the helper the assistant says so and offers the fallback: a session
-file from a browser sign-in tool, uploaded here (or piped into
-``python3 -m services.xpeng_session import``).
+The helper starts on demand: when the driver taps the sign-in
+button and the helper is not running, the tracker drops a fixed marker into
+the updater's shared inbox (``signin-helper.request``, see
+``deploy/updater.sh``) and the updater starts the helper container. The
+marker is a trigger, never an instruction — it carries no data. When the
+sign-in is over (finished, cancelled, timed out) the tracker drops
+``signin-helper.stop``. An install whose updater does not know these markers
+(it never wrote ``signin-helper.status``) keeps the fallback: the manual
+command, or a session file from a browser sign-in tool, uploaded here (or
+piped into ``python3 -m services.xpeng_session import``).
 
 Everything here sits behind the tracker's normal web login.
 """
@@ -41,6 +48,8 @@ import urllib.request
 
 from flask import Response, jsonify, render_template, request
 
+from services import container_update
+
 logger = logging.getLogger(__name__)
 
 HELPER_URL = os.environ.get('EV_SIGNIN_HELPER_URL', 'http://ev-signin-helper:7700').rstrip('/')
@@ -59,6 +68,67 @@ _vnc_cache: dict[str, bytes] = {}
 #: Tests replace these.
 HELPER_OPEN = None          # callable(req, timeout) -> response
 CHECK_SESSION = None        # callable(doc) -> cars
+
+
+#: True while the helper runs because THIS app asked the updater for it.
+_helper_ours = False
+HELPER_START_MARKER = 'signin-helper.request'
+HELPER_STOP_MARKER = 'signin-helper.stop'
+HELPER_STATUS_FILE = 'signin-helper.status'
+
+
+# ── on-demand start through the updater ───────────────────────────────
+def updater_can_start() -> bool:
+    """Does the updater next to us start the helper on demand?
+
+    Same test as ``container_update.available()``, plus the helper's own
+    status file: an older updater never writes it.
+    """
+    try:
+        return (container_update.INBOX.is_dir()
+                and (container_update.INBOX / HELPER_STATUS_FILE).is_file())
+    except OSError:
+        return False
+
+
+def updater_state() -> dict:
+    """What the updater last reported about the helper ({} = nothing)."""
+    try:
+        data = json.loads((container_update.INBOX / HELPER_STATUS_FILE)
+                          .read_text(encoding='utf-8') or '{}')
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _drop_marker(name: str) -> bool:
+    """Atomic, fixed content: the file is a trigger and carries no data."""
+    if not updater_can_start():
+        return False
+    try:
+        tmp = container_update.INBOX / (name + '.tmp')
+        tmp.write_text('1\n', encoding='utf-8')
+        tmp.replace(container_update.INBOX / name)
+        return True
+    except OSError as exc:
+        logger.warning('could not write %s: %s', name, exc)
+        return False
+
+
+def request_helper_start() -> bool:
+    global _helper_ours
+    if _drop_marker(HELPER_START_MARKER):
+        _helper_ours = True
+        return True
+    return False
+
+
+def release_helper():
+    """Stop the helper again, but only if this app started it."""
+    global _helper_ours
+    if _helper_ours:
+        _helper_ours = False
+        _drop_marker(HELPER_STOP_MARKER)
 
 
 # ── helper calls ──────────────────────────────────────────────────────
@@ -100,12 +170,14 @@ def _check_session(doc):
     return (CHECK_SESSION or xpeng_web.check_session)(doc)
 
 
-def _drop_login():
+def _drop_login(keep_helper: bool = False):
     global _login
     cur = _login
     _login = None
     if cur:
         _helper_call('POST', '/session/stop', {}, secret=cur['secret'])
+        if not keep_helper:
+            release_helper()
 
 
 def _current_login(login_id: str | None):
@@ -250,11 +322,15 @@ def register(app, *, active_vehicle_id):
             want = (xp or (vehicles[0] if vehicles else None))
             want = want.id if want else None
         return render_template('xpeng_connect.html', vehicles=vehicles, picked=want,
-                               helper=helper_info(), accounts=xpeng_accounts.accounts())
+                               helper=helper_info(), can_start=updater_can_start(),
+                               accounts=xpeng_accounts.accounts())
 
     @app.route('/api/xpeng/connect/helper')
     def xpeng_connect_helper():
-        return jsonify(helper_info())
+        info = helper_info()
+        if not info['present'] and updater_can_start():
+            info['updater'] = str(updater_state().get('state') or '')
+        return jsonify(info)
 
     @app.route('/api/xpeng/connect/start', methods=['POST'])
     def xpeng_connect_start():
@@ -270,10 +346,14 @@ def register(app, *, active_vehicle_id):
             return jsonify({'error': 'bad_vehicle'}), 400
         with _lock:
             if _login:
-                _drop_login()
+                _drop_login(keep_helper=True)
             secret = secrets.token_urlsafe(32)
             code, body = _helper_call('POST', '/session/start', {'secret': secret}, timeout=10)
             if code == 0:
+                # Not running: ask the updater to start it, the page polls
+                # and starts the sign-in by itself once it answers.
+                if request_helper_start():
+                    return jsonify({'preparing': True}), 202
                 return jsonify({'error': 'helper_missing'}), 503
             if code == 409:
                 return jsonify({'error': 'helper_busy'}), 409
@@ -345,8 +425,11 @@ def register(app, *, active_vehicle_id):
         if not _same_origin():
             return jsonify({'error': 'origin'}), 403
         with _lock:
-            if _current_login(_json_body().get('login')):
+            data = _json_body()
+            if _current_login(data.get('login')):
                 _drop_login()
+            elif data.get('preparing'):
+                release_helper()        # gave up while the window was starting
         return jsonify({'ok': True})
 
     @app.route('/api/xpeng/connect/upload', methods=['POST'])
