@@ -31,7 +31,7 @@ sync_api = pytest.importorskip(
 
 LANGS = ('de', 'en', 'fr', 'es', 'it', 'nl')
 PAGES = ('/', '/input', '/history', '/trips', '/report', '/report/energy', '/maintenance',
-         '/settings', '/obd')
+         '/settings', '/obd', '/xpeng/connect')
 
 AUDIT_JS = """(scope) => {
   const root = scope ? document.querySelector(scope) : document.body;
