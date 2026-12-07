@@ -59,17 +59,25 @@ def _name(cn):
     return x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, cn)])
 
 
+#: Throw-away certs valid over a window wide enough that a held test clock
+#: (a run paused across midnight, a month rollover, a DST step) can never
+#: push the TLS handshake outside the cert's validity. The fake server is
+#: created fresh per test, so the window only needs to bracket "whenever
+#: this test runs" — not to express any real expiry.
+_VALID_FROM = _dt.datetime(2000, 1, 1, tzinfo=_dt.timezone.utc)
+_VALID_TO = _dt.datetime(2100, 1, 1, tzinfo=_dt.timezone.utc)
+
+
 def _issue(subject_cn, pub, ca_key, ca_cert, *, ca=False, san=None, eku=None):
     from cryptography import x509
     from cryptography.hazmat.primitives import hashes
-    now = _dt.datetime.now(_dt.timezone.utc)
     b = (x509.CertificateBuilder()
          .subject_name(_name(subject_cn))
          .issuer_name(ca_cert.subject if ca_cert is not None else _name(subject_cn))
          .public_key(pub)
          .serial_number(x509.random_serial_number())
-         .not_valid_before(now - _dt.timedelta(hours=1))
-         .not_valid_after(now + _dt.timedelta(days=2))
+         .not_valid_before(_VALID_FROM)
+         .not_valid_after(_VALID_TO)
          .add_extension(x509.BasicConstraints(ca=ca, path_length=None), critical=True))
     if san:
         b = b.add_extension(x509.SubjectAlternativeName(san), critical=False)
