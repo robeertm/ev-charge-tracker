@@ -1819,6 +1819,23 @@ def _get_trips_uncached(limit: Optional[int] = None,
         # drive after overnight charge would render as 0 % consumption.
         # Fallbacks kick in only when no earlier sync row exists at all.
         ts_start_soc, start_soc = _soc_before_with_ts(soc_lookup, prev.departed_at)
+        # v3.0.222: a departure anchored ON the last poll that still showed
+        # the car at its stop (odometer-confirmed, see
+        # ``_odo_confirmed_departure``) is that poll's own moment. "Strictly
+        # before" then skips the very reading that belongs to the stop and,
+        # for a car that writes rows only when something changes, lands an
+        # hour back and turns a measured drive into an estimate. Used only
+        # when the strict lookup is unusable, and never when the departure
+        # poll is also the arrival poll (that one is already past the drive).
+        if (prev.departed_at is not None and curr.arrived_at is not None
+                and prev.departed_at < curr.arrived_at
+                and (ts_start_soc is None
+                     or (prev.departed_at - ts_start_soc).total_seconds() / 60.0
+                     > _SYNC_GAP_TOLERANCE_MIN)):
+            _genau = _soc_before_with_ts(
+                soc_lookup, prev.departed_at + timedelta(microseconds=1))
+            if _genau[0] == prev.departed_at and _genau[1] is not None:
+                ts_start_soc, start_soc = _genau
         if start_soc is None:
             start_soc = prev.soc_departed
         if start_soc is None:

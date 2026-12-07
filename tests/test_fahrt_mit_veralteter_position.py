@@ -161,6 +161,10 @@ def test_01_veraltete_position_ergibt_eine_fahrt_mit_richtigem_ziel():
         assert f['km'] == 22
         assert f['from']['label'] == 'work'
         assert f['to']['label'] == 'home'
+        # measured, not estimated: the departure sits on the last poll at
+        # the stop, and that poll's SoC is the start value
+        assert f['soc_used'] == 6, f
+        assert not f['soc_estimated']
     finally:
         ctx.pop()
 

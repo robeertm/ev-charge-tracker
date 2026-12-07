@@ -9,6 +9,7 @@
   - While the odometer keeps climbing, the car is driving: a stop that was never seen standing (no poll at the same odometer at least 5 minutes after the arrival) and is followed within 20 minutes by a further odometer advance moves along with the car instead of becoming a stop of its own. Cars whose manufacturer reports trips keep their trip reconcile exactly as before.
   - The drive ends when the odometer stands; the destination is the first fresh fix after that, stamped onto the stop when it arrives. A position from before the drive never names a stop or a favourite place, also not in the self-heal of unknown stops.
   - When the position cannot be trusted, a stop ends at the last poll that still showed its odometer (cars without their own trip source), not hours earlier at its last fresh fix.
+  - A drive whose departure sits on that last poll takes the poll's state of charge as its start value, so its consumption is measured instead of estimated when the car wrote no row for a while before.
 
 ## v3.0.221 (2026-12-07)
 
