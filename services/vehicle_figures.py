@@ -66,6 +66,27 @@ def primary_vehicle_id():
     return v.id if v is not None else None
 
 
+def own_battery_kwh(vehicle) -> float:
+    """Usable capacity of ONE car: its own entry; for the primary car the
+    flat legacy setting; else the build default. Never another car's pack.
+    (No import of ``app`` — the background sync uses it.)"""
+    from config import Config
+    if vehicle is not None and vehicle.battery_kwh:
+        try:
+            return float(vehicle.battery_kwh)
+        except (TypeError, ValueError):
+            pass
+    if vehicle is not None and vehicle.id == primary_vehicle_id():
+        from models.database import AppConfig
+        try:
+            raw = AppConfig.get('battery_kwh')
+            if raw not in (None, ''):
+                return float(raw)
+        except (TypeError, ValueError):
+            pass
+    return float(Config.BATTERY_CAPACITY_KWH)
+
+
 def chemistry_family(vehicle) -> str | None:
     k = ((getattr(vehicle, 'battery_chemistry', None) or '').strip().lower())
     if not k:

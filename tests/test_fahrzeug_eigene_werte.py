@@ -369,3 +369,15 @@ def test_dashboard_of_the_new_car_in_km_and_miles():
     assert out['range'].get('battery_kwh') == 80.0, out['range']
     # the PDF is about the new car
     assert out['pdf'][0] == 200 and 'New_Car' in out['pdf'][1], out['pdf']
+
+
+def test_sync_capacity_is_the_cars_own_never_another_cars(app):
+    from config import Config
+    first = Vehicle(name='First', api_brand='kia', battery_kwh=None)
+    second = Vehicle(name='Second', api_brand='kia', battery_kwh=None)
+    db.session.add_all([first, second]); db.session.commit()
+    AppConfig.set('battery_kwh', '58')                      # mirrors the primary car
+    assert F.own_battery_kwh(first) == 58.0
+    assert F.own_battery_kwh(second) == float(Config.BATTERY_CAPACITY_KWH)
+    second.battery_kwh = 80.0
+    assert F.own_battery_kwh(second) == 80.0

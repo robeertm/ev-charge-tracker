@@ -412,10 +412,11 @@ def _sync_one_vehicle(app, vehicle):
             )
             AppConfig.set(anchor_key, datetime.now().isoformat())
 
-    from app import _save_vehicle_sync, _get_battery_kwh
+    from app import _save_vehicle_sync
     # v3.0.224: the car's own capacity, never a fixed 64 kWh (the old
-    # Kia's pack) — _get_battery_kwh never answers with another car's value.
-    battery_kwh = float(vehicle.battery_kwh) if vehicle.battery_kwh else _get_battery_kwh(vehicle.id)
+    # Kia's pack) and never another car's value.
+    from services.vehicle_figures import own_battery_kwh
+    battery_kwh = own_battery_kwh(vehicle)
     sync = _save_vehicle_sync(
         status, battery_kwh,
         raw_json=json.dumps(status.raw_data, default=str),
