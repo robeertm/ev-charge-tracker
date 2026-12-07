@@ -240,6 +240,18 @@ MATRIX = {
         'live_status':     'partial',
         'location':        'partial',   # per filed charge, no live position
     },
+
+    # XPENG through the XPENG app's cloud (live feed + the cloud's last
+    # known state), read-only. Position carries the time of its last valid
+    # fix. No 12 V, no SoH, no doors (the feed has them, the tracker does
+    # not file them yet), no remote control by design.
+    'xpeng_app': {
+        'soc_range_odo':   'yes',
+        'live_status':     'yes',
+        'location':        'yes',
+        'charge_limits':   'partial',   # AC target only
+        'charge_eta':      'partial',   # while charging, when the car says
+    },
 }
 
 

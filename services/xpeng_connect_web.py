@@ -304,7 +304,15 @@ def register(app, *, active_vehicle_id):
     @app.context_processor
     def _xpeng_accounts_ctx():
         # Lazily evaluated by the templates that use it (settings, energy).
-        return {'xpeng_accounts': xpeng_accounts.accounts}
+        from services import xpeng_app_accounts
+
+        def live_accounts():
+            try:
+                return xpeng_app_accounts.accounts()
+            except Exception:  # noqa: BLE001 — a card must not break Settings
+                return []
+        return {'xpeng_accounts': xpeng_accounts.accounts,
+                'xpeng_live_accounts': live_accounts}
 
     @app.route('/xpeng/connect')
     def xpeng_connect_page():

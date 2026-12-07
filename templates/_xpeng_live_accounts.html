@@ -1,0 +1,32 @@
+{# XPENG live values (app access, read-only). Shown under the report
+   accounts in Settings when at least one car has a live access.
+   Expects `live_accounts` (xpeng_app_accounts.accounts()). #}
+{% macro when(d) -%}{{ d.strftime('%d.%m.%Y %H:%M') if d else '–' }}{%- endmacro %}
+{% if live_accounts %}
+<h3 class="h6 mt-4 mb-2">{{ t('xpa.live_title') }}</h3>
+<ul class="list-unstyled mb-0 xpc-acc-list">
+{% for a in live_accounts %}
+<li class="xpc-acc" data-live-vehicle="{{ a.vehicle_id }}">
+    <div class="xpc-acc-main">
+        <div class="fw-semibold text-break">{{ a.vehicle_name or t('xpc.vehicle_n', n=a.vehicle_id) }}
+            {% if a.car_type %}<span class="text-muted fw-normal small">· {{ a.car_type }}{% if a.vin_tail %} ··{{ a.vin_tail }}{% endif %}</span>{% endif %}</div>
+        <div class="small text-muted">
+            {% if a.session == 'expired' %}<span class="badge text-bg-warning">{{ t('xpa.st_expired') }}</span>
+            {% elif not a.in_use %}<span class="badge text-bg-secondary">{{ t('xpa.st_not_in_use') }}</span>
+            {% elif a.live %}<span class="badge text-bg-success">{{ t('xpa.st_live') }}</span>
+            {% elif a.session == 'ok' %}<span class="badge text-bg-info">{{ t('xpa.st_cloud') }}</span>
+            {% else %}<span class="badge text-bg-secondary">{{ t('xpa.st_new') }}</span>{% endif %}
+            {% if a.session == 'expired' and a.expired_since %}<span class="ms-1">{{ t('xpc.expired_since', since=when(a.expired_since)) }}</span>
+            {% elif a.last_ok_at %}<span class="ms-1">{{ t('xpa.last_ok', at=when(a.last_ok_at)) }}</span>{% endif %}
+        </div>
+        {% if a.session == 'expired' %}<div class="small mt-1">{{ t('xpa.expired_hint') }}</div>{% endif %}
+    </div>
+    {% if a.session == 'expired' %}
+    <div class="xpc-acc-actions">
+        <a class="btn btn-sm btn-warning" href="/xpeng/connect?vehicle={{ a.vehicle_id }}"><i class="bi bi-box-arrow-in-right"></i> {{ t('xpc.sign_in_again') }}</a>
+    </div>
+    {% endif %}
+</li>
+{% endfor %}
+</ul>
+{% endif %}

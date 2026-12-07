@@ -5595,7 +5595,15 @@ def register_routes(app):
         _branded_active = (_NoCarV.query.filter_by(is_archived=False)
                            .filter(_NoCarV.api_brand.isnot(None)).all())
         def _v_connected(v):
-            return bool((v.api_password or '').strip())
+            # A stored token/password, or everything the brand itself needs:
+            # the XPENG live access and a Leapmotor Mate without password
+            # have no password at all, and the wizard used to open on every
+            # visit for them. Only ever adds cars, never drops one.
+            if (v.api_password or '').strip():
+                return True
+            from services.vehicle.catalog import credentials_present
+            return credentials_present(v.api_brand, v.api_username or '', '',
+                                       v.api_vin or '', v.api_pin or '', v.api_region or '')
         _no_car_configured = not any(_v_connected(v) for v in _branded_active)
         _wiz_connect = None
         if _no_car_configured:

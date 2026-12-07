@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Added
+
+- **XPENG (live), experimental and unofficial**: a new brand that reads an XPENG car from the XPENG app's own cloud, without Home Assistant, with a second XPENG account (XPENG allows one app session per account, so the phone keeps the main one). It delivers state of charge, range, odometer, plugged in / charging, charging power, voltage and current, and the position with the time of its last valid GPS fix: a fix the car marks invalid keeps the previous position and its age. Values come from the car's live feed while it is awake and from the cloud's last known state while it sleeps (every 5 minutes while driving or charging, hourly while parked, and only while the feed is older than 5 minutes; an older snapshot, door/window/mode sections and a range in a different standard are never merged over newer values). Changes of plug, charging or driving ask for an immediate sync, so charge detection, parking events and the trip log follow within seconds. Strictly read-only: the connector only subscribes and its client cannot publish, so it can neither send a command nor wake the car. The sign-in renews itself silently; when XPENG ends it for good the account is marked once, the sync pauses this car instead of retrying every tick, and Settings shows *Please sign in again* with a button. No XPENG certificate, key or app constant is part of the project or the image: an install imports them from its own xpengtoolkit installation (`python3 -m services.xpeng_app_profile import-xpengtoolkit`, the integration's file is parsed and never executed) and keeps them encrypted next to the database, as is the sign-in of the second account (`python3 -m services.xpeng_app_accounts import-ha|import-xpengtoolkit --move`, `switch-back` returns the car to its previous source). The protocol was learned from xpengtoolkit (MIT, credited in THIRD-PARTY-NOTICES.md). All six languages.
+- **The sign-in window of "Add XPENG" starts by itself**: one tap on the sign-in button and the updater sibling downloads (once) and starts the sign-in helper while the page shows the progress; it is stopped again after the sign-in, a cancel, or 30 minutes without use. The app only drops a fixed marker file into the updater's inbox; the updater never reads its content. Installs whose updater predates this keep the manual line or the sign-in file upload.
+
+### Changed
+
+- "Add XPENG" texts in all six languages without technical terms (no container, helper, session or cookie); every error message says what to do next.
+
+### Fixed
+
+- Settings no longer reopens the car wizard on every visit for a car whose connection needs no password (a Leapmotor Mate without a Mate password, XPENG (live)): a car counts as connected when it has everything its brand needs, not only when a password is stored.
+
 ## v3.0.222 (2026-12-07)
 
 ### Changed

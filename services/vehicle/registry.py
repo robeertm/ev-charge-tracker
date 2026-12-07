@@ -80,6 +80,7 @@ _CONNECTOR_MODULES = [
     'connector_pleos',
     'connector_homeassistant',
     'connector_leapmotor_mate',
+    'connector_xpeng_app',
 ]
 for _mod in _CONNECTOR_MODULES:
     try:

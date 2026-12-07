@@ -94,6 +94,17 @@ licence file.
 
 {vendored}
 
+## Protocol knowledge
+
+- **xpengtoolkit** — MIT — Copyright (c) 2026 xpengtoolkit
+  (<https://github.com/xpengtoolkit/xpengtoolkit>). The read-only client of the
+  *XPENG (live)* brand (`services/xpeng_app_api.py`, `services/xpeng_app_live.py`)
+  is an independent implementation of the request signing, the encrypted
+  authorization block, the token refresh, the read-only endpoints and the live
+  feed rules as documented by this project. No file of it is included; an
+  install that imports its own xpengtoolkit set reads it at run time on the
+  owner's instance.
+
 ## Container image
 
 The container image (see `Dockerfile`) is based on the official `python` image:

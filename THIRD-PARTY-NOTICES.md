@@ -23,6 +23,17 @@ licence file.
 - **Leaflet** 1.9.4 — BSD-2-Clause — Copyright (c) 2010-2023, Volodymyr Agafonkin; Copyright (c) 2010-2011, CloudMade (`static/vendor/leaflet-1.9.4/`)
 - **Leaflet.markercluster** 1.5.3 — MIT — Copyright 2012 David Leaver (`static/vendor/leaflet.markercluster-1.5.3/`)
 
+## Protocol knowledge
+
+- **xpengtoolkit** — MIT — Copyright (c) 2026 xpengtoolkit
+  (<https://github.com/xpengtoolkit/xpengtoolkit>). The read-only client of the
+  *XPENG (live)* brand (`services/xpeng_app_api.py`, `services/xpeng_app_live.py`)
+  is an independent implementation of the request signing, the encrypted
+  authorization block, the token refresh, the read-only endpoints and the live
+  feed rules as documented by this project. No file of it is included; an
+  install that imports its own xpengtoolkit set reads it at run time on the
+  owner's instance.
+
 ## Container image
 
 The container image (see `Dockerfile`) is based on the official `python` image:

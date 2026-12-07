@@ -126,6 +126,10 @@ BRANDS: List[Brand] = [
     # Leapmotor Mate install over its local web server — no Home Assistant,
     # no MQTT broker, nothing to install. The make is Leapmotor.
     Brand('leapmotor_mate', 'Leapmotor (Mate)', None, maker='Leapmotor'),
+    # XPENG live values through the XPENG app's own cloud, read-only, with a
+    # second XPENG account — no Home Assistant. The app's identity comes from
+    # the install's own profile; nothing of XPENG's ships with the tracker.
+    Brand('xpeng_app', 'XPENG (live)', None, maker='XPENG'),
 ]
 
 # XPENG used to be deliberately absent from the list above: it

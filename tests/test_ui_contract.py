@@ -92,8 +92,12 @@ def _used_keys():
     files = ([ROOT / 'app.py'] + list((ROOT / 'services').rglob('*.py'))
              + list((ROOT / 'templates').rglob('*.html')))
     for p in files:
-        keys |= set(re.findall(r"""\bt\(\s*['"]([a-zA-Z0-9_.]+)['"]""", p.read_text()))
-    # t('maint.severity_' + item.severity) — the prefix is not a key.
+        for key, joined in re.findall(r"""\bt\(\s*['"]([a-zA-Z0-9_.]+)['"]\s*([~+]?)""",
+                                      p.read_text()):
+            # t('energy.cat' ~ key) / t('maint.severity_' + item.severity):
+            # a prefix that is joined with something is not a key.
+            if not joined:
+                keys.add(key)
     return {k for k in keys if not k.endswith('_')}
 
 

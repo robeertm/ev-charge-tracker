@@ -657,6 +657,8 @@
                 <p class="text-muted small mb-3">{{ t('xpc.settings_desc') }}</p>
                 {% set accounts = xpeng_accounts() %}
                 {% include '_xpeng_accounts.html' %}
+                {% set live_accounts = xpeng_live_accounts() %}
+                {% include '_xpeng_live_accounts.html' %}
             </div>
         </div>
 

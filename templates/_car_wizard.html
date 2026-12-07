@@ -333,8 +333,10 @@
     });
   }
 
+  // XPENG (live) is set up by "Add XPENG" (it signs in and picks the car);
+  // typed in by hand here it would only be a box nobody can fill.
   const BRANDS = ({{ vehicle_catalog|tojson if vehicle_catalog is defined else '[]'|safe }})
-                   .filter(b => !b.legacy);
+                   .filter(b => !b.legacy && b.key !== 'xpeng_app');
 
   let step = 1, sel = null, savedId = null, pollTimer = null;
 

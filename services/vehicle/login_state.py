@@ -69,7 +69,8 @@ BRAKE_STATES = frozenset({'token_expired', 'credentials_rejected', 'key_expired'
 BRAKE_BRANDS = frozenset({'kia', 'hyundai'})
 #: Braked only on a refusal the connector states as ``kind`` itself.
 KIND_BRAKE_BRANDS = frozenset({'renault', 'dacia',
-                               'kia_pleos', 'hyundai_pleos', 'genesis_pleos'})
+                               'kia_pleos', 'hyundai_pleos', 'genesis_pleos',
+                               'xpeng_app'})
 #: Pause per consecutive rejection; the last step repeats (cap).
 PAUSE_STEPS_H = (1, 3, 6, 12, 24)
 
