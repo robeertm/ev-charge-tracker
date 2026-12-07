@@ -238,36 +238,5 @@
     })();
     </script>
     {% block scripts %}{% endblock %}
-    <script>
-    // v3.0.222: WebKit on phones (pixel density 3) keeps painting a canvas
-    // with its old, unscaled backing store when content above it changes
-    // height after the chart was drawn (live tiles, range box, highlights
-    // loading in): giant axis labels, no line. Re-showing the canvas once
-    // the page height or a canvas size has settled makes WebKit repaint
-    // it at the right scale. No-op everywhere else.
-    (function(){
-        if (!window.ResizeObserver) return;
-        var last = -1, timer = null;
-        function repaint(){
-            document.querySelectorAll('canvas').forEach(function(c){
-                if (!c.offsetParent) return;
-                var d = c.style.display;
-                c.style.display = 'none'; void c.offsetHeight; c.style.display = d;
-            });
-        }
-        function later(){ clearTimeout(timer); timer = setTimeout(repaint, 250); }
-        new ResizeObserver(function(){
-            var h = document.body.scrollHeight;
-            if (h === last) return;
-            last = h; later();
-        }).observe(document.body);
-        // Chart.js sizes its backing store again after the first draw
-        // (its own resize observer) — the same stale-scale case.
-        new MutationObserver(function(list){
-            for (var i = 0; i < list.length; i++) if (list[i].target.tagName === 'CANVAS') { later(); return; }
-        }).observe(document.body, {subtree: true, attributes: true, attributeFilter: ['width', 'height']});
-        window.addEventListener('load', later);
-    })();
-    </script>
 </body>
 </html>

@@ -2,6 +2,7 @@
 {% block title %}Dashboard — EV Charge Tracker{% endblock %}
 {% block head %}
 <script src="{{ url_for('static', filename='vendor/chartjs-4.4.6/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/chart-setup.js') }}"></script>
 <script src="{{ url_for('static', filename='vendor/chartjs-adapter-date-fns-3.0.0/chartjs-adapter-date-fns.bundle.min.js') }}"></script>
 {% if vehicle_history_last_gps %}
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet-1.9.4/leaflet.css') }}" />

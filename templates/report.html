@@ -3,6 +3,7 @@
 
 {% block head %}
 <script src="{{ url_for('static', filename='vendor/chartjs-4.4.6/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/chart-setup.js') }}"></script>
 <style>
 .report-kpi .kpi-value{font-size:1.7rem;font-weight:700;line-height:1;margin:0.25rem 0}
 .report-kpi .kpi-label{font-size:.72rem;color:var(--bs-secondary-color);text-transform:uppercase;letter-spacing:.04em}
@@ -679,7 +680,12 @@
                         x: {type: 'category',
                             labels: pp.map(p => p.x),
                             ticks: {font: {size: 9}, maxTicksLimit: 8, autoSkip: true}},
-                        y: {ticks: {font:{size:10}, callback: v => U.money(v, 2)}},
+                        // v3.0.222: as many decimals as the tick step needs — a 0.005 step
+                        // printed every price twice (0,33 € 0,33 € 0,32 € …)
+                        y: {ticks: {font:{size:10}, callback: (v, i, ts) => {
+                            const st = ts.length > 1 ? Math.abs(ts[1].value - ts[0].value) : 1;
+                            return U.money(v, st < 0.01 - 1e-9 ? 3 : 2);
+                        }}},
                     }
                 }
             });

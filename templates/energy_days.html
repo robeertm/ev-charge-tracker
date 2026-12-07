@@ -3,6 +3,7 @@
 {% from '_energy_macros.html' import n, sgn with context %}
 {% block head %}
 <script src="{{ url_for('static', filename='vendor/chartjs-4.4.6/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/chart-setup.js') }}"></script>
 <style>
 .en-wrap { max-width: 1100px; margin: 0 auto; }
 .en-kpis .kpi-card { height: 100%; }
