@@ -223,43 +223,63 @@ def vehicles_with_days():
     return [v for (v,) in db.session.query(EnergyDay.vehicle_id).distinct().all()]
 
 
-def _wavg(pairs):
-    num = sum(v * w for v, w in pairs if v is not None and w)
-    den = sum(w for v, w in pairs if v is not None and w)
-    return (num / den) if den else None
+def per100(kwh, km):
+    """kWh per 100 km as everybody computes it: energy divided by distance.
+    None below 1 km — a 100 m shunt would print as several hundred."""
+    if kwh is None or km is None or km < 1:
+        return None
+    return round(kwh / km * 100, 1)
+
+
+def _categories_of(r):
+    c = getattr(r, 'categories', None)
+    if c is not None:
+        return c
+    if not getattr(r, 'categories_json', None):
+        return None
+    try:
+        return json.loads(r.categories_json)
+    except ValueError:
+        return None
 
 
 def summarize(rows) -> dict:
-    """Totals for a list of EnergyDay rows (any order)."""
+    """Totals for a list of days (any order).
+
+    v3.0.225: the average is **sum kWh / sum km** of the same days — the
+    figure a reader gets with a calculator from the totals next to it.
+    Before it was the km-weighted mean of the vendor's daily figure, which
+    counts only the energy while the wheels turn and so never matched the
+    kWh shown beside it (Ø 21.2 next to 148.6 kWh / 540 km = 27.5)."""
     def s(f):
         vals = [getattr(r, f) for r in rows if getattr(r, f) is not None]
         return round(sum(vals), 1) if vals else None
     km = s('km')
     driving = [r for r in rows if (r.km or 0) > 0]
-    per100 = _wavg([(r.kwh_per_100km, r.km) for r in driving])
     hours = sum((r.km / r.avg_speed_kmh) for r in driving if r.avg_speed_kmh)
     km_timed = sum(r.km for r in driving if r.avg_speed_kmh)
     temps = [r.avg_temp_c for r in driving if r.avg_temp_c is not None]
     cats = {'drive': {}, 'park': {}}
     for r in rows:
-        if not r.categories_json:
-            continue
-        try:
-            c = json.loads(r.categories_json)
-        except ValueError:
+        c = _categories_of(r)
+        if not c:
             continue
         for side in ('drive', 'park'):
             for it in c.get(side) or []:
                 cats[side][it['type']] = cats[side].get(it['type'], 0) + it['kwh']
+    total, drive = s('kwh_total'), s('kwh_drive')
     return {
         'days': len(rows),
         'driving_days': len(driving),
         'km': km,
-        'kwh_total': s('kwh_total'),
-        'kwh_drive': s('kwh_drive'),
+        'kwh_total': total,
+        'kwh_drive': drive,
         'kwh_park': s('kwh_park'),
         'kwh_recovered': s('kwh_recovered'),
-        'kwh_per_100km': round(per100, 1) if per100 is not None else None,
+        # computed from the rounded totals above, so the printed figures
+        # divide to exactly the printed average
+        'kwh_per_100km': per100(total, km),
+        'kwh_per_100km_drive': per100(drive, km),
         'avg_speed_kmh': round(km_timed / hours, 1) if hours else None,
         'avg_temp_c': round(sum(temps) / len(temps), 1) if temps else None,
         'categories': {side: sorted(((k, round(v, 1)) for k, v in d.items()),
@@ -269,14 +289,18 @@ def summarize(rows) -> dict:
 
 
 def temperature_trend(rows, min_points: int = 5):
-    """Least-squares slope of kWh/100 km over outside temperature.
+    """Least-squares slope of the driving consumption (drive kWh / km) over
+    outside temperature.
 
-    Only driving days with at least 5 km count — a 2 km hop to the bakery
-    says more about the heater warming up than about the weather. Returns
+    Drive energy only: what the weather changes is heating and the battery
+    on the road; parked energy depends on how long the car stood. Only
+    driving days with at least 5 km count — a 2 km hop to the bakery says
+    more about the heater warming up than about the weather. Returns
     {"slope", "intercept", "points"} or None with too few points or no
     spread in temperature."""
-    pts = [(r.avg_temp_c, r.kwh_per_100km) for r in rows
-           if r.avg_temp_c is not None and r.kwh_per_100km and (r.km or 0) >= 5]
+    pts = [(r.avg_temp_c, per100(r.kwh_drive, r.km)) for r in rows
+           if r.avg_temp_c is not None and (r.km or 0) >= 5 and r.kwh_drive]
+    pts = [p for p in pts if p[1]]
     if len(pts) < min_points:
         return None
     n = len(pts)
@@ -288,6 +312,320 @@ def temperature_trend(rows, min_points: int = 5):
     slope = sum((p[0] - mx) * (p[1] - my) for p in pts) / sxx
     return {'slope': round(slope, 3), 'intercept': round(my - slope * mx, 3),
             'points': n}
+
+
+# ── calendar days (v3.0.225) ──────────────────────────────────────────
+# The vendor cuts its report at midnight of ITS time zone: an XPENG day is
+# a calendar day in China (UTC+8), i.e. 17:00 to 17:00 in Central Europe
+# in winter and 18:00 to 18:00 in summer. Measured on the 07.12.2026
+# report of a real car: 57.1 km in the report, 489 → ≈ 546 km on the
+# odometer between 17:00 and 17:00, but 95 km over the local day; and the
+# report of day D is written in the early morning of D+1 China time
+# (20:40–22:20 here), hours before a local day D would even be over.
+#
+# A local day is therefore made of two vendor days: the part of vendor day
+# D after local midnight (00:00–17:00) and the part of vendor day D+1
+# before it (17:00–24:00). The report has no finer figures (no hours, no
+# trips with energy), so each vendor day is split at local midnight by the
+# odometer: drive energy, recovered energy and the categories of the drive
+# by the kilometres driven on each side, parked energy by the hours. With
+# no odometer readings around a boundary the vendor day is kept whole and
+# the day says which hours it covers — nothing is dropped, nothing counted
+# twice: the parts of one vendor day always add up to that vendor day.
+#
+# A local day is complete once both vendor days are final (written after
+# their end). Until then it is provisional: odometer kilometres of the
+# whole day (live), energy of the parts that are there, no average.
+
+#: Hours ahead of UTC of the vendor's report day, per source. China has no
+#: daylight saving time; a fixed offset needs no time zone database.
+VENDOR_UTC_OFFSET = {'xpeng_web': 8}
+#: Two odometer readings further apart than this, with distance between
+#: them, say nothing about where in between the car crossed a boundary.
+ODO_MAX_GAP = timedelta(hours=3)
+
+
+def _naive_local(aware, tz=None):
+    return (aware.astimezone(tz) if tz else aware.astimezone()).replace(tzinfo=None)
+
+
+def vendor_window(day, source='xpeng_web', tz=None):
+    """Start and end of a vendor report day in local time (naive)."""
+    from datetime import time as _time, timezone as _tz
+    hours = VENDOR_UTC_OFFSET.get(source)
+    if hours is None:
+        start = datetime.combine(day, _time())
+        return start, start + timedelta(days=1)
+    zone = _tz(timedelta(hours=hours))
+    start = datetime(day.year, day.month, day.day, tzinfo=zone)
+    return _naive_local(start, tz), _naive_local(start + timedelta(days=1), tz)
+
+
+class Odometer:
+    """Odometer readings of one car with a lookup at any moment."""
+
+    def __init__(self, samples):
+        clean = sorted((t, float(k)) for t, k in samples if t is not None and k is not None)
+        self.t = [t for t, _ in clean]
+        self.k = [k for _, k in clean]
+
+    def at(self, when):
+        """Reading at ``when``: exact on a sample, linear between two
+        samples, the same value across any gap the car stood still. None
+        outside the samples or across a long gap with distance in it."""
+        from bisect import bisect_left
+        if not self.t:
+            return None
+        i = bisect_left(self.t, when)
+        if i < len(self.t) and self.t[i] == when:
+            return self.k[i]
+        if i == 0 or i == len(self.t):
+            return None
+        t0, k0, t1, k1 = self.t[i - 1], self.k[i - 1], self.t[i], self.k[i]
+        if k1 < k0:
+            return None
+        if k1 == k0:
+            return k0
+        if t1 - t0 > ODO_MAX_GAP:
+            return None
+        return k0 + (k1 - k0) * ((when - t0).total_seconds() / (t1 - t0).total_seconds())
+
+    def last_before(self, when):
+        """Newest reading at or before ``when`` as ``(time, km)`` or None."""
+        from bisect import bisect_right
+        i = bisect_right(self.t, when)
+        return (self.t[i - 1], self.k[i - 1]) if i else None
+
+
+class CalDay:
+    """One local calendar day built from parts of vendor days. Carries the
+    same attributes as an ``EnergyDay`` row, so the summaries, charts and
+    templates take either."""
+
+    def __init__(self, day):
+        self.day = day
+        self.parts = []          # (row, drive share, time share, km, start, end, cut)
+        self.provisional = False
+        self.tacho_km = None     # odometer km of the whole local day (live)
+
+    def finish(self):
+        def tot(attr, idx):
+            vals = [getattr(p[0], attr) * p[idx] for p in self.parts
+                    if getattr(p[0], attr) is not None]
+            return round(sum(vals), 2) if vals else None
+        self.kwh_drive = tot('kwh_drive', 1)
+        self.kwh_park = tot('kwh_park', 2)
+        self.kwh_recovered = tot('kwh_recovered', 1)
+        if self.kwh_drive is None and self.kwh_park is None:
+            self.kwh_total = tot('kwh_total', 2)
+        else:
+            self.kwh_total = round((self.kwh_drive or 0) + (self.kwh_park or 0), 2)
+        kms = [p[3] for p in self.parts if p[3] is not None]
+        self.km = round(sum(kms), 1) if kms else None
+        # speed: distance over driving time, each part's time scaled by its share
+        hours = sum(p[0].km * p[1] / p[0].avg_speed_kmh for p in self.parts
+                    if p[0].km and p[0].avg_speed_kmh and p[1])
+        dist = sum(p[0].km * p[1] for p in self.parts if p[0].km and p[0].avg_speed_kmh and p[1])
+        self.avg_speed_kmh = round(dist / hours, 1) if hours else None
+        # temperature: the vendor's is a driving average → weighted by distance,
+        # by time on a day without driving
+        tw = [(p[0].avg_temp_c, (p[0].km or 0) * p[1]) for p in self.parts
+              if p[0].avg_temp_c is not None]
+        if tw and sum(w for _, w in tw) <= 0:
+            tw = [(p[0].avg_temp_c, p[2]) for p in self.parts if p[0].avg_temp_c is not None]
+        den = sum(w for _, w in tw)
+        self.avg_temp_c = round(sum(v * w for v, w in tw) / den, 1) if den else None
+        cats = {'drive': {}, 'park': {}}
+        for p in self.parts:
+            c = _categories_of(p[0]) or {}
+            for side, share in (('drive', p[1]), ('park', p[2])):
+                for it in c.get(side) or []:
+                    cats[side][it['type']] = cats[side].get(it['type'], 0) + it['kwh'] * share
+        self.categories = {side: [{'type': k, 'kwh': round(v, 2)} for k, v in d.items()]
+                           for side, d in cats.items()}
+        self.categories_json = None
+        self.start = min(p[4] for p in self.parts)
+        self.end = max(p[5] for p in self.parts)
+        midnight = datetime.combine(self.day, datetime.min.time())
+        self.whole_day = (self.start == midnight and self.end == midnight + timedelta(days=1))
+        self.cut = 'local' if all(p[6] == 'cut' for p in self.parts) else 'vendor'
+        stamps = [p[0].imported_at for p in self.parts if getattr(p[0], 'imported_at', None)]
+        self.imported_at = max(stamps) if stamps else None
+        # the vendor's own figure only where the day IS one vendor day
+        whole = [p for p in self.parts if p[6] == 'vendor']
+        self.vendor_per100 = (whole[0][0].kwh_per_100km
+                              if len(self.parts) == 1 and len(whole) == 1 else None)
+        if self.provisional:
+            self.kwh_per_100km = self.kwh_per_100km_drive = None
+        else:
+            self.kwh_per_100km = per100(self.kwh_total, self.km)
+            self.kwh_per_100km_drive = per100(self.kwh_drive, self.km)
+        return self
+
+    @property
+    def window_label(self):
+        """"06.12. 17:00 – 07.12. 17:00" when the day is not 00:00–24:00."""
+        if self.whole_day and not self.provisional:
+            return None
+        end = self.end
+        if self.provisional and self.energy_until:
+            end = self.energy_until
+        return '%s – %s' % (self.start.strftime('%d.%m. %H:%M'),
+                            end.strftime('%d.%m. %H:%M'))
+
+    energy_until = None
+
+
+def _row_end(r, start, end):
+    """End of what a vendor row covers: its day end once the vendor wrote
+    it after that, else the moment it was written (a day in progress)."""
+    upd = getattr(r, 'source_updated_at', None) or getattr(r, 'imported_at', None)
+    if upd is None or upd >= end:
+        return end, True
+    return max(start, upd), False
+
+
+def calendar_days(rows, odometer, now=None, tz=None):
+    """Local calendar days from vendor report rows (oldest first).
+
+    ``odometer`` is an :class:`Odometer` of the same car. Returns
+    :class:`CalDay` objects, oldest first; ``provisional`` marks the days
+    that still wait for a vendor day."""
+    now = now or datetime.now()
+    rows = sorted(rows, key=lambda r: r.day)
+    if not rows:
+        return []
+    by_day = {r.day: r for r in rows}
+    final_days = set()
+    days = {}
+
+    def day_obj(d):
+        if d not in days:
+            days[d] = CalDay(d)
+        return days[d]
+
+    for r in rows:
+        source = getattr(r, 'source', None) or 'xpeng_web'
+        a, b = vendor_window(r.day, source, tz)
+        end, final = _row_end(r, a, b)
+        if final:
+            final_days.add(r.day)
+        midnight = datetime.combine(r.day, datetime.min.time())
+        if not (a < midnight < b):
+            # report day equals the local day (no offset known)
+            day_obj(r.day).parts.append((r, 1.0, 1.0, r.km, a, end, 'vendor'))
+            continue
+        oa, om, oe = odometer.at(a), odometer.at(min(midnight, end)), odometer.at(end)
+        if end <= midnight:
+            if oa is not None and oe is not None and oe >= oa:
+                day_obj(r.day - timedelta(days=1)).parts.append(
+                    (r, 1.0, 1.0, round(oe - oa, 1), a, end, 'cut'))
+            else:
+                day_obj(r.day).parts.append((r, 1.0, 1.0, r.km, a, end, 'vendor'))
+            continue
+        if oa is None or om is None or oe is None or not (oa <= om <= oe):
+            day_obj(r.day).parts.append((r, 1.0, 1.0, r.km, a, end, 'vendor'))
+            continue
+        span = (end - a).total_seconds()
+        t_early = (midnight - a).total_seconds() / span
+        dist = oe - oa
+        d_early = (om - oa) / dist if dist > 0 else t_early
+        day_obj(r.day - timedelta(days=1)).parts.append(
+            (r, d_early, t_early, round(om - oa, 1), a, midnight, 'cut'))
+        day_obj(r.day).parts.append(
+            (r, 1 - d_early, 1 - t_early, round(oe - om, 1), midnight, end, 'cut'))
+
+    newest_final = max(final_days) if final_days else None
+    out = []
+    for d in sorted(days):
+        cd = days[d]
+        if not cd.parts:
+            continue
+        # every vendor day this local day takes a part of must be final;
+        # a vendor day that never came counts as known once a later one is
+        needed = {p[0].day for p in cd.parts}
+        cut_late = any(p[6] == 'cut' and p[0].day == d for p in cd.parts)
+        if cut_late:
+            needed.add(d + timedelta(days=1))
+        provisional = False
+        for nd in needed:
+            if nd in by_day:
+                if nd not in final_days:
+                    provisional = True
+            elif newest_final is None or newest_final <= nd:
+                provisional = True
+        cd.provisional = provisional
+        if provisional:
+            cd.energy_until = max(p[5] for p in cd.parts)
+            midnight = datetime.combine(d, datetime.min.time())
+            start_km = odometer.at(midnight)
+            last = odometer.last_before(min(now, midnight + timedelta(days=1)))
+            if start_km is not None and last:
+                cd.tacho_km = round(max(0.0, last[1] - start_km), 1) \
+                    if last[0] >= midnight else 0.0
+        else:
+            midnight = datetime.combine(d, datetime.min.time())
+            a_km, b_km = odometer.at(midnight), odometer.at(midnight + timedelta(days=1))
+            if a_km is not None and b_km is not None and b_km >= a_km:
+                cd.tacho_km = round(b_km - a_km, 1)
+        out.append(cd.finish())
+    return out
+
+
+def odometer_for(vid, rows):
+    """Odometer readings of one car around the report days: synced
+    readings, parking spells (the car stood between arrival and the last
+    sighting) and charges (it stood while charging)."""
+    from models.database import Charge, ParkingEvent, VehicleSync
+    if not rows:
+        return Odometer([])
+    lo = vendor_window(rows[0].day)[0] - timedelta(days=1)
+    hi = vendor_window(rows[-1].day)[1] + timedelta(days=2)
+    samples = [(t, k) for t, k in VehicleSync.query
+               .with_entities(VehicleSync.timestamp, VehicleSync.odometer_km)
+               .filter(VehicleSync.vehicle_id == vid, VehicleSync.odometer_km.isnot(None),
+                       VehicleSync.timestamp >= lo, VehicleSync.timestamp <= hi).all()]
+    for pe in ParkingEvent.query.filter(ParkingEvent.vehicle_id == vid,
+                                        ParkingEvent.arrived_at >= lo,
+                                        ParkingEvent.arrived_at <= hi).all():
+        if pe.odometer_arrived is None:
+            continue
+        samples.append((pe.arrived_at, pe.odometer_arrived))
+        # the last sighting, not the departure: older spells stamped the
+        # departure with the arrival at the next place
+        seen = pe.last_seen_at or pe.departed_at
+        if seen and seen >= pe.arrived_at and (pe.odometer_departed in (None, pe.odometer_arrived)):
+            samples.append((seen, pe.odometer_arrived))
+    for c in Charge.query.filter(Charge.vehicle_id == vid, Charge.odometer.isnot(None),
+                                 Charge.date >= lo.date(), Charge.date <= hi.date()).all():
+        if c.charge_hour is None or c.charge_end_hour is None or getattr(c, 'needs_review', False):
+            continue
+        t0 = datetime.combine(c.date, datetime.min.time()) + timedelta(
+            hours=c.charge_hour, minutes=c.charge_start_min or 0)
+        t1 = datetime.combine(c.date, datetime.min.time()) + timedelta(
+            hours=c.charge_end_hour, minutes=c.charge_end_min or 0)
+        if t1 > t0 and (t1 - t0) < timedelta(hours=24):
+            samples += [(t0, c.odometer), (t1, c.odometer)]
+    # a reading that disagrees with its neighbours in time order is a typo
+    # or a stale echo; the lookup refuses to interpolate across a drop
+    return Odometer(samples)
+
+
+def days_for(vid, now=None):
+    """The local calendar days of one car (complete and provisional)."""
+    rows = all_rows(vid)
+    if not rows:
+        return []
+    try:
+        odo = odometer_for(vid, rows)
+    except Exception:
+        odo = Odometer([])
+    return calendar_days(rows, odo, now=now)
+
+
+def complete(days):
+    """The finished days — the only ones a summary may add up."""
+    return [d for d in days if not getattr(d, 'provisional', False)]
 
 
 # ── shared windows (v3.0.220) ─────────────────────────────────────────
@@ -357,38 +695,67 @@ def latest_day(rows):
     return rows[-1] if rows else None
 
 
-CSV_FIELDS = ('day', 'km', 'kwh_per_100km', 'kwh_total', 'kwh_drive',
-              'kwh_park', 'kwh_recovered', 'avg_speed_kmh', 'avg_temp_c')
+CSV_FIELDS = ('day', 'provisional', 'from', 'to', 'km', 'odometer_km',
+              'kwh_total', 'kwh_drive', 'kwh_park', 'kwh_recovered',
+              'kwh_per_100km', 'kwh_per_100km_drive', 'avg_speed_kmh', 'avg_temp_c',
+              'vendor_kwh_per_100km')
 
 
 def to_csv(rows) -> str:
     """Plain CSV of the days (dot decimals, ISO dates) — for spreadsheets
-    and anybody who wants the raw figures, in any language."""
+    and anybody who wants the raw figures, in any language.
+
+    v3.0.225: ``kwh_per_100km`` = kwh_total / km × 100 and
+    ``kwh_per_100km_drive`` = kwh_drive / km × 100 of the same row;
+    ``from``/``to`` are the hours the energy covers (local time);
+    ``vendor_kwh_per_100km`` is the vendor's own figure, only on rows that
+    are exactly one vendor day."""
     import csv
     import io
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator='\n')
     w.writerow(CSV_FIELDS)
+
+    def v(x):
+        return '' if x is None else x
     for r in rows:
-        w.writerow([r.day.isoformat()] + [
-            '' if getattr(r, f) is None else getattr(r, f) for f in CSV_FIELDS[1:]])
+        start = getattr(r, 'start', None)
+        end = getattr(r, 'energy_until', None) or getattr(r, 'end', None)
+        w.writerow([
+            r.day.isoformat(), 1 if getattr(r, 'provisional', False) else 0,
+            start.isoformat(timespec='minutes') if start else '',
+            end.isoformat(timespec='minutes') if end else '',
+            v(r.km), v(getattr(r, 'tacho_km', None)),
+            v(r.kwh_total), v(r.kwh_drive), v(r.kwh_park), v(r.kwh_recovered),
+            v(per100(r.kwh_total, r.km) if not getattr(r, 'provisional', False) else None),
+            v(per100(r.kwh_drive, r.km) if not getattr(r, 'provisional', False) else None),
+            v(r.avg_speed_kmh), v(r.avg_temp_c),
+            v(getattr(r, 'vendor_per100', None)),
+        ])
     return buf.getvalue()
 
 
-def dashboard_card(vid) -> dict | None:
-    """What the dashboard's energy card shows for one car, or None."""
-    rows = all_rows(vid)
-    if not rows:
+def dashboard_card(vid, now=None) -> dict | None:
+    """What the dashboard's energy card shows for one car, or None.
+
+    v3.0.225: local calendar days; the newest one may be provisional (shown
+    as such), the 30-day block adds up finished days only — sum kWh / sum
+    km of exactly the days it names."""
+    days = days_for(vid, now=now)
+    if not days:
         return None
-    last = latest_day(rows)
-    w30 = window(rows, 30)
+    done = complete(days)
+    last = days[-1]
+    w30 = window(done, 30)
     return {
         'vehicle_id': vid,
         'last': last,
-        'last_driven': (last.km or 0) > 0,
+        'last_driven': (last.km or 0) > 0 or (last.tacho_km or 0) > 0,
         'summary30': summarize(w30),
-        'summary_all': summarize(rows),
-        'since': rows[0].day,
+        'summary_all': summarize(done),
+        'since': (done or days)[0].day,
+        'w30_from': w30[0].day if w30 else None,
+        'w30_to': w30[-1].day if w30 else None,
         'chart': mini_chart(w30),
         'trend': temperature_trend(w30),
         'state': report_state(vid),
@@ -408,9 +775,10 @@ def _nice_top(v):
 
 
 def per100_of(r):
-    """Consumption of a day worth plotting: the vendor reports 0.0 kWh/100 km
-    for a 100 m shunt, which would draw a dive to zero."""
-    return r.kwh_per_100km if (r.km or 0) >= 1 and r.kwh_per_100km else None
+    """A day's consumption worth plotting: total kWh / km (the bars of the
+    chart are drive + park, so the line divides exactly them). None below
+    1 km."""
+    return per100(r.kwh_total, r.km)
 
 
 def mini_chart(rows) -> dict | None:
@@ -457,7 +825,8 @@ def mini_chart(rows) -> dict | None:
 
 # ── daily log: parked days as one block (v3.0.222) ─────────────────────
 def _idle(r):
-    return (r.km or 0) < 1
+    return ((r.km or 0) < 1 and (getattr(r, 'tacho_km', None) or 0) < 1
+            and not getattr(r, 'provisional', False))
 
 
 def span_label(first, last):

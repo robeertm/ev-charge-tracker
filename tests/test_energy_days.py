@@ -119,7 +119,9 @@ print(json.dumps(res))
     assert out['page_anon'][0] == 302 and '/login' in out['page_anon'][1]
     code, html = out['page']
     assert code == 200
-    for frag in ('23,1', '18,8', '6,1', '5,7', '0,4', '1,9', '45,5', '-2,0',
+    # v3.0.225: the day's average is kWh / km (6.1 / 18.8 = 32.4), not the
+    # vendor's moving-only figure 23.1
+    for frag in ('32,4', '18,8', '6,1', '5,7', '0,4', '1,9', '45,5', '-2,0',
                  'Elektrisches Antriebssystem', 'Nachladen 12-V-Batterie'):
         assert frag in html, frag
     assert 'Anmeldung für den Energiebericht abgelaufen' in html

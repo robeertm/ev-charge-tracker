@@ -42,6 +42,8 @@
 .en-day.en-idle .hd { font-weight: 500; }
 .en-day.en-idle .text-muted.small { margin-top: .2rem; }
 .en-table tr.en-idle td { background: var(--bs-tertiary-bg); font-style: italic; }
+.en-day.en-prov { border-color: var(--bs-warning-border-subtle); }
+.en-win { font-weight: 400; white-space: nowrap; }
 .en-drive { background: #1f77b4; }
 .en-park { background: #8c6d31; }
 </style>
@@ -86,7 +88,7 @@
     <div class="col-6 col-md-3"><div class="card kpi-card border-primary"><div class="card-body text-center p-2">
         <div class="kpi-label">{{ t('energy.k_per100') }}</div>
         <div class="kpi-value text-primary">{{ n(summary.kwh_per_100km|per_dist) }}</div>
-        <div class="kpi-sub">{{ cons_unit() }}</div></div></div></div>
+        <div class="kpi-sub"><span class="text-nowrap">{{ cons_unit() }}</span> · <span class="text-nowrap">{{ t('energy.drive') }} {{ n(summary.kwh_per_100km_drive|per_dist) }}</span></div></div></div></div>
     <div class="col-6 col-md-3"><div class="card kpi-card border-info"><div class="card-body text-center p-2">
         <div class="kpi-label">{{ t('energy.k_km') }}</div>
         <div class="kpi-value text-info">{{ n(summary.km|dist) }}</div>
@@ -100,6 +102,7 @@
         <div class="kpi-value text-warning">{{ n(summary.kwh_recovered) }}</div>
         <div class="kpi-sub">kWh · <span class="text-nowrap">Ø {{ n(summary.avg_speed_kmh|dist) }} {{ speed_unit() }}</span> · <span class="text-nowrap">Ø {{ n(summary.avg_temp_c) }} °C</span></div></div></div></div>
 </div>
+<p class="small text-muted mb-2 en-sumnote">{{ t('energy.sum_note', kwh=n(summary.kwh_total), km=n(summary.km|dist), per100=n(summary.kwh_per_100km|per_dist), drive_kwh=n(summary.kwh_drive), drive=n(summary.kwh_per_100km_drive|per_dist)) }}</p>
 {% if delta %}
 <p class="small text-muted mb-3 en-delta">{{ t('energy.vs_prev', n=delta.prev_days) }}:
     <span class="text-nowrap">{{ sgn(delta.kwh_per_100km|per_dist) }} {{ cons_unit() }}</span> ·
@@ -131,7 +134,7 @@
             <div class="en-sc-xtitle" aria-hidden="true">{{ t('energy.axis_temp') }}</div>
         </div>
         <div class="ec-legend small en-sc-legend">
-            <span><i class="en-sc-sw-pt"></i>{{ t('energy.col_per100') }}</span>
+            <span><i class="en-sc-sw-pt"></i>{{ t('energy.drive_per100') }}</span>
             {% if tp.trend %}<span><i class="en-sc-sw-tr"></i>{{ t('energy.trend') }}</span>{% endif %}
         </div>
         {% endif %}
@@ -205,13 +208,14 @@
             <div class="text-muted small">{{ t('energy.idle_days', n=b.n, kwh=n(b.kwh_park)) }}</div>
         </div>
     {% else %}{% set r = e.day %}
-        <div class="en-day">
-            <div class="hd"><span>{{ r.day.strftime('%d.%m.%Y') }}</span>
+        <div class="en-day{{ ' en-prov' if r.provisional }}">
+            <div class="hd"><span>{{ r.day.strftime('%d.%m.%Y') }}{% if r.provisional %} <span class="badge text-bg-warning">{{ t('energy.provisional') }}</span>{% endif %}</span>
                 <span class="text-muted small">{{ n(r.avg_temp_c) }} °C</span></div>
+            {% if r.window_label %}<div class="text-muted small en-win">{{ t('energy.window_note', window=r.window_label) }}</div>{% endif %}
             <div class="grid">
-                <div>{{ t('energy.col_per100') }}<b>{{ n((r.kwh_per_100km if (r.km or 0) >= 1 else none)|per_dist) }}</b></div>
-                <div>{{ dist_unit() }}<b>{{ n(r.km|dist) }}</b></div>
-                <div>{{ t('energy.col_total') }}<b>{{ n(r.kwh_total) }}</b></div>
+                <div>{{ t('energy.col_per100') }}<b>{% if r.provisional %}{{ t('energy.follows') }}{% else %}{{ n(r.kwh_per_100km|per_dist) }}{% endif %}</b></div>
+                <div>{{ dist_unit() }}{% if r.provisional %} · {{ t('energy.by_odometer') }}{% endif %}<b>{{ n((r.tacho_km if r.provisional and r.tacho_km is not none else r.km)|dist) }}</b></div>
+                <div>{{ t('energy.so_far') if r.provisional else t('energy.col_total') }}<b>{{ n(r.kwh_total) }}</b></div>
                 <div>{{ t('energy.drive') }}<b>{{ n(r.kwh_drive) }}</b></div>
                 <div>{{ t('energy.park') }}<b>{{ n(r.kwh_park) }}</b></div>
                 <div>{{ t('energy.col_recovered') }}<b>{{ n(r.kwh_recovered) }}</b></div>
@@ -240,10 +244,11 @@
             <td class="num text-muted">{{ n(b.avg_temp_c) }}</td>
         </tr>
         {% else %}{% set r = e.day %}
-        <tr>
-            <td>{{ r.day.strftime('%d.%m.%Y') }}</td>
-            <td class="num">{{ n((r.kwh_per_100km if (r.km or 0) >= 1 else none)|per_dist) }}</td>
-            <td class="num">{{ n(r.km|dist) }}</td>
+        <tr{{ ' class=en-prov' if r.provisional }}>
+            <td>{{ r.day.strftime('%d.%m.%Y') }}{% if r.provisional %} <span class="badge text-bg-warning">{{ t('energy.provisional') }}</span>{% endif %}
+                {% if r.window_label %}<span class="d-block text-muted small en-win">{{ r.window_label }}</span>{% endif %}</td>
+            <td class="num">{% if r.provisional %}<span class="text-muted">{{ t('energy.follows') }}</span>{% else %}{{ n(r.kwh_per_100km|per_dist) }}{% endif %}</td>
+            <td class="num">{{ n((r.tacho_km if r.provisional and r.tacho_km is not none else r.km)|dist) }}{% if r.provisional %}<span class="d-block text-muted small">{{ t('energy.by_odometer') }}</span>{% endif %}</td>
             <td class="num">{{ n(r.kwh_total) }}</td>
             <td class="num">{{ n(r.kwh_drive) }}</td>
             <td class="num">{{ n(r.kwh_park) }}</td>
@@ -258,6 +263,7 @@
 </div></div>
 {% endif %}
 
+<p class="small text-muted en-vendor-note">{{ t('energy.vendor_note') }}{% if vendor_cut %} {{ t('energy.vendor_cut_note') }}{% endif %}</p>
 <p class="small text-muted">{{ t('energy.source_note') }}
 {% if last_import %}· {{ t('energy.last_import', when=last_import.strftime('%d.%m.%Y %H:%M')) }}{% endif %}</p>
 </div>

@@ -30,9 +30,14 @@ from services import xpeng_web
 logger = logging.getLogger(__name__)
 
 SOURCE = 'xpeng_web'
-#: Local times of the two daily runs (hour, minute); each account is shifted
+#: Local times of the daily runs (hour, minute); each account is shifted
 #: by up to ±10 minutes so several installs do not knock at the same second.
-SLOTS = ((7, 40), (21, 40))
+#: v3.0.225: the vendor's day ends at midnight China time (17:00 here in
+#: winter, 18:00 in summer) and is written in China's early morning —
+#: observed 20:40–22:20 local. 21:40 catches most days, 23:20 the late
+#: ones the same evening (a local day is complete only with the next
+#: vendor day), 07:40 anything the car uploaded during the night.
+SLOTS = ((7, 40), (21, 40), (23, 20))
 JITTER_MIN = 10
 TICK_S = 60
 #: A requested run (new sign-in, button) waits this long at most.

@@ -8479,7 +8479,7 @@ def register_routes(app):
         if not cons and _vid is not None:
             try:
                 from services import energy_days as _ed
-                _w = _ed.summarize(_ed.window(_ed.all_rows(_vid), 30))
+                _w = _ed.summarize(_ed.window(_ed.complete(_ed.days_for(_vid)), 30))
                 cons = _w.get('kwh_per_100km') or None
             except Exception:
                 cons = None

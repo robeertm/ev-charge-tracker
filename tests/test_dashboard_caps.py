@@ -218,7 +218,7 @@ def test_dashboard_and_report_pick_cards_by_capability():
     # miles mode converts the vendor's km figures on card and report
     assert out['mi_card'] == [True, False]
     assert out['mi_report'] == [200, True, False, False]
-    assert lines[0].startswith('day,km,kwh_per_100km') and len(lines) == 8   # header + 7 days
+    assert lines[0].startswith('day,provisional,from,to,km,') and len(lines) == 8   # header + 7 days
 
 
 # ── money and the daily log (pure) ────────────────────────────────────

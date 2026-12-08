@@ -231,7 +231,9 @@ details.xpc-adv > summary { min-height: 44px; }
                         <input class="form-check-input" type="checkbox" id="xpc-xt-moved">
                         <span>{{ t('xpc.lv_xt_moved') }}</span>
                     </label>
-                    <button type="submit" class="btn btn-primary xpc-btn" id="xpc-xt-go" disabled><i class="bi bi-check2"></i> {{ t('xpc.lv_xt_go') }}</button>
+                    <button type="submit" class="btn btn-primary xpc-btn" id="xpc-xt-go" disabled aria-describedby="xpc-xt-why"><i class="bi bi-check2"></i> {{ t('xpc.lv_xt_go') }}</button>
+                    {# v3.0.225: say why the button is still locked #}
+                    <div class="small text-muted mt-1" id="xpc-xt-why" aria-live="polite">{{ t('xpc.lv_xt_need_both') }}</div>
                 </form>
                 {% else %}
                 <div class="alert alert-info small mb-0">{{ t('xpc.no_vehicle') }} <a href="/settings#sec-fleet">{{ t('xpc.no_vehicle_link') }}</a></div>
@@ -269,6 +271,7 @@ const T = {{ {
   'blocked': t('xpc.blocked'), 'copied': t('xpc.copied'), 'hide_text': t('xpc.hide_text'),
   'show_text': t('xpc.show_text'),
   'xt_picked': t('xpc.lv_xt_picked'), 'xt_none': t('xpc.lv_xt_none'), 'xt_busy': t('xpc.lv_xt_busy'),
+  'xt_need_both': t('xpc.lv_xt_need_both'), 'xt_need_files': t('xpc.lv_xt_need_files'), 'xt_need_check': t('xpc.lv_xt_need_check'),
   'xt_e_nothing_found': t('xpc.lv_e_nothing_found'), 'xt_e_no_profile_files': t('xpc.lv_e_no_profile_files'),
   'xt_e_profile_incomplete': t('xpc.lv_e_profile_incomplete'), 'xt_e_profile_bad': t('xpc.lv_e_profile_bad'),
   'xt_e_no_signin_files': t('xpc.lv_e_no_signin_files'), 'xt_e_signin_incomplete': t('xpc.lv_e_signin_incomplete'),
@@ -500,7 +503,13 @@ function xtList(names) {
 }
 function xtReady() {
   const go = $('xpc-xt-go'); if (!go) return;
-  go.disabled = !(xtFiles.length && $('xpc-xt-moved').checked);
+  const files = xtFiles.length > 0, moved = $('xpc-xt-moved').checked;
+  go.disabled = !(files && moved);
+  const why = $('xpc-xt-why');
+  if (why) {
+    why.textContent = files && moved ? '' : (!files && !moved ? T.xt_need_both : (!files ? T.xt_need_files : T.xt_need_check));
+    why.hidden = files && moved;
+  }
 }
 function xtPicked(list) {
   xtFiles = Array.from(list || []).filter(xtWanted);
@@ -533,12 +542,14 @@ $('xpc-xt-pick-dir')?.addEventListener('click', () => $('xpc-xt-dir').click());
 $('xpc-xt-files')?.addEventListener('change', (e) => xtPicked(e.target.files));
 $('xpc-xt-dir')?.addEventListener('change', (e) => xtPicked(e.target.files));
 $('xpc-xt-moved')?.addEventListener('change', xtReady);
+xtReady();
 $('xpc-xt-form')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   if (!xtFiles.length || !$('xpc-xt-moved').checked) { xtReady(); return; }
   const go = $('xpc-xt-go'), label = go.innerHTML;
   go.disabled = true;
   go.textContent = T.xt_busy;
+  show('xpc-xt-why', false);
   show('xpc-xt-error', false); show('xpc-xt-done', false);
   const fd = new FormData();
   fd.append('vehicle_id', $('xpc-xt-vehicle').value);

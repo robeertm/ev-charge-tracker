@@ -80,43 +80,52 @@ def register(app, *, active_vehicle_id, t):
     def energy_days_page():
         vid, vehicle = _pick_vehicle()
         rng = _range()
-        everything = ed.all_rows(vid)
+        # v3.0.225: local calendar days cut from the vendor's China-time
+        # days; summaries and charts add up finished days only, the log
+        # also shows the provisional ones.
+        days = ed.days_for(vid) if vid else []
+        everything = ed.complete(days)
         rows = ed.window(everything, RANGES[rng])
+        pending = [d for d in days if d.provisional]
         summary = ed.summarize(rows)
         previous = ed.summarize(ed.previous_window(everything, RANGES[rng])) \
             if RANGES[rng] else None
         delta = ed.compare(summary, previous, RANGES[rng]) if previous else None
         trend = ed.temperature_trend(rows)
         state = ed.report_state(vid) if vid else None
-        last_import = max((r.imported_at for r in rows if r.imported_at), default=None)
+        last_import = max((r.imported_at for r in days if r.imported_at), default=None)
         chart = {
             'labels': [r.day.isoformat() for r in rows],
             'drive': [r.kwh_drive for r in rows],
             'park': [r.kwh_park for r in rows],
             # v3.0.220: distances and rates in the owner's unit (km or mi)
             'per100': [U.per_dist(ed.per100_of(r)) for r in rows],
-            'scatter': [{'x': r.avg_temp_c, 'y': U.per_dist(r.kwh_per_100km), 'd': r.day.isoformat(),
-                         'km': U.dist(r.km)}
+            'scatter': [{'x': r.avg_temp_c, 'y': U.per_dist(ed.per100(r.kwh_drive, r.km)),
+                         'd': r.day.isoformat(), 'km': U.dist(r.km)}
                         for r in rows
-                        if r.avg_temp_c is not None and r.kwh_per_100km and (r.km or 0) >= 5],
+                        if r.avg_temp_c is not None and ed.per100(r.kwh_drive, r.km)
+                        and (r.km or 0) >= 5],
             'trend': trend and {'slope': U.per_dist(trend['slope']),
                                 'intercept': U.per_dist(trend['intercept'])},
         }
         cat_max = max([v for side in summary['categories'].values() for _, v in side] or [0])
+        shown = list(reversed(pending)) + list(reversed(rows))
         return render_template(
-            'energy_days.html', vehicle=vehicle, rows=list(reversed(rows)),
-            log=ed.log_entries(list(reversed(rows))),
+            'energy_days.html', vehicle=vehicle, rows=shown,
+            log=ed.log_entries(shown),
             summary=summary, trend=trend, state=state, rng=rng, delta=delta,
             months=ed.months(everything), ranges=list(RANGES), last_import=last_import,
             chart_json=json.dumps(chart), cat_max=cat_max,
             temp_plot=ed.scatter_plot(chart['scatter'], chart['trend']),
+            vendor_cut=any(d.cut == 'vendor' for d in shown),
             category_keys=ed.CATEGORY_KEYS)
 
     @app.route('/report/energy.csv')
     def energy_days_csv():
         vid, vehicle = _pick_vehicle()
         rng = _range()
-        rows = ed.window(ed.all_rows(vid), RANGES[rng])
+        days = ed.days_for(vid) if vid else []
+        rows = ed.window(ed.complete(days), RANGES[rng]) + [d for d in days if d.provisional]
         name = 'energy-days-%s.csv' % (rows[-1].day.isoformat() if rows else 'empty')
         return Response(ed.to_csv(rows), mimetype='text/csv; charset=utf-8',
                         headers={'Content-Disposition': 'attachment; filename="%s"' % name})

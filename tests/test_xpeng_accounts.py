@@ -94,6 +94,9 @@ def test_schedule_two_slots_with_jitter():
     acc.last_run_at = slot
     assert not xa.is_due(acc, now)
     assert xa.is_due(acc, datetime(2026, 12, 7, 22, 0))   # evening slot passed
+    # v3.0.225: a late evening run for the vendor day written after 22:00
+    late = xa.last_slot(3, datetime(2026, 12, 7, 23, 59))
+    assert late.hour in (23, 22) and abs((late - datetime(2026, 12, 7, 23, 20)).total_seconds()) <= 600
     early = datetime(2026, 12, 7, 6, 0)
     assert xa.last_slot(3, early).day == 6                # yesterday evening
     acc.run_requested_at = datetime(2026, 12, 7, 11, 59, 50)

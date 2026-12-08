@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Averages that add up.** Every consumption average of the daily energy report (dashboard energy card, the consumption tile, Report → Energy per day, months, the export, the range calculator) is now sum kWh ÷ sum km of exactly the days it names, with the sums printed next to it, so the figure can be checked with a calculator. Before, the "30 days" block showed the km-weighted mean of the vendor's daily figure (e.g. Ø 21.2 next to 148.6 kWh / 540 km = 27.5). The main figure counts everything the battery gave (driving + parked); "driving only" is shown beside it. The vendor's own figure counts only the energy while the car moves (speed above 0) and cannot be recomputed from the report; it is no longer shown as a value, the page explains the difference in a footnote, and the export keeps it in its own column. "km by recuperation" uses the gross rate (used + recovered per km), like the charge-based tile. The car's 30-day value on the live card is labelled as the car's.
+- **The vendor's day ends at midnight in China.** The XPENG report cuts its days at midnight UTC+8 — 17:00 here in winter, 18:00 in summer — and writes a day in the evening (about 20:40–22:20 local). Measured on a real car: 57.1 km in the report against 95 km on the odometer for the local day, but ≈ 57–60 km from 17:00 to 17:00. Each vendor day is now split at local midnight by the odometer (drive and recovered energy by the kilometres on each side, parked energy by the hours) and the two parts are added to the local days they belong to; nothing is dropped or counted twice. Without odometer readings around a boundary the vendor day stays whole and the day shows the hours it covers.
+- **Provisional days.** A local day needs two vendor days, so it is marked *provisional* until the second one is in: odometer kilometres of the whole day straight away (live), energy so far ("up to 17:00"), no average. When the next report arrives the day recalculates itself and the mark disappears. Summaries and charts add up finished days only.
+- The report is also fetched at 23:20 (besides 07:40 and 21:40), so a vendor day written late in the evening completes yesterday the same night.
+- *Add XPENG* → *Live values*: while *Take over* is locked, a line below it says why ("First choose the files", "First tick the box"), in all six languages.
+
 ## v3.0.224 (2026-12-07)
 
 ### Added

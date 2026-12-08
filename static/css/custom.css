@@ -347,6 +347,10 @@ footer {
 .energy-card .ec-hero { display: flex; align-items: baseline; gap: .4rem; flex-wrap: wrap; margin-bottom: .6rem; }
 .energy-card .ec-hero-v { font-size: 2.1rem; font-weight: 700; line-height: 1; color: var(--bs-primary-text-emphasis); font-variant-numeric: tabular-nums; }
 .energy-card .ec-hero-u { font-size: .9rem; color: var(--bs-secondary-color); }
+/* v3.0.225: the arithmetic under the hero, the 30-day basis, "provisional" */
+.energy-card .ec-hero + .ec-calc { margin: -.35rem 0 .6rem; }
+.energy-card .ec-30-note { margin: -.2rem 0 .4rem; font-size: .72rem; }
+.energy-card .ec-prov { font-size: .68rem; font-weight: 600; vertical-align: .1em; }
 .energy-card .ec-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
 .energy-card .ec-grid > div { border: 1px solid var(--bs-border-color); border-radius: .4rem; padding: .35rem .45rem; min-width: 0; }
 .energy-card .ec-grid span { display: block; font-size: .7rem; line-height: 1.2; color: var(--bs-secondary-color); }

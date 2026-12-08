@@ -28,27 +28,44 @@
                     {%- if last.day == today -%}{{ t('dash.energy_today') }}
                     {%- elif (today - last.day).days == 1 -%}{{ t('dash.energy_yesterday') }}
                     {%- else -%}{{ t('dash.energy_last_day') }}{%- endif %}
-                    · {{ last.day.strftime('%d.%m.%Y') }}</div>
-                {% if ec.last_driven %}
+                    · {{ last.day.strftime('%d.%m.%Y') }}{% if last.provisional %} <span class="badge text-bg-warning ec-prov">{{ t('energy.provisional') }}</span>{% endif %}</div>
+                {% if last.provisional %}
+                {# v3.0.225: the second vendor day is not there yet → odometer
+                   distance of the whole day, energy so far, no average #}
+                <div class="ec-hero"><span class="ec-hero-v">{{ n((last.tacho_km if last.tacho_km is not none else last.km)|dist) }}</span><span class="ec-hero-u">{{ dist_unit() }} · {{ t('energy.by_odometer') }}</span></div>
+                {% elif ec.last_driven and last.kwh_per_100km is not none %}
                 <div class="ec-hero"><span class="ec-hero-v">{{ n(last.kwh_per_100km|per_dist) }}</span><span class="ec-hero-u">{{ cons_unit() }}</span></div>
+                <div class="ec-calc small text-muted">{{ t('energy.calc_line', kwh=n(last.kwh_total), km=n(last.km|dist), drive=n(last.kwh_per_100km_drive|per_dist)) }}</div>
                 {% else %}
                 <div class="ec-hero"><span class="ec-hero-v">{{ n(last.kwh_total) }}</span><span class="ec-hero-u">kWh · {{ t('dash.energy_parked_only') }}</span></div>
                 {% endif %}
                 <div class="ec-grid">
+                    {% if last.provisional %}
+                    <div><span>{{ t('energy.k_km') }}</span><b>{{ n((last.tacho_km if last.tacho_km is not none else last.km)|dist) }} {{ dist_unit() }}</b></div>
+                    <div><span>{{ t('energy.so_far') }}</span><b>{{ n(last.kwh_total) }} kWh</b></div>
+                    {% else %}
                     <div><span>{{ t('energy.k_km') }}</span><b>{{ n(last.km|dist) }} {{ dist_unit() }}</b></div>
                     <div><span>{{ t('energy.k_total') }}</span><b>{{ n(last.kwh_total) }} kWh</b></div>
+                    {% endif %}
                     <div><span>{{ t('dash.energy_outside') }}</span><b>{{ n(last.avg_temp_c) }} °C</b></div>
                     <div><span>{{ t('energy.drive') }}</span><b>{{ n(last.kwh_drive) }} kWh</b></div>
                     <div><span>{{ t('energy.park') }}</span><b>{{ n(last.kwh_park) }} kWh</b></div>
                     <div><span>{{ t('energy.col_recovered') }}</span><b>{{ n(last.kwh_recovered) }} kWh</b></div>
                 </div>
+                {% if last.provisional %}
+                <p class="small text-muted mb-0 mt-2 ec-note">{{ t('energy.provisional_note', until=last.energy_until.strftime('%H:%M') if last.energy_until else '') }}</p>
+                {% elif last.window_label %}
+                <p class="small text-muted mb-0 mt-2 ec-note">{{ t('energy.window_note', window=last.window_label) }}</p>
+                {% endif %}
             </div>
             <div class="col-lg-7 ec-days">
                 <div class="ec-head">{{ t('dash.energy_30d') }}
                     · <span class="text-nowrap">Ø {{ n(s30.kwh_per_100km|per_dist) }} {{ cons_unit() }}</span>
-                    · <span class="text-nowrap">{{ n(s30.km|dist, 0) }} {{ dist_unit() }}</span>
+                    · <span class="text-nowrap">{{ n(s30.km|dist) }} {{ dist_unit() }}</span>
                     · <span class="text-nowrap">{{ n(s30.kwh_total) }} kWh</span></div>
+                {% if ec.w30_to %}<div class="small text-muted ec-30-note">{{ t('dash.energy_30d_note', drive=n(s30.kwh_per_100km_drive|per_dist), first=ec.w30_from.strftime('%d.%m.'), last=ec.w30_to.strftime('%d.%m.')) }}</div>{% endif %}
                 {% set ch = ec.chart %}
+                {% if ch %}
                 {% set top_per = ch.top_per|per_dist %}{% set dk = 0 if ch.top_kwh >= 10 else 1 %}{% set dp = 0 if top_per >= 10 else 1 %}
                 <div class="ec-plot">
                     <div class="ec-y" aria-hidden="true"><span>{{ n(ch.top_kwh, dk) }}</span><span>{{ n(ch.top_kwh / 2, dk if ch.top_kwh % 2 == 0 else 1) }}</span><span>0</span></div>
@@ -69,6 +86,7 @@
                     <span><i class="ec-sw ec-b-park"></i>{{ t('energy.park') }} (kWh)</span>
                     <span><i class="ec-sw ec-sw-line"></i>{{ cons_unit() }}</span>
                 </div>
+                {% endif %}
             </div>
         </div>
     </div>
