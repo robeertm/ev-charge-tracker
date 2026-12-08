@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- **One test bench for the figures of every brand** (`tests/test_marken_zahlen.py`, fixtures under `tests/fixtures/marken/<brand>/`). The same questions are put to each brand's own answer shape and the results are pinned in one table: state of charge, odometer and its unit (km or miles), range, plugged in / charging, charging power, the time zone of the stamps, the battery size of the car from the offline spec bundle, and from the XPENG daily report the kilometres and kWh/100 km of a local day (China-time vendor days cut at local midnight, kilometres of a day from one source). Covers the XPENG app feed and report, XPENG through Home Assistant, Hyundai/Kia (km and miles clouds) and Renault/Dacia (parsed by the library's own schemas). Fixtures are made-up values without identifiers or places; the clock is fixed and nothing touches a network. No change to the app itself.
+
 ## v3.0.226 (2026-12-08)
 
 ### Fixed

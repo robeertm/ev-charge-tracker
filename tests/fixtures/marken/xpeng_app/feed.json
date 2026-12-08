@@ -1,0 +1,80 @@
+{
+ "_comment": "Shapes of the XPENG app feed (msg_content.instant/interval) and cloud state; made up values, no identifiers.",
+ "vin": "TEST00000000000001",
+ "frames": [
+  {
+   "at": 0,
+   "frame": {
+    "service_type": 19,
+    "msg_type": 1,
+    "target_id": "TEST00000000000001",
+    "msg_content": {
+     "code": 200,
+     "instant": {
+      "charge": {
+       "battery_soc": 55.4,
+       "charging_state": 2,
+       "max_range_charge": 90,
+       "time_to_complete_charge_min": 95
+      },
+      "odometer": {
+       "total_mileage": 4183.6,
+       "avalible_driving_distance": 280.4
+      }
+     },
+     "interval": {
+      "charge": {
+       "power": 7.2,
+       "voltage": 231,
+       "electricity": 31
+      },
+      "drive": {
+       "latitude": 10.0,
+       "longitude": 20.0,
+       "coordValid": true,
+       "speed": 0
+      }
+     }
+    }
+   }
+  },
+  {
+   "at": 600,
+   "frame": {
+    "service_type": 19,
+    "msg_type": 1,
+    "target_id": "TEST00000000000001",
+    "msg_content": {
+     "code": 200,
+     "instant": {
+      "charge": {
+       "battery_soc": 61.0,
+       "charging_state": 1
+      }
+     },
+     "interval": {
+      "charge": {
+       "power": 0
+      }
+     }
+    }
+   }
+  }
+ ],
+ "stale_replay": {
+  "service_type": 19,
+  "msg_type": 1,
+  "target_id": "TEST00000000000001",
+  "msg_content": {
+   "code": 200,
+   "instant": {
+    "odometer": {
+     "total_mileage": 4100.0
+    },
+    "charge": {
+     "battery_soc": 11
+    }
+   }
+  }
+ }
+}

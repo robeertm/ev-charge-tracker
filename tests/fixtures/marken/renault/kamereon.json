@@ -1,0 +1,28 @@
+{
+ "_comment": "Kamereon response attributes (battery-status, cockpit, location), made up values.",
+ "vin": "VF1AG000000000001",
+ "battery_status": {
+  "timestamp": "2026-12-07T08:00:00Z",
+  "batteryLevel": 63,
+  "batteryAutonomy": 260,
+  "plugStatus": 1,
+  "chargingStatus": 1.0,
+  "chargingRemainingTime": 95,
+  "batteryTemperature": 12
+ },
+ "battery_parked": {
+  "timestamp": "2026-12-07T08:00:00Z",
+  "batteryLevel": 41,
+  "batteryAutonomy": 170,
+  "plugStatus": 0,
+  "chargingStatus": 0.0
+ },
+ "cockpit": {
+  "totalMileage": 12345.6
+ },
+ "location": {
+  "gpsLatitude": 10.0,
+  "gpsLongitude": 20.0,
+  "lastUpdateTime": "2026-12-07T08:00:00Z"
+ }
+}

@@ -1,0 +1,459 @@
+{
+ "_comment": "States of the community XPENG integration in Home Assistant (entity ids renamed to xpeng_g6_*), made up values.",
+ "written": "2026-11-10T14:05:00+00:00",
+ "data": "2026-11-10T14:03:12+00:00",
+ "parked": [
+  {
+   "entity_id": "sensor.xpeng_g6_battery",
+   "state": "78",
+   "attributes": {
+    "unit_of_measurement": "%",
+    "device_class": "battery",
+    "state_class": "measurement"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_range",
+   "state": "392",
+   "attributes": {
+    "unit_of_measurement": "km",
+    "device_class": "distance"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_odometer",
+   "state": "4183",
+   "attributes": {
+    "unit_of_measurement": "km",
+    "device_class": "distance",
+    "state_class": "total_increasing"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_charging_state",
+   "state": "Disconnected",
+   "attributes": {
+    "device_class": "enum",
+    "options": [
+     "Disconnected",
+     "Connected",
+     "Charging",
+     "Complete",
+     "Error",
+     "Idle",
+     "Scheduled"
+    ]
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_charge_power",
+   "state": "0.0",
+   "attributes": {
+    "unit_of_measurement": "kW",
+    "device_class": "power"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_charge_voltage",
+   "state": "232.0",
+   "attributes": {
+    "unit_of_measurement": "V",
+    "device_class": "voltage"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_charge_current",
+   "state": "48.0",
+   "attributes": {
+    "unit_of_measurement": "A",
+    "device_class": "current"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_charge_current_limit",
+   "state": "16",
+   "attributes": {
+    "unit_of_measurement": "A"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_charge_time_remaining",
+   "state": "195",
+   "attributes": {
+    "unit_of_measurement": "min"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_max_charge",
+   "state": "90",
+   "attributes": {
+    "unit_of_measurement": "%"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_last_charge_range_added",
+   "state": "120",
+   "attributes": {
+    "unit_of_measurement": "km"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_fast_charge_added_range",
+   "state": "30",
+   "attributes": {
+    "unit_of_measurement": "km"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_speed",
+   "state": "0.0",
+   "attributes": {
+    "unit_of_measurement": "km/h",
+    "device_class": "speed"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_cabin_temperature",
+   "state": "19",
+   "attributes": {
+    "unit_of_measurement": "°C",
+    "device_class": "temperature"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_polling_status",
+   "state": "Parked",
+   "attributes": {
+    "cadence": "parked",
+    "mqtt_connected": true
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_last_data_update",
+   "state": "2026-11-10T14:03:12+00:00",
+   "attributes": {
+    "device_class": "timestamp",
+    "timestamp": "2026-11-10T14:03:12.482913+00:00",
+    "age_seconds": 3
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_last_data_timestamp",
+   "state": "2026-11-10T14:03:12+00:00",
+   "attributes": {
+    "device_class": "timestamp"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "binary_sensor.xpeng_g6_plugged_in",
+   "state": "off",
+   "attributes": {
+    "device_class": "plug"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "binary_sensor.xpeng_g6_credentials_valid",
+   "state": "on",
+   "attributes": {
+    "reason": "ok"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "binary_sensor.xpeng_g6_mqtt_connected",
+   "state": "on",
+   "attributes": {
+    "device_class": "connectivity"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "binary_sensor.xpeng_g6_doors",
+   "state": "off",
+   "attributes": {
+    "device_class": "door"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "lock.xpeng_g6_door_lock",
+   "state": "locked",
+   "attributes": {},
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "switch.xpeng_g6_maximum_heating",
+   "state": "off",
+   "attributes": {},
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "number.xpeng_g6_charge_limit",
+   "state": "90",
+   "attributes": {
+    "unit_of_measurement": "%"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "device_tracker.xpeng_g6_location",
+   "state": "home",
+   "attributes": {
+    "source_type": "gps",
+    "latitude": 10.0,
+    "longitude": 20.0,
+    "gps_accuracy": 0,
+    "speed": 0.0,
+    "bearing": 212.0,
+    "coord_valid": true,
+    "fix_age_s": 2710
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  }
+ ],
+ "charging": [
+  {
+   "entity_id": "sensor.xpeng_g6_battery",
+   "state": "79",
+   "attributes": {
+    "unit_of_measurement": "%",
+    "device_class": "battery",
+    "state_class": "measurement"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_range",
+   "state": "392",
+   "attributes": {
+    "unit_of_measurement": "km",
+    "device_class": "distance"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_odometer",
+   "state": "4183",
+   "attributes": {
+    "unit_of_measurement": "km",
+    "device_class": "distance",
+    "state_class": "total_increasing"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_charging_state",
+   "state": "Charging",
+   "attributes": {
+    "device_class": "enum",
+    "options": [
+     "Disconnected",
+     "Connected",
+     "Charging",
+     "Complete",
+     "Error",
+     "Idle",
+     "Scheduled"
+    ]
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_charge_power",
+   "state": "11.04",
+   "attributes": {
+    "unit_of_measurement": "kW",
+    "device_class": "power"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_charge_voltage",
+   "state": "232.0",
+   "attributes": {
+    "unit_of_measurement": "V",
+    "device_class": "voltage"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_charge_current",
+   "state": "48.0",
+   "attributes": {
+    "unit_of_measurement": "A",
+    "device_class": "current"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_charge_current_limit",
+   "state": "16",
+   "attributes": {
+    "unit_of_measurement": "A"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_charge_time_remaining",
+   "state": "195",
+   "attributes": {
+    "unit_of_measurement": "min"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_max_charge",
+   "state": "90",
+   "attributes": {
+    "unit_of_measurement": "%"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_last_charge_range_added",
+   "state": "120",
+   "attributes": {
+    "unit_of_measurement": "km"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_fast_charge_added_range",
+   "state": "30",
+   "attributes": {
+    "unit_of_measurement": "km"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_speed",
+   "state": "0.0",
+   "attributes": {
+    "unit_of_measurement": "km/h",
+    "device_class": "speed"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_cabin_temperature",
+   "state": "19",
+   "attributes": {
+    "unit_of_measurement": "°C",
+    "device_class": "temperature"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_polling_status",
+   "state": "Parked",
+   "attributes": {
+    "cadence": "parked",
+    "mqtt_connected": true
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_last_data_update",
+   "state": "2026-11-10T14:03:12+00:00",
+   "attributes": {
+    "device_class": "timestamp",
+    "timestamp": "2026-11-10T14:03:12.482913+00:00",
+    "age_seconds": 3
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "sensor.xpeng_g6_last_data_timestamp",
+   "state": "2026-11-10T14:03:12+00:00",
+   "attributes": {
+    "device_class": "timestamp"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "binary_sensor.xpeng_g6_plugged_in",
+   "state": "on",
+   "attributes": {
+    "device_class": "plug"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "binary_sensor.xpeng_g6_credentials_valid",
+   "state": "on",
+   "attributes": {
+    "reason": "ok"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "binary_sensor.xpeng_g6_mqtt_connected",
+   "state": "on",
+   "attributes": {
+    "device_class": "connectivity"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "binary_sensor.xpeng_g6_doors",
+   "state": "off",
+   "attributes": {
+    "device_class": "door"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "lock.xpeng_g6_door_lock",
+   "state": "locked",
+   "attributes": {},
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "switch.xpeng_g6_maximum_heating",
+   "state": "off",
+   "attributes": {},
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "number.xpeng_g6_charge_limit",
+   "state": "90",
+   "attributes": {
+    "unit_of_measurement": "%"
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  },
+  {
+   "entity_id": "device_tracker.xpeng_g6_location",
+   "state": "home",
+   "attributes": {
+    "source_type": "gps",
+    "latitude": 10.0,
+    "longitude": 20.0,
+    "gps_accuracy": 0,
+    "speed": 0.0,
+    "bearing": 212.0,
+    "coord_valid": true,
+    "fix_age_s": 2710
+   },
+   "last_updated": "2026-11-10T14:05:00+00:00"
+  }
+ ]
+}
