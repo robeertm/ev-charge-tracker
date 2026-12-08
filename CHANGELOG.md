@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.226 (2026-12-08)
+
 ### Fixed
 
 - **A local day takes its kilometres from one source.** The day before a vendor boundary could show too many km (e.g. 12.6 km instead of ≈ 9): the end of a charge, stored to the hour only ("17:00" for a charge that ended earlier), was read as an odometer reading at the boundary, and the day mixed the vendor's km with odometer km. Now charge times only count as odometer readings with a known minute; a vendor day with odometer readings on one side of midnight only gives that side its odometer km and the other side the rest of the vendor's distance (57.1 km in the report, 56.7 km after midnight → 0.4 km before); the km of a day are either the odometer's (when it covers the whole day) or the vendor's km of its parts, never a mix, and the parts of a vendor day never add up to more than it drove.
