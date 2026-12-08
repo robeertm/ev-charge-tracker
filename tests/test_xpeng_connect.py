@@ -184,6 +184,10 @@ def test_assistant_without_helper_and_without_vehicle():
     try:
         res = _run(d, r"""
 xc.HELPER_OPEN = FakeHelper(None)
+# The native case on purpose: the test itself may run inside a container
+# (the NAS test image does), where the page rightly shows another case.
+from services import runtime_env
+runtime_env._cached = False         # as on a native install
 out = {}
 with app.app_context():
     for v in Vehicle.query.all(): db.session.delete(v)

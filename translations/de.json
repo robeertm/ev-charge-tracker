@@ -2540,7 +2540,7 @@
   "dash.km_by_recup_tip": "zurückgewonnen ÷ (verbraucht + zurückgewonnen) × gefahrene Strecke",
   "energy.sum_note": "Ø Verbrauch = {kwh} kWh ÷ {km} {u_dist} = {per100} {u_cons} (alles inkl. Parken). Nur Fahrt: {drive_kwh} kWh → {drive} {u_cons}.",
   "energy.drive_per100": "Fahrt ({u_cons})",
-  "energy.vendor_note": "Warum die XPENG-App andere Zahlen zeigt: Ihr Tag endet bei uns um 17:00 Uhr (im Sommer 18:00, Mitternacht in China), und ihr Verbrauchswert zählt nur die Energie, während das Auto rollt (Tempo über 0). Hier gilt immer kWh ÷ km derselben Stunden. Jeder XPENG-Tag wird an unserer Mitternacht nach Tacho aufgeteilt (Fahrt und Rekuperation nach km, Parken nach Stunden); ein Tag bleibt vorläufig, bis der XPENG-Bericht des Folgetags da ist.",
+  "energy.vendor_note": "Warum die XPENG-App andere Zahlen zeigt: Ihr Tag endet bei uns um 17:00 Uhr (im Sommer 18:00, Mitternacht in China), und ihr Verbrauchswert zählt nur die Energie, während das Auto rollt (Tempo über 0). Hier gilt immer kWh ÷ Strecke derselben Stunden. Jeder XPENG-Tag wird an unserer Mitternacht nach Tacho aufgeteilt (Fahrt und Rekuperation nach Strecke, Parken nach Stunden); ein Tag bleibt vorläufig, bis der XPENG-Bericht des Folgetags da ist.",
   "energy.vendor_cut_note": "Tage mit Uhrzeit folgen dem XPENG-Tag, weil für die Grenze keine Tacho-Werte vorliegen.",
   "xpc.lv_xt_need_both": "Erst die Dateien auswählen und das Häkchen setzen.",
   "xpc.lv_xt_need_files": "Erst die Dateien auswählen.",
