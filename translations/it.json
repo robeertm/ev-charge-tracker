@@ -2537,12 +2537,13 @@
   "energy.window_note": "Energia da {window}",
   "dash.energy_30d_note": "Media = kWh totali ÷ {u_dist} (parcheggio incluso) · solo guida {drive} {u_cons} · giorni {first}–{last}",
   "dash.sum_since": "{kwh} kWh ÷ {km} {u_dist} · dal {day}",
-  "dash.km_by_recup_tip": "recuperato ÷ (consumato + recuperato) × distanza percorsa",
+  "dash.km_by_recup_tip": "recuperato ÷ consumo senza recupero. Senza recupero l'auto consuma (consumato + recuperato) ÷ distanza; la media accanto è al netto del recupero.",
   "energy.sum_note": "Consumo medio = {kwh} kWh ÷ {km} {u_dist} = {per100} {u_cons} (tutto, parcheggio incluso). Solo guida: {drive_kwh} kWh → {drive} {u_cons}.",
   "energy.drive_per100": "Guida ({u_cons})",
   "energy.vendor_note": "Perché l’app XPENG mostra altri valori: il suo giorno qui finisce alle 17:00 (18:00 d’estate, mezzanotte in Cina) e il suo valore di consumo conta solo l’energia mentre l’auto si muove (velocità sopra 0). Qui vale sempre kWh ÷ distanza delle stesse ore. Ogni giorno XPENG viene diviso alla nostra mezzanotte secondo il contachilometri (guida e recupero in base alla distanza, parcheggio in base alle ore); un giorno resta provvisorio finché non arriva il rapporto XPENG del giorno dopo.",
   "energy.vendor_cut_note": "I giorni con orario seguono il giorno XPENG perché mancano letture del contachilometri al confine.",
   "xpc.lv_xt_need_both": "Prima scegli i file e spunta la casella.",
   "xpc.lv_xt_need_files": "Prima scegli i file.",
-  "xpc.lv_xt_need_check": "Prima spunta la casella."
+  "xpc.lv_xt_need_check": "Prima spunta la casella.",
+  "dash.recup_basis": "{pct} % della distanza dal {day} · calcolato con {cons} {u_cons} senza recupero"
 }

@@ -1216,7 +1216,10 @@
                    per km) — the same formula as for charge-based figures #}
                 {% set ek_km = ek_all.km * ek_all.kwh_recovered / (ek_all.kwh_total + ek_all.kwh_recovered) if (ek_all.kwh_total or 0) + (ek_all.kwh_recovered or 0) > 0 else 0 %}
                 <div class="kpi-value text-secondary" title="{{ t('dash.km_by_recup_tip') }}">{{ nf(ek_km|dist, 0) }} {{ dist_unit() }}</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ nf(ek_km / ek_all.km * 100) }} % {{ t('dash.of_driven_since', day=ek.since.strftime('%d.%m.%Y')) }}</div>
+                {# v3.0.226: the consumption the km are worked out with stands
+                   beside them — recovered kWh ÷ this figure gives the km #}
+                {% set ek_gross = (ek_all.kwh_total + ek_all.kwh_recovered) / ek_all.km * 100 %}
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.recup_basis', pct=nf(ek_km / ek_all.km * 100), day=ek.since.strftime('%d.%m.%Y'), cons=nf(ek_gross|per_dist)) }}</div>
                 {% elif not stats.km_basis_ok %}
                 <div class="kpi-value text-secondary">—</div>
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.basis_missing') }}</div>

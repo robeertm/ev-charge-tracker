@@ -54,16 +54,18 @@ R07 = row('2026-12-07', 57.1, 16.7, 14.5, 11.8, 2.7, 3.4, '2026-12-07 20:49:55')
 R08 = row('2026-12-08', 56.0, 18.0, 15.0, 12.6, 2.4, 3.0, '2026-12-08 21:05:00')
 
 # Odometer of the same car: synced readings, parking spells (arrival + last
-# sighting), and a charge 06.12. 15:35–17:00 at 485 km.
+# sighting), and the start of a charge 06.12. 15:35 at 485 km. Its end is
+# stored to the hour only ("17:00") and therefore is NOT a reading — v3.0.225
+# took it for one and gave 06.12. 12.6 km instead of ≈ 9 (v3.0.226).
 ODO = [
-    ('2026-12-06 15:35:00', 485), ('2026-12-06 17:00:00', 485),
+    ('2026-12-06 15:35:00', 485),
     ('2026-12-06 19:36:56', 489), ('2026-12-06 21:11:39', 489),
     ('2026-12-07 06:20:12', 489), ('2026-12-07 07:00:30', 506),
     ('2026-12-07 11:12:18', 507), ('2026-12-07 15:00:27', 507),
     ('2026-12-07 15:10:31', 511), ('2026-12-07 15:20:33', 525),
     ('2026-12-07 15:30:39', 529), ('2026-12-07 16:32:17', 529),
     ('2026-12-07 16:42:23', 535), ('2026-12-07 16:52:27', 542),
-    ('2026-12-07 17:02:35', 546), ('2026-12-07 17:12:44', 550),
+    ('2026-12-07 17:00:00', 545.7), ('2026-12-07 17:02:35', 546), ('2026-12-07 17:12:44', 550),
     ('2026-12-07 17:22:50', 555), ('2026-12-07 17:42:54', 555),
     ('2026-12-07 17:52:54', 557), ('2026-12-07 18:02:58', 557),
     ('2026-12-07 18:13:03', 560), ('2026-12-07 18:23:09', 577),
@@ -123,9 +125,10 @@ def test_vendor_day_is_a_china_calendar_day():
 def test_report_km_match_the_odometer_from_17_to_17_not_the_local_day():
     o = odo()
     a, b = ed.vendor_window(R07.day, tz=BERLIN)
-    china_day = o.at(b) - o.at(a)
+    assert o.at(a) is None                    # no reading near 06.12. 17:00
+    after_midnight = o.at(b) - o.at(datetime(2026, 12, 7))
     local_day = o.at(datetime(2026, 12, 8)) - o.at(datetime(2026, 12, 7))
-    assert abs(china_day - R07.km) < 4                        # ≈ 60 vs 57.1
+    assert after_midnight == pytest.approx(56.7)              # of the vendor's 57.1
     assert local_day == 95 and abs(local_day - R07.km) > 30
 
 
@@ -155,10 +158,12 @@ def test_with_the_next_vendor_day_the_local_day_recalculates_itself():
     assert d7.km == pytest.approx(95, abs=0.2) and d7.tacho_km == 95
     assert d7.kwh_total == pytest.approx(d7.kwh_drive + d7.kwh_park, abs=0.01)
     assert d7.kwh_per_100km == ed.per100(d7.kwh_total, d7.km)
-    # drive energy follows the kilometres: 17:00–24:00 drove 584 − 545 km of
-    # the next vendor day's 623 − 545 km
-    early_share = (584 - (542 + 4 * (452 / 608))) / (623 - (542 + 4 * (452 / 608)))
-    expect = R07.kwh_drive * (1 - 4 / (545 - 485)) + R08.kwh_drive * early_share
+    assert d7.km_source == 'odometer'
+    # drive energy follows the kilometres: 00:00–17:00 drove 56.7 of the
+    # vendor's 57.1 km, 17:00–24:00 drove 584 − 545.7 of the next vendor
+    # day's 623 − 545.7 km
+    early_share = (584 - 545.7) / (623 - 545.7)
+    expect = R07.kwh_drive * 56.7 / 57.1 + R08.kwh_drive * early_share
     assert d7.kwh_drive == pytest.approx(expect, abs=0.15)
     # parked energy follows the hours: 17 h of one vendor day, 7 h of the next
     assert d7.kwh_park == pytest.approx(R07.kwh_park * 17 / 24 + R08.kwh_park * 7 / 24, abs=0.01)
@@ -204,6 +209,68 @@ def test_csv_figures_divide_like_the_page():
         if v['provisional'] == '1' or not v['kwh_per_100km']:
             continue
         assert float(v['kwh_per_100km']) == ed.per100(float(v['kwh_total']), float(v['km']))
+
+
+# ── 4. a day's km: odometer or vendor, never a mix (v3.0.226) ─────────
+@needs_tz
+def test_the_day_before_gets_only_the_overhang_not_a_guessed_reading():
+    """06.12.: vendor 8.6 km (05.12. 17:00 – 06.12. 17:00) plus what the next
+    vendor day drove before our midnight: 57.1 − (545.7 − 489) = 0.4 km."""
+    now = datetime(2026, 12, 8, 22, 0)
+    days = {d.day: d for d in ed.calendar_days([R05, R06, R07, R08], odo(now), now=now, tz=BERLIN)}
+    d6, d7 = days[date(2026, 12, 6)], days[date(2026, 12, 7)]
+    assert d6.km == pytest.approx(9.0, abs=0.05) and d6.km_source == 'vendor'
+    assert d7.km == 95 and d7.km_source == 'odometer'
+    # 06. + 07. = vendor 06.12. + vendor 07.12. + odometer after 07.12. 17:00
+    assert d6.km + d7.km == pytest.approx(R06.km + R07.km + (584 - 545.7), abs=0.1)
+    # never more than the vendor days involved plus the odometer overhang
+    assert d6.km <= R06.km + R07.km
+
+
+@needs_tz
+def test_each_day_takes_its_km_from_one_source():
+    now = datetime(2026, 12, 8, 22, 0)
+    for d in ed.calendar_days([R05, R06, R07, R08], odo(now), now=now, tz=BERLIN):
+        parts_km = round(sum(p[3] for p in d.parts if p[3] is not None), 1)
+        if d.km_source == 'odometer':
+            assert d.km == d.tacho_km and d.whole_day and d.cut == 'local'
+        else:
+            assert d.km == parts_km
+        # the vendor parts of one vendor day never add up to more than it drove
+    for r in (R05, R06, R07, R08):
+        got = sum(p[3] for d in ed.calendar_days([R05, R06, R07, R08], odo(now), now=now, tz=BERLIN)
+                  for p in d.parts if p[0] is r)
+        assert got == pytest.approx(r.km, abs=0.1)
+
+
+@needs_tz
+def test_the_30_day_block_adds_up_from_the_days():
+    now = datetime(2026, 12, 8, 22, 0)
+    days = ed.complete(ed.calendar_days([R05, R06, R07, R08], odo(now), now=now, tz=BERLIN))
+    s = ed.summarize(days)
+    assert s['km'] == pytest.approx(sum(d.km for d in days), abs=0.05)
+    assert s['kwh_total'] == pytest.approx(sum(d.kwh_total for d in days), abs=0.05)
+    assert s['kwh_per_100km'] == ed.per100(s['kwh_total'], s['km'])
+
+
+def test_a_charge_end_known_to_the_hour_only_is_no_odometer_reading():
+    c = NS(date=date(2026, 12, 6), charge_hour=15, charge_start_min=35,
+           charge_end_hour=17, charge_end_min=0, odometer=485, needs_review=False)
+    assert ed.charge_samples(c) == [(datetime(2026, 12, 6, 15, 35), 485)]
+    c.charge_end_min = None
+    assert ed.charge_samples(c) == [(datetime(2026, 12, 6, 15, 35), 485)]
+    c.charge_end_min = 20
+    assert ed.charge_samples(c)[-1] == (datetime(2026, 12, 6, 17, 20), 485)
+
+
+def test_overhang_rule():
+    # odometer only after midnight: the rest of the vendor km went before
+    assert ed._drive_share_before_midnight(57.1, None, 489, 545.7) == pytest.approx(0.4 / 57.1)
+    # odometer only before midnight: those km before, the rest after
+    assert ed._drive_share_before_midnight(20.0, 100, 105, None) == pytest.approx(0.25)
+    # more odometer km than the vendor counted: nothing left before midnight
+    assert ed._drive_share_before_midnight(50.0, None, 489, 545.7) == 0.0
+    assert ed._drive_share_before_midnight(20.0, None, None, 120) is None
 
 
 def test_a_late_evening_fetch_catches_the_vendor_day():

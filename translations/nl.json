@@ -2537,12 +2537,13 @@
   "energy.window_note": "Energie van {window}",
   "dash.energy_30d_note": "Gem. = kWh totaal ÷ {u_dist} (incl. geparkeerd) · alleen rijden {drive} {u_cons} · dagen {first}–{last}",
   "dash.sum_since": "{kwh} kWh ÷ {km} {u_dist} · sinds {day}",
-  "dash.km_by_recup_tip": "teruggewonnen ÷ (verbruikt + teruggewonnen) × gereden afstand",
+  "dash.km_by_recup_tip": "teruggewonnen ÷ verbruik zonder recuperatie. Zonder recuperatie verbruikt de auto (verbruikt + teruggewonnen) ÷ afstand; het gemiddelde ernaast is na recuperatie.",
   "energy.sum_note": "Gem. verbruik = {kwh} kWh ÷ {km} {u_dist} = {per100} {u_cons} (alles incl. geparkeerd). Alleen rijden: {drive_kwh} kWh → {drive} {u_cons}.",
   "energy.drive_per100": "Rijden ({u_cons})",
   "energy.vendor_note": "Waarom de XPENG-app andere cijfers toont: haar dag eindigt hier om 17:00 uur (18:00 in de zomer, middernacht in China), en haar verbruikswaarde telt alleen de energie terwijl de auto rijdt (snelheid boven 0). Hier geldt altijd kWh ÷ afstand van dezelfde uren. Elke XPENG-dag wordt op onze middernacht volgens de kilometerteller verdeeld (rijden en recuperatie naar afstand, parkeren naar uren); een dag blijft voorlopig tot het XPENG-rapport van de volgende dag binnen is.",
   "energy.vendor_cut_note": "Dagen met tijden volgen de XPENG-dag, omdat er voor de grens geen tellerstanden zijn.",
   "xpc.lv_xt_need_both": "Kies eerst de bestanden en zet het vinkje.",
   "xpc.lv_xt_need_files": "Kies eerst de bestanden.",
-  "xpc.lv_xt_need_check": "Zet eerst het vinkje."
+  "xpc.lv_xt_need_check": "Zet eerst het vinkje.",
+  "dash.recup_basis": "{pct} % van de afstand sinds {day} · gerekend met {cons} {u_cons} zonder recuperatie"
 }

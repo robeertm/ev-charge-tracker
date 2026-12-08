@@ -2537,12 +2537,13 @@
   "energy.window_note": "Energy from {window}",
   "dash.energy_30d_note": "Avg. = total kWh ÷ {u_dist} (incl. parked) · driving only {drive} {u_cons} · days {first}–{last}",
   "dash.sum_since": "{kwh} kWh ÷ {km} {u_dist} · since {day}",
-  "dash.km_by_recup_tip": "recovered ÷ (used + recovered) × distance driven",
+  "dash.km_by_recup_tip": "recovered ÷ consumption without regeneration. Without regeneration the car needs (used + recovered) ÷ distance; the average beside it is after regeneration.",
   "energy.sum_note": "Avg. consumption = {kwh} kWh ÷ {km} {u_dist} = {per100} {u_cons} (everything incl. parked). Driving only: {drive_kwh} kWh → {drive} {u_cons}.",
   "energy.drive_per100": "Driving ({u_cons})",
   "energy.vendor_note": "Why the XPENG app shows other figures: its day ends at 17:00 here (18:00 in summer, midnight in China), and its consumption figure counts only the energy while the car is moving (speed above 0). Here it is always kWh ÷ distance of the same hours. Each XPENG day is split at our midnight by the odometer (driving and recuperation by distance, parked by hours); a day stays provisional until the XPENG report of the following day is in.",
   "energy.vendor_cut_note": "Days with times follow the XPENG day because there are no odometer readings for the boundary.",
   "xpc.lv_xt_need_both": "First choose the files and tick the box.",
   "xpc.lv_xt_need_files": "First choose the files.",
-  "xpc.lv_xt_need_check": "First tick the box."
+  "xpc.lv_xt_need_check": "First tick the box.",
+  "dash.recup_basis": "{pct} % of the distance since {day} · at {cons} {u_cons} without regeneration"
 }

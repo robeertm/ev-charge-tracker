@@ -422,6 +422,16 @@ class CalDay:
             self.kwh_total = round((self.kwh_drive or 0) + (self.kwh_park or 0), 2)
         kms = [p[3] for p in self.parts if p[3] is not None]
         self.km = round(sum(kms), 1) if kms else None
+        self.km_source = 'vendor'
+        # v3.0.226: a day's km come from ONE source — the odometer when it
+        # covers the whole local day and every part is cut at midnight, the
+        # vendor's km of the parts otherwise; never a mix of both
+        if (not self.provisional and self.tacho_km is not None
+                and self.parts and all(p[6] == 'cut' for p in self.parts)
+                and min(p[4] for p in self.parts) == datetime.combine(self.day, datetime.min.time())
+                and max(p[5] for p in self.parts) == datetime.combine(self.day, datetime.min.time()) + timedelta(days=1)):
+            self.km = self.tacho_km
+            self.km_source = 'odometer'
         # speed: distance over driving time, each part's time scaled by its share
         hours = sum(p[0].km * p[1] / p[0].avg_speed_kmh for p in self.parts
                     if p[0].km and p[0].avg_speed_kmh and p[1])
@@ -485,6 +495,33 @@ def _row_end(r, start, end):
     return max(start, upd), False
 
 
+def _drive_share_before_midnight(vendor_km, oa, om, oe):
+    """Share of a vendor day's driving that falls before local midnight.
+
+    * readings at start, midnight and end → odometer km before / all km;
+    * one end unknown → the odometer km on the known side, the rest of the
+      vendor's distance on the other ("overhang"): 57.1 km in the vendor
+      day, 489 → 545.7 after midnight = 56.7 → 0.4 km before;
+    * nothing driven → ``'time'`` (split by hours);
+    * midnight unknown → None (the vendor day stays whole)."""
+    if om is None:
+        return None
+    if oa is not None and oe is not None:
+        if not (oa <= om <= oe):
+            return None
+        dist = oe - oa
+        return (om - oa) / dist if dist > 0 else 'time'
+    if not vendor_km:
+        if oe is not None and oe == om or oa is not None and oa == om:
+            return 'time'
+        return None
+    if oe is not None and oe >= om:
+        return max(0.0, vendor_km - (oe - om)) / vendor_km
+    if oa is not None and om >= oa:
+        return min(1.0, (om - oa) / vendor_km)
+    return None
+
+
 def calendar_days(rows, odometer, now=None, tz=None):
     """Local calendar days from vendor report rows (oldest first).
 
@@ -519,21 +556,27 @@ def calendar_days(rows, odometer, now=None, tz=None):
         if end <= midnight:
             if oa is not None and oe is not None and oe >= oa:
                 day_obj(r.day - timedelta(days=1)).parts.append(
-                    (r, 1.0, 1.0, round(oe - oa, 1), a, end, 'cut'))
+                    (r, 1.0, 1.0, r.km, a, end, 'cut'))
             else:
                 day_obj(r.day).parts.append((r, 1.0, 1.0, r.km, a, end, 'vendor'))
             continue
-        if oa is None or om is None or oe is None or not (oa <= om <= oe):
+        d_early = _drive_share_before_midnight(r.km, oa, om, oe)
+        if d_early is None:
             day_obj(r.day).parts.append((r, 1.0, 1.0, r.km, a, end, 'vendor'))
             continue
         span = (end - a).total_seconds()
         t_early = (midnight - a).total_seconds() / span
-        dist = oe - oa
-        d_early = (om - oa) / dist if dist > 0 else t_early
+        if d_early == 'time':
+            d_early = t_early
+        # v3.0.226: the parts carry the VENDOR's kilometres split by the
+        # share — their sum is the vendor day, never more. Odometer km only
+        # stand for a whole local day the odometer covers (see finish()).
+        km_early = round(r.km * d_early, 1) if r.km is not None else None
+        km_late = round(r.km - km_early, 1) if r.km is not None else None
         day_obj(r.day - timedelta(days=1)).parts.append(
-            (r, d_early, t_early, round(om - oa, 1), a, midnight, 'cut'))
+            (r, d_early, t_early, km_early, a, midnight, 'cut'))
         day_obj(r.day).parts.append(
-            (r, 1 - d_early, 1 - t_early, round(oe - om, 1), midnight, end, 'cut'))
+            (r, 1 - d_early, 1 - t_early, km_late, midnight, end, 'cut'))
 
     newest_final = max(final_days) if final_days else None
     out = []
@@ -572,6 +615,25 @@ def calendar_days(rows, odometer, now=None, tz=None):
     return out
 
 
+def charge_samples(c):
+    """Odometer readings a charge vouches for: the car stood at its start
+    and end. v3.0.226: only times with a known minute — older charges keep
+    the hour only (minute 0 or empty), and "17:00" for a charge that ended
+    at 16:20 put the boundary of a vendor day on the wrong side of a drive
+    home."""
+    if c.odometer is None or getattr(c, 'needs_review', False):
+        return []
+    base = datetime.combine(c.date, datetime.min.time())
+    out = []
+    for h, m in ((c.charge_hour, c.charge_start_min), (getattr(c, 'charge_end_hour', None),
+                                                     getattr(c, 'charge_end_min', None))):
+        if h is not None and m:
+            out.append((base + timedelta(hours=h, minutes=m), c.odometer))
+    if len(out) == 2 and not (timedelta(0) < out[1][0] - out[0][0] < timedelta(hours=24)):
+        out = out[:1]
+    return out
+
+
 def odometer_for(vid, rows):
     """Odometer readings of one car around the report days: synced
     readings, parking spells (the car stood between arrival and the last
@@ -598,14 +660,7 @@ def odometer_for(vid, rows):
             samples.append((seen, pe.odometer_arrived))
     for c in Charge.query.filter(Charge.vehicle_id == vid, Charge.odometer.isnot(None),
                                  Charge.date >= lo.date(), Charge.date <= hi.date()).all():
-        if c.charge_hour is None or c.charge_end_hour is None or getattr(c, 'needs_review', False):
-            continue
-        t0 = datetime.combine(c.date, datetime.min.time()) + timedelta(
-            hours=c.charge_hour, minutes=c.charge_start_min or 0)
-        t1 = datetime.combine(c.date, datetime.min.time()) + timedelta(
-            hours=c.charge_end_hour, minutes=c.charge_end_min or 0)
-        if t1 > t0 and (t1 - t0) < timedelta(hours=24):
-            samples += [(t0, c.odometer), (t1, c.odometer)]
+        samples += charge_samples(c)
     # a reading that disagrees with its neighbours in time order is a typo
     # or a stale echo; the lookup refuses to interpolate across a drop
     return Odometer(samples)
