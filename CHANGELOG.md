@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.225 (2026-12-08)
+
 ### Fixed
 
 - **Averages that add up.** Every consumption average of the daily energy report (dashboard energy card, the consumption tile, Report → Energy per day, months, the export, the range calculator) is now sum kWh ÷ sum km of exactly the days it names, with the sums printed next to it, so the figure can be checked with a calculator. Before, the "30 days" block showed the km-weighted mean of the vendor's daily figure (e.g. Ø 21.2 next to 148.6 kWh / 540 km = 27.5). The main figure counts everything the battery gave (driving + parked); "driving only" is shown beside it. The vendor's own figure counts only the energy while the car moves (speed above 0) and cannot be recomputed from the report; it is no longer shown as a value, the page explains the difference in a footnote, and the export keeps it in its own column. "km by recuperation" uses the gross rate (used + recovered per km), like the charge-based tile. The car's 30-day value on the live card is labelled as the car's.
