@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.231 (2026-12-09)
+
 ### Fixed
 - **A fast charge is recorded as DC, at the place where it happened** (every brand). Measured on a car read every ten minutes whose source never reports "charging" during a fast charge and keeps its position frozen at the last parking place: 36 % → 81 % within about 20 minutes (more than 100 kW on average) was filed as an AC charge "at work" with the work tariff and an AC loss of 17 %. Now:
   - **AC or DC from the power the charge needed**: ΔSoC × usable capacity ÷ time (counted conservatively: SoC two steps smaller, the time between the polls that bracket the charge), or the power the car reports (or voltage × current). Above what an AC point delivers (22 kW, or the car's AC charging power from Settings) it is DC. At home, at work or where earlier confirmed charges were AC, only a power no AC point can deliver turns a charge into DC; a borderline figure stays AC and says why.
