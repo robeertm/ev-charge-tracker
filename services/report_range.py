@@ -249,6 +249,41 @@ def _km_basis(charges, trips, start: date, end: date, vehicle_id: int | None):
     return 0.0, 'none', start, end
 
 
+def _fleet_km_basis(charges, trips, start: date, end: date, vehicle_id: int | None):
+    """``_km_basis`` per car, added up — and the charges the ratios use.
+
+    v3.0.228: in the fleet view (``vehicle_id`` None) the readings of ALL cars
+    went into one span: the highest odometer of one car minus the lowest of
+    another (two cars of 1 350 and 1 400 km tracked became 1 400 km, and
+    consumption 20.9 where the dashboard says 10.6). Every car forms its own
+    span and its own ratio charges; the kilometres add up — the same rule as
+    ``stats_service.tracked_basis``. One car (or a car picked) is unchanged.
+
+    Returns ``(km, source, basis_from, basis_to, ratio_charges)``.
+    """
+    ids = {c.vehicle_id for c in charges} | {t.vehicle_id for t in trips}
+    if vehicle_id is not None or len(ids) < 2:
+        km, source, km_from, km_to = _km_basis(charges, trips, start, end, vehicle_id)
+        return km, source, km_from, km_to, ([c for c in charges if km_from <= c.date <= km_to]
+                                           if km > 0 else [])
+    total, sources, froms, tos, ratio = 0.0, [], [], [], []
+    for vid in sorted(ids, key=lambda v: (v is None, v or 0)):
+        ch = [c for c in charges if c.vehicle_id == vid]
+        tr = [t for t in trips if t.vehicle_id == vid]
+        km, source, km_from, km_to = _km_basis(ch, tr, start, end, vid)
+        if km <= 0:
+            continue
+        total += km
+        sources.append(source)
+        froms.append(km_from)
+        tos.append(km_to)
+        ratio += [c for c in ch if km_from <= c.date <= km_to]
+    if total <= 0:
+        return 0.0, 'none', start, end, []
+    source = sources[0] if len(set(sources)) == 1 else 'odometer'
+    return total, source, min(froms), max(tos), ratio
+
+
 def build_report(start: date, end: date, lang: str = 'de',
                  vehicle_id: int | None = None) -> dict:
     """The heavy lifter — queries Charge + VehicleTrip + ParkingEvent for
@@ -336,9 +371,8 @@ def build_report(start: date, end: date, lang: str = 'de',
     # highest reading inside the window minus the last reading before it
     # (or the first inside it). Trip km remain for the trip plots and are
     # the fallback when no odometer was ever recorded.
-    total_km, km_source, km_from, km_to = _km_basis(charges, trips, start, end, vehicle_id)
-    # Ratios only over the days that have kilometre data (see _km_basis).
-    ratio_charges = [c for c in charges if km_from <= c.date <= km_to] if total_km > 0 else []
+    total_km, km_source, km_from, km_to, ratio_charges = _fleet_km_basis(
+        charges, trips, start, end, vehicle_id)
     ratio_cost = sum(_safe(c.total_cost) for c in ratio_charges)
     ratio_kwh = sum(_safe(c.kwh_loaded) for c in ratio_charges)
     ratio_co2_kg = sum(_safe(c.co2_kg) for c in ratio_charges)

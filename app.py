@@ -6771,8 +6771,34 @@ def register_routes(app):
 
     @app.route('/api/stats')
     def api_stats():
+        """The dashboard's summary figures, in km (never in the display unit).
+
+        v3.0.228: follows the vehicle picker like the dashboard, the report
+        and the PDF — before, it always answered for the whole fleet while the
+        page showed one car. ``?vehicle_id=<id>|all`` asks for a car or the
+        fleet explicitly. ``energy_report`` carries the headline figures of a
+        car with a vendor energy report (the ones the dashboard tiles and the
+        PDF print), or null."""
         from services.stats_service import get_summary_stats
-        return jsonify(get_summary_stats())
+        from services import energy_days as _ed
+        raw = request.args.get('vehicle_id')
+        if raw is None:
+            picked = _active_vehicle_id()
+        elif raw == 'all':
+            picked = 'all'
+        else:
+            try:
+                picked = int(raw)
+            except (TypeError, ValueError):
+                return jsonify({'error': 'invalid vehicle_id'}), 400
+        vid = picked if isinstance(picked, int) else None
+        stats = get_summary_stats(vehicle_id=vid)
+        if stats:
+            hl = _ed.headline_for(vid) if vid is not None else None
+            stats = dict(stats)
+            stats['energy_report'] = ({k: (v.isoformat() if hasattr(v, 'isoformat') else v)
+                                       for k, v in hl.items()} if hl else None)
+        return jsonify(stats)
 
     # ── BRAND FEATURE MATRIX ──────────────────────────────────
     @app.route('/api/vehicle/features/<brand>')

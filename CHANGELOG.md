@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Number invariants test bench** (`tests/test_zahlen_invarianten.py`). One demo database with two cars (car 2's cloud reports miles, it has the daily energy report) is read through the dashboard, Report → Energy per day, the statistics service, the report feed, the PDF export and the API, in km and in miles. It pins: a period is the sum of its days (months, years, AC/DC, cumulative chart, every range of the energy report and its export); kWh/100 km is kWh ÷ km of the same sums; kilometres by recuperation are worked out with the consumption the tile names; every page prints the same figure to the printed digit; in miles each value is the km value ÷ 1.609344; the API stays in km.
+
+### Fixed
+
+- **A car with a vendor energy report prints one consumption, one recuperation and one km-by-recuperation.** The dashboard tiles showed the report's figures while the PDF export still printed the charge-based ones (e.g. 20.4 against 11.1 kWh/100 km, 71.5 against 126 kWh recovered). Dashboard, PDF and API now take them from one function; the PDF also drops the trip-estimated recuperation-by-period page for such a car, like the dashboard.
+- **`/api/stats` follows the vehicle picker** like the dashboard, report and PDF (it always answered for the whole fleet), accepts `?vehicle_id=<id>|all` and carries the report car's headline figures as `energy_report`.
+- **Fleet report: kilometres per car, added up.** In the fleet view the report page formed one kilometre span over all cars' odometers (two cars of 1 350 and 1 400 km tracked gave 1 400 km and 20.9 kWh/100 km, the dashboard said 10.6). Each car now has its own span and its own charges for the ratios; the kilometres add up.
+
 ## v3.0.228 (2026-12-09)
 
 ### Fixed

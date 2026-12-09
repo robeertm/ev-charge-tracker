@@ -790,6 +790,44 @@ def to_csv(rows) -> str:
     return buf.getvalue()
 
 
+def headline(summary: dict | None, since=None) -> dict | None:
+    """The three headline figures of a car that has a vendor energy report —
+    consumption, recuperation and the kilometres it brought — from ONE
+    summary (sum kWh / sum km of finished days). Dashboard tiles, the PDF
+    report and the API all print THESE values, so the same name never shows
+    two numbers (v3.0.228).
+
+    ``recup_km`` is the recovered energy at the gross rate: used + recovered
+    per distance (``gross_per100``), i.e. what the car would have needed
+    without regeneration. None when the summary cannot form a consumption.
+    """
+    if not summary:
+        return None
+    km, total, rec = summary.get('km'), summary.get('kwh_total'), summary.get('kwh_recovered')
+    per = summary.get('kwh_per_100km')
+    if not (per and km and total):
+        return None
+    out = {'per100': per, 'km': km, 'kwh_total': total, 'recovered': rec,
+           'since': since, 'recup_km': None, 'gross_per100': None, 'recup_share_pct': None}
+    if rec is not None and (total or 0) + rec > 0:
+        out['recup_km'] = km * rec / (total + rec)
+        out['gross_per100'] = (total + rec) / km * 100
+        out['recup_share_pct'] = out['recup_km'] / km * 100
+    return out
+
+
+def headline_for(vid, now=None) -> dict | None:
+    """``headline`` of one car over every finished day, or None without a
+    vendor report (or without a usable consumption)."""
+    if not isinstance(vid, int):
+        return None
+    days = days_for(vid, now=now)
+    done = complete(days)
+    if not done:
+        return None
+    return headline(summarize(done), since=done[0].day)
+
+
 def dashboard_card(vid, now=None) -> dict | None:
     """What the dashboard's energy card shows for one car, or None.
 
@@ -802,12 +840,14 @@ def dashboard_card(vid, now=None) -> dict | None:
     done = complete(days)
     last = days[-1]
     w30 = window(done, 30)
+    summary_all = summarize(done)
     return {
         'vehicle_id': vid,
         'last': last,
         'last_driven': (last.km or 0) > 0 or (last.tacho_km or 0) > 0,
         'summary30': summarize(w30),
-        'summary_all': summarize(done),
+        'summary_all': summary_all,
+        'headline': headline(summary_all, since=(done or days)[0].day),
         'since': (done or days)[0].day,
         'w30_from': w30[0].day if w30 else None,
         'w30_to': w30[-1].day if w30 else None,

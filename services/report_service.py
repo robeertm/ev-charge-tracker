@@ -349,6 +349,14 @@ def generate_report(vehicle_id=None, car_name=None):
     if not stats:
         return None
 
+    # v3.0.228: a car with a vendor energy report prints the SAME consumption,
+    # recuperation and km-by-recuperation as the dashboard (one function:
+    # services.energy_days.headline_for), not a charge-based second answer
+    from services import energy_days as _ed
+    try:
+        hl = _ed.headline_for(vehicle_id) if isinstance(vehicle_id, int) else None
+    except Exception:
+        hl = None
     monthly = get_monthly_stats(vehicle_id=vehicle_id)
     yearly = get_yearly_stats(vehicle_id=vehicle_id)
     acdc = get_ac_dc_stats(vehicle_id=vehicle_id)
@@ -384,14 +392,17 @@ def generate_report(vehicle_id=None, car_name=None):
     if stats.get('total_km', 0) > 0:
         kpi_rows.append([
             (_t('dash.odometer_label'), f"{_U.dist(stats['total_km']):,.0f}", _U.dist_label()),
-            (_t('dash.consumption'), f"{_U.per_dist(stats['consumption_with_recup']):.1f}", _U.cons_label()),
+            (_t('dash.consumption'),
+             f"{_U.per_dist(hl['per100'] if hl else stats['consumption_with_recup']):.1f}", _U.cons_label()),
             (_t('rpdf.cost_per100'), f"{_U.cur_code()} {_U.per_dist(stats['cost_per_100km']):.2f}", ''),
-            (_t('dash.recuperation'), f"{stats['total_recuperation']:,.0f}", 'kWh'),
+            (_t('dash.recuperation'),
+             f"{(hl['recovered'] if hl and hl['recovered'] is not None else stats['total_recuperation']):,.0f}", 'kWh'),
         ])
         kpi_rows.append([
             (_t('dash.charge_cycles'), str(stats['charge_cycles']), ''),
             (_t('rpdf.recup_cycles'), str(stats['recup_cycles']), ''),
-            (_t('dash.km_by_recup'), f"{_U.dist(stats['recup_extra_km'], 0):,}", _U.dist_label()),
+            (_t('dash.km_by_recup'),
+             f"{_U.dist(hl['recup_km'] if hl and hl['recup_km'] is not None else stats['recup_extra_km'], 0):,}", _U.dist_label()),
             (_t('rpdf.net_per100'), f"{_U.cur_code()} {_U.per_dist(stats['net_cost_per_100km']):.2f}", ''),
         ])
     pdf.kpi_table(kpi_rows)
@@ -469,7 +480,7 @@ def generate_report(vehicle_id=None, car_name=None):
 
     # === Recuperation by period (combined measured + km × rate fallback) ===
     regen_stats = stats.get('regen_stats')
-    if regen_stats:
+    if regen_stats and not hl:      # the dashboard hides these buckets for a car with a report too
         pdf.add_page()
         pdf.section_title(_t('dash.regen_by_period'))
         pdf.set_font('Helvetica', 'I', 8)

@@ -1152,8 +1152,10 @@
    range "All"), labelled with their source and start. Charge-derived
    values stay for every other car and for the fleet view. #}
 {% set ek = energy_cards[0] if energy_cards|length == 1 and active_vehicle_filter != 'all' else none %}
-{% set ek_all = ek.summary_all if ek else none %}
-{% set ek_ok = ek_all and ek_all.kwh_per_100km and ek_all.km and ek_all.kwh_total %}
+{# v3.0.228: the figures come from ONE function (energy_days.headline) — the
+   PDF report and /api/stats print the same values #}
+{% set ek_h = ek.headline if ek else none %}
+{% set ek_ok = ek_h is not none %}
 {% if stats.total_km > 0 %}
 <!-- KPI Cards Row 2: km-basiert -->
 <div class="row g-2 mb-3">
@@ -1173,8 +1175,8 @@
                 {% if ek_ok %}
                 {# v3.0.225: sum kWh / sum km of the finished report days, with
                    the two sums printed — divides to the figure above #}
-                <div class="kpi-value text-warning">{{ nf(ek_all.kwh_per_100km|per_dist) }}<small class="text-nowrap"> {{ cons_unit() }}</small></div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.sum_since', kwh=nf(ek_all.kwh_total), km=nf(ek_all.km|dist), day=ek.since.strftime('%d.%m.%Y')) }}</div>
+                <div class="kpi-value text-warning">{{ nf(ek_h.per100|per_dist) }}<small class="text-nowrap"> {{ cons_unit() }}</small></div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.sum_since', kwh=nf(ek_h.kwh_total), km=nf(ek_h.km|dist), day=ek.since.strftime('%d.%m.%Y')) }}</div>
                 {% else %}
                 {% if stats.km_basis_ok %}
                 <div class="kpi-value text-warning" title="{{ t('dash.basis_tip', km=nf(stats.km_basis|dist, 0), day=stats.km_basis_from.strftime('%d.%m.%Y') if stats.km_basis_from else '') }}">{{ nf(stats.consumption_with_recup|per_dist) }}<small class="text-nowrap"> {{ cons_unit() }}</small></div>
@@ -1191,8 +1193,8 @@
         <div class="card kpi-card h-100 border-success">
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('dash.recuperation') }}{% if stats.recup_rate_source == 'measured' %} <i class="bi bi-broadcast text-success" title="{{ t('dash.regen_auto') }}"></i>{% elif stats.recup_rate_source == 'report' %} <i class="bi bi-file-earmark-bar-graph text-success" title="{{ t('dash.regen_report') }}"></i>{% endif %}</div>
-                {% if ek_ok and ek_all.kwh_recovered is not none %}
-                <div class="kpi-value text-success">{{ nf(ek_all.kwh_recovered) }} kWh</div>
+                {% if ek_ok and ek_h.recovered is not none %}
+                <div class="kpi-value text-success">{{ nf(ek_h.recovered) }} kWh</div>
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.by_vehicle_since', day=ek.since.strftime('%d.%m.%Y')) }}</div>
                 {% else %}
                 <div class="kpi-value text-success">{{ nf(stats.total_recuperation, 0) }} kWh</div>
@@ -1211,15 +1213,13 @@
         <div class="card kpi-card h-100 border-secondary">
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('dash.km_by_recup') }}</div>
-                {% if ek_ok and ek_all.kwh_recovered is not none %}
+                {% if ek_ok and ek_h.recup_km is not none %}
                 {# v3.0.225: recovered energy at the gross rate (used + recovered
                    per km) — the same formula as for charge-based figures #}
-                {% set ek_km = ek_all.km * ek_all.kwh_recovered / (ek_all.kwh_total + ek_all.kwh_recovered) if (ek_all.kwh_total or 0) + (ek_all.kwh_recovered or 0) > 0 else 0 %}
-                <div class="kpi-value text-secondary" title="{{ t('dash.km_by_recup_tip') }}">{{ nf(ek_km|dist, 0) }} {{ dist_unit() }}</div>
+                <div class="kpi-value text-secondary" title="{{ t('dash.km_by_recup_tip') }}">{{ nf(ek_h.recup_km|dist, 0) }} {{ dist_unit() }}</div>
                 {# v3.0.226: the consumption the km are worked out with stands
                    beside them — recovered kWh ÷ this figure gives the km #}
-                {% set ek_gross = (ek_all.kwh_total + ek_all.kwh_recovered) / ek_all.km * 100 %}
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.recup_basis', pct=nf(ek_km / ek_all.km * 100), day=ek.since.strftime('%d.%m.%Y'), cons=nf(ek_gross|per_dist)) }}</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.recup_basis', pct=nf(ek_h.recup_share_pct), day=ek.since.strftime('%d.%m.%Y'), cons=nf(ek_h.gross_per100|per_dist)) }}</div>
                 {% elif not stats.km_basis_ok %}
                 <div class="kpi-value text-secondary">—</div>
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.basis_missing') }}</div>
