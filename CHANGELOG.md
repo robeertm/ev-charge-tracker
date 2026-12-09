@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.232 (2026-12-09)
+
 ### Added
 - **Discounts** (new page `/discounts`): vouchers or credit in money, free kWh, percentage coupons (optional cap per use) and points with a value per point, each with a provider, a note and a "valid until" date. The balance of an account is the sum of its ledger (grants, credits, redemptions), never a stored number. Points are credited by hand or for a charge, and can be redeemed on a charge or paid out.
 - **"Apply a discount" in the charge form** (new charge, edit page and the history dialog, shown once the install has any discount): the open discounts of the charge's provider, the one that fits preselected only when it is the only one, a preview of the saving and the net price. Nothing is booked before the charge is saved with a choice; a remainder stays on the voucher or points account; an expired discount is not offered (the date of the charge counts) and is refused if posted anyway; saving again with another choice (or none) first gives the old redemption back, and deleting the charge returns it.
