@@ -1,0 +1,12 @@
+{
+ "_comment": "saic-ismart-client-ng answers (VehicleListResp, VehicleStatusResp, ChrgMgmtDataResp) by their own field names; made up values. mileage and fuelRangeElec are tenths of a km, bmsPackSOCDsp tenths of a percent.",
+ "vinList": [{"vin": "LSJ00000000000001", "modelName": "MG4 Electric", "name": "Test", "series": "EH32"}],
+ "status": {"basicVehicleStatus": {"mileage": 123450, "fuelRangeElec": 3120, "batteryVoltage": 126, "lockStatus": 1}},
+ "mgmt": {
+  "charging": {"bmsChrgSts": 1, "bmsPackSOCDsp": 640, "ccuOnbdChrgrPlugOn": 1, "ccuOffBdChrgrPlugOn": 0},
+  "dc_charging": {"bmsChrgSts": 10, "bmsPackSOCDsp": 640, "ccuOnbdChrgrPlugOn": 0, "ccuOffBdChrgrPlugOn": 1},
+  "parked": {"bmsChrgSts": 0, "bmsPackSOCDsp": 800, "ccuOnbdChrgrPlugOn": 0, "ccuOffBdChrgrPlugOn": 0},
+  "plugged_idle": {"bmsChrgSts": 7, "bmsPackSOCDsp": 800, "ccuOnbdChrgrPlugOn": 1, "ccuOffBdChrgrPlugOn": 0},
+  "no_value_marker": {"bmsChrgSts": 0, "bmsPackSOCDsp": 1023, "ccuOnbdChrgrPlugOn": 0, "ccuOffBdChrgrPlugOn": 0}
+ }
+}

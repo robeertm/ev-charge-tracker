@@ -1,0 +1,13 @@
+{
+ "_comment": "pySmartHashtag's own vehicle parser fed the vendor's JSON (strings, odometer in km); made up values. chargerState is an index into the library's state list: 0 NOT_CHARGING, 2 CHARGING, 9 PLUGGED_IN, 10 WAITING_FOR_CHARGING, 15 DC_CHARGING. statusOfChargerConnection: 0 not connected, 2 plugged not charging, 3 charging.",
+ "base": {"vin": "HES00000000000001", "modelName": "#1 Premium", "seriesCodeVs": "HX11"},
+ "cases": {
+  "ac_charging": {"chargeLevel": "55", "range": "180", "chargerState": "2", "conn": "3"},
+  "parked": {"chargeLevel": "64", "range": "250", "chargerState": "0", "conn": "0"},
+  "plugged_idle": {"chargeLevel": "64", "range": "250", "chargerState": "0", "conn": "2"},
+  "waiting_for_charging": {"chargeLevel": "64", "range": "250", "chargerState": "10", "conn": "2"},
+  "dc_charging": {"chargeLevel": "40", "range": "140", "chargerState": "15", "conn": "1"}
+ },
+ "odometer": "12345.7",
+ "update_time_ms": "1796634000000"
+}

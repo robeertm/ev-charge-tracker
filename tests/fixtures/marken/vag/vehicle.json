@@ -1,0 +1,13 @@
+{
+ "_comment": "Values set on carconnectivity's own vehicle objects (value + unit + state enum); made up values.",
+ "charging_km": {"soc": 55, "range": 280, "range_unit": "km", "odometer": 12345.0, "odometer_unit": "km",
+                 "state": "CHARGING", "power": 11.0},
+ "off_km": {"soc": 61, "range": 300, "range_unit": "km", "odometer": 12345.0, "odometer_unit": "km",
+            "state": "OFF", "power": 0.0},
+ "ready_for_charging": {"soc": 61, "range": 300, "range_unit": "km", "odometer": 12345.0, "odometer_unit": "km",
+                        "state": "READY_FOR_CHARGING", "power": 0.0},
+ "us_miles": {"soc": 50, "range": 100, "range_unit": "mi", "odometer": 1000.0, "odometer_unit": "mi",
+              "state": "OFF", "power": 0.0},
+ "state_unknown_power_flowing": {"soc": 55, "range": 280, "range_unit": "km", "odometer": 12345.0, "odometer_unit": "km",
+                                 "state": null, "power": 7.2}
+}

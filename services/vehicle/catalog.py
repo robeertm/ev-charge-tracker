@@ -164,7 +164,7 @@ PACKAGES: Dict[str, List[str]] = {
     # 0.6.0 is the first renault-api that can answer Renault's e-mail
     # code (Gigya 403101); the code page needs it.
     'renault':     ['renault-api>=0.6.1,<0.7', 'aiohttp>=3.9,<4'],
-    'polestar':    ['pypolestar>=1.0.0,<2'],
+    'polestar':    ['pypolestar>=1.3.0,<2'],
     'mg':          ['saic-ismart-client-ng>=0.5.0,<0.17'],
     'smart':       ['pySmartHashtag>=0.1.0,<0.16'],
     'porsche':     ['pyporscheconnectapi>=0.1.0,<0.3'],

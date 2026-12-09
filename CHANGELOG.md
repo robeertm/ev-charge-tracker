@@ -5,6 +5,13 @@
 ### Fixed
 
 - **Settings page, phone layout (390 px) and wide: zero open layout findings.** Switch and checkbox rows are now one label, so the whole row (at least 44 px high) is the tap target while the control keeps its size; the button-group radios of the HTTPS mode no longer count as tiny targets; the map pins are tappable in a 44 px box with the same 18 px dot; inline links in running text sit in their sentence; the map drops the library link in its corner; the two "send test" buttons and the built-in charging-station operator rows are distinguishable for screen readers; "Add operator" and "Save operators" sit side by side instead of at opposite ends.
+- **Polestar, MG and Smart read their figures again.** Found by putting the remaining brands through the same test bench as the first ones, against each vendor library's own answer objects:
+  - *Polestar:* the connector still called functions the library dropped (every release since 1.3), so no value ever arrived. It now reads the library's telematics and battery (plug, power) data; the range is the distance to empty (it used to take the charging time), the charge limit is a percentage (it used to take the current in amps), and the car's own time is kept as UTC. The minimum library version is now 1.3.
+  - *MG:* the answers were read under names the library does not have, and the state of charge was taken from the 12 V voltage. It now reads the traction battery's state of charge (tenths of a percent, the "no value" marker is dropped), odometer and range (tenths of a km), the plug and the charging state from the library's own status codes.
+  - *Smart:* "not charging" and "waiting for charging" contain the word "charging" and read as charging. Only the exact states "charging" and "DC charging" count now; the plug comes from the connection code, and the charging power and the model name are filled in.
+
+### Added
+- **Figures of the other brands pinned in the test bench** (`tests/test_marken_zahlen.py`, fixtures under `tests/fixtures/marken/`): Tesla (miles to km, plug = port door AND latch), Polestar, MG, Smart, Porsche, VW group (km and miles from the library's own units), Leapmotor via Mate and the official Pleos API. Where an answer does not state a unit, zone or state (Porsche charging mode, MG charging power and time, Tesla time stamp, ...), the gap is listed with its reason in the test file instead of guessing. The library-backed tests skip where the vendor library is not installed.
 
 ## v3.0.227 (2026-12-08)
 

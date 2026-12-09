@@ -1,0 +1,26 @@
+{
+ "_comment": "Tesla Fleet API vehicle_data in the shape the vendor sends (distances in MILES, power in kW, timestamp in epoch MILLISECONDS), made up values.",
+ "common": {
+  "vin": "5YJ0000000000001",
+  "display_name": "Test car",
+  "vehicle_state": {"odometer": 10000.0, "locked": true, "timestamp": 1796634000000,
+                    "car_version": "2026.40.1", "df": 0, "pf": 0, "dr": 0, "pr": 0, "rt": 0, "ft": 0,
+                    "tpms_pressure_fl": 2.9, "tpms_pressure_fr": 2.9, "tpms_pressure_rl": 2.9, "tpms_pressure_rr": 2.9,
+                    "tpms_rcp_front_value": 2.9, "tpms_rcp_rear_value": 2.9},
+  "drive_state": {"latitude": 10.0, "longitude": 20.0},
+  "climate_state": {"inside_temp": 21.0, "is_climate_on": false},
+  "vehicle_config": {"car_type": "model3"}
+ },
+ "charging": {"battery_level": 55, "usable_battery_level": 54, "battery_range": 200.0,
+              "charging_state": "Charging", "charge_port_door_open": true, "charge_port_latch": "Engaged",
+              "charger_power": 11, "charge_limit_soc": 90, "minutes_to_full_charge": 95},
+ "parked": {"battery_level": 55, "usable_battery_level": 54, "battery_range": 200.0,
+            "charging_state": "Disconnected", "charge_port_door_open": false, "charge_port_latch": "Disengaged",
+            "charger_power": 0, "charge_limit_soc": 90, "minutes_to_full_charge": 0},
+ "complete": {"battery_level": 90, "usable_battery_level": 89, "battery_range": 320.0,
+              "charging_state": "Complete", "charge_port_door_open": true, "charge_port_latch": "Engaged",
+              "charger_power": 0, "charge_limit_soc": 90, "minutes_to_full_charge": 0},
+ "door_open_no_cable": {"battery_level": 55, "usable_battery_level": 54, "battery_range": 200.0,
+                        "charging_state": "Disconnected", "charge_port_door_open": true, "charge_port_latch": "Disengaged",
+                        "charger_power": 0, "charge_limit_soc": 90, "minutes_to_full_charge": 0}
+}

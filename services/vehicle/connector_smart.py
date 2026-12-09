@@ -30,6 +30,10 @@ CREDENTIAL_FIELDS = [
 ]
 
 
+# The two words of the library's charging-state list in which energy flows.
+_CHARGING_WORDS = frozenset({'CHARGING', 'DC_CHARGING'})
+
+
 def _num(value):
     """Unwrap a pysmarthashtag ``ValueWithUnit`` (or a plain number) to int.
 
@@ -79,6 +83,8 @@ class SmartConnector(VehicleConnector):
         soc = None
         range_km = None
         is_charging = False
+        is_plugged = False
+        power_kw = None
         odometer = None
 
         bat = getattr(vehicle, 'battery', None)
@@ -87,18 +93,35 @@ class SmartConnector(VehicleConnector):
             range_km = _num(getattr(bat, 'remaining_range', None))
             status = getattr(bat, 'charging_status', None)
             # Upstream reports an enum on some firmwares and a plain
-            # string on others; compare on the name either way.
-            is_charging = 'CHARGING' in str(getattr(status, 'name', status) or '').upper()
+            # string on others; compare on the name either way. Exact
+            # words, not a substring: "NOT_CHARGING" and
+            # "WAITING_FOR_CHARGING" contain CHARGING and used to read as
+            # "charging" for a car that was not.
+            word = str(getattr(status, 'name', status) or '').upper()
+            is_charging = word in _CHARGING_WORDS
+            # chargerState alone says NOT_CHARGING for a plugged-in car
+            # that draws nothing; the library folds the connection code in.
+            is_plugged = bool(getattr(bat, 'is_charger_connected', False)) or is_charging
+            watts = getattr(getattr(bat, 'charging_power', None), 'value', None)
+            if watts is not None:
+                power_kw = round(float(watts) / 1000.0, 2)
 
         odometer = _num(getattr(vehicle, 'odometer', None))
+
+        # The library's vehicle carries the cloud's ``modelName`` as
+        # ``name``; it has no ``model`` (the label used to be a bare "Smart").
+        name = str(getattr(vehicle, 'name', None) or getattr(vehicle, 'model', None) or '').strip()
+        label = name if name.lower().startswith('smart') else ('Smart ' + name).strip()
 
         return VehicleStatus(
             soc_percent=soc,
             odometer_km=odometer,
             is_charging=is_charging,
+            is_plugged_in=is_plugged,
+            charge_power_kw=power_kw,
             estimated_range_km=range_km,
-            vehicle_name=f"Smart {vehicle.model}" if hasattr(vehicle, 'model') else 'Smart',
-            vehicle_model=f"Smart {vehicle.model}" if hasattr(vehicle, 'model') else 'Smart',
+            vehicle_name=label,
+            vehicle_model=label,
             raw_data={'vin': vin},
         )
 
