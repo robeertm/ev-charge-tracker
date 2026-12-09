@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Settings page, phone layout (390 px) and wide: zero open layout findings.** Switch and checkbox rows are now one label, so the whole row (at least 44 px high) is the tap target while the control keeps its size; the button-group radios of the HTTPS mode no longer count as tiny targets; the map pins are tappable in a 44 px box with the same 18 px dot; inline links in running text sit in their sentence; the map drops the library link in its corner; the two "send test" buttons and the built-in charging-station operator rows are distinguishable for screen readers; "Add operator" and "Save operators" sit side by side instead of at opposite ends.
+
 ## v3.0.227 (2026-12-08)
 
 ### Added

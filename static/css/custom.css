@@ -240,7 +240,14 @@ footer {
     .leaflet-touch .leaflet-bar a.leaflet-control-zoom-in,
     .leaflet-touch .leaflet-bar a.leaflet-control-zoom-out { width: 44px !important; height: 44px !important; line-height: 44px !important; }
     .cert-pdf-link { display: inline-flex; align-items: center; min-height: 44px; }
+    /* Switch/checkbox rows are one label: the whole row is the tap target. */
+    label.form-check-tap { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding-left: 0; cursor: pointer; }
+    label.form-check-tap > .form-check-input { float: none; flex: none; margin: 0; }
+    /* Map pins on settings: dot stays 18 px, the tappable box is 44 px. */
+    .leaflet-marker-icon.loc-marker { width: 44px !important; height: 44px !important; margin-left: -22px !important; margin-top: -22px !important; display: flex; align-items: center; justify-content: center; }
 }
+/* Radio/checkbox behind a button group: the button is the target, not the clipped input. */
+.btn-check { width: 1px; height: 1px; }
 
 /* Phone: tap targets of at least 44 px for the modal close button and the
    narrow icon/"All" buttons; the SSL mode group wraps instead of widening the page. */
