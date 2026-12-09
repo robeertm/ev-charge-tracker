@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.230 (2026-12-09)
+
 ### Fixed
 - **A Home Assistant that is briefly slow or away no longer tears a poll apart** (every car read through Home Assistant). On the live instance the network path is fine (about 50 ms for the 1 MB state list over the LAN address); the failed reads fall into minutes when Home Assistant itself is stalled (its own integrations timing out, event loop busy: "timed out" at 06:31, the same on the afternoon before). The read tried once with a 20 s limit and a failure left a hole in the driving log. Now a read that fails in a way that can pass (no answer, 5xx, body cut off) is tried again inside the same poll — after 10 s, then after 30 s, with a 30 s limit — at most three reads per poll, never a loop. A rejected token is not retried, and the test button still answers at once.
 - **Failed Home Assistant reads are logged in a file that survives a restart and a container rebuild** (`<data>/homeassistant/poll_errors.log`, one JSON line per failed attempt plus one line when a later attempt got through or the poll gave up; 256 KB, one older generation; no address, token or entity name). Failures per day: `python3 -m services.vehicle.ha_poll_log 7`.
