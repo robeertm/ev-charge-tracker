@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.229 (2026-12-09)
+
 ### Added
 
 - **Number invariants test bench** (`tests/test_zahlen_invarianten.py`). One demo database with two cars (car 2's cloud reports miles, it has the daily energy report) is read through the dashboard, Report → Energy per day, the statistics service, the report feed, the PDF export and the API, in km and in miles. It pins: a period is the sum of its days (months, years, AC/DC, cumulative chart, every range of the energy report and its export); kWh/100 km is kWh ÷ km of the same sums; kilometres by recuperation are worked out with the consumption the tile names; every page prints the same figure to the printed digit; in miles each value is the km value ÷ 1.609344; the API stays in km.
