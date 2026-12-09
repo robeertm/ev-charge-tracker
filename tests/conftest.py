@@ -21,6 +21,7 @@ def _homeassistant_memory_in_tmp(tmp_path, monkeypatch):
         yield
         return
     monkeypatch.setattr(H, 'STATE_DIR', str(tmp_path / 'homeassistant'))
+    monkeypatch.setattr(H, '_sleep', lambda s: None)       # no real pause between two reads
     yield
 
 

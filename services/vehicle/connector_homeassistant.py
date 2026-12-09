@@ -112,6 +112,12 @@ CREDENTIAL_FIELDS = [
 ]
 
 DEFAULT_TIMEOUT = 20
+# A poll reads Home Assistant once and, if that fails in a way that can pass,
+# up to twice more: after 10 s, then after 30 s, each with a longer limit.
+# Worst case about 2 minutes for one poll (the sync loop runs every 10 min
+# or more); never a loop.
+RETRY_DELAYS = (10, 30)
+RETRY_TIMEOUT = 30
 _NO_VALUE = {'unavailable', 'unknown', 'none', '', 'null'}
 
 # Words in an entity id, per role. Checked AFTER device class / unit, and
@@ -167,6 +173,9 @@ class HomeAssistantError(RuntimeError):
     def __init__(self, kind: str, message: str):
         super().__init__(message)
         self.kind = kind
+        self.retry = False          # can a second read help (see HomeAssistantConnector._get)
+        self.reason = None          # the transport's own reason, for the log only
+        self.cause = None           # 'http_5xx' / 'cut_off' for the log only
 
 
 def _num(value) -> Optional[float]:
@@ -223,6 +232,26 @@ def _kmh(value, unit) -> Optional[float]:
     v = _num(value)
     f = _SPEED_UNITS.get(str(unit or 'km/h').strip().lower())
     return None if v is None or f is None or v < 0 else v * f
+
+
+def _sleep(seconds: float) -> None:
+    """The pause between two reads — a seam so tests do not wait."""
+    time.sleep(seconds)
+
+
+def _failure_kind(err) -> str:
+    """``timeout`` / ``refused`` / ``dns`` / ``network`` / ``http_5xx`` / ``cut_off`` for the log."""
+    if err.cause:
+        return err.cause
+    r = err.reason
+    text = str(r or err).lower()
+    if isinstance(r, TimeoutError) or 'timed out' in text:
+        return 'timeout'
+    if 'refused' in text:
+        return 'refused'
+    if 'name or service' in text or 'resolution' in text or 'getaddrinfo' in text:
+        return 'dns'
+    return 'network'
 
 
 def _now() -> float:
@@ -471,7 +500,8 @@ class HomeAssistantConnector(VehicleConnector):
         p = p.split('.', 1)[-1]                # "sensor.xpeng_g6" → "xpeng_g6"
         return p
 
-    def _get(self, path: str):
+    def _get_once(self, path: str, timeout: float):
+        """One read. Raises ``HomeAssistantError``; ``.retry`` says whether a second try can help."""
         base, token = self._base(), self._token()
         if not base or not token:
             raise HomeAssistantError('no_key', _t('ha.err_need_url_token'))
@@ -479,24 +509,71 @@ class HomeAssistantConnector(VehicleConnector):
             'Authorization': 'Bearer ' + token, 'Accept': 'application/json',
             'User-Agent': 'ev-charge-tracker'})
         try:
-            with urllib.request.urlopen(req, timeout=DEFAULT_TIMEOUT) as resp:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return json.loads(resp.read().decode('utf-8', 'replace'))
         except urllib.error.HTTPError as e:
             if e.code in (401, 403):
                 raise HomeAssistantError('token', _t('ha.err_token'))
-            raise HomeAssistantError('http', _t('ha.err_http', status=e.code))
+            err = HomeAssistantError('http', _t('ha.err_http', status=e.code))
+            err.retry = e.code >= 500           # a 5xx is HA busy or restarting
+            err.cause = 'http_5xx'
+            raise err
         except (urllib.error.URLError, TimeoutError, OSError) as e:
             reason = getattr(e, 'reason', e)
-            raise HomeAssistantError('network', _t('ha.err_network', url=base,
+            err = HomeAssistantError('network', _t('ha.err_network', url=base,
                                                    reason=str(reason)[:120]))
-        except ValueError:
-            raise HomeAssistantError('http', _t('ha.err_http', status=200))
+            err.retry = True
+            err.reason = reason
+            raise err
+        except ValueError:                      # cut off in the middle of the body
+            err = HomeAssistantError('http', _t('ha.err_http', status=200))
+            err.retry = True
+            err.cause = 'cut_off'
+            raise err
+
+    def _get(self, path: str, retries: bool = False):
+        """Read ``path``. With ``retries`` a slow or briefly absent Home Assistant gets
+        ``len(RETRY_DELAYS)`` more tries, each after a pause and with a longer time limit.
+
+        Why: Home Assistant stalls for a few seconds to minutes now and then (its own
+        event loop busy, an integration timing out, a restart) while the network path
+        is fine (about 50 ms). One failed read at the wrong minute left a hole in the
+        driving log. At most ``1 + len(RETRY_DELAYS)`` reads per poll, never more, and
+        only for faults that can pass (no answer, 5xx, a cut-off body) — a rejected
+        token is not retried. Every failed attempt is also written to the log file
+        that survives a restart (``ha_poll_log``)."""
+        from . import ha_poll_log
+        tries = 1 + (len(RETRY_DELAYS) if retries else 0)
+        started = time.monotonic()
+        for n in range(1, tries + 1):
+            limit = DEFAULT_TIMEOUT if n == 1 else RETRY_TIMEOUT
+            t0 = time.monotonic()
+            try:
+                data = self._get_once(path, limit)
+            except HomeAssistantError as e:
+                if not e.retry:
+                    raise
+                ha_poll_log.attempt_failed(path, n, tries, _failure_kind(e),
+                                           time.monotonic() - t0,
+                                           e.reason or e.kind)
+                if n >= tries:
+                    if tries > 1:
+                        ha_poll_log.finished(path, 'gave_up', n, time.monotonic() - started)
+                    raise
+                logger.warning(f"Home Assistant: read {n}/{tries} failed ({_failure_kind(e)}), "
+                               f"trying again in {RETRY_DELAYS[n - 1]} s")
+                _sleep(RETRY_DELAYS[n - 1])
+                continue
+            if n > 1:
+                ha_poll_log.finished(path, 'recovered', n, time.monotonic() - started)
+                logger.info(f"Home Assistant: read succeeded on attempt {n}/{tries}")
+            return data
 
     def _states(self) -> list:
         prefix = self._prefix()
         if not prefix:
             raise HomeAssistantError('no_prefix', _t('ha.err_need_prefix'))
-        data = self._get('/api/states')
+        data = self._get('/api/states', retries=True)
         if not isinstance(data, list):
             raise HomeAssistantError('http', _t('ha.err_http', status=200))
         out = []
