@@ -1152,7 +1152,7 @@
    range "All"), labelled with their source and start. Charge-derived
    values stay for every other car and for the fleet view. #}
 {% set ek = energy_cards[0] if energy_cards|length == 1 and active_vehicle_filter != 'all' else none %}
-{# v3.0.228: the figures come from ONE function (energy_days.headline) — the
+{# v3.0.229: the figures come from ONE function (energy_days.headline) — the
    PDF report and /api/stats print the same values #}
 {% set ek_h = ek.headline if ek else none %}
 {% set ek_ok = ek_h is not none %}

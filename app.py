@@ -6773,7 +6773,7 @@ def register_routes(app):
     def api_stats():
         """The dashboard's summary figures, in km (never in the display unit).
 
-        v3.0.228: follows the vehicle picker like the dashboard, the report
+        v3.0.229: follows the vehicle picker like the dashboard, the report
         and the PDF — before, it always answered for the whole fleet while the
         page showed one car. ``?vehicle_id=<id>|all`` asks for a car or the
         fleet explicitly. ``energy_report`` carries the headline figures of a

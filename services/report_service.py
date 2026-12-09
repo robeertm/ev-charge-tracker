@@ -349,7 +349,7 @@ def generate_report(vehicle_id=None, car_name=None):
     if not stats:
         return None
 
-    # v3.0.228: a car with a vendor energy report prints the SAME consumption,
+    # v3.0.229: a car with a vendor energy report prints the SAME consumption,
     # recuperation and km-by-recuperation as the dashboard (one function:
     # services.energy_days.headline_for), not a charge-based second answer
     from services import energy_days as _ed

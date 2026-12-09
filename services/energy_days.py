@@ -795,7 +795,7 @@ def headline(summary: dict | None, since=None) -> dict | None:
     consumption, recuperation and the kilometres it brought — from ONE
     summary (sum kWh / sum km of finished days). Dashboard tiles, the PDF
     report and the API all print THESE values, so the same name never shows
-    two numbers (v3.0.228).
+    two numbers (v3.0.229).
 
     ``recup_km`` is the recovered energy at the gross rate: used + recovered
     per distance (``gross_per100``), i.e. what the car would have needed

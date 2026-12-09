@@ -252,7 +252,7 @@ def _km_basis(charges, trips, start: date, end: date, vehicle_id: int | None):
 def _fleet_km_basis(charges, trips, start: date, end: date, vehicle_id: int | None):
     """``_km_basis`` per car, added up — and the charges the ratios use.
 
-    v3.0.228: in the fleet view (``vehicle_id`` None) the readings of ALL cars
+    v3.0.229: in the fleet view (``vehicle_id`` None) the readings of ALL cars
     went into one span: the highest odometer of one car minus the lowest of
     another (two cars of 1 350 and 1 400 km tracked became 1 400 km, and
     consumption 20.9 where the dashboard says 10.6). Every car forms its own
