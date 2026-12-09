@@ -569,6 +569,97 @@ def _classify_location(lat: float, lon: float, locations=None):
     return ('other', None)
 
 
+# A place somebody named once is recognised within this radius the next time
+# the car stops there (v3.0.231).
+NAMED_PLACE_M = 150.0
+
+# A charging stop: the SoC the car had leaving it is the first reading after
+# the departure when that reading is higher than the last one at the stop —
+# the car charged on after the last poll. Bounds keep it to the stop itself.
+CHARGE_STOP_SOC_RISE = 3          # % — smaller rises are regen / noise
+CHARGE_STOP_MAX_KM = 10           # km driven until that reading
+CHARGE_STOP_MAX_MIN = 30.0        # minutes after the departure
+_DRIVE_KWH_PER_100KM = 18.0
+
+
+def remembered_place_name(lat, lon, exclude_id=None) -> Optional[str]:
+    """The name somebody gave a stop within ``NAMED_PLACE_M`` of here.
+
+    Saved places (home, work, favourites) are recognised by
+    ``_classify_location``; this covers a stop named in the driving log
+    without saving it as a favourite. Latest name wins."""
+    try:
+        lat, lon = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return None
+    if abs(lat) < 1e-9 and abs(lon) < 1e-9:
+        return None
+    d = 0.002
+    q = ParkingEvent.query.filter(
+        ParkingEvent.label == 'other',
+        ParkingEvent.favorite_name.isnot(None),
+        ParkingEvent.favorite_name != '_synth',
+        ParkingEvent.lat.between(lat - d, lat + d),
+        ParkingEvent.lon.between(lon - 2 * d, lon + 2 * d),
+    )
+    if exclude_id is not None:
+        q = q.filter(ParkingEvent.id != exclude_id)
+    for pe in q.order_by(ParkingEvent.arrived_at.desc()).limit(20).all():
+        if (pe.favorite_name or '').strip() and \
+                _haversine_m(lat, lon, pe.lat, pe.lon) <= NAMED_PLACE_M:
+            return pe.favorite_name.strip()
+    return None
+
+
+def _label_with_memory(lat, lon, exclude_id=None):
+    label, fav = _classify_location(lat, lon)
+    if label == 'other' and not fav:
+        fav = remembered_place_name(lat, lon, exclude_id=exclude_id)
+    return label, fav
+
+
+def soc_leaving_charge_stop(evt, soc_departed=None):
+    """(SoC, poll time) the car really left a charging stop with, or None.
+
+    A source that polls every ten minutes catches a fast charge mid-way: the
+    last reading AT the stop was 53 %, the car left with 81 % (09.12.2026).
+    The first reading after the departure tells — when it is clearly higher
+    than the stop's last value, close in time and only a few km on. The km
+    driven up to it are added back with a plain consumption estimate."""
+    if evt is None or evt.departed_at is None:
+        return None
+    base = soc_departed if soc_departed is not None else evt.soc_departed
+    if base is None:
+        return None
+    from models.database import VehicleSync, Vehicle
+    q = VehicleSync.query.filter(
+        VehicleSync.timestamp > evt.departed_at,
+        VehicleSync.timestamp <= evt.departed_at + timedelta(minutes=CHARGE_STOP_MAX_MIN),
+        VehicleSync.soc_percent.isnot(None),
+    )
+    if evt.vehicle_id is not None:
+        q = q.filter(VehicleSync.vehicle_id == evt.vehicle_id)
+    s = q.order_by(VehicleSync.timestamp.asc()).first()
+    if s is None or s.soc_percent < base + CHARGE_STOP_SOC_RISE:
+        return None
+    dep_odo = evt.odometer_departed or evt.odometer_arrived
+    km = 0
+    if s.odometer_km is not None and dep_odo is not None:
+        km = max(s.odometer_km - dep_odo, 0)
+    if km > CHARGE_STOP_MAX_KM:
+        return None
+    bk = None
+    if evt.vehicle_id is not None:
+        v = db.session.get(Vehicle, evt.vehicle_id)
+        bk = v.battery_kwh if v is not None else None
+    try:
+        bk = float(bk or AppConfig.get('battery_kwh') or 64.0)
+    except (TypeError, ValueError):
+        bk = 64.0
+    est = s.soc_percent + km * _DRIVE_KWH_PER_100KM / bk
+    return (min(100, int(round(est))), s.timestamp)
+
+
 def _abfahrt_anker(open_evt, sync):
     """Die Abfahrtszeit fuer einen Halt, den der Kilometerstand beendet.
 
@@ -1252,7 +1343,7 @@ def release_stuck_parking_events(vehicle_id=None) -> int:
 
 def _open_event(sync, lat: float, lon: float, *, vorher) -> ParkingEvent:
     """``vorher`` is the stop just closed (or None); it dates the arrival."""
-    label, fav_name = _classify_location(lat, lon)
+    label, fav_name = _label_with_memory(lat, lon)
     # Initialize odometer_departed / soc_departed to the arrival values
     # so even a one-sync parking event has meaningful "when-leaving" data.
     # Same-place syncs will overwrite with newer at-spot values until the
@@ -1455,7 +1546,7 @@ def _upgrade_unknown(evt: ParkingEvent, sync) -> None:
     sync may be many minutes after actual arrival. SDK reconcile can
     still snap arrived_at to the true trip-end moment."""
     lat, lon = float(sync.location_lat), float(sync.location_lon)
-    label, fav_name = _classify_location(lat, lon)
+    label, fav_name = _label_with_memory(lat, lon, exclude_id=evt.id)
     evt.lat = lat
     evt.lon = lon
     evt.label = label
@@ -1479,7 +1570,7 @@ def _stamp_closed_pe(evt: ParkingEvent, sync) -> None:
     reveal what spot it actually was. Only timestamps stay untouched;
     the whole identity (coord/label/name) gets written in place."""
     lat, lon = float(sync.location_lat), float(sync.location_lon)
-    label, fav_name = _classify_location(lat, lon)
+    label, fav_name = _label_with_memory(lat, lon, exclude_id=evt.id)
     evt.lat = lat
     evt.lon = lon
     evt.label = label
@@ -1535,6 +1626,12 @@ def recompute_pe_soc(evt: ParkingEvent, soc_lookup=None) -> bool:
         # state machine collected — better than blanking it out.
         if new_dep is not None and new_dep != evt.soc_departed:
             evt.soc_departed = new_dep
+            changed = True
+        # v3.0.231: a charging stop is left with the SoC the charge reached,
+        # not with the last poll taken while it was still running.
+        _left = soc_leaving_charge_stop(evt)
+        if _left is not None and _left[0] > (evt.soc_departed or 0):
+            evt.soc_departed = _left[0]
             changed = True
 
     return changed
@@ -2202,6 +2299,7 @@ def _get_trips_uncached(limit: Optional[int] = None,
             start_soc = prev.soc_departed
         if start_soc is None:
             start_soc = prev.soc_arrived
+        _charged_on = None
         # Trip-end SoC: MIN over the first 30 min at destination, not
         # just the arrival sync. First arrival sync often carries a
         # stale cache-echo SoC (same value the car had before the drive)
@@ -2214,6 +2312,14 @@ def _get_trips_uncached(limit: Optional[int] = None,
         )
         if end_soc is None:
             end_soc = curr.soc_arrived
+        # v3.0.231: the SoC rose across a drive — the car charged on at its
+        # stop after the last poll there (fast charge, 10-minute polls). The
+        # start is what it left with, not that last poll.
+        if (start_soc is not None and end_soc is not None
+                and end_soc >= start_soc + CHARGE_STOP_SOC_RISE):
+            _charged_on = soc_leaving_charge_stop(prev, start_soc)
+            if _charged_on is not None:
+                start_soc, ts_start_soc = _charged_on[0], _charged_on[1]
         soc_dep_gap = (
             (prev.departed_at - ts_start_soc).total_seconds() / 60.0
             if ts_start_soc is not None else None
@@ -2443,6 +2549,12 @@ def _get_trips_uncached(limit: Optional[int] = None,
 
     if limit:
         trips = trips[:limit]
+    # v3.0.231: stops a charge happened at say so ("Fast charging · …").
+    try:
+        from services.charge_kind import mark_charging_stops
+        mark_charging_stops(trips)
+    except Exception as e:
+        logger.debug(f"charging stops not marked: {e}")
     return trips
 
 
@@ -2473,7 +2585,14 @@ def reclassify_all_events():
     locations = _load_locations()
     events = ParkingEvent.query.all()
     for evt in events:
+        # v3.0.231: a placeholder without a position stays a placeholder
+        # (its 0/0 sentinel is no place), and a name somebody gave a stop
+        # that is no saved place survives the re-run.
+        if evt.label == 'unknown' or not _valid_coord(evt):
+            continue
         label, fav_name = _classify_location(evt.lat, evt.lon, locations)
+        if label == 'other' and evt.label == 'other' and evt.favorite_name:
+            fav_name = evt.favorite_name
         evt.label = label
         evt.favorite_name = fav_name
     db.session.commit()

@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+### Fixed
+- **A fast charge is recorded as DC, at the place where it happened** (every brand). Measured on a car read every ten minutes whose source never reports "charging" during a fast charge and keeps its position frozen at the last parking place: 36 % → 81 % within about 20 minutes (more than 100 kW on average) was filed as an AC charge "at work" with the work tariff and an AC loss of 17 %. Now:
+  - **AC or DC from the power the charge needed**: ΔSoC × usable capacity ÷ time (counted conservatively: SoC two steps smaller, the time between the polls that bracket the charge), or the power the car reports (or voltage × current). Above what an AC point delivers (22 kW, or the car's AC charging power from Settings) it is DC. At home, at work or where earlier confirmed charges were AC, only a power no AC point can deliver turns a charge into DC; a borderline figure stays AC and says why.
+  - **Place, operator and price come from the stop the charge happened at**, never from a frozen coordinate or the stop before. A DC charge never gets the home or work tariff. A charging point with earlier confirmed charges suggests their operator and the operator's current price; otherwise the price stays empty instead of wrong. A stop nobody named is called "Fast charging · <place>" ("Charging stop · <place>" for AC).
+  - **DC without a meter reading has no loss** ("?" with an explanation in the history) instead of the AC model or a claimed 0 %.
+  - The SoC-jump detector **ends the charge at the first poll at the top SoC**: polls at home after the charge no longer move the end on, and the drive home is no longer taken off the start SoC.
+  - **Every auto-detected charge says why it wants checking** (DC from power, borderline power, only two polls, DC at a wallbox place, place unknown, price unknown), in the history row and in the edit dialog, in all six languages.
+- **A charging stop is left with the SoC the charge reached**, not the last poll taken while it was still running (53 % → 81 %); the drive after it starts with that SoC.
+- **Driving log: charging stops say so** — a stop without a name where a charge happened shows "Fast charging" / "Charging stop" with its address, also when the car reported no position there.
+- **A name given to a stop in the driving log is recognised the next time the car stops within 150 m**, and re-classifying all stops after changing home/work no longer drops such names or turns a placeholder without a position into a place.
+- **Open auto charges are healed with the same rules** on every start (last 30 days) and after every sync (last 2 days): type, end time, place, operator, price and loss. Only charges nobody confirmed, written by the app's own detectors, with minute times and without a meter reading; a type somebody changed by hand stays. Idempotent.
+
+### Added
+- **Test bench for AC/DC and the charging stop** (`tests/test_dc_erkennung_ladehalt.py`): the real fast-charge afternoon poll by poll (known charging point, charging point without a position, a charging point with an earlier confirmed charge), an AC wallbox at 11 kW, AC at 22 kW, a short DC charge with only two polls, the primary detector with reported power, the departure SoC of the charging stop, healing (open yes, confirmed never, twice without change), the AC/DC figures of report and dashboard, the driving log, the place memory and the reasons in all six languages. Coordinates, places and the date are invented, the odometer offset.
+
 ## v3.0.230 (2026-12-09)
 
 ### Fixed

@@ -302,6 +302,10 @@ class Charge(db.Model):
     # already points back here, and a second constraint the other way makes
     # the two tables circular — which SQLite cannot create in one pass.
     wallbox_charge_id = db.Column(db.Integer, index=True)
+    # v3.0.231: why an auto-detected charge wants checking, as codes
+    # (``dc_power:106,price_unknown`` …, ``ok`` = nothing in particular).
+    # Written by services/charge_kind.py, shown translated in the history.
+    review_reason = db.Column(db.String(120))
     created_at = db.Column(db.DateTime, default=datetime.now)
 
     # The inputs a derived loss depends on. ``calculate_fields`` only derives a
@@ -387,7 +391,15 @@ class Charge(db.Model):
                     calculated_loss = round(
                         kwh_in_battery * (1.0 / efficiency - 1.0), 3
                     )
-                self.loss_kwh = max(calculated_loss, 0.0)
+                if calculated_loss <= 0.05 and self.charge_type == 'DC':
+                    # v3.0.231: a DC charge whose kWh is only the SoC jump
+                    # has no measured loss. The AC model does not apply
+                    # (no on-board charger) and 0 % would be a claim —
+                    # without the charging point's meter it is unknown.
+                    self.loss_kwh = None
+                    self.loss_pct = None
+                else:
+                    self.loss_kwh = max(calculated_loss, 0.0)
         if self.loss_kwh is not None and self.kwh_loaded and self.kwh_loaded > 0:
             self.loss_pct = round(self.loss_kwh / self.kwh_loaded * 100, 2)
         if self.co2_g_per_kwh is not None and self.kwh_loaded is not None:
@@ -414,6 +426,7 @@ class Charge(db.Model):
             'loss_kwh': self.loss_kwh,
             'loss_pct': self.loss_pct,
             'loss_estimated': self.loss_estimated,
+            'review_reason': self.review_reason,
             'co2_g_per_kwh': self.co2_g_per_kwh,
             'co2_kg': self.co2_kg,
             'co2_estimated': bool(self.co2_estimated),

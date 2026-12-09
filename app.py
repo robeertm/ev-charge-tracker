@@ -266,6 +266,11 @@ def create_app(config_class=Config):
         if 'needs_review' not in columns:
             db.session.execute(text(
                 'ALTER TABLE charges ADD COLUMN needs_review BOOLEAN DEFAULT 0'))
+        # v3.0.231: why an auto charge wants checking (codes, translated on
+        # display — see services/charge_kind.py).
+        if 'review_reason' not in columns:
+            db.session.execute(text(
+                'ALTER TABLE charges ADD COLUMN review_reason VARCHAR(120)'))
 
         # ── v3.0.127: the wallbox link ────────────────────────────────
         # charges keeps a pointer to the meter's reading of the same charge;
@@ -765,6 +770,20 @@ def create_app(config_class=Config):
         except Exception as _e:
             db.session.rollback()
             logger.warning(f"stop consolidation failed: {_e}")
+
+        # ── v3.0.231: auto charges follow their stop (AC/DC, place, tariff) ──
+        # Idempotent pass over the last 30 days, only charges nobody
+        # confirmed (see ``heal_auto_charges``).
+        try:
+            _hc = heal_auto_charges()
+            if _hc.get('changed') or _hc.get('stops'):
+                logger.info(
+                    "v3.0.231: %d open auto charge(s) re-derived (%d now DC), "
+                    "%d charging stop departure SoC(s) raised"
+                    % (_hc['changed'], _hc['to_dc'], _hc['stops']))
+        except Exception as _e:
+            db.session.rollback()
+            logger.warning(f"auto-charge healing failed: {_e}")
 
         # ── v3.0.92 CO2 self-heal on every boot ──────────────────────
         # The v3.0.65 cleanup above fires only once (guarded by its
@@ -2123,7 +2142,26 @@ def _save_vehicle_sync(status, battery_kwh, raw_json='', vehicle_id=None):
     except Exception as e:
         logger.warning(f"SoC-rise auto-charge detection failed: {e}")
 
+    # v3.0.231: open auto charges of the last two days follow their stop —
+    # a stop that gets its place (or a name) later passes it on.
+    try:
+        if result is not None and result is new_sync:
+            heal_auto_charges(vehicle_id=vehicle_id, days=2)
+    except Exception as e:
+        db.session.rollback()
+        logger.warning(f"auto-charge healing failed: {e}")
+
     return result
+
+
+def heal_auto_charges(vehicle_id=None, days=30):
+    """Type, place, operator and price of open auto charges, re-derived
+    with the rules of services/charge_kind.py. Never a confirmed charge."""
+    from services.charge_kind import heal_auto_charges as _heal
+    return _heal(vehicle_id=vehicle_id, days=days,
+                 battery_kwh_fn=lambda v: _get_battery_kwh(vehicle_id=v),
+                 efficiency_fn=lambda v: _get_charge_efficiency(vehicle_id=v),
+                 records_own_charges_fn=_records_own_charges)
 
 
 # Minimum SoC gain over a charging session before we auto-create a
@@ -2311,11 +2349,23 @@ def _detect_auto_charge(end_sync):
     bk = _get_battery_kwh(vehicle_id=vid)
     eff = _get_charge_efficiency(vehicle_id=vid)
 
-    # Charge type from observed power if available, else AC (home/dest).
-    powers = [r.charge_power_kw for r in charging_rows
-              if r.charge_power_kw is not None]
+    # v3.0.231: AC or DC from the power the charge needed (services/
+    # charge_kind.py) — the reported power (or voltage × current) where the
+    # source gives it, else ΔSoC × capacity over the charging window.
+    from services import charge_kind as _ck
+    powers = [p for p in (_ck.reported_kw(r) for r in charging_rows) if p is not None]
     max_kw = max(powers) if powers else None
-    charge_type = 'DC' if (max_kw is not None and max_kw > 25) else 'AC'
+    _t0 = (pre_charge_row.timestamp if (pre_charge_row is not None
+                                        and soc_from == _pre_soc)
+           else start_ts)
+    _minutes = (end_sync.timestamp - _t0).total_seconds() / 60.0
+    _stop = _ck.charging_stop(vid, start_ts, end_sync.timestamp)
+    _cls = _ck.classify(soc_from, soc_to, bk, _minutes, reported_max_kw=max_kw,
+                        place_label=_stop.label if _stop else None,
+                        ac_place=_ck.known_ac_place(_stop),
+                        samples=len(charging_rows) + 1,
+                        ac_limit=_ck.ac_limit_kw(vid), bracketed=False)
+    charge_type = _cls['type']
 
     # Reconcile with existing same-day charges. A single physical charge
     # can fire this detector several times (is_charging blips), each with a
@@ -2357,32 +2407,10 @@ def _detect_auto_charge(end_sync):
             else:
                 absorb_others.append(c)
 
-    # Location + operator/price from the start sync's GPS.
-    lat = start_row.location_lat or end_sync.location_lat
-    lon = start_row.location_lon or end_sync.location_lon
-    op = None
-    eur = None
-    loc_name = None
-    if lat is not None and lon is not None:
-        from services.trips_service import _classify_location
-        label, fav_name = _classify_location(lat, lon)
-        prices = _get_operator_prices()
-        if label == 'home':
-            op = AppConfig.get('home_label', 'Home') or 'Home'
-            loc_name = op
-        elif label == 'work':
-            op = AppConfig.get('work_label', 'Work') or 'Work'
-            loc_name = op
-        elif label == 'favorite' and fav_name:
-            loc_name = fav_name
-        # Map to a configured operator price where the name matches.
-        from services.i18n import t as _t
-        if label == 'home':
-            op = _t('set.op_home_private')
-        elif label == 'work':
-            op = _t('set.op_work')
-        if op and op in prices:
-            eur = prices[op]
+    # v3.0.231: place, operator and price from the stop the charge happened
+    # at — never from a frozen coordinate or the stop before.
+    place = _ck.charge_place(vid, start_ts, end_sync.timestamp, charge_type,
+                             fallback_sync=start_row)
 
     # v3.0.64: live CO2 for the actual charging window. Time-weighted
     # average across [start_ts, end_sync.timestamp] from ENTSO-E. We
@@ -2422,13 +2450,10 @@ def _detect_auto_charge(end_sync):
                 f"Auto-charge absorbed {len(absorb_others)} shard(s) "
                 f"into id={merge_target.id} (ids: {[s.id for s in absorb_others]})"
             )
-        if charge_type == 'DC':
-            merge_target.charge_type = 'DC'
+        merge_kind = 'DC' if (charge_type == 'DC'
+                              or merge_target.charge_type == 'DC') else 'AC'
         merge_target.soc_from = new_from
         merge_target.soc_to = new_to
-        merge_target.kwh_loaded = _gross_for(new_from, new_to,
-                                             merge_target.charge_type)
-        merge_target.loss_kwh = None          # force re-derive over full span
         merge_target.odometer = end_sync.odometer_km
         merge_target.created_at = end_sync.timestamp   # advance merge anchor
         # v3.0.64: extend the CO2 window with the merge — the absorbing
@@ -2436,14 +2461,15 @@ def _detect_auto_charge(end_sync):
         # widened start..end window for a true time-weighted average.
         merge_target.charge_end_hour = end_sync.timestamp.hour
         merge_target.charge_end_min = end_sync.timestamp.minute
-        if loc_name and not merge_target.location_name:
-            merge_target.location_name = loc_name
-            merge_target.operator = merge_target.operator or op
-            merge_target.eur_per_kwh = merge_target.eur_per_kwh or eur
         if co2 is not None:
             merge_target.co2_g_per_kwh = co2
             merge_target.co2_estimated = False
-        merge_target.calculate_fields(bk, eff)
+        _mstart = _ck.charge_window(merge_target)[0] or start_ts
+        _mplace = _ck.charge_place(vid, min(_mstart, start_ts), end_sync.timestamp,
+                                   merge_kind, fallback_sync=start_row,
+                                   exclude_id=merge_target.id)
+        _ck.apply(merge_target, kind=merge_kind, place=_mplace,
+                  reasons=_cls['reasons'], battery_kwh=bk, efficiency=eff)
         db.session.commit()
         logger.info(
             f"Auto-charge merged into id={merge_target.id}: now "
@@ -2458,18 +2484,19 @@ def _detect_auto_charge(end_sync):
         charge_end_hour=end_sync.timestamp.hour,
         charge_end_min=end_sync.timestamp.minute,
         charge_type=charge_type, soc_from=soc_from, soc_to=soc_to,
-        kwh_loaded=gross, eur_per_kwh=eur, operator=op,
+        kwh_loaded=gross,
         odometer=end_sync.odometer_km,
-        location_lat=lat, location_lon=lon, location_name=loc_name,
         co2_g_per_kwh=co2, needs_review=True, created_at=end_sync.timestamp,
         notes='Automatisch erkannt (keine App-Session) — bitte prüfen',
     )
-    c.calculate_fields(bk, eff)
+    _ck.apply(c, kind=charge_type, place=place, reasons=_cls['reasons'],
+              battery_kwh=bk, efficiency=eff)
     db.session.add(c)
     db.session.commit()
     logger.info(
         f"Auto-detected charge id={c.id}: {charge_type} {soc_from}->{soc_to}% "
-        f"{gross}kWh @ {loc_name or 'unknown'} (needs_review)"
+        f"{c.kwh_loaded}kWh, place {'known' if place['lat'] is not None else 'unknown'} "
+        f"(needs_review)"
     )
     _push_charge_notice(c, 'charge detected')
 
@@ -2581,12 +2608,30 @@ def _detect_auto_charge_from_soc_rise(end_sync):
     if valley.id == end_sync.id:
         return  # nothing below us in the window — no rise to attribute
 
+    # v3.0.231: the charge ended at the FIRST poll that reached the top SoC
+    # (the rows between valley and end_sync never go down, see the walk
+    # above). Later polls at the same SoC are the car standing — or driving
+    # home: 09.12.2026 a fast charge ended at 15:44, the car drove 2 km
+    # home, and every poll there moved the end on (16:26) and subtracted
+    # the drive home from the START SoC (36 → 35 %).
+    peak = end_sync
+    for s in reversed(recent[1:]):
+        if s.timestamp < valley.timestamp:
+            continue
+        if s.soc_percent is not None and s.soc_percent >= end_sync.soc_percent:
+            peak = s
+            break
+    samples = sum(1 for s in recent
+                  if valley.timestamp <= s.timestamp <= peak.timestamp
+                  and s.soc_percent is not None)
+
     # Odometer on the valley is optional: Skoda often reports odo only
     # sporadically. Missing odo → zero drive consumption (conservative).
+    _peak_odo = peak.odometer_km if peak.odometer_km is not None else end_sync.odometer_km
     if valley.odometer_km is not None:
-        odo_delta = end_sync.odometer_km - valley.odometer_km
-        if odo_delta < 0:
+        if end_sync.odometer_km - valley.odometer_km < 0:
             return  # corrupt odo (cluster swap etc.)
+        odo_delta = max(_peak_odo - valley.odometer_km, 0)
     else:
         odo_delta = 0
     bk = _get_battery_kwh(vehicle_id=vid)
@@ -2626,103 +2671,98 @@ def _detect_auto_charge_from_soc_rise(end_sync):
             break
 
     eff = _get_charge_efficiency(vehicle_id=vid)
+    from services import charge_kind as _ck
 
-    lat = end_sync.location_lat or valley.location_lat
-    lon = end_sync.location_lon or valley.location_lon
-    op = None
-    eur = None
-    loc_name = None
-    if lat is not None and lon is not None:
-        from services.trips_service import _classify_location
-        label, fav_name = _classify_location(lat, lon)
-        prices = _get_operator_prices()
-        from services.i18n import t as _t
-        if label == 'home':
-            op = _t('set.op_home_private')
-            loc_name = AppConfig.get('home_label', 'Home') or 'Home'
-        elif label == 'work':
-            op = _t('set.op_work')
-            loc_name = AppConfig.get('work_label', 'Work') or 'Work'
-        elif label == 'favorite' and fav_name:
-            loc_name = fav_name
-        if op and op in prices:
-            eur = prices[op]
-
-    # v3.0.64: live CO2 over the actual SoC-rise window. Window =
-    # [valley.timestamp, end_sync.timestamp]. No stale fallback — leave
-    # NULL if ENTSO-E hasn't published yet; the backfill thread picks
+    # v3.0.64: live CO2 over the actual SoC-rise window. No stale fallback —
+    # leave NULL if ENTSO-E hasn't published yet; the backfill thread picks
     # it up later.
-    api_key = AppConfig.get('entsoe_api_key', Config.ENTSOE_API_KEY)
-    co2 = None
-    if api_key:
+    def _co2_for(t0, t1):
+        api_key = AppConfig.get('entsoe_api_key', Config.ENTSOE_API_KEY)
+        if not api_key:
+            return None
         try:
             from services.entsoe_service import get_co2_intensity_window
-            co2 = get_co2_intensity_window(
-                api_key, valley.timestamp, end_sync.timestamp,
-            )
+            return get_co2_intensity_window(api_key, t0, t1)
         except Exception as e:
             logger.warning(f"ENTSO-E window query failed: {e}")
-
-    charge_type = 'AC'
+            return None
 
     if merge_target is not None:
         new_from = min(merge_target.soc_from, soc_from)
         new_to = max(merge_target.soc_to, soc_to)
-        net = (new_to - new_from) / 100.0 * bk
+        t_start, t_end_old = _ck.charge_window(merge_target)
+        t_start = min(t_start, valley.timestamp) if t_start else valley.timestamp
+        # v3.0.231: nothing new (the car just stands at the top SoC) → no
+        # rewrite, no log line per poll.
+        if (new_from == merge_target.soc_from and new_to == merge_target.soc_to
+                and merge_target.review_reason
+                and t_end_old is not None
+                and abs((t_end_old - peak.timestamp).total_seconds()) < 60):
+            return
+        minutes = (peak.timestamp - t_start).total_seconds() / 60.0
+        stop = _ck.charging_stop(vid, t_start, peak.timestamp)
+        _in = [s for s in recent if t_start <= s.timestamp <= peak.timestamp]
+        cls = _ck.classify(new_from, new_to, bk, minutes,
+                           place_label=stop.label if stop else None,
+                           ac_place=_ck.known_ac_place(stop),
+                           samples=samples, ac_limit=_ck.ac_limit_kw(vid),
+                           max_gap_min=_ck.max_gap_minutes(_in))
+        kind = 'DC' if merge_target.charge_type == 'DC' else cls['type']
+        place = _ck.charge_place(vid, t_start, peak.timestamp, kind,
+                                 fallback_sync=peak, exclude_id=merge_target.id)
         merge_target.soc_from = new_from
         merge_target.soc_to = new_to
-        # v3.0.113: honour the target's charge type. DC bypasses the
-        # onboard charger, so gross == net there; dividing by the AC
-        # efficiency baked a fictitious ~12 % loss into every DC charge
-        # this merge touched. Mirrors _gross_for() in the primary detector.
-        merge_target.kwh_loaded = (
-            round(net, 2) if merge_target.charge_type == 'DC'
-            else round(net / eff if (eff and eff > 0) else net, 2)
-        )
-        merge_target.loss_kwh = None
-        merge_target.odometer = end_sync.odometer_km
+        merge_target.odometer = _peak_odo
         merge_target.created_at = end_sync.timestamp
-        merge_target.charge_end_hour = end_sync.timestamp.hour  # v3.0.64
-        merge_target.charge_end_min = end_sync.timestamp.minute
-        if loc_name and not merge_target.location_name:
-            merge_target.location_name = loc_name
-        if op and not merge_target.operator:
-            merge_target.operator = op
-        if eur and not merge_target.eur_per_kwh:
-            merge_target.eur_per_kwh = eur
+        merge_target.charge_end_hour = peak.timestamp.hour  # v3.0.64
+        merge_target.charge_end_min = peak.timestamp.minute
+        co2 = _co2_for(t_start, peak.timestamp)
         if co2 is not None:
             merge_target.co2_g_per_kwh = co2
             merge_target.co2_estimated = False
-        merge_target.calculate_fields(bk, eff)
+        # v3.0.113 rule kept: DC bypasses the on-board charger, gross == net.
+        _ck.apply(merge_target, kind=kind, place=place, reasons=cls['reasons'],
+                  battery_kwh=bk, efficiency=eff)
         db.session.commit()
         logger.info(
             f"Auto-detected charge (SoC-rise) merged into id={merge_target.id}: "
-            f"now {new_from}->{new_to}% {merge_target.kwh_loaded}kWh"
+            f"now {merge_target.charge_type} {new_from}->{new_to}% "
+            f"{merge_target.kwh_loaded}kWh (avg {cls['avg_kw']} kW)"
         )
         return
 
-    net = (soc_to - soc_from) / 100.0 * bk
-    gross = round(net / eff if (eff and eff > 0) else net, 2)
+    minutes = (peak.timestamp - valley.timestamp).total_seconds() / 60.0
+    stop = _ck.charging_stop(vid, valley.timestamp, peak.timestamp)
+    _in = [s for s in recent if valley.timestamp <= s.timestamp <= peak.timestamp]
+    cls = _ck.classify(soc_from, soc_to, bk, minutes,
+                       place_label=stop.label if stop else None,
+                       ac_place=_ck.known_ac_place(stop),
+                       samples=samples, ac_limit=_ck.ac_limit_kw(vid),
+                       max_gap_min=_ck.max_gap_minutes(_in))
+    charge_type = cls['type']
+    place = _ck.charge_place(vid, valley.timestamp, peak.timestamp, charge_type,
+                             fallback_sync=peak)
 
     c = Charge(
         vehicle_id=vid, date=charge_date, charge_hour=valley.timestamp.hour,
         charge_start_min=valley.timestamp.minute,
-        charge_end_hour=end_sync.timestamp.hour,
-        charge_end_min=end_sync.timestamp.minute,
+        charge_end_hour=peak.timestamp.hour,
+        charge_end_min=peak.timestamp.minute,
         charge_type=charge_type, soc_from=soc_from, soc_to=soc_to,
-        kwh_loaded=gross, eur_per_kwh=eur, operator=op,
-        odometer=end_sync.odometer_km,
-        location_lat=lat, location_lon=lon, location_name=loc_name,
-        co2_g_per_kwh=co2, needs_review=True, created_at=end_sync.timestamp,
-        notes='Automatisch erkannt aus SoC-Sprung (kein is_charging-Signal) — bitte prüfen',
+        odometer=_peak_odo,
+        co2_g_per_kwh=_co2_for(valley.timestamp, peak.timestamp),
+        needs_review=True, created_at=end_sync.timestamp,
+        notes=_ck.SOC_RISE_NOTE,
     )
-    c.calculate_fields(bk, eff)
+    _ck.apply(c, kind=charge_type, place=place, reasons=cls['reasons'],
+              battery_kwh=bk, efficiency=eff)
     db.session.add(c)
     db.session.commit()
     logger.info(
         f"Auto-detected charge (SoC-rise) id={c.id}: {charge_type} "
-        f"{soc_from}->{soc_to}% {gross}kWh @ {loc_name or 'unknown'} "
-        f"(gap={gap_hours:.1f}h, needs_review)"
+        f"{soc_from}->{soc_to}% {c.kwh_loaded}kWh (avg {cls['avg_kw']} kW, "
+        f"place {'known' if place['lat'] is not None else 'unknown'}, "
+        f"gap={gap_hours:.1f}h, needs_review)"
     )
     _push_charge_notice(c, 'charge detected')
 
@@ -3587,6 +3627,10 @@ def register_routes(app):
         lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
         lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
         return '#000' if (lum + 0.05) / 0.05 > 1.05 / (lum + 0.05) else '#fff'
+
+    # v3.0.231: why an auto charge wants checking, in the active language.
+    from services.charge_kind import review_texts as _review_texts
+    app.jinja_env.globals['charge_review_texts'] = _review_texts
 
     @app.context_processor
     def inject_globals():
@@ -6296,6 +6340,8 @@ def register_routes(app):
         d = charge.to_dict()
         d['needs_review'] = bool(charge.needs_review)
         d['vehicle_id'] = charge.vehicle_id
+        from services.charge_kind import review_texts
+        d['review_texts'] = review_texts(charge.review_reason) if charge.needs_review else []
         return jsonify(d)
 
     @app.route('/api/charges/bulk_type', methods=['POST'])

@@ -115,9 +115,13 @@
                 <td>
                     {{ c.date.strftime('%d.%m.%Y') }}
                     {% if c.needs_review %}
-                    <span class="badge bg-danger d-inline-flex align-items-center gap-1" title="{{ t('hist.needs_review_hint') }}">
+                    {% set _why = charge_review_texts(c.review_reason) %}
+                    <span class="badge bg-danger d-inline-flex align-items-center gap-1" title="{{ t('hist.needs_review_hint') }}{% for r in _why %} — {{ r }}{% endfor %}">
                         <i class="bi bi-exclamation-triangle-fill"></i> {{ t('hist.needs_review') }}
                     </span>
+                    {% if _why %}
+                    <div class="small text-danger-emphasis review-why" style="max-width: 300px; white-space: normal;">{{ _why|join(' · ') }}</div>
+                    {% endif %}
                     {% endif %}
                     {% set _wb = (wallbox_readings or {}).get(c.id) %}
                     {% if _wb %}
@@ -190,7 +194,7 @@
                     {% if c.soc_from is not none %}{{ c.soc_from }}→{{ c.soc_to }}%{% else %}—{% endif %}
                 </td>
                 <td class="text-end d-none d-md-table-cell">
-                    {% if c.loss_pct is not none %}{% if c.loss_estimated %}<span class="text-muted" title="{{ t('hist.loss_estimated') }}">≈ {{ "%.1f"|format(c.loss_pct) }}%</span>{% else %}{{ "%.1f"|format(c.loss_pct) }}%{% endif %}{% else %}—{% endif %}
+                    {% if c.loss_pct is not none %}{% if c.loss_estimated %}<span class="text-muted" title="{{ t('hist.loss_estimated') }}">≈ {{ "%.1f"|format(c.loss_pct) }}%</span>{% else %}{{ "%.1f"|format(c.loss_pct) }}%{% endif %}{% elif c.charge_type == 'DC' %}<span class="text-muted" title="{{ t('hist.loss_unknown_dc') }}">?</span>{% else %}—{% endif %}
                 </td>
                 <td class="text-end d-none d-md-table-cell">
                     {% if c.co2_kg is not none %}{% if c.co2_estimated %}<span class="text-muted" title="{{ t('hist.co2_estimated') }}">≈ {{ "%.1f"|format(c.co2_kg) }} kg</span>{% else %}{{ "%.1f"|format(c.co2_kg) }} kg{% endif %}{% else %}—{% endif %}
@@ -255,6 +259,7 @@
           <div id="chargeEditReviewBanner" class="alert alert-danger small py-2" style="display:none">
             <i class="bi bi-exclamation-triangle-fill"></i>
             <span>{{ t('hist.needs_review_hint') }}</span>
+            <div id="chargeEditReviewWhy" class="mt-1"></div>
           </div>
 
           <div class="row g-2 mb-2">
@@ -661,6 +666,8 @@
                 F.blockFee.value = d.blocking_fee_eur != null ? d.blocking_fee_eur : '';
                 setOperatorFromValue(d.operator || '');
                 reviewBanner.style.display = d.needs_review ? '' : 'none';
+                const why = document.getElementById('chargeEditReviewWhy');
+                if (why) why.textContent = (d.review_texts || []).join(' · ');
                 setStatus('');
             } catch (e) {
                 setStatus('Fehler: ' + evFriendly(e), 'danger');

@@ -184,6 +184,8 @@
                             {% if tr.from.label == 'home' %}<i class="bi bi-house-fill text-success"></i> {{ tr.from.name or t('trips.home') }}
                             {% elif tr.from.label == 'work' %}<i class="bi bi-briefcase-fill text-warning"></i> {{ tr.from.name or t('trips.work') }}
                             {% elif tr.from.label == 'favorite' %}<i class="bi bi-star-fill text-info"></i> {{ tr.from.name }}
+                            {% elif tr.from.label == 'other' and tr.from.name %}{{ tr.from.name }}
+                            {% elif tr.from.charge and tr.from.label in ('other', 'unknown') %}<i class="bi bi-lightning-charge-fill text-warning"></i> {{ t('chg.stop_dc') if tr.from.charge == 'DC' else t('chg.stop_ac') }}{% if tr.from.address %} · {{ tr.from.address }}{% endif %}
                             {% elif tr.from.label == 'unknown' %}<span class="text-muted"><i class="bi bi-geo-alt-slash"></i> {{ t('trips.unknown_location') }}</span>
                             {% elif tr.from.address %}{{ tr.from.address }}
                             {% else %}<span class="text-muted fst-italic trip-resolving">{{ t('trips.resolving') }}</span>{% endif %}
@@ -193,6 +195,8 @@
                             {% if tr.to.label == 'home' %}<i class="bi bi-house-fill text-success"></i> {{ tr.to.name or t('trips.home') }}
                             {% elif tr.to.label == 'work' %}<i class="bi bi-briefcase-fill text-warning"></i> {{ tr.to.name or t('trips.work') }}
                             {% elif tr.to.label == 'favorite' %}<i class="bi bi-star-fill text-info"></i> {{ tr.to.name }}
+                            {% elif tr.to.label == 'other' and tr.to.name %}{{ tr.to.name }}
+                            {% elif tr.to.charge and tr.to.label in ('other', 'unknown') %}<i class="bi bi-lightning-charge-fill text-warning"></i> {{ t('chg.stop_dc') if tr.to.charge == 'DC' else t('chg.stop_ac') }}{% if tr.to.address %} · {{ tr.to.address }}{% endif %}
                             {% elif tr.to.label == 'unknown' %}<span class="text-muted"><i class="bi bi-geo-alt-slash"></i> {{ t('trips.unknown_location') }}</span>
                             {% elif tr.to.address %}{{ tr.to.address }}
                             {% else %}<span class="text-muted fst-italic trip-resolving">{{ t('trips.resolving') }}</span>{% endif %}
