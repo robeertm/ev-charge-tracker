@@ -2568,7 +2568,7 @@
   "disc.help_1": "1. Korting toevoegen: aanbieder, soort (tegoedbon in geld, gratis kWh, kortingspercentage of punten met waarde per punt), waarde en «geldig tot».",
   "disc.help_2": "2. Bij de laadbeurt (invoer of bewerken): «Korting toepassen» toont de openstaande kortingen van die aanbieder. Past er precies één, dan is die voorgeselecteerd. Pas bij opslaan wordt er afgeboekt.",
   "disc.help_3": "3. Een restant blijft op de bon of de puntenrekening staan. Verlopen of opgebruikte kortingen kun je niet meer kiezen. Een verwijderde laadbeurt geeft haar korting terug.",
-  "disc.help_4": "4. Kosten per 100 km, prijs per kWh, maandkosten en rapport rekenen met de nettoprijs. De besparing staat bovenaan (maand, jaar, totaal) en per aanbieder.",
+  "disc.help_4": "4. Kosten per afstand, prijs per kWh, maandkosten en rapport rekenen met de nettoprijs. De besparing staat bovenaan (maand, jaar, totaal) en per aanbieder.",
   "disc.new": "Nieuwe korting",
   "disc.export": "CSV-export",
   "disc.import": "CSV-import",

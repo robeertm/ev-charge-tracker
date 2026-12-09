@@ -2568,7 +2568,7 @@
   "disc.help_1": "1. Ajouter une remise : fournisseur, type (bon en argent, kWh gratuits, remise en pourcentage ou points avec valeur par point), valeur et « valable jusqu’au ».",
   "disc.help_2": "2. Sur la recharge (saisie ou modification) : « Appliquer une remise » liste les remises ouvertes de ce fournisseur. S’il n’y en a qu’une, elle est présélectionnée. Elle n’est débitée qu’à l’enregistrement.",
   "disc.help_3": "3. Le solde reste sur le bon ou le compte de points. Les remises expirées ou épuisées ne peuvent plus être choisies. Une recharge supprimée rend sa remise.",
-  "disc.help_4": "4. Le coût aux 100 km, le prix au kWh, le coût mensuel et le rapport utilisent le prix net. L’économie est affichée en haut (mois, année, total) et par fournisseur.",
+  "disc.help_4": "4. Le coût par distance, le prix au kWh, le coût mensuel et le rapport utilisent le prix net. L’économie est affichée en haut (mois, année, total) et par fournisseur.",
   "disc.new": "Nouvelle remise",
   "disc.export": "Export CSV",
   "disc.import": "Import CSV",

@@ -2568,7 +2568,7 @@
   "disc.help_1": "1. Rabatt anlegen: Anbieter, Art (Gutschein in Geld, Frei-kWh, Prozent-Rabatt oder Punkte mit Wert pro Punkt), Wert und „gültig bis“.",
   "disc.help_2": "2. Bei der Ladung (Eingabe oder Bearbeiten): „Rabatt anwenden“ zeigt die offenen Rabatte dieses Anbieters. Gibt es genau einen, ist er vorgewählt. Gebucht wird erst beim Speichern.",
   "disc.help_3": "3. Ein Rest bleibt auf dem Gutschein bzw. Punktekonto. Abgelaufene oder aufgebrauchte Rabatte lassen sich nicht mehr wählen. Eine gelöschte Ladung gibt ihren Rabatt zurück.",
-  "disc.help_4": "4. Kosten pro 100 km, €/kWh, Monatskosten und Bericht rechnen mit dem Nettopreis. Die Ersparnis steht oben (Monat, Jahr, gesamt) und je Anbieter.",
+  "disc.help_4": "4. Kosten je Strecke, Preis je kWh, Monatskosten und Bericht rechnen mit dem Nettopreis. Die Ersparnis steht oben (Monat, Jahr, gesamt) und je Anbieter.",
   "disc.new": "Neuer Rabatt",
   "disc.export": "CSV-Export",
   "disc.import": "CSV-Import",

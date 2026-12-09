@@ -2568,7 +2568,7 @@
   "disc.help_1": "1. Aggiungi uno sconto: fornitore, tipo (buono in denaro, kWh gratuiti, sconto percentuale o punti con valore per punto), valore e «valido fino al».",
   "disc.help_2": "2. Nella ricarica (inserimento o modifica): «Applica uno sconto» mostra gli sconti aperti di quel fornitore. Se ce n’è uno solo, è preselezionato. Viene scalato solo al salvataggio.",
   "disc.help_3": "3. Il resto rimane sul buono o sul conto punti. Gli sconti scaduti o esauriti non si possono più scegliere. Una ricarica eliminata restituisce il suo sconto.",
-  "disc.help_4": "4. Il costo ogni 100 km, il prezzo al kWh, il costo mensile e il rapporto usano il prezzo netto. Il risparmio è mostrato in alto (mese, anno, totale) e per fornitore.",
+  "disc.help_4": "4. Il costo per distanza, il prezzo al kWh, il costo mensile e il rapporto usano il prezzo netto. Il risparmio è mostrato in alto (mese, anno, totale) e per fornitore.",
   "disc.new": "Nuovo sconto",
   "disc.export": "Esporta CSV",
   "disc.import": "Importa CSV",

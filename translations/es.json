@@ -2568,7 +2568,7 @@
   "disc.help_1": "1. Añadir un descuento: proveedor, tipo (vale en dinero, kWh gratis, descuento porcentual o puntos con valor por punto), valor y «válido hasta».",
   "disc.help_2": "2. En la carga (entrada o edición): «Aplicar un descuento» muestra los descuentos abiertos de ese proveedor. Si solo hay uno, aparece preseleccionado. Se descuenta solo al guardar.",
   "disc.help_3": "3. El resto queda en el vale o la cuenta de puntos. Los descuentos caducados o agotados ya no se pueden elegir. Una carga eliminada devuelve su descuento.",
-  "disc.help_4": "4. El coste por 100 km, el precio por kWh, el coste mensual y el informe usan el precio neto. El ahorro aparece arriba (mes, año, total) y por proveedor.",
+  "disc.help_4": "4. El coste por distancia, el precio por kWh, el coste mensual y el informe usan el precio neto. El ahorro aparece arriba (mes, año, total) y por proveedor.",
   "disc.new": "Nuevo descuento",
   "disc.export": "Exportar CSV",
   "disc.import": "Importar CSV",

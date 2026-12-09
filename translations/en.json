@@ -2568,7 +2568,7 @@
   "disc.help_1": "1. Add a discount: provider, kind (money voucher, free kWh, percentage coupon or points with a value per point), value and “valid until”.",
   "disc.help_2": "2. On the charge (entry or edit): “Apply a discount” lists the open discounts of that provider. If exactly one fits it is preselected. It is booked only when you save.",
   "disc.help_3": "3. A remainder stays on the voucher or points account. Expired or used-up discounts can no longer be chosen. A deleted charge gives its discount back.",
-  "disc.help_4": "4. Cost per 100 km, price per kWh, monthly cost and the report use the net price. The saving is shown above (month, year, total) and per provider.",
+  "disc.help_4": "4. Cost per distance, price per kWh, monthly cost and the report use the net price. The saving is shown above (month, year, total) and per provider.",
   "disc.new": "New discount",
   "disc.export": "CSV export",
   "disc.import": "CSV import",
