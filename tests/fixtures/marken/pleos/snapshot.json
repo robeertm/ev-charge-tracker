@@ -1,0 +1,32 @@
+{
+ "_comment": "Pleos documented response shapes (batteries, powertrains, driving, locations, status), made up values. Distances carry their unit.",
+ "car": {"vin": "KNA00000000000001", "nickname": "Test", "name": "DE", "type": "EV", "sellname": "Ioniq 5"},
+ "eu_charging": {
+  "batteries": {"charge": {"plugin": "connected", "status": "charging", "charging": true, "stateOfCharge": 71.0,
+                           "batteryCapacity": 72600, "targetStateOfCharge": {"standard": 80, "quick": 90}, "remainTime": 54},
+                "timestamp": "2026-12-07T09:00:00Z"},
+  "powertrains": {"batteries": [{"type": "main", "remainRatio": 71.0}],
+                  "distanceToEmpties": [{"type": "EV", "value": "312", "unit": "km"}], "timestamp": "2026-12-07T09:00:00Z"},
+  "driving": {"odometer": {"value": 12345.6, "unit": "km"}, "timestamp": "2026-12-07T08:59:00Z"}
+ },
+ "eu_parked": {
+  "batteries": {"charge": {"plugin": "disconnected", "status": "notCharging", "charging": false, "stateOfCharge": 64.0,
+                           "batteryCapacity": 72600, "targetStateOfCharge": {"standard": 80, "quick": 90}, "remainTime": 65535},
+                "timestamp": "2026-12-07T09:00:00Z"},
+  "powertrains": {"batteries": [{"type": "main", "remainRatio": 64.0}],
+                  "distanceToEmpties": [{"type": "EV", "value": "312", "unit": "km"}], "timestamp": "2026-12-07T09:00:00Z"},
+  "driving": {"odometer": {"value": 12345.6, "unit": "km"}, "timestamp": "2026-12-07T08:59:00Z"}
+ },
+ "us_miles": {
+  "batteries": {"charge": {"plugin": "disconnected", "status": "notCharging", "charging": false, "stateOfCharge": 50.0,
+                           "batteryCapacity": 72600, "remainTime": 65535}, "timestamp": "2026-12-07T09:00:00Z"},
+  "powertrains": {"batteries": [{"type": "main", "remainRatio": 50.0}],
+                  "distanceToEmpties": [{"type": "EV", "value": "100", "unit": "miles"}], "timestamp": "2026-12-07T09:00:00Z"},
+  "driving": {"odometer": {"value": 1000, "unit": "miles"}, "timestamp": "2026-12-07T08:59:00Z"}
+ },
+ "odometer_in_meters": {
+  "batteries": {"charge": {"plugin": "disconnected", "status": "notCharging", "charging": false, "stateOfCharge": 50.0}},
+  "powertrains": {"distanceToEmpties": [{"type": "EV", "value": "100000", "unit": "meter"}]},
+  "driving": {"odometer": {"value": 12345678, "unit": "meter"}}
+ }
+}

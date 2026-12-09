@@ -1,0 +1,33 @@
+{
+ "_comment": "What pypolestar's GraphQL (carTelematicsV2, getConsumerCarsV2) and gRPC battery sides hold after update_latest_data; made up values. Times are epoch seconds as strings (UTC), like the vendor sends.",
+ "vin": "YV10000000000001",
+ "info": {"vin": "YV10000000000001", "internalVehicleIdentifier": "00000000-0000-0000-0000-000000000001",
+          "registrationNo": "TEST1", "modelName": "Polestar4", "modelYear": "2025"},
+ "telematics": {
+  "charging": {"health": [], "battery": [{"vin": "YV10000000000001", "chargingStatusV2": "CHARGING_STATUS_V2_CHARGING",
+                 "batteryChargeLevelPercentage": 55, "estimatedChargingTimeToFullMinutes": 95,
+                 "estimatedDistanceToEmptyKm": 280, "timestamp": {"seconds": "1796634000", "nanos": 0}}],
+               "odometer": [{"vin": "YV10000000000001", "odometerMeters": 4183500,
+                 "timestamp": {"seconds": "1796634000", "nanos": 0}}]},
+  "parked": {"health": [], "battery": [{"vin": "YV10000000000001", "chargingStatusV2": "CHARGING_STATUS_V2_IDLE",
+                 "batteryChargeLevelPercentage": 80, "estimatedChargingTimeToFullMinutes": 0,
+                 "estimatedDistanceToEmptyKm": 400, "timestamp": {"seconds": "1796634000", "nanos": 0}}],
+               "odometer": [{"vin": "YV10000000000001", "odometerMeters": 4183500,
+                 "timestamp": {"seconds": "1796634000", "nanos": 0}}]}
+ },
+ "grpc": {
+  "charging": {"charger_connection_status": "CHARGER_CONNECTION_STATUS_CONNECTED", "charging_status": "CHARGING_STATUS_CHARGING",
+               "battery_charge_level_percentage": 55.4, "estimated_distance_to_empty_km": 281,
+               "estimated_charging_time_to_full_minutes": 95, "charging_power_watts": 11040,
+               "charging_current_amps": 16, "charging_voltage_volts": 230, "charging_type": "CHARGING_TYPE_AC"},
+  "parked": {"charger_connection_status": "CHARGER_CONNECTION_STATUS_DISCONNECTED", "charging_status": "CHARGING_STATUS_IDLE",
+             "battery_charge_level_percentage": 80.0, "estimated_distance_to_empty_km": 400,
+             "estimated_charging_time_to_full_minutes": 0, "charging_power_watts": 0,
+             "charging_current_amps": 0, "charging_voltage_volts": 0, "charging_type": "CHARGING_TYPE_NONE"},
+  "paused": {"charger_connection_status": "CHARGER_CONNECTION_STATUS_CONNECTED", "charging_status": "CHARGING_STATUS_SMART_CHARGING_PAUSED",
+             "battery_charge_level_percentage": 70.0, "estimated_distance_to_empty_km": 350,
+             "estimated_charging_time_to_full_minutes": 120, "charging_power_watts": 0,
+             "charging_current_amps": 0, "charging_voltage_volts": 0, "charging_type": "CHARGING_TYPE_AC"}
+ },
+ "target_soc": 90
+}

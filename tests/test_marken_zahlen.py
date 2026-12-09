@@ -21,6 +21,23 @@ SAME questions and pins the answers in one table:
                                                                range unit, charging, power
     Renault / Dacia  renault/kamereon.json                     SoC, odometer, range, plug,
                                                                charging code, capture time
+    Tesla            tesla/vehicle_data.json                   SoC, odometer and range from MILES,
+                                                               plug (door AND latch), power
+    Polestar         polestar/states.json                      pypolestar's real models: SoC, odometer
+                                                               (m), range, plug, power (W), UTC stamp
+    MG               mg/vehicle.json                           saic-ismart-client-ng's real answers:
+                                                               SoC in tenths (not the 12 V voltage)
+    Smart            smart/vehicle.json                        pySmartHashtag's real parser: exact
+                                                               charging word, plug from connection
+    Porsche          porsche/vehicle.json                      pyporscheconnectapi's real vehicle
+    VW group         vag/vehicle.json                          carconnectivity's real objects, km/mi
+    Leapmotor        (fake Mate of test_leapmotor_mate.py)     SoC, odometer, live charge power
+    Hyundai/Kia Pleos pleos/snapshot.json                      km, miles, metres, sentinel time
+
+The connectors of the vendor libraries (Polestar, MG, Smart, Porsche, VW group)
+are fed the libraries' OWN model objects — only the network is replaced — and
+skip where the library is not installed (nothing is invented in their place).
+What the answers do not state is listed in ``GAPS`` with its reason, not guessed.
 
 Plus the battery size per car from the offline spec bundle (what every
 kWh/100 km and every charge's kWh is derived from).
@@ -96,6 +113,106 @@ EXPECT = {
                              power=None, unit=None),
     'renault/parked': dict(soc=41, odo=12345, rng=170, plugged=False, charging=False,
                            power=None, unit=None),
+    # Tesla: 10000 mi = 16093 km, 200 mi = 321 km; kW as the car says
+    'tesla/charging': dict(soc=55, odo=16093, rng=321, plugged=True, charging=True,
+                           power=11.0, unit=None),
+    'tesla/parked': dict(soc=55, odo=16093, rng=321, plugged=False, charging=False,
+                         power=0.0, unit=None),
+    'tesla/complete': dict(soc=90, odo=16093, rng=514, plugged=True, charging=False,
+                           power=0.0, unit=None),
+    'tesla/door_open_no_cable': dict(soc=55, odo=16093, rng=321, plugged=False, charging=False,
+                                     power=0.0, unit=None),
+    # Polestar: odometer in metres cut to km, SoC rounded, power in W -> kW
+    'polestar/charging': dict(soc=55, odo=4183, rng=281, plugged=True, charging=True,
+                              power=11.04, unit=None),
+    'polestar/parked': dict(soc=80, odo=4183, rng=400, plugged=False, charging=False,
+                            power=0.0, unit=None),
+    'polestar/paused': dict(soc=70, odo=4183, rng=350, plugged=True, charging=False,
+                            power=0.0, unit=None),
+    'polestar/no_grpc_charging': dict(soc=55, odo=4183, rng=280, plugged=True, charging=True,
+                                      power=None, unit=None),
+    'polestar/no_grpc_parked': dict(soc=80, odo=4183, rng=400, plugged=False, charging=False,
+                                    power=None, unit=None),
+    # MG: SoC from bmsPackSOCDsp / 10; mileage and range in tenths of a km
+    'mg/charging': dict(soc=64, odo=12345, rng=312, plugged=True, charging=True,
+                        power=None, unit=None),
+    'mg/dc_charging': dict(soc=64, odo=12345, rng=312, plugged=True, charging=True,
+                           power=None, unit=None),
+    'mg/parked': dict(soc=80, odo=12345, rng=312, plugged=False, charging=False,
+                      power=None, unit=None),
+    'mg/plugged_idle': dict(soc=80, odo=12345, rng=312, plugged=True, charging=False,
+                            power=None, unit=None),
+    'mg/no_value_marker': dict(soc=None, odo=12345, rng=312, plugged=False, charging=False,
+                               power=None, unit=None),
+    # Smart: only the words CHARGING / DC_CHARGING mean energy flows
+    'smart/ac_charging': dict(soc=55, odo=12345, rng=180, plugged=True, charging=True,
+                              power=None, unit=None),
+    'smart/parked': dict(soc=64, odo=12345, rng=250, plugged=False, charging=False,
+                         power=None, unit=None),
+    'smart/plugged_idle': dict(soc=64, odo=12345, rng=250, plugged=True, charging=False,
+                               power=None, unit=None),
+    'smart/waiting_for_charging': dict(soc=64, odo=12345, rng=250, plugged=True, charging=False,
+                                       power=None, unit=None),
+    'smart/dc_charging': dict(soc=40, odo=12345, rng=140, plugged=True, charging=True,
+                              power=None, unit=None),
+    # Porsche: kilometres and percent as sent
+    'porsche/bev': dict(soc=64, odo=12345, rng=312, plugged=False, charging=False,
+                        power=None, unit=None),
+    # VW group: carconnectivity names the unit; stored is km
+    'vag/charging_km': dict(soc=55, odo=12345, rng=280, plugged=False, charging=True,
+                            power=11.0, unit='km'),
+    'vag/off_km': dict(soc=61, odo=12345, rng=300, plugged=False, charging=False,
+                       power=0.0, unit='km'),
+    'vag/ready_for_charging': dict(soc=61, odo=12345, rng=300, plugged=False, charging=False,
+                                   power=0.0, unit='km'),
+    'vag/us_miles': dict(soc=50, odo=1609, rng=161, plugged=False, charging=False,
+                         power=0.0, unit='mi'),
+    'vag/state_unknown_power_flowing': dict(soc=55, odo=12345, rng=280, plugged=False,
+                                            charging=True, power=7.2, unit='km'),
+    # Leapmotor via Mate: newest SoC of its exports, highest odometer, live card while charging
+    'leapmotor_mate/idle': dict(soc=71, odo=10261, rng=None, plugged=False, charging=False,
+                                power=None, unit='km'),
+    'leapmotor_mate/charging_now': dict(soc=43, odo=10261, rng=None, plugged=True, charging=True,
+                                        power=10.8, unit='km'),
+    # Pleos (Kia/Hyundai/Genesis official API)
+    'pleos/eu_charging': dict(soc=71, odo=12345, rng=312, plugged=True, charging=True,
+                              power=None, unit='km'),
+    'pleos/eu_parked': dict(soc=64, odo=12345, rng=312, plugged=False, charging=False,
+                            power=None, unit='km'),
+    'pleos/us_miles': dict(soc=50, odo=1609, rng=161, plugged=False, charging=False,
+                           power=None, unit='mi'),
+    'pleos/odometer_in_meters': dict(soc=50, odo=12345, rng=100, plugged=False, charging=False,
+                                     power=None, unit=None),
+}
+
+#: What no answer states and the code therefore does NOT claim — each with the
+#: reason it is left open instead of guessed. A figure moves out of this table
+#: only together with a sample the vendor really sent.
+GAPS = {
+    ('tesla', 'timestamp'): 'vehicle_state.timestamp is epoch MILLISECONDS; last_updated keeps the '
+                            'raw text and no code reads it as a time, so no zone is claimed.',
+    ('tesla', 'range'): 'battery_range is the RATED range in miles, whatever the car shows; the '
+                        'API names no other unit, so only the mile conversion is pinned.',
+    ('polestar', 'plug_without_grpc'): 'The Polestar 2 does not serve the gRPC battery; there the '
+                                       'plug is only known while charging, never "plugged, idle".',
+    ('mg', 'power'): 'realtimePower has no unit in the library; the figure is not forwarded '
+                     'until a real answer shows whether it is 0.1 kW or W.',
+    ('mg', 'time'): 'statusTime is not forwarded: the library does not say whether it is '
+                    'seconds or milliseconds, nor the zone.',
+    ('mg', 'region_url'): 'REGION_URLS differs from the library default gateway; unverifiable '
+                          'without an account, so left as it is.',
+    ('smart', 'time'): 'The library turns updateTime into a naive datetime without naming a zone; '
+                       'captured_at is not forwarded.',
+    ('porsche', 'charging'): 'CHARGING_SUMMARY.mode (OFF/DIRECT/PROFILE) is the chosen charge MODE, '
+                             'not a state, and the library has no charging state: no sample '
+                             'tells "charging" from "mode DIRECT, idle", so is_charging stays '
+                             'unclaimed.',
+    ('porsche', 'missing_soc'): 'The library answers 0 for a missing BATTERY_LEVEL; a 0 % reading '
+                                'cannot be told from "no value".',
+    ('vag', 'plug'): 'No plug state is read from carconnectivity (charging.connector); is_plugged_in '
+                     'stays False for this group.',
+    ('leapmotor_mate', 'unit'): 'Mate exports carry no distance unit; km is assumed.',
+    ('pleos', 'power'): 'Pleos serves no charging power (stated by the vendor).',
 }
 
 
@@ -396,6 +513,333 @@ def test_renault_only_charge_in_progress_is_charging(renault, code, charging):
     s = cr.RenaultConnector({'username': 'owner@example.invalid', 'password': 'pw',
                              'locale': 'fr_FR', 'vin': ''}).get_status()
     assert s.is_charging is charging and s.is_plugged_in is True
+
+
+# ═══ Tesla ════════════════════════════════════════════════════════════
+def _tesla_status(case, **patch):
+    from services.vehicle import connector_tesla as T
+    doc = load('tesla', 'vehicle_data.json')
+    data = json.loads(json.dumps(doc['common']))
+    data['charge_state'] = dict(doc[case], **patch)
+
+    class Car:
+        def get_vehicle_data(self):
+            return data
+
+    conn = T.TeslaConnector({'username': 'owner@example.invalid', 'password': 'x'})
+    conn._vehicle = Car()
+    return conn.get_status()
+
+
+@pytest.mark.parametrize('case', ['charging', 'parked', 'complete', 'door_open_no_cable'])
+def test_tesla_vehicle_data(case):
+    s = _tesla_status(case)
+    check('tesla/' + case, s)
+    assert s.vehicle_model == 'Tesla Model 3' and s.charge_limit_ac == 90
+
+
+def test_tesla_a_plug_needs_the_port_door_open_and_the_latch_engaged():
+    # an open door alone (nothing plugged in) is no plug; a latch alone neither
+    assert _tesla_status('door_open_no_cable').is_plugged_in is False
+    assert _tesla_status('parked', charge_port_latch='Engaged').is_plugged_in is False
+
+
+@pytest.mark.parametrize('state', ['Starting', 'Stopped', 'NoPower', 'Complete', 'Disconnected'])
+def test_tesla_only_the_word_charging_is_charging(state):
+    assert _tesla_status('charging', charging_state=state).is_charging is False
+
+
+@pytest.mark.parametrize('car_type,label', [('model3', 'Tesla Model 3'), ('modely', 'Tesla Model Y'),
+                                            ('models', 'Tesla Model S'), ('modelx', 'Tesla Model X')])
+def test_tesla_model_label(car_type, label):
+    from services.vehicle import connector_tesla as T
+    doc = load('tesla', 'vehicle_data.json')
+    data = json.loads(json.dumps(doc['common']))
+    data['charge_state'] = doc['parked']
+    data['vehicle_config'] = {'car_type': car_type}
+    conn = T.TeslaConnector({'username': 'owner@example.invalid', 'password': 'x'})
+    conn._vehicle = NS(get_vehicle_data=lambda: data)
+    assert conn.get_status().vehicle_model == label
+
+
+# ═══ Polestar (pypolestar's own models) ═══════════════════════════════
+def _polestar_status(monkeypatch, case, grpc=True, target=True):
+    pytest.importorskip('pypolestar')
+    from pypolestar import PolestarApi
+    from pypolestar import const as C
+    from pypolestar.enum import (ChargeTargetLevelSettingType, ChargingConnectionStatus,
+                                 ChargingStatus, ChargingType)
+    from pypolestar.grpc_models import GrpcBatteryData, GrpcTargetSocData
+    from services.vehicle import connector_polestar as P
+
+    doc = load('polestar', 'states.json')
+    vin = doc['vin']
+    held = {C.CAR_INFO_DATA: doc['info'], C.TELEMATICS_DATA: doc['telematics']['parked' if case in ('parked', 'paused') else 'charging']}
+    if grpc:
+        g = doc['grpc'][case if case in doc['grpc'] else 'charging']
+        held[C.GRPC_BATTERY_DATA] = GrpcBatteryData(
+            charger_connection_status=ChargingConnectionStatus[g['charger_connection_status']],
+            charging_status=ChargingStatus[g['charging_status']],
+            battery_charge_level_percentage=g['battery_charge_level_percentage'],
+            estimated_distance_to_empty_km=g['estimated_distance_to_empty_km'],
+            estimated_charging_time_to_full_minutes=g['estimated_charging_time_to_full_minutes'],
+            charging_power_watts=g['charging_power_watts'],
+            charging_current_amps=g['charging_current_amps'],
+            charging_voltage_volts=g['charging_voltage_volts'],
+            charging_type=ChargingType[g['charging_type']],
+            average_energy_consumption_kwh_per_100km=None,
+            estimated_charging_time_minutes_to_target_distance=None,
+            estimated_charging_time_minutes_to_minimum_soc=None,
+            timestamp=datetime.fromtimestamp(EPOCH, timezone.utc))
+        if target:
+            held[C.GRPC_TARGET_SOC_DATA] = GrpcTargetSocData(
+                battery_charge_target_level=doc['target_soc'],
+                charge_target_level_setting_type=ChargeTargetLevelSettingType.CHARGE_TARGET_LEVEL_SETTING_TYPE_UNSPECIFIED,
+                pending_battery_charge_target_level=None,
+                pending_charge_target_level_setting_type=ChargeTargetLevelSettingType.CHARGE_TARGET_LEVEL_SETTING_TYPE_UNSPECIFIED)
+
+    async def async_init(self, verbose=False):
+        self.available_vins.add(vin)
+        self.data_by_vin[vin].update(held)
+
+    async def update_latest_data(self, v, **kw):
+        return None
+
+    async def async_logout(self):
+        return None
+
+    monkeypatch.setattr(PolestarApi, 'async_init', async_init)
+    monkeypatch.setattr(PolestarApi, 'update_latest_data', update_latest_data)
+    monkeypatch.setattr(PolestarApi, 'async_logout', async_logout)
+    return P.PolestarConnector({'username': 'owner@example.invalid', 'password': 'pw', 'vin': ''}).get_status()
+
+
+@pytest.mark.parametrize('case', ['charging', 'parked', 'paused'])
+def test_polestar_with_grpc(monkeypatch, case):
+    s = _polestar_status(monkeypatch, case)
+    check('polestar/' + case, s)
+    assert s.vehicle_model == 'Polestar 4'              # the library splits "Polestar4"
+    # the car's own stamp, aware UTC (the library builds it from epoch seconds)
+    assert s.captured_at == datetime.fromtimestamp(EPOCH, timezone.utc)
+    assert s.charge_limit_ac == 90 and s.charge_limit_dc == 90      # a percent, not amps
+
+
+@pytest.mark.parametrize('case', ['charging', 'parked'])
+def test_polestar_without_grpc_reads_graphql_only(monkeypatch, case):
+    s = _polestar_status(monkeypatch, case, grpc=False)
+    check('polestar/no_grpc_' + case, s)
+    assert s.charge_limit_ac is None
+    # the stamp is the GraphQL battery's own
+    assert s.captured_at == datetime.fromtimestamp(EPOCH, timezone.utc)
+
+
+def test_polestar_range_is_the_distance_to_empty_not_a_charging_time(monkeypatch):
+    # the old connector stored estimated_charging_time_minutes_to_target_distance
+    s = _polestar_status(monkeypatch, 'charging')
+    assert s.estimated_range_km == 281 and s.est_charge_duration_min == 95
+
+
+# ═══ MG (saic-ismart-client-ng's own answers) ═════════════════════════
+def _mg_status(monkeypatch, case, **mgmt_patch):
+    pytest.importorskip('saic_ismart_client_ng')
+    from saic_ismart_client_ng.api.vehicle.schema import (BasicVehicleStatus, VehicleListResp,
+                                                          VehicleStatusResp, VinInfo)
+    from saic_ismart_client_ng.api.vehicle_charging.schema import ChrgMgmtData, ChrgMgmtDataResp
+    from services.vehicle import connector_mg as M
+
+    doc = load('mg', 'vehicle.json')
+
+    class Api:
+        def __init__(self, config):
+            self.config = config
+
+        async def login(self):
+            return None
+
+        async def vehicle_list(self):
+            return VehicleListResp(vinList=[VinInfo(**v) for v in doc['vinList']])
+
+        async def get_vehicle_status(self, vin):
+            return VehicleStatusResp(basicVehicleStatus=BasicVehicleStatus(**doc['status']['basicVehicleStatus']))
+
+        async def get_vehicle_charging_management_data(self, vin):
+            return ChrgMgmtDataResp(chrgMgmtData=ChrgMgmtData(**dict(doc['mgmt'][case], **mgmt_patch)))
+
+    monkeypatch.setattr(M, 'SaicApi', Api)
+    return M.MGConnector({'username': 'owner@example.invalid', 'password': 'pw'}).get_status()
+
+
+@pytest.mark.parametrize('case', ['charging', 'dc_charging', 'parked', 'plugged_idle', 'no_value_marker'])
+def test_mg_answers(monkeypatch, case):
+    s = _mg_status(monkeypatch, case)
+    check('mg/' + case, s)
+    assert s.vehicle_model == 'MG4 Electric'
+
+
+def test_mg_the_12v_voltage_is_not_the_state_of_charge(monkeypatch):
+    # batteryVoltage 126 (12.6 V) used to be stored as "SoC 126"
+    s = _mg_status(monkeypatch, 'parked')
+    assert s.soc_percent == 80
+
+
+@pytest.mark.parametrize('code,charging', [(0, False), (1, True), (2, False), (3, True), (4, False),
+                                           (5, False), (6, False), (7, False), (8, False),
+                                           (9, False), (10, True), (11, True), (12, True),
+                                           (13, False)])
+def test_mg_charging_codes_are_the_librarys_charging_members(monkeypatch, code, charging):
+    s = _mg_status(monkeypatch, 'parked', bmsChrgSts=code)
+    assert s.is_charging is charging
+
+
+# ═══ Smart (pySmartHashtag's own parser) ══════════════════════════════
+def _smart_status(monkeypatch, case, soc_unit_free=True):
+    pytest.importorskip('pysmarthashtag')
+    from unittest.mock import MagicMock
+    from pysmarthashtag.vehicle.vehicle import SmartVehicle
+    from services.vehicle import connector_smart as S
+
+    doc = load('smart', 'vehicle.json')
+    c = doc['cases'][case]
+    state = {'vehicleStatus': {'updateTime': doc['update_time_ms'], 'additionalVehicleStatus': {
+        'maintenanceStatus': {'odometer': doc['odometer']},
+        'electricVehicleStatus': {'chargeLevel': c['chargeLevel'], 'distanceToEmptyOnBatteryOnly': c['range'],
+                                  'chargerState': c['chargerState'], 'statusOfChargerConnection': c['conn']}}}}
+    car = SmartVehicle(MagicMock(), doc['base'], state)
+
+    class Account:
+        def __init__(self, username, password):
+            self.vehicles = {}
+
+        async def get_vehicles(self):
+            self.vehicles = {car.vin: car}
+
+        async def get_vehicle_information(self, vin):
+            return None
+
+    monkeypatch.setattr(S, 'SmartAccount', Account)
+    return S.SmartConnector({'username': 'owner@example.invalid', 'password': 'pw'}).get_status()
+
+
+@pytest.mark.parametrize('case', ['ac_charging', 'parked', 'plugged_idle', 'waiting_for_charging', 'dc_charging'])
+def test_smart_vehicle(monkeypatch, case):
+    s = _smart_status(monkeypatch, case)
+    check('smart/' + case, s)
+    assert s.vehicle_model == 'Smart #1 Premium'
+
+
+def test_smart_not_charging_contains_the_word_charging_but_is_not_charging(monkeypatch):
+    # "NOT_CHARGING" / "WAITING_FOR_CHARGING" read as charging with a substring test
+    assert _smart_status(monkeypatch, 'parked').is_charging is False
+    assert _smart_status(monkeypatch, 'waiting_for_charging').is_charging is False
+
+
+# ═══ Porsche (pyporscheconnectapi's own vehicle) ══════════════════════
+def _porsche_status(monkeypatch, case):
+    pytest.importorskip('pyporscheconnectapi')
+    from unittest.mock import AsyncMock, MagicMock
+    from pyporscheconnectapi.vehicle import PorscheVehicle
+    from services.vehicle import connector_porsche as PC
+
+    car = PorscheVehicle(MagicMock(), data=load('porsche', 'vehicle.json')[case])
+    car.get_stored_overview = AsyncMock()
+
+    class Account:
+        def __init__(self, username, password):
+            pass
+
+        async def get_vehicles(self):
+            return [car]
+
+    monkeypatch.setattr(PC, 'PorscheConnectAccount', Account)
+    return PC.PorscheConnector({'username': 'owner@example.invalid', 'password': 'pw'}).get_status()
+
+
+def test_porsche_vehicle(monkeypatch):
+    s = _porsche_status(monkeypatch, 'bev')
+    # the charging flag and the plug are GAPS (see GAPS): not pinned here
+    want = EXPECT['porsche/bev']
+    assert (s.soc_percent, s.odometer_km, s.estimated_range_km) == (want['soc'], want['odo'], want['rng'])
+    assert s.vehicle_model == 'Taycan' and s.charge_power_kw is None
+
+
+# ═══ VW group (carconnectivity's own objects) ═════════════════════════
+def _vag_status(monkeypatch, tmp_path, case):
+    pytest.importorskip('carconnectivity')
+    import config
+    from carconnectivity.charging import Charging
+    from carconnectivity.drive import ElectricDrive
+    from carconnectivity.garage import Garage
+    from carconnectivity.units import Length, Power
+    from carconnectivity.vehicle import ElectricVehicle
+    from services.vehicle import connector_vag as V
+
+    c = load('vag', 'vehicle.json')[case]
+    monkeypatch.setattr(config, 'DATA_DIR', str(tmp_path))
+    car = ElectricVehicle(vin='WVW00000000000001', garage=Garage(parent=None))
+    now = datetime.fromtimestamp(EPOCH, timezone.utc)
+    drive = ElectricDrive(drive_id='primary', drives=car.drives)
+    drive.level._set_value(c['soc'], measured=now)
+    drive.range._set_value(c['range'], unit=Length(c['range_unit']), measured=now)
+    car.drives.add_drive(drive)
+    car.odometer._set_value(c['odometer'], unit=Length(c['odometer_unit']), measured=now)
+    if c['state']:
+        car.charging.state._set_value(Charging.ChargingState[c['state']], measured=now)
+    car.charging.power._set_value(c['power'], unit=Power.KW, measured=now)
+    monkeypatch.setattr(V.VAGConnector, '_find_vehicle', lambda self: car)
+    return V.VWConnector({'username': 'owner@example.invalid', 'password': 'pw'}).get_status()
+
+
+@pytest.mark.parametrize('case', ['charging_km', 'off_km', 'ready_for_charging', 'us_miles',
+                                  'state_unknown_power_flowing'])
+def test_vag_vehicle(monkeypatch, tmp_path, case):
+    check('vag/' + case, _vag_status(monkeypatch, tmp_path, case))
+
+
+# ═══ Leapmotor via Mate (the fake Mate of its own test file) ══════════
+@pytest.fixture
+def mate():
+    sys.path.insert(0, os.path.join(ROOT, 'tests'))
+    import test_leapmotor_mate as TM
+    TM.M._SESSIONS.clear()
+    m = TM.FakeMate()
+    yield m
+    m.close()
+    TM.M._SESSIONS.clear()
+
+
+@pytest.mark.parametrize('charging,key', [(False, 'idle'), (True, 'charging_now')])
+def test_leapmotor_mate_status(mate, charging, key):
+    from services.vehicle import connector_leapmotor_mate as LM
+    mate.charging = charging
+    s = LM.LeapmotorMateConnector({'username': mate.url, 'password': ''}).get_status()
+    check('leapmotor_mate/' + key, s)
+
+
+# ═══ Pleos (Kia / Hyundai / Genesis official API) ═════════════════════
+@pytest.mark.parametrize('case', ['eu_charging', 'eu_parked', 'us_miles', 'odometer_in_meters'])
+def test_pleos_snapshot(case):
+    from services.vehicle import connector_pleos as PL
+    doc = load('pleos', 'snapshot.json')
+    s = PL.KiaPleosConnector({'username': 'id', 'password': 'secret'})._to_status(doc[case], doc['car'])
+    check('pleos/' + case, s)
+
+
+def test_pleos_remain_time_sentinel_is_no_charge_time():
+    from services.vehicle import connector_pleos as PL
+    doc = load('pleos', 'snapshot.json')
+    c = PL.KiaPleosConnector({'username': 'id', 'password': 'secret'})
+    assert c._to_status(doc['eu_parked'], doc['car']).est_charge_duration_min is None
+    assert c._to_status(doc['eu_charging'], doc['car']).est_charge_duration_min == 54
+    assert c._to_status(doc['eu_charging'], doc['car']).last_updated == '2026-12-07T09:00:00Z'
+
+
+# ═══ What is left open, and why ═══════════════════════════════════════
+def test_every_gap_names_its_reason():
+    from services.vehicle import registry
+    brands = {b for b, _ in GAPS}
+    assert brands <= {'tesla', 'polestar', 'mg', 'smart', 'porsche', 'vag', 'leapmotor_mate', 'pleos'}
+    for key, why in GAPS.items():
+        assert len(why) > 40, key
 
 
 # ═══ Battery size per car (offline spec bundle) ═══════════════════════

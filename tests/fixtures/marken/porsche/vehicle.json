@@ -1,0 +1,11 @@
+{
+ "_comment": "pyporscheconnectapi's vehicle data as the vendor's measurements arrive (kilometers, percent); made up values.",
+ "bev": {"vin": "WP00000000000001", "modelName": "Taycan", "modelType": {"engine": "BEV", "year": "2024"},
+         "BATTERY_LEVEL": {"percent": 64}, "MILEAGE": {"kilometers": 12345}, "RANGE": {"kilometers": 312},
+         "E_RANGE": {"kilometers": 312}, "CHARGING_SUMMARY": {"mode": "OFF"}},
+ "bev_without_battery_level": {"vin": "WP00000000000001", "modelName": "Taycan", "modelType": {"engine": "BEV", "year": "2024"},
+         "MILEAGE": {"kilometers": 12345}, "RANGE": {"kilometers": 312}, "CHARGING_SUMMARY": {"mode": "OFF"}},
+ "bev_direct_mode": {"vin": "WP00000000000001", "modelName": "Taycan", "modelType": {"engine": "BEV", "year": "2024"},
+         "BATTERY_LEVEL": {"percent": 64}, "MILEAGE": {"kilometers": 12345}, "RANGE": {"kilometers": 312},
+         "CHARGING_SUMMARY": {"mode": "DIRECT"}}
+}
