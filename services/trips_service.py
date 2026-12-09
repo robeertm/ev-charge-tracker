@@ -22,11 +22,14 @@ from __future__ import annotations
 
 import bisect
 import json
+import logging
 import math
 from datetime import datetime, timedelta
 from typing import Optional
 
 from models.database import db, ParkingEvent, AppConfig, VehicleTrip
+
+logger = logging.getLogger(__name__)
 
 
 # Move thresholds (meters) — small enough to catch real movement but large
@@ -75,6 +78,37 @@ STAND_CONFIRM_MIN = 5.0
 # gaps may hide a real stop between two polls, so they keep the old split.
 ROLL_MAX_GAP_MIN = 20.0
 
+# A source that reports the speed while the car drives (Home Assistant
+# integrations with live data, measured on an XPENG: one row every five
+# seconds while driving) can show the car mid-drive at a poll. At or above
+# this speed the car was moving, so that poll is never where it stopped.
+MOVING_KMH = 5.0
+
+# A stop that began at a poll where the car was moving may roll forward
+# across a longer gap: one failed poll in a 10-minute cadence makes 20 min
+# (measured: 20.5 min after a Home Assistant timeout cut a commute in two).
+ROLL_MAX_GAP_MOVING_MIN = 60.0
+
+# Below this a stop is not a stop unless something proves it (parked status,
+# charging, a charge record). Measured on a 10-minute source: every real stop
+# lasted 10 min or more, the artefacts were 5 s and 50 s (arrival poll plus
+# the forced refresh seconds later), traffic lights stay under a minute.
+MIN_STOP_MIN = 3.0
+
+# Two stops at the same place in a row are one stop when the odometer moved
+# by at most this much between them and the gap is short: the source's
+# integer odometer ticks up once more a few minutes after parking
+# (measured: +1 km 8 and 22 min after arrival while the car reported parked).
+MERGE_SAME_PLACE_MAX_KM = 1
+MERGE_SAME_PLACE_MAX_GAP_MIN = 60.0
+
+# Status words a source uses for a parked car (Home Assistant XPENG
+# integration: ``polling_status`` Silent / Parked, Active while driving).
+PARKED_STATUSES = frozenset({'silent', 'parked'})
+
+# How far back the stop consolidation looks on start-up.
+CONSOLIDATE_DAYS = 30
+
 
 def _odometer_changed_at(raw) -> Optional[datetime]:
     """When the source's odometer last changed value (naive local), if the
@@ -89,6 +123,118 @@ def _odometer_changed_at(raw) -> Optional[datetime]:
         return None
     from services.vehicle.gps_time import to_local_naive
     return to_local_naive(d.get('odometer_changed_at'))
+
+
+def _raw_dict(sync) -> dict:
+    raw = getattr(sync, 'raw_json', None)
+    if not raw:
+        return {}
+    try:
+        d = json.loads(raw) if isinstance(raw, str) else raw
+    except (ValueError, TypeError):
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def reported_speed(sync) -> Optional[float]:
+    """Speed (km/h) the source reported with this sync, ``None`` if unknown."""
+    if sync is None:
+        return None
+    v = _raw_dict(sync).get('speed_kmh')
+    try:
+        return float(v) if v is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _status_word(sync) -> str:
+    v = _raw_dict(sync).get('polling_status')
+    return str(v).strip().lower() if v else ''
+
+
+def reports_standing(sync) -> bool:
+    """Does this sync itself prove the car stood still?
+
+    Speed reported as zero and, where the source names its state, a parked
+    state. A zero speed during an 'Active' state is a traffic light."""
+    speed = reported_speed(sync)
+    if speed is None or speed >= 1.0:
+        return False
+    word = _status_word(sync)
+    return not word or word in PARKED_STATUSES
+
+
+def _arrival_sync(evt):
+    """The sync that opened ``evt`` (first one at its arrival odometer)."""
+    from models.database import VehicleSync
+    if evt is None or evt.arrived_at is None:
+        return None
+    q = VehicleSync.query.filter(
+        VehicleSync.timestamp >= evt.arrived_at - timedelta(seconds=1),
+        VehicleSync.timestamp <= evt.arrived_at + timedelta(minutes=10))
+    if evt.vehicle_id is not None:
+        q = q.filter(VehicleSync.vehicle_id == evt.vehicle_id)
+    if evt.odometer_arrived is not None:
+        q = q.filter(VehicleSync.odometer_km == evt.odometer_arrived)
+    return q.order_by(VehicleSync.timestamp.asc(), VehicleSync.id.asc()).first()
+
+
+def _arrived_moving(evt) -> bool:
+    speed = reported_speed(_arrival_sync(evt))
+    return speed is not None and speed >= MOVING_KMH
+
+
+def _odo_tick_while_standing(open_evt, sync) -> bool:
+    """Is a +1 km step on ``sync`` the odometer catching up on a parked car?
+
+    Measured on an XPENG via Home Assistant: the integer odometer stepped
+    623 → 624 eight minutes after arrival and 632 → 633 twenty-two minutes
+    after arrival, both while the car reported 'Silent'/'Parked' at speed 0.
+    Read as movement, the first rolled the stop forward to the poll after the
+    step (a stop of 50 s) and the second cut one stop in two.
+    """
+    if open_evt is None or open_evt.departed_at is not None:
+        return False
+    odo = open_evt.odometer_departed or open_evt.odometer_arrived
+    if odo is None or sync.odometer_km is None or sync.timestamp is None:
+        return False
+    if not (0 < sync.odometer_km - odo <= MERGE_SAME_PLACE_MAX_KM):
+        return False
+    speed = reported_speed(sync)
+    if speed is None or speed >= 1.0:
+        return False
+    word = _status_word(sync)
+    if word:
+        if word not in PARKED_STATUSES:
+            return False
+    else:
+        confirm = (open_evt.arrived_at or sync.timestamp) + timedelta(minutes=STAND_CONFIRM_MIN)
+        if open_evt.last_seen_at is None or open_evt.last_seen_at < confirm:
+            return False
+    if _records_own_trips(getattr(open_evt, 'vehicle_id', None)):
+        return False
+    # A new fix somewhere else says the car did move.
+    if (open_evt.label != 'unknown' and sync.location_lat is not None
+            and sync.location_lon is not None
+            and sync.location_last_updated_at is not None
+            and open_evt.arrived_at is not None
+            and sync.location_last_updated_at > open_evt.arrived_at
+            and _haversine_m(float(open_evt.lat), float(open_evt.lon),
+                             float(sync.location_lat), float(sync.location_lon))
+            > SAME_PLACE_M):
+        return False
+    return True
+
+
+def _absorb_odo_tick(open_evt, sync, seen_at=None) -> None:
+    """Keep the stop open across an odometer catch-up (see above)."""
+    open_evt.odometer_departed = sync.odometer_km
+    if sync.soc_percent is not None:
+        open_evt.soc_departed = sync.soc_percent
+    seen = max(t for t in (sync.timestamp, seen_at) if t is not None)
+    if open_evt.last_seen_at is None or seen > open_evt.last_seen_at:
+        open_evt.last_seen_at = seen
+    db.session.commit()
 
 
 def _sync_history(vehicle_id, until, since=None) -> list:
@@ -198,8 +344,12 @@ def _drove_through(open_evt, sync) -> bool:
         return False
     if sync.odometer_km - open_evt.odometer_arrived < 1:
         return False
-    if (sync.timestamp - open_evt.arrived_at).total_seconds() / 60.0 > ROLL_MAX_GAP_MIN:
-        return False
+    gap_min = (sync.timestamp - open_evt.arrived_at).total_seconds() / 60.0
+    if gap_min > ROLL_MAX_GAP_MIN:
+        # v3.0.229: a stop that began with the car moving was never a stop;
+        # one failed poll in between must not make it one.
+        if gap_min > ROLL_MAX_GAP_MOVING_MIN or not _arrived_moving(open_evt):
+            return False
     confirm = open_evt.arrived_at + timedelta(minutes=STAND_CONFIRM_MIN)
     if open_evt.last_seen_at is not None and open_evt.last_seen_at >= confirm:
         return False
@@ -301,9 +451,62 @@ def _seen_standing_until(open_evt, sync):
     if _records_own_trips(getattr(open_evt, 'vehicle_id', None)):
         return None
     cands = [t for t in (open_evt.last_seen_at,
-                         _odo_confirmed_departure(open_evt, sync))
+                         _odo_confirmed_departure(open_evt, sync),
+                         departure_after_poll_gap(open_evt, sync))
              if t is not None and open_evt.arrived_at < t < sync.timestamp]
     return max(cands) if cands else None
+
+
+# Minutes per kilometre assumed when dating a departure back from the moment
+# the odometer reached its new reading: 20 km/h, slower than any measured town
+# segment (about 2 min/km), so the drive never comes out shorter than it was.
+DRIVE_MIN_PER_KM = 3.0
+
+
+def departure_after_poll_gap(stop, move_sync):
+    """A later departure than the last poll at the stop, when polls failed.
+
+    Measured: the last poll at a stop was 15:40, the next three polls failed
+    (Home Assistant timeout), the poll at 16:20 showed +2 km. The car left at
+    16:18; dated on the last poll the stop lasted 10 min and a 2 km drive
+    took 40. The source says when its odometer reached the new reading
+    (``odometer_changed_at``, Home Assistant ``last_changed``); the car
+    cannot have left later than that minus the distance at 20 km/h. Only
+    used when no poll between shows the car already gone, never earlier than
+    the current anchor, and not for cars with their own trip source.
+    """
+    if stop is None or move_sync is None or move_sync.timestamp is None:
+        return None
+    odo = stop.odometer_departed or stop.odometer_arrived
+    if odo is None or move_sync.odometer_km is None:
+        return None
+    dist = move_sync.odometer_km - odo
+    if dist < 1:
+        return None
+    changed = _odometer_changed_at(getattr(move_sync, 'raw_json', None))
+    if changed is None or changed > move_sync.timestamp:
+        return None
+    anchor = stop.departed_at
+    if anchor is None or anchor >= move_sync.timestamp:
+        # still open, or provisionally closed on this very poll
+        anchor = stop.last_seen_at or stop.arrived_at
+    if anchor is None:
+        return None
+    est = changed - timedelta(minutes=dist * DRIVE_MIN_PER_KM)
+    if est <= anchor:
+        return None
+    if _records_own_trips(getattr(stop, 'vehicle_id', None)):
+        return None
+    from models.database import VehicleSync
+    q = VehicleSync.query.filter(VehicleSync.timestamp > anchor,
+                                 VehicleSync.timestamp < move_sync.timestamp,
+                                 VehicleSync.odometer_km.isnot(None),
+                                 VehicleSync.odometer_km != odo)
+    if getattr(stop, 'vehicle_id', None) is not None:
+        q = q.filter(VehicleSync.vehicle_id == stop.vehicle_id)
+    if q.first() is not None:
+        return None
+    return est
 
 
 def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -391,7 +594,9 @@ def _abfahrt_anker(open_evt, sync):
     letzt = getattr(open_evt, 'last_seen_at', None)
     if letzt is not None and open_evt.arrived_at is not None \
             and letzt > open_evt.arrived_at:
-        return letzt
+        # v3.0.229: polls that failed after ``letzt`` hide a later departure.
+        gesch = departure_after_poll_gap(open_evt, sync)
+        return gesch if gesch is not None and gesch > letzt else letzt
     if getattr(sync, 'timestamp', None) is not None:
         return sync.timestamp
     return letzt or open_evt.arrived_at
@@ -463,6 +668,11 @@ def update_parking_from_sync(sync, seen_at=None) -> Optional[ParkingEvent]:
     if veh_id is not None:
         open_evt_q = open_evt_q.filter(ParkingEvent.vehicle_id == veh_id)
     open_evt = open_evt_q.order_by(ParkingEvent.arrived_at.desc()).first()
+
+    # v3.0.229: the odometer catching up by one on a parked car is no drive.
+    # The stop takes the new reading and the checks below see no advance.
+    if _odo_tick_while_standing(open_evt, sync):
+        _absorb_odo_tick(open_evt, sync, seen_at)
 
     # Brand lookup: Vehicle row first, AppConfig as legacy fallback.
     brand = ''
@@ -2652,6 +2862,246 @@ def heal_unknown_stops(vehicle_id=None, days: float = HEAL_UNKNOWN_DAYS,
         db.session.commit()
         out['healed'] += 1
         out[kind] += 1
+    return out
+
+
+# ── v3.0.229: one rule for short stops and doubled stops ────────────────
+
+def _valid_coord(evt) -> bool:
+    return (evt.label != 'unknown' and evt.lat is not None and evt.lon is not None
+            and not (abs(evt.lat) < 1e-9 and abs(evt.lon) < 1e-9))
+
+
+def _source_reports_live_speed(vehicle_id, now) -> bool:
+    """Did this car's source ever report it driving (speed above walking
+    pace) in the last 30 days? Only such a source can show a car mid-drive;
+    a source that sends a position only once the car is parked never does,
+    and there a single sighting is the proof of a stop."""
+    from models.database import VehicleSync
+    q = VehicleSync.query.filter(
+        VehicleSync.timestamp >= now - timedelta(days=30),
+        VehicleSync.raw_json.like('%"speed_kmh"%'))
+    if vehicle_id is not None:
+        q = q.filter(VehicleSync.vehicle_id == vehicle_id)
+    for s in q.order_by(VehicleSync.timestamp.desc()).limit(2000):
+        sp = reported_speed(s)
+        if sp is not None and sp >= MOVING_KMH:
+            return True
+    return False
+
+
+def _syncs_between(vehicle_id, start, end):
+    from models.database import VehicleSync
+    q = VehicleSync.query.filter(VehicleSync.timestamp >= start,
+                                 VehicleSync.timestamp <= end)
+    if vehicle_id is not None:
+        q = q.filter(VehicleSync.vehicle_id == vehicle_id)
+    return q.order_by(VehicleSync.timestamp.asc(), VehicleSync.id.asc()).all()
+
+
+def _charge_overlaps(vehicle_id, start, end) -> bool:
+    """Is a charge recorded inside [start, end] (± 5 min)?"""
+    from models.database import Charge
+    lo, hi = start - timedelta(minutes=5), end + timedelta(minutes=5)
+    q = Charge.query.filter(Charge.date >= lo.date() - timedelta(days=1),
+                            Charge.date <= hi.date())
+    if vehicle_id is not None:
+        q = q.filter(Charge.vehicle_id == vehicle_id)
+    for c in q.all():
+        if c.charge_hour is None:
+            continue
+        c0 = datetime.combine(c.date, datetime.min.time()) + timedelta(
+            hours=c.charge_hour, minutes=c.charge_start_min or 0)
+        if c.charge_end_hour is None:
+            c1 = c0
+        else:
+            c1 = datetime.combine(c.date, datetime.min.time()) + timedelta(
+                hours=c.charge_end_hour, minutes=c.charge_end_min or 0)
+            if c1 < c0:
+                c1 += timedelta(days=1)
+        if c0 <= hi and c1 >= lo:
+            return True
+    return False
+
+
+def _stop_is_proven(stop) -> bool:
+    """A stop shorter than ``MIN_STOP_MIN`` still counts when the car said
+    it was parked there, or it charged there."""
+    syncs = _syncs_between(stop.vehicle_id, stop.arrived_at,
+                           stop.departed_at or stop.arrived_at)
+    for s in syncs:
+        if s.is_charging or (s.charge_power_kw or 0) > 0:
+            return True
+        if reports_standing(s) and _status_word(s):
+            return True
+    return _charge_overlaps(stop.vehicle_id, stop.arrived_at,
+                            stop.departed_at or stop.arrived_at)
+
+
+def _backdate_tick_arrival(prev, stop) -> bool:
+    """Move a stop's arrival back to the poll before an odometer catch-up.
+
+    The car stood at the same spot at speed 0 one kilometre earlier on the
+    odometer; the stop began there (see ``_odo_tick_while_standing``)."""
+    if (prev is None or prev.departed_at is None or stop.arrived_at is None
+            or stop.odometer_arrived is None):
+        return False
+    syncs = _syncs_between(stop.vehicle_id, prev.departed_at,
+                           stop.arrived_at + timedelta(minutes=10))
+    arr = next((s for s in syncs
+                if s.timestamp >= stop.arrived_at - timedelta(seconds=1)
+                and s.odometer_km == stop.odometer_arrived), None)
+    if arr is None or not reports_standing(arr):
+        return False
+    before = [s for s in syncs
+              if prev.departed_at < s.timestamp < stop.arrived_at
+              and s.timestamp < arr.timestamp]
+    if not before:
+        return False
+    cand = before[-1]
+    if (cand.odometer_km is None
+            or not (0 < stop.odometer_arrived - cand.odometer_km
+                    <= MERGE_SAME_PLACE_MAX_KM)):
+        return False
+    if not reports_standing(cand):
+        return False
+    if None in (cand.location_lat, cand.location_lon,
+                arr.location_lat, arr.location_lon):
+        return False
+    if _haversine_m(float(cand.location_lat), float(cand.location_lon),
+                    float(arr.location_lat), float(arr.location_lon)) > SAME_PLACE_M:
+        return False
+    stop.arrived_at = cand.timestamp
+    return True
+
+
+def _same_place_pair(first, second) -> bool:
+    if first.departed_at is None or second.arrived_at is None:
+        return False
+    if not (_valid_coord(first) and _valid_coord(second)):
+        return False
+    if _haversine_m(float(first.lat), float(first.lon),
+                    float(second.lat), float(second.lon)) > SAME_PLACE_M:
+        return False
+    a = first.odometer_departed or first.odometer_arrived
+    b = second.odometer_arrived
+    if a is None or b is None or not (0 <= b - a <= MERGE_SAME_PLACE_MAX_KM):
+        return False
+    gap = (second.arrived_at - first.departed_at).total_seconds() / 60.0
+    return -1.0 <= gap <= MERGE_SAME_PLACE_MAX_GAP_MIN
+
+
+def _merge_into(first, second) -> None:
+    first.departed_at = second.departed_at
+    seen = [t for t in (first.last_seen_at, second.last_seen_at) if t is not None]
+    first.last_seen_at = max(seen) if seen else first.last_seen_at
+    odo = second.odometer_departed if second.odometer_departed is not None \
+        else second.odometer_arrived
+    if odo is not None:
+        first.odometer_departed = odo
+    if second.soc_departed is not None:
+        first.soc_departed = second.soc_departed
+    if first.label == 'other' and second.label in ('home', 'work', 'favorite'):
+        first.label, first.favorite_name = second.label, second.favorite_name
+    if not first.address and second.address:
+        first.address = second.address
+    db.session.delete(second)
+
+
+def consolidate_stops(vehicle_id=None, days: float = CONSOLIDATE_DAYS,
+                      now: Optional[datetime] = None, dry_run: bool = False) -> dict:
+    """Apply the stop rules to the stored driving log (idempotent).
+
+    1. An odometer catch-up on a parked car does not start the stop late
+       (``_backdate_tick_arrival``), and failed polls do not end it early
+       (``departure_after_poll_gap``).
+    2. Two stops in a row at the same place, at most 1 km apart on the
+       odometer and at most an hour apart, are one stop.
+    3. A stop shorter than ``MIN_STOP_MIN`` that nothing proves (parked
+       status, charging, a charge record) is a point the car drove through:
+       it melts into the drive. Only for sources that report the car while
+       it drives; a source that sends a position only when parked proves a
+       stop by sending it.
+
+    Cars whose manufacturer reports trips (Kia, Hyundai, Skoda) are left
+    alone: their trip list is the record of where the ignition went off.
+    Runs on every start for ``days`` and after every sync for the last days.
+    """
+    now = now or datetime.now()
+    since = now - timedelta(days=days)
+    out = {'backdated': 0, 'departures': 0, 'merged': 0, 'melted': 0,
+           'vehicles': 0, 'changes': []}
+    vq = db.session.query(ParkingEvent.vehicle_id).filter(
+        ParkingEvent.arrived_at >= since)
+    if vehicle_id is not None:
+        vq = vq.filter(ParkingEvent.vehicle_id == vehicle_id)
+    vids = sorted({r[0] for r in vq.distinct().all()},
+                  key=lambda v: (v is None, v or 0))
+    for vid in vids:
+        if _records_own_trips(vid):
+            continue
+        out['vehicles'] += 1
+        live_speed = _source_reports_live_speed(vid, now)
+        for _round in range(200):
+            q = ParkingEvent.query.filter(ParkingEvent.vehicle_id == vid) \
+                if vid is not None else ParkingEvent.query.filter(
+                    ParkingEvent.vehicle_id.is_(None))
+            anchor = (q.filter(ParkingEvent.arrived_at < since)
+                      .order_by(ParkingEvent.arrived_at.desc(),
+                                ParkingEvent.id.desc()).first())
+            evts = (q.filter(ParkingEvent.arrived_at >= since)
+                    .order_by(ParkingEvent.arrived_at.asc(),
+                              ParkingEvent.id.asc()).all())
+            if anchor is not None:
+                evts = [anchor] + evts
+            changed = False
+            if live_speed:
+                for prev, stop in zip(evts, evts[1:]):
+                    if stop.arrived_at >= since and _backdate_tick_arrival(prev, stop):
+                        out['backdated'] += 1
+                        out['changes'].append(('backdated', stop.id,
+                                               stop.arrived_at.isoformat()))
+                        changed = True
+            for stop, nxt in zip(evts, evts[1:]):
+                if stop.departed_at is None or nxt.arrived_at < since:
+                    continue
+                est = departure_after_poll_gap(stop, _arrival_sync(nxt))
+                if (est is not None and est > stop.departed_at
+                        and est < nxt.arrived_at):
+                    stop.departed_at = est
+                    out['departures'] += 1
+                    out['changes'].append(('departure', stop.id, est.isoformat()))
+                    changed = True
+            for first, second in zip(evts, evts[1:]):
+                if second.arrived_at >= since and _same_place_pair(first, second):
+                    out['merged'] += 1
+                    out['changes'].append(('merged', second.id, first.id))
+                    _merge_into(first, second)
+                    changed = True
+                    break
+            if not changed and live_speed:
+                for prev, stop, nxt in zip(evts, evts[1:], evts[2:]):
+                    if (stop.arrived_at < since or stop.departed_at is None
+                            or prev.departed_at is None):
+                        continue
+                    dur = (stop.departed_at - stop.arrived_at).total_seconds() / 60.0
+                    if dur >= MIN_STOP_MIN or _stop_is_proven(stop):
+                        continue
+                    out['melted'] += 1
+                    out['changes'].append(('melted', stop.id, prev.id, nxt.id))
+                    db.session.delete(stop)
+                    changed = True
+                    break
+            if not changed:
+                break
+            db.session.flush()
+        if dry_run:
+            db.session.rollback()
+        else:
+            db.session.commit()
+    if out['backdated'] or out['departures'] or out['merged'] or out['melted']:
+        logger.info("consolidate_stops%s: %s", ' (dry run)' if dry_run else '',
+                    {k: v for k, v in out.items() if k != 'changes'})
     return out
 
 

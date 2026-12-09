@@ -749,6 +749,23 @@ def create_app(config_class=Config):
             db.session.rollback()
             logger.warning(f"unknown-stop self-heal failed: {_e}")
 
+        # ── v3.0.229: short and doubled stops (see ``consolidate_stops``) ──
+        # After the unknown-stop heal, which may name stops that then turn out
+        # to be the same place. Without a done-flag like the heal above: an
+        # idempotent pass over the last 30 days, a no-op on a clean log.
+        try:
+            from services.trips_service import consolidate_stops
+            _kons = consolidate_stops()
+            if _kons.get('merged') or _kons.get('melted') or _kons.get('backdated'):
+                logger.info(
+                    "v3.0.229: driving log consolidated: %d short stop(s) "
+                    "melted into drives, %d doubled stop(s) merged, %d "
+                    "arrival(s) moved back" % (_kons['melted'], _kons['merged'],
+                                               _kons['backdated']))
+        except Exception as _e:
+            db.session.rollback()
+            logger.warning(f"stop consolidation failed: {_e}")
+
         # ── v3.0.92 CO2 self-heal on every boot ──────────────────────
         # The v3.0.65 cleanup above fires only once (guarded by its
         # AppConfig flag), so simply *deploying* a new version never
@@ -2072,6 +2089,15 @@ def _save_vehicle_sync(status, battery_kwh, raw_json='', vehicle_id=None):
     except Exception as e:
         db.session.rollback()
         logger.warning(f"unknown-stop self-heal failed: {e}")
+
+    # v3.0.229: the same stop rules as on start-up, for the last two days.
+    try:
+        if result is not None:
+            from services.trips_service import consolidate_stops
+            consolidate_stops(vehicle_id=vehicle_id, days=2)
+    except Exception as e:
+        db.session.rollback()
+        logger.warning(f"stop consolidation failed: {e}")
 
     # v3.0.18: auto-detect a charge the user forgot to log. When charging
     # just ended (is_charging 1→0) and SoC rose by the threshold over the

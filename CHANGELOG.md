@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Driving log: drives are no longer cut at short stops, and one stop is no longer split in two** (all brands whose source reports the car while it drives; cars whose manufacturer reports trips — Kia, Hyundai, Skoda — keep their trip list as before). Measured on a 10-minute source with live data:
+  - a poll that caught the car at 71.8 km/h became a "stop" of 5 seconds, because the next poll failed and the one after came 20.5 min later (limit 20). A stop that began with the car moving now rolls forward across one failed poll (up to 60 min), and a poll at walking pace or faster is never where the car stopped;
+  - the integer odometer stepped up by 1 km minutes after parking while the car reported "Silent"/"Parked". Read as a drive, it shrank one stop to 50 seconds and split another stop in two. A 1 km step on a parked car (speed 0, parked status, no new position elsewhere) now keeps the stop;
+  - after failed polls a stop ended at the last successful poll (35 min too early). When the source tells when its odometer reached the new reading, the departure is dated back from there at 20 km/h, never earlier than the last poll at the stop.
+- **The stored log is healed with the same rules** on every start (last 30 days) and after every sync (last 2 days), idempotent: two stops in a row at the same place with at most 1 km and at most an hour between them become one; a stop shorter than 3 minutes melts into the drive unless parked status, charging or a charge record proves it (only for sources that report the car while driving — a source that sends a position only when parked proves a stop by sending it); an arrival delayed by an odometer step moves back to the poll that already showed the car parked there.
+
+### Added
+
+- **Test bench for short and doubled stops** (`tests/test_kurzhalt_regel.py`): the two real cases (a commute cut in two by a mid-drive poll and a failed poll; an afternoon with a 50-second stop and a doubled stop at home), replayed live and healed from the stored log (twice, to prove nothing changes the second time), plus a real 5-minute stop, a traffic-light stop, a charging stop, a parked-only source and a car with its own trip source. Coordinates are moved and mirrored, the odometer offset, the date changed.
+- `tests/test_fahrtzeit_seltene_abfrage.py` knows that Polestar reports the car's own time stamp (since 3.0.228).
+
 ## v3.0.228 (2026-12-09)
 
 ### Fixed
