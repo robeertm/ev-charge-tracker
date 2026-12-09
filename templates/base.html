@@ -88,6 +88,11 @@
                         </a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'discounts_page' %}active{% endif %}" href="/discounts">
+                            <i class="bi bi-ticket-perforated"></i> {{ t('nav.discounts') }}
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link {% if request.endpoint == 'obd_page' %}active{% endif %}" href="/obd">
                             <i class="bi bi-usb-plug"></i> {{ t('nav.obd', default='OBD') }}
                         </a>
@@ -237,6 +242,7 @@
         });
     })();
     </script>
+    {% if discounts_exist %}<script src="{{ url_for('static', filename='js/discount_block.js') }}"></script>{% endif %}
     {% block scripts %}{% endblock %}
 </body>
 </html>

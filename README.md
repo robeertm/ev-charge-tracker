@@ -107,6 +107,12 @@ with the period before, a month-by-month table, the daily log and CSV export.*
 ![Maintenance](docs/screenshots/maintenance.png)
 *Inspections, tyres, parts — with cost and a reminder by date or by odometer.*
 
+### Discounts
+![Discounts](docs/screenshots/discounts.png)
+*Vouchers, credit, free kWh, percentage coupons and points of your charging
+providers. A charge redeems one in its dialog; the cost figures then count at
+the net price and the saving is shown per month, per year and per provider.*
+
 ### OBD
 ![OBD](docs/screenshots/obd.png)
 *Read the battery management system over a dongle: cell voltages, pack values,
@@ -156,13 +162,13 @@ and the charts keep their labels.
 </table>
 
 <details>
-<summary>7 more pictures</summary>
+<summary>8 more pictures</summary>
 
 <table>
 <tr><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/report.png" width="150" alt="Report on a phone"><br><sub><b>Report</b></sub></td><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/report-energy.png" width="150" alt="Energy per day on a phone"><br><sub><b>Energy per day</b></sub></td></tr>
 <tr><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/maintenance.png" width="150" alt="Maintenance on a phone"><br><sub><b>Maintenance</b></sub></td><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/settings.png" width="150" alt="Settings on a phone"><br><sub><b>Settings</b></sub></td></tr>
 <tr><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/vehicle-dark.png" width="150" alt="Vehicle dark on a phone"><br><sub><b>Vehicle, dark</b></sub></td><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/obd.png" width="150" alt="OBD on a phone"><br><sub><b>OBD</b></sub></td></tr>
-<tr><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/logs.png" width="150" alt="Logs on a phone"><br><sub><b>Logs</b></sub></td><td width="50%" align="center" valign="top"></td></tr>
+<tr><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/logs.png" width="150" alt="Logs on a phone"><br><sub><b>Logs</b></sub></td><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/discounts.png" width="150" alt="Discounts on a phone"><br><sub><b>Discounts</b></sub></td></tr>
 </table>
 
 </details>
@@ -225,6 +231,12 @@ never mix with a real history.
 - **CSV + GPX export** — `/api/trips/export.csv` for the tax advisor, `/api/trips/export.gpx` for Google Earth / Komoot / OsmAnd
 - **Smart sync mode** — runs cached by default but auto-upgrades to a force-refresh when GPS is older than 6 h and the car is not charging, so the Fahrtenbuch stays current without burning the daily API quota
 - **Backfill** — replays existing vehicle syncs through the parking hook to retroactively rebuild the driving log
+
+### Discounts
+- **`/discounts` page** — vouchers or credit in money, free kWh, percentage coupons (with an optional cap per use) and points with a value per point, each with a provider, a note and a "valid until" date. The balance is the sum of a ledger of grants, credits and redemptions, so it always adds up
+- **Redeem on a charge** — the charge form lists the open discounts of its provider (an expired one is not offered, the date of the charge counts); exactly one fit is preselected, and nothing is booked before the charge is saved with a choice. The charge keeps its gross price, the discount and its net price; a remainder stays on the voucher or points account; deleting the charge gives the discount back
+- **Everything counts net** — cost per 100 km, price per kWh, monthly cost, the report and the PDF use the net price; the saving is its own figure (month, year, total, per provider). Charges without a discount are unchanged
+- **Export and import** — the accounts and their ledger as CSV (importing the same file twice changes nothing); the discount of a charge is a column of the charge CSV; the backup carries everything. A discount that ends within two weeks is shown on the page and in a line on the dashboard — no push message
 
 ### Maintenance log / Wartungs-Logbuch
 - **`/maintenance` page** — track inspections, tires, brakes, wipers, 12V battery, cabin filter, MOT/TUEV with date, odometer, cost and notes

@@ -183,7 +183,7 @@
                     {% endif %}
                 </td>
                 <td class="text-end">{{ "%.2f"|format(c.eur_per_kwh or 0) }}</td>
-                <td class="text-end fw-bold">{{ money(c.total_cost or 0, 2) }}</td>
+                <td class="text-end fw-bold">{{ money(c.total_cost or 0, 2) }}{% if c.discount_eur %}<div class="small fw-normal text-success" title="{{ t('disc.edit_gross_net', gross=money(c.gross_total or 0, 2), eur=money(c.discount_eur, 2), net=money(c.total_cost or 0, 2)) }}"><i class="bi bi-ticket-perforated"></i> −{{ money(c.discount_eur, 2) }}</div>{% endif %}</td>
                 <td class="text-end d-none d-md-table-cell rowStop">
                     <span class="editable-km" data-id="{{ c.id }}" data-km="{{ c.odometer if c.odometer else '' }}" role="button" title="{{ t('hist.click_edit_km') }}"
                           style="cursor:pointer; border-bottom:1px dashed #aaa;">
@@ -398,6 +398,8 @@
               </div>
             </div>
           </details>
+
+          {% include '_discount_block.html' %}
 
           <div id="chargeEditStatus" class="small text-muted mt-2"></div>
         </div>
@@ -665,6 +667,7 @@
                 F.startFee.value = d.start_fee_eur != null ? d.start_fee_eur : '';
                 F.blockFee.value = d.blocking_fee_eur != null ? d.blocking_fee_eur : '';
                 setOperatorFromValue(d.operator || '');
+                if (window.discBlocksRefresh) window.discBlocksRefresh(editForm);
                 reviewBanner.style.display = d.needs_review ? '' : 'none';
                 const why = document.getElementById('chargeEditReviewWhy');
                 if (why) why.textContent = (d.review_texts || []).join(' · ');

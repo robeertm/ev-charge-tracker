@@ -1,0 +1,45 @@
+{# v3.0.232: "apply a discount" section of the charge form. Shared by the
+   input page, the edit page and the history dialog. Shown only once the
+   install has any discount. static/js/discount_block.js fills the choices
+   from /api/discounts/options (provider + date of this form) and shows what
+   the choice is worth before the form is saved. Nothing is booked until the
+   form is saved with a choice. #}
+{% if discounts_exist %}
+<div class="disc-block mb-3 border rounded p-2" data-disc-block
+     data-t='{{ {
+        "none": t("disc.none"), "no_match": t("disc.no_match"),
+        "kind_voucher": t("disc.kind_voucher"), "kind_kwh": t("disc.kind_kwh"),
+        "kind_percent": t("disc.kind_percent"), "kind_points": t("disc.kind_points"),
+        "left": t("disc.left"), "preview": t("disc.preview"),
+        "points_all": t("disc.points_all"), "uses": t("disc.uses"),
+        "current": t("disc.current"), "valid_until": t("disc.valid_until")
+     }|tojson|forceescape }}'>
+    <input type="hidden" name="discount_form" value="1">
+    <label class="form-label small fw-semibold mb-1">
+        <i class="bi bi-ticket-perforated"></i> {{ t('disc.apply') }}
+    </label>
+    <select class="form-select form-select-sm disc-select" name="discount_id"
+            aria-label="{{ t('disc.apply') }}">
+        <option value="">{{ t('disc.none') }}</option>
+    </select>
+    <div class="disc-points mt-2" hidden>
+        <label class="form-label small mb-0">{{ t('disc.points_use') }}</label>
+        <input type="number" class="form-control form-control-sm" name="discount_points"
+               min="0" step="1" inputmode="numeric" placeholder="{{ t('disc.points_all') }}">
+    </div>
+    <div class="form-text disc-preview" aria-live="polite">{{ t('disc.apply_hint') }}</div>
+    <details class="disc-credit mt-2" hidden>
+        <summary class="small text-muted">{{ t('disc.credit_title') }}</summary>
+        <div class="row g-2 mt-1">
+            <div class="col-7">
+                <select class="form-select form-select-sm disc-credit-select" name="credit_discount_id"
+                        aria-label="{{ t('disc.credit_account') }}"></select>
+            </div>
+            <div class="col-5">
+                <input type="number" class="form-control form-control-sm" name="credit_points"
+                       min="0" step="1" inputmode="numeric" placeholder="{{ t('disc.credit_amount') }}">
+            </div>
+        </div>
+    </details>
+</div>
+{% endif %}

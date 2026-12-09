@@ -139,6 +139,13 @@
                         </div>
                     </div>
 
+                    {% if charge.discount_eur %}
+                    <div class="small text-muted mb-1">
+                        {{ t('disc.edit_gross_net', gross=money(charge.gross_total or 0, 2), eur=money(charge.discount_eur, 2), net=money(charge.total_cost or 0, 2)) }}
+                    </div>
+                    {% endif %}
+                    {% include '_discount_block.html' %}
+
                     <!-- Anbieter — echtes Select für Mobile, Freitext als Fallback -->
                     {% set current_op = charge.operator or '' %}
                     {% set op_in_list = current_op in operators %}

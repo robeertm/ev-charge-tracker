@@ -1,0 +1,292 @@
+{% extends "base.html" %}
+{% block title %}{{ t('disc.title') }} — EV Charge Tracker{% endblock %}
+
+{% block content %}
+{# v3.0.232: vouchers, credit, free kWh, percentage coupons and points of the
+   charging providers. A charge redeems one in its dialog; the saving shown
+   here is read from the charges, so it stays right for imported rows. #}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h4 class="mb-0"><i class="bi bi-ticket-perforated"></i> {{ t('disc.title') }}</h4>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#discNewModal" id="btnNewDisc">
+            <i class="bi bi-plus-circle"></i> {{ t('disc.new') }}
+        </button>
+        <a class="btn btn-outline-secondary" href="/api/discounts/export.csv" id="btnDiscExport">
+            <i class="bi bi-download"></i> {{ t('disc.export') }}
+        </a>
+        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="collapse" data-bs-target="#discImport">
+            <i class="bi bi-upload"></i> {{ t('disc.import') }}
+        </button>
+    </div>
+</div>
+
+<div class="collapse mb-3" id="discImport">
+    <form class="card card-body d-flex flex-wrap flex-row gap-2 align-items-center" method="POST"
+          action="/api/discounts/import" enctype="multipart/form-data">
+        <input type="file" class="form-control form-control-sm w-auto flex-grow-1" name="discounts_file" accept=".csv,text/csv" required>
+        <button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-upload"></i> {{ t('disc.import_go') }}</button>
+        <div class="form-text w-100 mt-0">{{ t('disc.import_hint') }}</div>
+    </form>
+</div>
+
+<p class="text-muted small mb-1">{{ t('disc.intro') }}</p>
+<details class="small mb-3" id="discHelp">
+    <summary class="text-primary">{{ t('disc.help_title') }}</summary>
+    <ul class="mt-2 list-unstyled">
+        <li>{{ t('disc.help_1') }}</li><li>{{ t('disc.help_2') }}</li>
+        <li>{{ t('disc.help_3') }}</li><li>{{ t('disc.help_4') }}</li>
+    </ul>
+</details>
+
+{# Saving figures #}
+<div class="row g-3 mb-3" id="discSavings">
+    <div class="col-12 col-md-4">
+        <div class="card h-100"><div class="card-body">
+            <div class="small text-muted">{{ t('disc.saved_month') }}</div>
+            <div class="fs-3 fw-bold text-success">{{ money(savings.month, 2) }}</div>
+        </div></div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card h-100"><div class="card-body">
+            <div class="small text-muted">{{ t('disc.saved_year') }}</div>
+            <div class="fs-3 fw-bold text-success">{{ money(savings.year, 2) }}</div>
+        </div></div>
+    </div>
+    <div class="col-12 col-md-4">
+        <div class="card h-100"><div class="card-body">
+            <div class="small text-muted">{{ t('disc.saved_total') }}</div>
+            <div class="fs-3 fw-bold text-success">{{ money(savings.total, 2) }}</div>
+            <div class="small text-muted">{{ t('disc.saved_count', n=savings.count) }}</div>
+        </div></div>
+    </div>
+</div>
+
+{% set _exp = rows|selectattr('expiring')|list %}
+{% if _exp %}
+<div class="alert alert-warning" id="discExpiring">
+    <i class="bi bi-hourglass-split"></i> <strong>{{ t('disc.expiring_title') }}</strong>
+    <ul class="mb-0 mt-1">
+    {% for r in _exp %}
+        <li>{{ r.d.operator }}{% if r.d.label %} · {{ r.d.label }}{% endif %} —
+            {% if r.days_left == 0 %}{{ t('disc.expires_today') }}{% else %}{{ t('disc.expires_in', n=r.days_left) }}{% endif %}</li>
+    {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+{% if not rows %}
+<div class="card"><div class="card-body text-center text-muted py-4">{{ t('disc.empty') }}</div></div>
+{% else %}
+{# Columns follow the number of cards, so the last row is never a lone half
+   row: a multiple of 3 gets 3, anything else 2 with an odd last card
+   spanning the full width. One column on a phone. #}
+{% set _n = rows|length %}
+{% set _cols = 3 if (_n % 3 == 0) else 2 %}
+<style>
+.disc-grid { display: grid; gap: 1rem; grid-template-columns: 1fr; }
+@media (min-width: 768px) {
+  .disc-grid { grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); }
+  .disc-grid.span-last > .disc-cell:last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 767.98px) {
+  .disc-card summary, #discHelp summary { padding: .75rem 0; min-height: 44px; }
+}
+</style>
+<div class="disc-grid mb-3 {% if _cols == 2 and _n % 2 == 1 %}span-last{% endif %}" style="--cols: {{ _cols }}" id="discList">
+{% for r in rows %}
+  {% set d = r.d %}
+  <div class="disc-cell">
+    <div class="card h-100 disc-card" data-disc-id="{{ d.id }}" data-status="{{ r.status }}">
+      <div class="card-header d-flex justify-content-between align-items-start gap-2">
+        <div class="min-w-0">
+            <div class="fw-bold text-break">{{ d.operator }}</div>
+            <div class="small text-muted text-break">{{ d.label or t('disc.kind_' ~ d.kind) }}</div>
+        </div>
+        <span class="badge flex-shrink-0 {{ {'open': 'bg-success', 'used': 'bg-secondary', 'expired': 'bg-danger'}[r.status] }}">{{ t('disc.status_' ~ r.status) }}</span>
+      </div>
+      <div class="card-body d-flex flex-column">
+        <div class="mb-2">
+            <div class="small text-muted">{{ t('disc.balance') }}</div>
+            <div class="fs-4 fw-bold disc-balance">
+            {% if d.kind == 'voucher' %}{{ money(r.left, 2) }}
+            {% elif d.kind == 'kwh' %}{{ '%.1f'|format(r.left) }} kWh
+            {% elif d.kind == 'points' %}{{ '%.0f'|format(r.left) }} {{ t('disc.points_unit') }} <span class="fs-6 fw-normal text-muted">≈ {{ money(r.left * (d.points_eur or 0), 2) }}</span>
+            {% else %}{{ '%.0f'|format(d.percent or 0) }} % <span class="fs-6 fw-normal text-muted">{{ t('disc.uses_left', n=('%.0f'|format(r.left))) }}</span>{% endif %}
+            </div>
+        </div>
+        <div class="small text-muted mb-2">
+            {% if d.kind == 'points' %}{{ t('disc.rate_line', rate=money(d.points_eur or 0, 3)) }}<br>{% endif %}
+            {% if d.kind == 'percent' and d.max_eur %}{{ t('disc.cap_line', cap=money(d.max_eur, 2)) }}<br>{% endif %}
+            {% if d.valid_until %}{{ t('disc.valid_until') }}: {{ d.valid_until.strftime('%d.%m.%Y') }}{% else %}{{ t('disc.unlimited') }}{% endif %}
+            {% if d.note %}<br><span class="text-break">{{ d.note }}</span>{% endif %}
+        </div>
+
+        <details class="mt-auto">
+            <summary class="small">{{ t('disc.ledger') }} ({{ r.ledger|length }})</summary>
+            <table class="table table-sm small mt-2 mb-2">
+              <tbody>
+              {% for e in r.ledger %}
+                <tr>
+                  <td class="text-nowrap">{{ e.date.strftime('%d.%m.%y') }}</td>
+                  <td class="text-break">{{ t('disc.entry_' ~ e.entry_type) }}{% if e.note %} · {{ e.note }}{% endif %}</td>
+                  <td class="text-end text-nowrap {{ 'text-success' if e.delta > 0 else 'text-danger' }}">{{ '%+.2f'|format(e.delta) }}</td>
+                </tr>
+              {% endfor %}
+              </tbody>
+            </table>
+            {% if r.status != 'expired' %}
+            <form method="POST" action="/discounts/{{ d.id }}/credit" class="row g-1 mb-2 align-items-end">
+                <div class="col-5">
+                    <label class="form-label small mb-0">{{ t('disc.credit_amount_' ~ d.kind) }}</label>
+                    <input type="number" step="any" min="0" class="form-control form-control-sm" name="amount" required inputmode="decimal">
+                </div>
+                <div class="col-4">
+                    <label class="form-label small mb-0">{{ t('disc.date') }}</label>
+                    <input type="date" class="form-control form-control-sm" name="date" value="{{ today.isoformat() }}">
+                </div>
+                <div class="col-3 d-grid"><button class="btn btn-sm btn-outline-success" type="submit"><i class="bi bi-plus-lg"></i> {{ t('disc.credit_btn') }}</button></div>
+            </form>
+            {% endif %}
+            {% if d.kind == 'points' and r.left > 0 %}
+            <form method="POST" action="/discounts/{{ d.id }}/payout" class="row g-1 mb-2 align-items-end">
+                <div class="col-5">
+                    <label class="form-label small mb-0">{{ t('disc.payout_amount') }}</label>
+                    <input type="number" step="1" min="1" max="{{ '%.0f'|format(r.left) }}" class="form-control form-control-sm" name="amount" required inputmode="numeric">
+                </div>
+                <div class="col-4">
+                    <label class="form-label small mb-0">{{ t('disc.date') }}</label>
+                    <input type="date" class="form-control form-control-sm" name="date" value="{{ today.isoformat() }}">
+                </div>
+                <div class="col-3 d-grid"><button class="btn btn-sm btn-outline-primary" type="submit">{{ t('disc.payout_btn') }}</button></div>
+            </form>
+            {% endif %}
+            <form method="POST" action="/discounts/{{ d.id }}/delete" onsubmit="return confirm({{ t('disc.confirm_delete')|tojson|forceescape }});">
+                <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash"></i> {{ t('disc.delete') }}</button>
+            </form>
+        </details>
+      </div>
+    </div>
+  </div>
+{% endfor %}
+</div>
+{% endif %}
+
+{% if savings.by_operator %}
+<div class="card mb-3" id="discByOperator">
+    <div class="card-header fw-bold"><i class="bi bi-piggy-bank"></i> {{ t('disc.by_operator') }}</div>
+    <div class="table-responsive">
+    <table class="table table-sm mb-0">
+        <thead><tr><th>{{ t('disc.operator') }}</th><th class="text-end">{{ t('disc.charges') }}</th><th class="text-end">{{ t('disc.saved') }}</th></tr></thead>
+        <tbody>
+        {% for o in savings.by_operator %}
+            <tr><td class="text-break">{{ o.operator or '—' }}</td><td class="text-end">{{ o.count }}</td><td class="text-end fw-bold text-success">{{ money(o.eur, 2) }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+<div class="card mb-3" id="discByMonth">
+    <div class="card-header fw-bold"><i class="bi bi-calendar3"></i> {{ t('disc.by_month') }}</div>
+    <div class="table-responsive">
+    <table class="table table-sm mb-0">
+        <thead><tr><th>{{ t('disc.month') }}</th><th class="text-end">{{ t('disc.saved') }}</th></tr></thead>
+        <tbody>
+        {% for m in savings.by_month|reverse %}
+            <tr><td>{{ m.month }}</td><td class="text-end fw-bold text-success">{{ money(m.eur, 2) }}</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+{% endif %}
+
+<div class="modal fade" id="discNewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-md-down">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title mb-0"><i class="bi bi-plus-circle"></i> {{ t('disc.new') }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="POST" action="/discounts/new" id="discNewForm" class="d-flex flex-column flex-grow-1 overflow-hidden">
+        <div class="modal-body" style="overflow-x: hidden;">
+          <div class="mb-2">
+            <label class="form-label small mb-1 fw-semibold">{{ t('disc.operator') }}</label>
+            <input type="text" class="form-control form-control-sm" name="operator" list="discOperators" maxlength="64" required autocomplete="off">
+            <datalist id="discOperators">{% for op in operators %}<option value="{{ op }}">{% endfor %}</datalist>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1 fw-semibold">{{ t('disc.kind') }}</label>
+            <select class="form-select form-select-sm" name="kind" id="discKind">
+              <option value="voucher">{{ t('disc.kind_voucher') }}</option>
+              <option value="percent">{{ t('disc.kind_percent') }}</option>
+              <option value="kwh">{{ t('disc.kind_kwh') }}</option>
+              <option value="points">{{ t('disc.kind_points') }}</option>
+            </select>
+          </div>
+          <div class="mb-2" data-kind-show="voucher kwh points">
+            <label class="form-label small mb-1 fw-semibold" id="discValueLabel">{{ t('disc.value_voucher') }}</label>
+            <input type="number" step="any" min="0" class="form-control form-control-sm" name="value" inputmode="decimal">
+          </div>
+          <div class="mb-2" data-kind-show="percent">
+            <label class="form-label small mb-1 fw-semibold">{{ t('disc.percent') }}</label>
+            <input type="number" step="any" min="0" max="100" class="form-control form-control-sm" name="percent" inputmode="decimal">
+          </div>
+          <div class="row g-2 mb-2" data-kind-show="percent">
+            <div class="col-6">
+              <label class="form-label small mb-1 fw-semibold">{{ t('disc.max_eur') }}</label>
+              <input type="number" step="any" min="0" class="form-control form-control-sm" name="max_eur" inputmode="decimal">
+            </div>
+            <div class="col-6">
+              <label class="form-label small mb-1 fw-semibold">{{ t('disc.uses') }}</label>
+              <input type="number" step="1" min="1" class="form-control form-control-sm" name="value" value="1" inputmode="numeric" data-percent-uses>
+            </div>
+          </div>
+          <div class="mb-2" data-kind-show="points">
+            <label class="form-label small mb-1 fw-semibold">{{ t('disc.points_eur') }}</label>
+            <input type="number" step="any" min="0" class="form-control form-control-sm" name="points_eur" inputmode="decimal">
+            <div class="form-text">{{ t('disc.points_eur_hint') }}</div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1 fw-semibold">{{ t('disc.label') }} <small class="text-muted">{{ t('input.optional') }}</small></label>
+            <input type="text" class="form-control form-control-sm" name="label" maxlength="120">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1 fw-semibold">{{ t('disc.valid_until') }} <small class="text-muted">{{ t('input.optional') }}</small></label>
+            <input type="date" class="form-control form-control-sm" name="valid_until">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small mb-1 fw-semibold">{{ t('disc.note') }} <small class="text-muted">{{ t('input.optional') }}</small></label>
+            <input type="text" class="form-control form-control-sm" name="note">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ t('common.cancel') }}</button>
+          <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> {{ t('input.save') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  var kind = document.getElementById('discKind');
+  var form = document.getElementById('discNewForm');
+  var labels = {voucher: {{ t('disc.value_voucher')|tojson }}, kwh: {{ t('disc.value_kwh')|tojson }}, points: {{ t('disc.value_points')|tojson }}};
+  function sync(){
+    var k = kind.value;
+    form.querySelectorAll('[data-kind-show]').forEach(function(el){
+      var on = el.getAttribute('data-kind-show').split(' ').indexOf(k) >= 0;
+      el.hidden = !on;
+      el.querySelectorAll('input').forEach(function(i){ i.disabled = !on; });
+    });
+    var lab = document.getElementById('discValueLabel');
+    if (labels[k]) lab.textContent = labels[k];
+  }
+  kind.addEventListener('change', sync); sync();
+})();
+</script>
+{% endblock %}

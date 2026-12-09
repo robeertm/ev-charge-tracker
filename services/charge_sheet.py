@@ -76,6 +76,7 @@ COLUMNS = (
     ('eur_per_kwh',      4,      'input'),
     ('start_fee_eur',    2,      'input'),
     ('blocking_fee_eur', 2,      'input'),
+    ('discount_eur',     2,      'input'),
     ('total_cost',       2,      'input'),
     ('soc_from',         'int',  'input'),
     ('soc_to',           'int',  'input'),
@@ -102,8 +103,8 @@ DERIVED_COLUMNS = ('total_cost', 'soc_charged', 'loss_pct', 'co2_kg')
 #: leaves the calculated values alone.
 _CALC_INPUTS = {'vehicle_id', 'date', 'charge_hour', 'charge_type',
                 'kwh_loaded', 'eur_per_kwh', 'start_fee_eur',
-                'blocking_fee_eur', 'total_cost', 'soc_from', 'soc_to',
-                'loss_kwh', 'co2_g_per_kwh'}
+                'blocking_fee_eur', 'discount_eur', 'total_cost', 'soc_from',
+                'soc_to', 'loss_kwh', 'co2_g_per_kwh'}
 #: Text length limits, from the database columns.
 _MAX_LEN = {'operator': 64, 'location_name': 200, 'notes': 5000}
 
@@ -116,7 +117,8 @@ _RANGES = {
 }
 #: Must not be negative.
 _NON_NEGATIVE = ('odometer_km', 'kwh_loaded', 'eur_per_kwh', 'start_fee_eur',
-                 'blocking_fee_eur', 'total_cost', 'loss_kwh', 'co2_g_per_kwh')
+                 'blocking_fee_eur', 'discount_eur', 'total_cost', 'loss_kwh',
+                 'co2_g_per_kwh')
 
 _FORMULA_START = ('=', '+', '-', '@', '\t', '\r')
 
@@ -617,7 +619,8 @@ def _derive(state, battery_kwh_fn, efficiency_fn, prev=None):
         eff = None
     tmp.calculate_fields(bk, eff)
     out = dict(state)
-    for col in ('total_cost', 'soc_charged', 'loss_kwh', 'loss_pct', 'co2_kg'):
+    for col in ('total_cost', 'gross_cost', 'soc_charged', 'loss_kwh', 'loss_pct',
+                'co2_kg'):
         out[col] = getattr(tmp, attr_of(col), None)
     if out.get('co2_g_per_kwh') is None:
         # No intensity, no CO2 mass: a stale one would belong to the old row.

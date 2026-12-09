@@ -414,6 +414,9 @@ def get_summary_stats(vehicle_id=None):
 
     total_kwh = sum(c.kwh_loaded or 0 for c in charges)
     total_cost = sum(c.total_cost or 0 for c in charges)
+    # v3.0.232: total_cost is what the charges really cost (net of discounts);
+    # the discounts taken off are reported next to it.
+    total_discount = sum(c.discount_eur or 0 for c in charges)
     total_co2 = sum(c.co2_kg or 0 for c in charges)
     ac_count = sum(1 for c in charges if c.charge_type == 'AC')
     dc_count = sum(1 for c in charges if c.charge_type == 'DC')
@@ -519,6 +522,8 @@ def get_summary_stats(vehicle_id=None):
         'total_charges': len(charges),
         'total_kwh': round(total_kwh, 1),
         'total_cost': round(total_cost, 2),
+        'total_discount': round(total_discount, 2),
+        'gross_cost': round(total_cost + total_discount, 2),
         'total_thg_eur': round(total_thg, 2),
         'net_cost': round(net_cost, 2),
         'total_co2_kg': round(total_co2, 2),

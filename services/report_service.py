@@ -389,6 +389,12 @@ def generate_report(vehicle_id=None, car_name=None):
             (_t('rpdf.net_cost'), f"{_U.cur_code()} {stats['net_cost']:,.0f}", ''),
         ],
     ]
+    if stats.get('total_discount', 0) > 0:
+        # v3.0.232: the figures above are net of discounts; say what came off.
+        kpi_rows.append([
+            (_t('disc.rpdf_saved'), f"{_U.cur_code()} {stats['total_discount']:,.2f}", ''),
+            (_t('disc.dash_gross'), f"{_U.cur_code()} {stats['gross_cost']:,.2f}", ''),
+        ])
     if stats.get('total_km', 0) > 0:
         kpi_rows.append([
             (_t('dash.odometer_label'), f"{_U.dist(stats['total_km']):,.0f}", _U.dist_label()),

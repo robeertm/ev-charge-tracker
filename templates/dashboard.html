@@ -1101,6 +1101,14 @@
 })();
 </script>
 
+{% if discount_expiring %}
+<div class="alert alert-warning py-2 small mb-3" id="dashDiscountExpiring">
+    <i class="bi bi-hourglass-split"></i> <strong>{{ t('disc.expiring_title') }}:</strong>
+    {% for r in discount_expiring %}{{ r.d.operator }}{% if r.d.label %} · {{ r.d.label }}{% endif %} ({% if r.days_left == 0 %}{{ t('disc.expires_today') }}{% else %}{{ t('disc.expires_in', n=r.days_left) }}{% endif %}){% if not loop.last %}; {% endif %}{% endfor %}
+    — <a href="/discounts" class="alert-link">{{ t('disc.title') }}</a>
+</div>
+{% endif %}
+
 <!-- KPI Cards Row 1 -->
 <div class="row g-2 mb-3">
     <div class="col-6 col-lg-3">
@@ -1110,6 +1118,8 @@
                 <div class="kpi-value text-primary">{{ money(stats.total_cost, 0) }}</div>
                 {% if stats.total_thg_eur > 0 %}
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.net') }}: {{ money(stats.net_cost, 0) }} ({{ t('dash.thg') }} −{{ money(stats.total_thg_eur, 0) }})</div>
+                {% elif stats.total_discount > 0 %}
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0"><a href="/discounts" class="text-decoration-none text-success"><i class="bi bi-ticket-perforated"></i> {{ t('disc.dash_saved') }}: −{{ money(stats.total_discount, 0) }}</a></div>
                 {% else %}
                 {# v3.0.222: a sub-line like its neighbours — the same monthly mean as the cost chart's Ø line #}
                 {% set mc = (chart_data.monthly_cost if chart_data else none) or [] %}

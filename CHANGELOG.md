@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+- **Discounts** (new page `/discounts`): vouchers or credit in money, free kWh, percentage coupons (optional cap per use) and points with a value per point, each with a provider, a note and a "valid until" date. The balance of an account is the sum of its ledger (grants, credits, redemptions), never a stored number. Points are credited by hand or for a charge, and can be redeemed on a charge or paid out.
+- **"Apply a discount" in the charge form** (new charge, edit page and the history dialog, shown once the install has any discount): the open discounts of the charge's provider, the one that fits preselected only when it is the only one, a preview of the saving and the net price. Nothing is booked before the charge is saved with a choice; a remainder stays on the voucher or points account; an expired discount is not offered (the date of the charge counts) and is refused if posted anyway; saving again with another choice (or none) first gives the old redemption back, and deleting the charge returns it.
+- **Charges keep gross, discount and net**: `total_cost` stays the price really paid, so cost per 100 km, price per kWh, monthly cost, the report and the PDF count at the net price without further changes; `gross_cost` and `discount_eur` are new. A charge without a discount is exactly as before.
+- **The saving is its own figure**: this month, this year, in total and per provider on the discounts page, on the dashboard cost card, in the report summary and in the PDF. A discount that ends within two weeks is listed on the discounts page and in a line on the dashboard (no push message).
+- **Export and import**: the accounts with their ledger as CSV (importing a file twice changes nothing, a foreign or damaged file writes nothing), a `discount_eur` column in the charge CSV/XLSX, and the database backup carries the new tables.
+- All texts in the six app languages, a short how-it-works help on the page, screenshots in the README.
+
 ## v3.0.231 (2026-12-09)
 
 ### Fixed

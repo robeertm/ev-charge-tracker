@@ -11,6 +11,7 @@ Drop your screenshots into this folder with these filenames so they appear in th
 - `data-act-import.png` — the XPENG data export import page with the preview of detected charges and trips
 - `xpeng-connect.png` — the "Add XPENG" assistant with the live sign-in window of the optional helper
 - `leapmotor-mate.png` — car wizard: the Leapmotor Mate connect step and the connection test
+- `discounts.png` — the discounts page: savings, open and expired vouchers, points account
 - `report.png` — first page of the generated PDF report
 
 Recommended size: 1200-1600 px wide. PNG or JPG.

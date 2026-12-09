@@ -357,6 +357,7 @@ def build_report(start: date, end: date, lang: str = 'de',
     # ── Totals ──────────────────────────────────────────────────────
     total_kwh = sum(_safe(c.kwh_loaded) for c in charges)
     total_cost = sum(_safe(c.total_cost) for c in charges)
+    total_discount = sum(_safe(c.discount_eur) for c in charges)
     total_co2_kg = sum(_safe(c.co2_kg) for c in charges)
     trip_km = sum(_safe(t.distance_km) for t in trips)
     total_drive_min = sum(_safe(t.drive_minutes) for t in trips)
@@ -594,6 +595,8 @@ def build_report(start: date, end: date, lang: str = 'de',
         'summary': {
             'total_kwh': round(total_kwh, 1),
             'total_cost': round(total_cost, 2),
+            'total_discount_eur': round(total_discount, 2),
+            'total_gross_eur': round(total_cost + total_discount, 2),
             'total_co2_kg': round(total_co2_kg, 1),
             'total_km': round(total_km, 1),
             'km_source': km_source,          # 'odometer' | 'trips' | 'none'

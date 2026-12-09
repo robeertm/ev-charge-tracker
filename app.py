@@ -273,6 +273,11 @@ def create_app(config_class=Config):
         if 'review_reason' not in columns:
             db.session.execute(text(
                 'ALTER TABLE charges ADD COLUMN review_reason VARCHAR(120)'))
+        # v3.0.232: discounts — price before the discount and the amount
+        # taken off. total_cost stays the net figure everything reads.
+        for _dc in ('gross_cost', 'discount_eur'):
+            if _dc not in columns:
+                db.session.execute(text(f'ALTER TABLE charges ADD COLUMN {_dc} REAL'))
 
         # ── v3.0.127: the wallbox link ────────────────────────────────
         # charges keeps a pointer to the meter's reading of the same charge;
@@ -3873,6 +3878,7 @@ def register_routes(app):
             'active_vehicle_filter': active_vid,  # 'all' or int or None
             'active_vehicle': active_vehicle,
             'has_energy_days': _has_energy_days(),
+            'discounts_exist': _discounts_exist(),
         }
 
     # ── v2.29 Fleet CRUD ──────────────────────────────────────
@@ -4825,6 +4831,7 @@ def register_routes(app):
         return render_template('dashboard.html',
                                low_12v_threshold=_LOW12V,
                                dash_remote=_dash_remote,
+                               discount_expiring=_discounts_expiring(),
                                stats=stats, chart_data=chart_data,
                                acdc=acdc, yearly=yearly,
                                vehicle_configured=vehicle_configured,
@@ -4939,6 +4946,9 @@ def register_routes(app):
                                 kwh=charge.kwh_loaded, cap=_cap), 'danger')
                         return redirect(url_for('input_charge'))
                 charge.calculate_fields(_bk, _eff)
+                if not is_update:
+                    db.session.add(charge)
+                _discount_from_form(charge, request.form, _bk, _eff)
 
                 # v3.0.112: persist the charge NOW, before the ENTSO-E CO2
                 # lookup below does its multi-second network round-trip.
@@ -5100,6 +5110,17 @@ def register_routes(app):
                                years=years,
                                wallbox_readings=_wallbox_readings_for(charges),
                                per_page=per_page_eff)
+
+    def _release_charge_links(charge):
+        """Everything that points at a charge that is going away: the meter's
+        reading and the discount it redeemed (given back to its account)."""
+        _release_wallbox_reading(charge)
+        try:
+            from services import discounts as _disc
+            _disc.on_charge_deleted(charge)
+        except Exception:
+            logger.warning('could not release the discount of a charge',
+                           exc_info=True)
 
     def _release_wallbox_reading(charge):
         """Detach the meter's reading from a charge that is going away.
@@ -5269,10 +5290,10 @@ def register_routes(app):
                 # v3.0.18: editing+saving an auto-detected charge confirms
                 # it — clear the red needs_review flag.
                 charge.needs_review = False
-                charge.calculate_fields(
-                    _get_battery_kwh(vehicle_id=charge.vehicle_id),
-                    _get_charge_efficiency(vehicle_id=charge.vehicle_id),
-                )
+                _bk_e = _get_battery_kwh(vehicle_id=charge.vehicle_id)
+                _eff_e = _get_charge_efficiency(vehicle_id=charge.vehicle_id)
+                charge.calculate_fields(_bk_e, _eff_e)
+                _discount_from_form(charge, request.form, _bk_e, _eff_e)
                 db.session.commit()
                 flash(t('flash.entry_updated'), 'success')
                 # v3.0.24: when the edit was submitted from the in-page
@@ -5330,7 +5351,7 @@ def register_routes(app):
         # pointing at a row that no longer exists: it would stay "matched"
         # forever, never be offered to the charge the user logs instead, and
         # render as a link to nothing in Settings.
-        _release_wallbox_reading(charge)
+        _release_charge_links(charge)
         db.session.delete(charge)
         db.session.commit()
         flash(t('flash.entry_deleted'), 'warning')
@@ -9059,7 +9080,7 @@ def register_routes(app):
             logger.warning('pre-import database copy failed', exc_info=True)
         try:
             result = _cs.apply_plan(plan, backup_dir, filename=filename,
-                                    release_fn=_release_wallbox_reading)
+                                    release_fn=_release_charge_links)
         except Exception:
             logger.exception('charge sheet import failed')
             return jsonify({'error': t('sheet.err_file_apply_failed')}), 500
@@ -9085,7 +9106,7 @@ def register_routes(app):
             return bad
         backup_dir = os.path.join(DATA_DIR, 'backups')
         try:
-            result = _cs.undo_last(backup_dir, release_fn=_release_wallbox_reading)
+            result = _cs.undo_last(backup_dir, release_fn=_release_charge_links)
         except Exception:
             logger.exception('undo of charge sheet import failed')
             return jsonify({'error': t('sheet.err_file_apply_failed')}), 500
@@ -9113,13 +9134,17 @@ def register_routes(app):
     from services import xpeng_connect_web as _xpeng_connect_web
     _xpeng_connect_web.register(app, active_vehicle_id=_active_vehicle_id)
 
+    # Discounts (vouchers, credit, free kWh, points), v3.0.232
+    from services import discounts_web as _discounts_web
+    _discounts_web.register(app, active_vehicle_id=_active_vehicle_id, t=t)
+
     from services import data_act_web as _data_act_web
     _data_act_web.register(
         app, data_dir=DATA_DIR, write_guard=_sheet_write_guard,
         active_vehicle_id=_active_vehicle_id,
         battery_kwh_fn=lambda vid: _get_battery_kwh(vehicle_id=vid),
         efficiency_fn=lambda vid: _get_charge_efficiency(vehicle_id=vid),
-        release_fn=_release_wallbox_reading, t=t,
+        release_fn=_release_charge_links, t=t,
         backup_fn=_data_act_backup, co2_fn=_data_act_co2)
 
 def _float(val):
@@ -9129,6 +9154,57 @@ def _float(val):
         return float(str(val).replace(',', '.'))
     except (ValueError, TypeError):
         return None
+
+
+def _discounts_expiring():
+    """Open discounts ending within two weeks, for a line on the dashboard."""
+    try:
+        from services import discounts as D
+        return D.expiring()
+    except Exception:
+        return []
+
+
+def _discounts_exist():
+    """True once the install has any discount; the charge forms show the
+    redeem section only then, so nobody who never uses it sees it."""
+    try:
+        from models.database import Discount
+        return db.session.query(Discount.id).first() is not None
+    except Exception:
+        return False
+
+
+def _discount_from_form(charge, form, battery_kwh=None, efficiency=None):
+    """Book what the charge form says about discounts.
+
+    Only when the form carries the discount section (``discount_form``): a
+    form without it — an older page, an API client — leaves the charge's
+    discount as it is. A blank choice gives a redemption back; a chosen one
+    is booked (explicit, never automatic). A refused choice is reported and
+    the charge is saved without it.
+    """
+    if form.get('discount_form') != '1':
+        return
+    from services import discounts as D
+    choice = (form.get('discount_id') or '').strip()
+    try:
+        if choice:
+            db.session.flush()
+            D.redeem(charge, choice, form.get('discount_points') or None)
+            flash(t('disc.flash_applied', eur='%.2f' % (charge.discount_eur or 0)),
+                  'success')
+        elif charge.id and (D.release(charge)):
+            charge.calculate_fields(battery_kwh, efficiency)
+        pts = _float(form.get('credit_points'))
+        if pts and form.get('credit_discount_id'):
+            db.session.flush()
+            D.credit(form.get('credit_discount_id'), pts, charge.date, charge,
+                     t('disc.credit_for_charge'))
+    except D.DiscountError as e:
+        flash(t('disc.err.' + e.code), 'warning')
+    if charge.id:
+        charge.calculate_fields(battery_kwh, efficiency)
 
 
 def _region_cfg():

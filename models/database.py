@@ -306,6 +306,13 @@ class Charge(db.Model):
     # (``dc_power:106,price_unknown`` …, ``ok`` = nothing in particular).
     # Written by services/charge_kind.py, shown translated in the history.
     review_reason = db.Column(db.String(120))
+    # v3.0.232: discounts. ``total_cost`` is what the charge really cost
+    # (net), so every figure built on it — cost per 100 km, €/kWh, monthly
+    # cost, the report — is net without being touched. ``gross_cost`` is the
+    # price before the discount (NULL = no discount was ever applied, gross
+    # equals total_cost) and ``discount_eur`` the amount taken off (NULL = 0).
+    gross_cost = db.Column(db.Float)
+    discount_eur = db.Column(db.Float)
     created_at = db.Column(db.DateTime, default=datetime.now)
 
     # The inputs a derived loss depends on. ``calculate_fields`` only derives a
@@ -337,6 +344,13 @@ class Charge(db.Model):
         return True
 
     @property
+    def gross_total(self):
+        """Price before any discount (equals ``total_cost`` without one)."""
+        if self.gross_cost is not None and self.discount_eur:
+            return self.gross_cost
+        return self.total_cost
+
+    @property
     def loss_estimated(self):
         """True where the loss is a rough estimate rather than a measurement.
 
@@ -361,17 +375,31 @@ class Charge(db.Model):
         and the old guard then froze a false ``loss_kwh = 0.0`` in place
         forever via the intermediate-save round-trip).
         """
+        gross = None
         if self.eur_per_kwh is not None and self.kwh_loaded is not None:
             base_cost = self.eur_per_kwh * self.kwh_loaded
             base_cost += float(self.start_fee_eur or 0)
             base_cost += float(self.blocking_fee_eur or 0)
-            self.total_cost = round(base_cost, 2)
+            gross = round(base_cost, 2)
         elif self.start_fee_eur is not None or self.blocking_fee_eur is not None:
             # Charge with no kWh-based cost (e.g. PV at €0 with only a
             # Grundgebühr-Anteil) — total still reflects the extras.
-            self.total_cost = round(
+            gross = round(
                 float(self.start_fee_eur or 0) + float(self.blocking_fee_eur or 0), 2
             )
+        if gross is not None:
+            # v3.0.232: the price is the gross figure; a discount comes off it
+            # and never takes the charge below zero.
+            disc = float(self.discount_eur or 0)
+            if disc > 0:
+                self.gross_cost = gross
+                self.total_cost = round(max(gross - disc, 0.0), 2)
+            else:
+                self.gross_cost = None
+                self.total_cost = gross
+        elif self.discount_eur and self.gross_cost is not None:
+            self.total_cost = round(
+                max(float(self.gross_cost) - float(self.discount_eur), 0.0), 2)
         if self.soc_from is not None and self.soc_to is not None:
             self.soc_charged = self.soc_to - self.soc_from
             # v3.0.15: treat a stored 0.0 as "not set". A real charge
@@ -419,6 +447,8 @@ class Charge(db.Model):
             'eur_per_kwh': self.eur_per_kwh,
             'kwh_loaded': self.kwh_loaded,
             'total_cost': self.total_cost,
+            'gross_cost': self.gross_total,
+            'discount_eur': self.discount_eur or 0.0,
             'charge_type': self.charge_type,
             'soc_from': self.soc_from,
             'soc_to': self.soc_to,
@@ -438,6 +468,56 @@ class Charge(db.Model):
             'start_fee_eur': self.start_fee_eur,
             'blocking_fee_eur': self.blocking_fee_eur,
         }
+
+
+class Discount(db.Model):
+    """A voucher, credit, free-kWh grant, percentage coupon or points account
+    of one charging provider (v3.0.232).
+
+    ``kind`` decides what the balance counts: ``voucher`` euros, ``kwh`` free
+    kilowatt-hours, ``percent`` uses of a percentage coupon, ``points`` points
+    worth ``points_eur`` euros each. The balance is never stored: it is the
+    sum of the ledger (:class:`DiscountEntry`), so it cannot drift from what
+    was actually granted and redeemed.
+    """
+    __tablename__ = 'discounts'
+
+    id = db.Column(db.Integer, primary_key=True)
+    uid = db.Column(db.String(16), unique=True, index=True)
+    operator = db.Column(db.String(64), nullable=False, index=True)
+    kind = db.Column(db.String(10), nullable=False)
+    label = db.Column(db.String(120))
+    note = db.Column(db.Text)
+    #: percent: the percentage; others: unused (the balance lives in the ledger)
+    percent = db.Column(db.Float)
+    #: percent: optional ceiling of one redemption in euros
+    max_eur = db.Column(db.Float)
+    #: points: euro value of one point
+    points_eur = db.Column(db.Float)
+    valid_until = db.Column(db.Date)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+
+
+class DiscountEntry(db.Model):
+    """One line in a discount's ledger: ``delta`` is in the discount's own
+    unit (+ granted/credited, − redeemed). ``eur`` is the euro effect of a
+    redemption, kept so the saving stays readable if the rate changes."""
+    __tablename__ = 'discount_entries'
+
+    id = db.Column(db.Integer, primary_key=True)
+    uid = db.Column(db.String(16), unique=True, index=True)
+    discount_id = db.Column(db.Integer, db.ForeignKey('discounts.id'),
+                            nullable=False, index=True)
+    #: grant | credit | redeem | adjust
+    entry_type = db.Column(db.String(10), nullable=False)
+    date = db.Column(db.Date, nullable=False)
+    delta = db.Column(db.Float, nullable=False)
+    eur = db.Column(db.Float)
+    #: plain integer, not a ForeignKey: the entry must survive its charge
+    #: being deleted only long enough for the service to release it
+    charge_id = db.Column(db.Integer, index=True)
+    note = db.Column(db.String(200))
+    created_at = db.Column(db.DateTime, default=datetime.now)
 
 
 class WallboxCharge(db.Model):
