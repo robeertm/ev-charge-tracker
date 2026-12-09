@@ -127,11 +127,15 @@ def test_02_a_charging_row_inside_the_rise_still_stops_it(app_ctx):
 
 
 def test_03_without_the_drive_the_rise_stays_below_the_threshold(app_ctx):
-    """And the threshold still means something: 5 % alone is not a charge."""
+    """And the threshold still means something.
+
+    v3.0.231: at an unchanged odometer the bar is 3 % (and 1 kWh) — a parked
+    battery does not gain by itself, see tests/test_ladung_aus_soc_sprung.py.
+    2 % without a single kilometre stays below it."""
     import app as A
     _sync(app_ctx, '2026-09-29 07:02', 89, 30045)
     _sync(app_ctx, '2026-09-29 15:02', 89, 30045)
-    ende = _sync(app_ctx, '2026-09-29 19:02', 94, 30045)        # not one kilometre
+    ende = _sync(app_ctx, '2026-09-29 19:02', 91, 30045)        # not one kilometre
 
     A._detect_auto_charge_from_soc_rise(ende)
     pruefe('nothing is written', len(_ladungen()), 0)

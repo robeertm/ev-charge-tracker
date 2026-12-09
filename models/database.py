@@ -625,6 +625,12 @@ class VehicleSync(db.Model):
     # connectors that state it. Not in TRACKED_FIELDS: it must never decide
     # whether a poll counts as unchanged.
     captured_at = db.Column(db.DateTime)
+    # v3.0.231: the last poll that answered with exactly these values (naive
+    # local). An unchanged poll writes no row, so without this a row says
+    # nothing about how long its state lasted — a car read every hour looked
+    # unobserved for 44 h and a charge in between was never filed. Not in
+    # TRACKED_FIELDS.
+    confirmed_at = db.Column(db.DateTime)
     raw_json = db.Column(db.Text)
 
     # Fields used for change detection (any difference triggers a new row).
@@ -636,6 +642,15 @@ class VehicleSync(db.Model):
         'total_regenerated_kwh', 'consumption_30d_kwh_per_100km',
         'location_lat', 'location_lon',
     )
+
+    @property
+    def seen_until(self):
+        """Until when this row's state is known to have held: the last poll
+        that confirmed it unchanged, else the row's own time."""
+        c = self.confirmed_at
+        if c is not None and self.timestamp is not None and c > self.timestamp:
+            return c
+        return self.timestamp
 
     def differs_from(self, other):
         """Return True if any tracked field differs (None counts as different)."""

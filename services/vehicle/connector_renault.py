@@ -6,6 +6,7 @@ import logging
 import os
 import threading
 import time
+from datetime import datetime
 from types import SimpleNamespace
 
 try:
@@ -187,6 +188,50 @@ def _log_denied(what, exc, account_type, asked, account_country, vin):
 def _country(locale) -> str:
     return (locale or '').split('_')[-1].upper()
 
+
+
+def _iso(value):
+    """An aware/naive datetime or string as ISO text, else None."""
+    if value is None:
+        return None
+    if isinstance(value, datetime):
+        return value.isoformat()
+    t = str(value).strip()
+    return t or None
+
+
+def _as_aware(value):
+    if isinstance(value, str):
+        try:
+            value = datetime.fromisoformat(value.strip().replace('Z', '+00:00'))
+        except ValueError:
+            return None
+    if not isinstance(value, datetime):
+        return None
+    if value.tzinfo is None:
+        value = value.astimezone()          # naive = local
+    return value
+
+
+def capture_time(position_at, battery_at):
+    """When the car captured the snapshot a poll returned.
+
+    🔴 v3.0.231: the position's stamp used to come first. Renault sends a new
+    position only when the car is switched off after a drive — standing at a
+    wallbox it keeps the stamp of the day it arrived. A poll on 09.12. that
+    brought the SoC of a fresh charge (53 → 67 %) was therefore stamped
+    07.12. 14:34, two days before the energy went in. The battery block
+    carries its own stamp; the newer of the two is when this snapshot was
+    taken. The position's stamp itself stays in the raw data, it is still the
+    right anchor for an arrival.
+    """
+    a = _as_aware(position_at)
+    b = _as_aware(battery_at)
+    if a is None:
+        return b
+    if b is None:
+        return a
+    return max(a, b)
 
 class _Refused(Exception):
     """Renault gave nothing at all for the car; carries what a retry needs."""
@@ -852,15 +897,20 @@ class _RenaultBase(VehicleConnector):
             location_lat=location.gpsLatitude if location else None,
             location_lon=location.gpsLongitude if location else None,
             last_updated=str(battery.timestamp) if battery and battery.timestamp else None,
-            # The car's own capture time: the position's stamp first, the
-            # battery's as the fallback. Neither is the time of this poll.
-            captured_at=((location.lastUpdateTime if location else None)
-                         or (battery.timestamp if battery else None) or None),
+            # The car's own capture time of THIS snapshot: the newer of the
+            # battery's and the position's stamp (see ``capture_time``).
+            captured_at=capture_time(
+                location.lastUpdateTime if location else None,
+                battery.timestamp if battery else None),
             vehicle_name=model,
             vehicle_model=model,
             raw_data={'vin': vin, 'picked': not want_vin and len(offered) > 1,
                       'car': _car(vin, offered.get(vin.upper())),
-                      'others': [_car(v_, offered[v_]) for v_ in offered if v_ != vin.upper()]},
+                      'others': [_car(v_, offered[v_]) for v_ in offered if v_ != vin.upper()],
+                      # The position's own stamp stays readable: it dates a
+                      # stop's arrival (trips_service._ankunft_anker).
+                      'position_at': _iso(location.lastUpdateTime if location else None),
+                      'battery_at': _iso(battery.timestamp if battery else None)},
         )
 
     def authenticate(self) -> bool:

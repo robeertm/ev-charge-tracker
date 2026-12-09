@@ -259,10 +259,19 @@ def store_charges(payload):
             # the charge is filed, and an answer with no more energy in it is
             # the same charge said twice. Before this, those slipped past the
             # filter below and became ghosts beside a settled entry.
-            fest = (WallboxCharge.query
-                    .filter(WallboxCharge.device_key == dev,
-                            WallboxCharge.end_ts == ende,
-                            WallboxCharge.match_state == 'matched')
+            #
+            # 🔴 v3.0.231: a twin is a reading of the same device with the
+            # same end OR with both ends within a few minutes. The analyzer
+            # answered about one charge first from its live samples (end
+            # 10:03:48, 5.116 kWh) and later from its minute data (end
+            # 10:03:00, 4.806 kWh): two ids, two ends, two rows for one
+            # charge, twice in ten days. Merely overlapping is NOT enough
+            # here: the analyzer also sends readings that span several
+            # sessions (64 kWh over three charges), and those must not
+            # replace a single one. Partial readings inside another are
+            # folded afterwards by ``merge_twins``.
+            fest = (_zwillinge(dev, anfang, ende)
+                    .filter(WallboxCharge.match_state == 'matched')
                     .order_by(WallboxCharge.start_ts.asc())
                     .first())
             if fest is not None and (
@@ -271,11 +280,10 @@ def store_charges(payload):
                 fest.fetched_at = datetime.now()
                 upd += 1
                 continue
-            zwilling = (WallboxCharge.query
-                        .filter(WallboxCharge.device_key == dev,
-                                WallboxCharge.end_ts == ende,
-                                WallboxCharge.match_state != 'matched')
-                        .order_by(WallboxCharge.start_ts.asc())
+            zwilling = (_zwillinge(dev, anfang, ende)
+                        .filter(WallboxCharge.match_state != 'matched')
+                        .order_by(WallboxCharge.energy_kwh.desc(),
+                                  WallboxCharge.start_ts.asc())
                         .first())
             if zwilling is not None:
                 if _f(c.get('energy_kwh')) is None or (
@@ -318,6 +326,169 @@ def store_charges(payload):
         logger.info('Wallbox link: %d discarded reading(s) offered again, '
                     'left out', weg)
     return neu, upd
+
+
+def _ueberlappend(device_key, start_ts, end_ts):
+    """Query: readings of this device whose window overlaps [start, end].
+
+    A reading without a start (legacy) counts by its end alone."""
+    from models.database import WallboxCharge
+    q = WallboxCharge.query.filter(WallboxCharge.device_key == device_key)
+    if not start_ts:
+        return q.filter(WallboxCharge.end_ts == end_ts)
+    return q.filter(WallboxCharge.start_ts < end_ts,
+                    WallboxCharge.end_ts > start_ts)
+
+
+#: Two readings whose start AND end each lie this close are one charge told
+#: twice (live samples to the second, minute data to the minute).
+ZWILLING_GRENZE_S = 300
+#: A reading inside another may stick out by this much and still be a part
+#: of it (a truncated head, a minute rounded the other way).
+TEIL_RAND_S = 120
+
+
+def _zwillinge(device_key, start_ts, end_ts):
+    """Query: readings that are this one told again — same end, or both ends
+    within ``ZWILLING_GRENZE_S``."""
+    from sqlalchemy import and_, or_
+    from models.database import WallboxCharge
+    q = WallboxCharge.query.filter(WallboxCharge.device_key == device_key)
+    if not start_ts:
+        return q.filter(WallboxCharge.end_ts == end_ts)
+    g = ZWILLING_GRENZE_S
+    return q.filter(or_(
+        WallboxCharge.end_ts == end_ts,
+        and_(WallboxCharge.start_ts.between(start_ts - g, start_ts + g),
+             WallboxCharge.end_ts.between(end_ts - g, end_ts + g))))
+
+
+def _gleiche_grenzen(a, b):
+    return (abs(int(a.start_ts) - int(b.start_ts)) <= ZWILLING_GRENZE_S
+            and abs(int(a.end_ts) - int(b.end_ts)) <= ZWILLING_GRENZE_S)
+
+
+def _liegt_in(klein, gross):
+    return (int(gross.start_ts) - TEIL_RAND_S <= int(klein.start_ts)
+            and int(klein.end_ts) <= int(gross.end_ts) + TEIL_RAND_S)
+
+
+_MESSWERTE = ('start_ts', 'end_ts', 'energy_kwh', 'solar_kwh', 'battery_kwh',
+              'grid_kwh', 'cost_eur', 'cost_model', 'coverage', 'avg_power_w',
+              'peak_power_w', 'session_count')
+
+
+def merge_twins(specs=None, pv_co2=None):
+    """Fold readings that describe one charge into one row. Returns a count.
+
+    v3.0.231, for what ``store_charges`` let in before (measured on three
+    installs: partial readings of one charge — 24.8 kWh inside a matched
+    50.0 kWh session — open for two months). Only two shapes are folded, and
+    a reading tied to a charge is never deleted:
+
+    * **told twice** — both ends within ``ZWILLING_GRENZE_S``: the one tied
+      to a charge stays, else the one with more energy. A twin with MORE
+      energy than the tied one hands its numbers over (that is how an
+      incomplete reading gets corrected) and an adopted measurement is
+      adopted again;
+    * **a part inside a whole** — a reading with no more energy lying inside
+      another that is tied to a charge or is a single session.
+
+    🔴 Not folded: a reading that merely overlaps, or a whole that spans
+    several sessions. The analyzer also reports one reading over three
+    charges (64 kWh); merging that into one of them would count the other
+    two twice.
+    """
+    from models.database import db, Charge, WallboxCharge
+    weg = 0
+    rows = (WallboxCharge.query
+            .filter(WallboxCharge.start_ts.isnot(None),
+                    WallboxCharge.end_ts.isnot(None))
+            .order_by(WallboxCharge.device_key.asc(),
+                      WallboxCharge.start_ts.asc()).all())
+    geloescht = set()
+
+    def gebunden(r):
+        return r.match_state == 'matched' or bool(r.charge_id)
+
+    def e(r):
+        return float(r.energy_kwh or 0)
+
+    for bleibt in sorted(rows, key=lambda r: (not gebunden(r), -e(r), r.id)):
+        if bleibt.id in geloescht:
+            continue
+        for r in rows:
+            if (r.id == bleibt.id or r.id in geloescht or gebunden(r)
+                    or r.device_key != bleibt.device_key):
+                continue
+            zwilling = _gleiche_grenzen(r, bleibt)
+            teil = (not zwilling and _liegt_in(r, bleibt) and e(r) <= e(bleibt)
+                    and (gebunden(bleibt) or int(bleibt.session_count or 1) <= 1))
+            if not zwilling and not teil:
+                continue
+            voller = zwilling and e(r) > e(bleibt)
+            if voller and not gebunden(bleibt):
+                continue                     # the fuller one is its own keeper
+            if voller and any(o.id not in (r.id, bleibt.id) and gebunden(o)
+                              and o.device_key == r.device_key
+                              and int(o.start_ts) < int(r.end_ts)
+                              and int(o.end_ts) > int(r.start_ts) for o in rows):
+                continue                     # would reach into another charge
+            werte = {k: getattr(r, k) for k in _MESSWERTE} if voller else None
+            sid = r.source_id
+            logger.info('Wallbox link: reading %s is %s of %s (%.3f vs %.3f kWh), '
+                        'folded%s' % (r.id, 'a twin' if zwilling else 'a part',
+                                      bleibt.id, e(r), e(bleibt),
+                                      ' — its fuller numbers taken over' if voller else ''))
+            db.session.delete(r)
+            db.session.flush()
+            geloescht.add(r.id)
+            weg += 1
+            if werte:
+                for k, v in werte.items():
+                    setattr(bleibt, k, v)
+                bleibt.source_id = sid
+                bleibt.fetched_at = datetime.now()
+                charge = (db.session.get(Charge, bleibt.charge_id)
+                          if bleibt.charge_id else None)
+                if charge is not None and bleibt.applied_at is not None \
+                        and bleibt.undone_at is None:
+                    bk, eff = (specs or _default_specs)(charge.vehicle_id)
+                    apply_measurement(bleibt, charge, bk, eff, pv_co2)
+    if weg:
+        db.session.commit()
+    return weg
+
+
+def messung_im_fenster(vehicle_id, start, end, slack_min=5):
+    """The one reading of a box this car is linked to that lies inside the
+    window [start, end] — or None.
+
+    Used by the SoC-jump detector: between two polls the car's SoC rose,
+    and the meter knows when. Only a reading nobody else holds counts, and
+    only when it is the ONLY one in the window: two readings in one bracket
+    could be two cars, and the detector must not choose.
+    """
+    from models.database import db, Vehicle, WallboxCharge
+    v = db.session.get(Vehicle, vehicle_id) if vehicle_id is not None else None
+    if v is None or not getattr(v, 'wallbox_link_enabled', False):
+        return None
+    lo = int((start - timedelta(minutes=slack_min)).timestamp())
+    hi = int((end + timedelta(minutes=slack_min)).timestamp())
+    q = WallboxCharge.query.filter(WallboxCharge.start_ts >= lo,
+                                   WallboxCharge.end_ts <= hi)
+    eigene = str(getattr(v, 'wallbox_device_key', '') or '').strip()
+    if eigene:
+        q = q.filter(WallboxCharge.device_key == eigene)
+    treffer = q.all()
+    if len(treffer) != 1:
+        return None
+    wc = treffer[0]
+    if wc.charge_id and wc.vehicle_id not in (None, vehicle_id):
+        return None
+    if not wc.energy_kwh or float(wc.energy_kwh) <= 0:
+        return None
+    return wc
 
 
 def _ist_verworfen(device_key, source_id, end_ts):
@@ -384,6 +555,12 @@ def charge_window(c):
     return start, end
 
 
+def _minute_window(c):
+    """(start, end) of an entry to the minute (charge_kind's reading)."""
+    from services.charge_kind import charge_window as _cw
+    return _cw(c)
+
+
 def _overlaps(a0, a1, b0, b1, tol):
     """Do the two windows meet, allowing each side to be off by ``tol``?"""
     return (a0 - tol) < b1 and (a1 + tol) > b0
@@ -417,7 +594,7 @@ def _candidates(wc, vehicles, tol_min):
     * a car that was not bound to this wallbox is nobody's candidate;
     * and the windows have to actually meet.
     """
-    from models.database import Charge
+    from models.database import Charge, WallboxCharge
     if not vehicles:
         return []
     vids = [v.id for v in vehicles]
@@ -444,6 +621,19 @@ def _candidates(wc, vehicles, tol_min):
             continue
         if not _overlaps(cs, ce, ws, we, tol):
             continue
+        if 'time_window' in (c.review_reason or ''):
+            # v3.0.231: a SoC jump whose time is only known between two
+            # polls far apart. It may take a reading only when that reading
+            # is the only one of this box inside the window — otherwise the
+            # meter could be telling about a different car.
+            _s, _e = _minute_window(c)
+            if _s is None or not (_s - tol <= ws and we <= _e + tol):
+                continue
+            andere = (_ueberlappend(wc.device_key, int(_s.timestamp()),
+                                    int(_e.timestamp()))
+                      .filter(WallboxCharge.id != wc.id).count())
+            if andere:
+                continue
         delta = abs((cs - ws).total_seconds())
         # Energy is the tie-breaker, never a gate: the wallbox measures at the
         # wall and our entry may hold a theoretical figure derived from the
@@ -614,6 +804,39 @@ def co2_aus_mischung(wc, netz_g, pv_g):
     return int(round((eigen * float(pv_g) + netz * float(netz_g)) / summe))
 
 
+def _zeit_von_der_messung(wc, charge):
+    """Give an auto charge found from a SoC jump the meter's start and end.
+
+    v3.0.231. Such a charge only knows that it happened between two polls —
+    up to a day apart. The meter knows when, to the minute. Only for a charge
+    the app filed itself from a SoC jump and only when the reading lies
+    inside its window: a time a person typed is never moved.
+    """
+    from services.charge_kind import SOC_RISE_NOTE, charge_window as _cw
+    reason = charge.review_reason or ''
+    if (charge.notes or '') != SOC_RISE_NOTE and 'soc_jump' not in reason:
+        return False
+    if not charge.needs_review:
+        return False
+    cs, ce = _cw(charge)
+    if cs is None or not wc.start_ts or not wc.end_ts:
+        return False
+    ws = datetime.fromtimestamp(int(wc.start_ts))
+    we = datetime.fromtimestamp(int(wc.end_ts))
+    slack = timedelta(minutes=5)
+    if not (cs - slack <= ws and we <= ce + slack):
+        return False
+    charge.date = ws.date()
+    charge.charge_hour = ws.hour
+    charge.charge_start_min = ws.minute
+    charge.charge_end_hour = we.hour
+    charge.charge_end_min = we.minute
+    if 'time_window' in reason:
+        charge.review_reason = ','.join(
+            r for r in reason.split(',') if r and r != 'time_window') or 'ok'
+    return True
+
+
 def apply_measurement(wc, charge, battery_kwh=None, efficiency=None, pv_co2=None):
     """Take the meter's numbers into the charge entry — reversibly.
 
@@ -666,6 +889,7 @@ def apply_measurement(wc, charge, battery_kwh=None, efficiency=None, pv_co2=None
     # arrived from the wire, with a curve behind it. Leaving the red row
     # standing would tell the owner to go and verify a number that is now
     # better than anything they could type.
+    _zeit_von_der_messung(wc, charge)
     charge.needs_review = False
     if _ist_pruefnotiz(charge.notes):
         charge.notes = _GEMESSEN_NOTIZ
@@ -946,11 +1170,13 @@ def beleg_fuer_dieses_auto(wc, vehicle, tol_min):
     if any(s.is_charging for s in im_fenster):
         return 'the car reported charging inside this window'
 
-    vor = (VehicleSync.query
-           .filter(VehicleSync.vehicle_id == vehicle.id,
-                   VehicleSync.timestamp >= ws - tol,
-                   VehicleSync.timestamp <= ws)
-           .order_by(VehicleSync.timestamp.desc()).first())
+    # v3.0.231: the reading before the window counts while its state was
+    # CONFIRMED within the tolerance — a car read every hour writes no row
+    # while nothing changes, so the last row is often days old although the
+    # car was asked ten minutes before the charge began.
+    vor = _letzter_sync(vehicle.id, ws)
+    if vor is not None and vor.seen_until < ws - tol:
+        vor = None
     nach = (VehicleSync.query
             .filter(VehicleSync.vehicle_id == vehicle.id,
                     VehicleSync.timestamp >= we,
@@ -971,6 +1197,10 @@ def beleg_fuer_dieses_auto(wc, vehicle, tol_min):
     b = _weg_b()
     if b:
         return b
+
+    d = _weg_d(wc, vehicle, ws, we)
+    if d:
+        return d
 
     # ── C ─────────────────────────────────────────────────────────────────
     # The owner states that nothing else is ever plugged into this box. The
@@ -1006,6 +1236,50 @@ def beleg_fuer_dieses_auto(wc, vehicle, tol_min):
                 + ('; and the car was at home inside the window'
                    if im_fenster else ''))
     return None
+
+
+#: Route D looks this far back for the reading before the window.
+WEG_D_MAX_TAGE = 7
+
+
+def _weg_d(wc, vehicle, ws, we):
+    """Route D (v3.0.231): the car's SoC jumped across exactly this reading.
+
+    The last reading before the window and the first after it show the same
+    odometer, the car at home on both, and a fuller battery afterwards — and
+    this reading is the ONLY one of the box in between. A battery that gains
+    while the car does not move was charging; at home, on this box. Unlike
+    route B the reading before may be days old: the odometer proves the car
+    stood all the time, and "only one reading in between" proves which of
+    the box's charges it was. Twingo, 09.12.2026: last row 07.12. 14:38 at
+    53 %, next row 09.12. 10:08 at 67 %, same odometer, one reading
+    09:34–10:03 in between — refused as "nothing shows which car", because
+    route B wanted a row at most 90 min before the start.
+    """
+    from models.database import WallboxCharge
+    vor = _letzter_sync(vehicle.id, ws)
+    nach = _erster_sync(vehicle.id, we)
+    if vor is None or nach is None:
+        return None
+    if (ws - vor.timestamp) > timedelta(days=WEG_D_MAX_TAGE):
+        return None
+    if vor.odometer_km is None or nach.odometer_km is None \
+            or vor.odometer_km != nach.odometer_km:
+        return None
+    if vor.soc_percent is None or nach.soc_percent is None \
+            or nach.soc_percent <= vor.soc_percent:
+        return None
+    if not _steht_zuhause(vor) or not _steht_zuhause(nach):
+        return None
+    lo = int(vor.seen_until.timestamp())
+    hi = int(nach.timestamp.timestamp())
+    andere = (_ueberlappend(wc.device_key, lo, hi)
+              .filter(WallboxCharge.id != wc.id).count())
+    if andere:
+        return None
+    return ('the car stood at home (same odometer) and its battery gained '
+            '%s -> %s %% across this reading, the only one of the box in '
+            'between' % (vor.soc_percent, nach.soc_percent))
 
 
 def _schon_gebucht(wc, vehicle, tol_min):
@@ -1318,6 +1592,7 @@ def sync(app, days=None, full=False, specs=None, pv_co2=None):
             else:
                 payload = fetch_charges(cfg, days=int(days))
             neu, upd = store_charges(payload)
+            res['twins'] = merge_twins(specs=specs, pv_co2=pv_co2)
             tally = match_all(cfg, dev, specs=specs, pv_co2=pv_co2)
             nach = hole_versaeumtes_nach(cfg['apply_mode'], specs=specs,
                                          pv_co2=pv_co2)

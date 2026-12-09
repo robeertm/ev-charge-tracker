@@ -112,11 +112,24 @@ def is_12v_low(vehicle_id: int) -> bool:
         return False
     return pct < LOW_12V_THRESHOLD_PERCENT
 
-# Smart mode defaults: sample every 10 min between 06:00 and 22:00, sleep at night.
+# Smart mode defaults: sample every 10 min between 06:00 and 22:00. Outside
+# that window (v3.0.231) the base cadence below still reads the cloud.
 DEFAULT_SMART_INTERVAL_MIN = 10
 MIN_SMART_INTERVAL_MIN = 5
 DEFAULT_SMART_START_HOUR = 6
 DEFAULT_SMART_END_HOUR = 22
+
+# v3.0.231: while a car is plugged in or charging, read it this often
+# (cached only — reading the cloud never wakes the car). A charge of half an
+# hour fell between two hourly polls on 09.12.2026 and nothing showed it but
+# the SoC afterwards. Stops at this daily count so the brand's limit
+# (200/day) keeps room for everything else.
+PLUGGED_INTERVAL_MIN = 15
+PLUGGED_BUDGET_MAX = 150
+
+# Time of the last background sync tick (for the cadences that are not
+# "sync on every tick": smart mode at night, the plugged-in cadence).
+_last_bg_sync_at: datetime | None = None
 
 # Bg-loop heartbeat — the dashboard health badge reads this to detect
 # wedged sync threads (the v3.0.5 BlueLink hang). Updated every tick.
@@ -180,17 +193,86 @@ def _in_smart_window(hour: int, start_h: int, end_h: int) -> bool:
     return hour >= start_h or hour < end_h
 
 
+def _base_interval_secs(AppConfig) -> int:
+    """The configured base cadence (cached/force interval), at least 1 h."""
+    try:
+        hours = float(AppConfig.get('vehicle_sync_interval_hours', str(DEFAULT_INTERVAL_HOURS)))
+    except (ValueError, TypeError):
+        hours = DEFAULT_INTERVAL_HOURS
+    return int(max(hours, MIN_INTERVAL_HOURS) * 3600)
+
+
+def smart_window_open(now=None) -> bool:
+    """Is smart mode's active window open right now? (Call in app context.)
+
+    Outside it, smart mode reads the cloud only (never wakes a car)."""
+    from models.database import AppConfig
+    try:
+        start_h = int(AppConfig.get('smart_active_start_hour', str(DEFAULT_SMART_START_HOUR)))
+        end_h = int(AppConfig.get('smart_active_end_hour', str(DEFAULT_SMART_END_HOUR)))
+    except (ValueError, TypeError):
+        start_h, end_h = DEFAULT_SMART_START_HOUR, DEFAULT_SMART_END_HOUR
+    if start_h == end_h:
+        return True
+    return _in_smart_window((now or datetime.now()).hour, start_h, end_h)
+
+
+def plugged_cadence_secs() -> int | None:
+    """``PLUGGED_INTERVAL_MIN`` in seconds when any synced car's last poll
+    said it is plugged in or charging and its daily budget allows it — else
+    None. (Call in app context.)"""
+    from models.database import AppConfig, Vehicle
+    from services.readonly_api import _load_poll
+    try:
+        cars = (Vehicle.query
+                .filter_by(is_archived=False, auto_sync=True)
+                .filter(Vehicle.api_brand.isnot(None))
+                .all())
+    except Exception:
+        return None
+    today = datetime.now().date().isoformat()
+    for v in cars:
+        poll = _load_poll(v.id)
+        if not (poll.get('plugged_in') or poll.get('charging')):
+            continue
+        d_key, c_key = counter_keys(v.id)
+        try:
+            used = int(AppConfig.get(c_key, '0')) if AppConfig.get(d_key, '') == today else 0
+        except (TypeError, ValueError):
+            used = 0
+        if used >= PLUGGED_BUDGET_MAX:
+            continue
+        return PLUGGED_INTERVAL_MIN * 60
+    return None
+
+
+def _due(interval_s: int, now: datetime) -> tuple[bool, int]:
+    """(sync now?, seconds until the next one) for a cadence of
+    ``interval_s`` measured from the last background sync."""
+    if _last_bg_sync_at is None:
+        return True, interval_s
+    left = interval_s - int((now - _last_bg_sync_at).total_seconds())
+    if left <= 0:
+        return True, interval_s
+    return False, left
+
+
 def _compute_sleep_secs(app) -> tuple[int, bool]:
     """Return (sleep_seconds, should_sync_now).
 
-    For smart mode, respects the configurable active window and
-    fine-grained interval; outside the window we sleep until it opens
-    again and report should_sync_now=False. For cached/force, keeps the
-    hourly cadence of previous versions.
+    Smart mode: the fine-grained interval inside the active window; outside
+    it (v3.0.231) the base cadence (the cached interval, at least 1 h) reads
+    the cloud instead of sleeping the whole night — a car that stands still
+    still needs to be looked at. Cached/force: the configured interval.
+
+    On top of every mode: while a car is plugged in or charging, the
+    ``PLUGGED_INTERVAL_MIN`` cadence (within the daily budget).
     """
     with app.app_context():
         from models.database import AppConfig
+        now = datetime.now()
         mode = AppConfig.get('vehicle_sync_mode', 'cached')
+        base = _base_interval_secs(AppConfig)
         if mode == 'smart':
             try:
                 start_h = int(AppConfig.get('smart_active_start_hour', str(DEFAULT_SMART_START_HOUR)))
@@ -202,29 +284,29 @@ def _compute_sleep_secs(app) -> tuple[int, bool]:
                 interval_min = DEFAULT_SMART_INTERVAL_MIN
             interval_min = max(interval_min, MIN_SMART_INTERVAL_MIN)
 
-            now = datetime.now()
-            if _in_smart_window(now.hour, start_h, end_h):
-                return (interval_min * 60, True)
+            if start_h == end_h or _in_smart_window(now.hour, start_h, end_h):
+                sleep_s, should = interval_min * 60, True
+            else:
+                target = now.replace(hour=start_h, minute=0, second=0, microsecond=0)
+                if target <= now:
+                    target += timedelta(days=1)
+                to_window = max(int((target - now).total_seconds()), 60)
+                should, left = _due(base, now)
+                sleep_s = min(left, to_window)
+        else:
+            sleep_s, should = base, True
 
-            # Outside window: sleep until it opens. If start==end (disabled),
-            # fall back to cached behavior.
-            if start_h == end_h:
-                return (interval_min * 60, True)
-            target = now.replace(hour=start_h, minute=0, second=0, microsecond=0)
-            if start_h <= end_h and now.hour >= end_h:
-                target += timedelta(days=1)
-            elif start_h > end_h and now.hour >= end_h and now.hour < start_h:
-                pass  # target is already today
-            secs = int((target - now).total_seconds())
-            return (max(secs, 60), False)
-
-        # cached / force: hourly cadence
-        try:
-            hours = float(AppConfig.get('vehicle_sync_interval_hours', str(DEFAULT_INTERVAL_HOURS)))
-        except (ValueError, TypeError):
-            hours = DEFAULT_INTERVAL_HOURS
-        hours = max(hours, MIN_INTERVAL_HOURS)
-        return (int(hours * 3600), True)
+        tight = plugged_cadence_secs()
+        if tight:
+            if should:
+                sleep_s = min(sleep_s, tight)
+            else:
+                t_should, t_left = _due(tight, now)
+                if t_should:
+                    should, sleep_s = True, min(sleep_s, tight)
+                else:
+                    sleep_s = min(sleep_s, t_left)
+        return (max(int(sleep_s), 60), should)
 
 
 
@@ -315,7 +397,11 @@ def _sync_one_vehicle(app, vehicle):
             f"({triggered_reason})"
         )
 
-    if not triggered_reason and mode == 'smart':
+    if not triggered_reason and mode == 'smart' and not smart_window_open():
+        # v3.0.231: outside the active window smart mode reads the cloud
+        # only — the base cadence must never wake a car at night.
+        mode_label = 'smart->night-cached'
+    elif not triggered_reason and mode == 'smart':
         mode_label = 'smart->cached'
         try:
             # Per-vehicle staleness: the last GPS / last sync queries
@@ -807,6 +893,8 @@ def _sync_loop(app):
         _last_bg_loop_tick = datetime.now()
         sleep_secs, should_sync = _compute_sleep_secs(app)
         if should_sync:
+            global _last_bg_sync_at
+            _last_bg_sync_at = datetime.now()
             try:
                 _do_sync(app)
                 _last_bg_loop_outcome = 'sync'
@@ -823,8 +911,7 @@ def _sync_loop(app):
         else:
             _last_bg_loop_outcome = 'sleep'
             logger.info(
-                f"Vehicle sync: outside smart-mode active window, "
-                f"sleeping {sleep_secs // 60} min"
+                f"Vehicle sync: next background read in {sleep_secs // 60} min"
             )
 
         # Sleep in small increments so we can stop quickly and react to

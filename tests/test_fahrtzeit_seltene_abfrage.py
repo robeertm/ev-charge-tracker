@@ -264,10 +264,22 @@ def test_05_renault_connector_liefert_captured_at():
         finally:
             mp.undo()
 
+    # v3.0.231: captured_at ist die JUENGERE der beiden Zeiten (eine neue
+    # Batteriemeldung an einem alten Standort ist von heute, nicht vom Tag
+    # der Ankunft); die Standort-Zeit bleibt in den Rohdaten und datiert die
+    # Ankunft (trips_service._ankunft_anker).
+    from datetime import timezone as _tz
     s = lauf('2026-11-02T08:01:51Z', '2026-11-02T07:55:00Z')
-    pruefe('Standort-Zeit hat Vorrang', s.captured_at, '2026-11-02T07:55:00Z')
+    pruefe('juengere Zeit (Batterie)', s.captured_at,
+           datetime(2026, 11, 2, 8, 1, 51, tzinfo=_tz.utc))
+    pruefe('Standort-Zeit in den Rohdaten', s.raw_data.get('position_at'),
+           '2026-11-02T07:55:00Z')
+    s = lauf('2026-11-02T07:55:00Z', '2026-11-02T08:01:51Z')
+    pruefe('juengere Zeit (Standort)', s.captured_at,
+           datetime(2026, 11, 2, 8, 1, 51, tzinfo=_tz.utc))
     s = lauf('2026-11-02T08:01:51Z', None)
-    pruefe('sonst Batterie-Zeit', s.captured_at, '2026-11-02T08:01:51Z')
+    pruefe('sonst Batterie-Zeit', s.captured_at,
+           datetime(2026, 11, 2, 8, 1, 51, tzinfo=_tz.utc))
 
 
 # ── 6. Nachtwartung feuert genau einmal ──────────────────────────────

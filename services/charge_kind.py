@@ -63,6 +63,9 @@ STOP_START_TOLERANCE = timedelta(minutes=2)
 DRIVE_KWH_PER_100KM = 18.0
 # Healing looks this far back.
 HEAL_DAYS = 30
+# Reason codes healing keeps: they describe how the charge was FOUND
+# (v3.0.231), which re-deriving type and place cannot know.
+KEEP_REASONS = ('soc_jump', 'time_window')
 
 AUTO_NOTE_PREFIX = 'Automatisch erkannt'
 AUTO_NOTE_SUFFIX = 'bitte prüfen'
@@ -543,8 +546,23 @@ def heal_auto_charges(vehicle_id=None, days: float = HEAL_DAYS, *,
                                   end + timedelta(minutes=1))
                 if s.soc_percent is not None]
         soc_rise = 'SoC-Sprung' in (c.notes or '')
+        _keep = [r for r in (c.review_reason or '').split(',')
+                 if r in KEEP_REASONS]
+        if soc_rise and rows:
+            # v3.0.231: a SoC-jump window starts at the last poll that still
+            # CONFIRMED the low SoC — the row holding it lies before the
+            # window. Without it an intermediate reading inside the window
+            # would pass for the low point and raise the start SoC.
+            _prev = (VehicleSync.query
+                     .filter(VehicleSync.vehicle_id == vid,
+                             VehicleSync.timestamp < start - timedelta(minutes=1),
+                             VehicleSync.soc_percent.isnot(None))
+                     .order_by(VehicleSync.timestamp.desc()).first())
+            if _prev is not None and _prev.seen_until >= start - timedelta(minutes=1):
+                rows = [_prev] + rows
         samples = None
-        if soc_rise and rows and c.soc_to is not None:
+        if (soc_rise and rows and c.soc_to is not None
+                and 'time_window' not in _keep):
             # The end is the first poll at the top SoC — later polls at the
             # same SoC are the car standing (or driving home), not charging.
             peak = next((s for s in rows if s.soc_percent >= c.soc_to), None)
@@ -587,7 +605,7 @@ def heal_auto_charges(vehicle_id=None, days: float = HEAL_DAYS, *,
             kind = 'DC'      # a DC from reported power before this version stays
         place = charge_place(vid, start, end, kind, exclude_id=c.id)
         was_ac = c.charge_type == 'AC'
-        if apply(c, kind=kind, place=place, reasons=cls['reasons'],
+        if apply(c, kind=kind, place=place, reasons=list(cls['reasons']) + _keep,
                  battery_kwh=bk, efficiency=eff, keep_type=keep):
             out['changed'] += 1
             if was_ac and c.charge_type == 'DC':

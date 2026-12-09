@@ -693,6 +693,21 @@ def _abfahrt_anker(open_evt, sync):
     return letzt or open_evt.arrived_at
 
 
+def _positionszeit(sync):
+    """The position's own capture stamp a connector stored in the raw data
+    (``position_at``), as naive local time — or None."""
+    raw = getattr(sync, 'raw_json', None)
+    if not raw or 'position_at' not in raw:
+        return None
+    try:
+        import json as _json
+        from services.vehicle.gps_time import to_local_naive
+        d = _json.loads(raw)
+        return to_local_naive(d.get('position_at')) if isinstance(d, dict) else None
+    except (ValueError, TypeError):
+        return None
+
+
 def _ankunft_anker(geschlossen, sync):
     """Die Ankunftszeit eines neuen Halts — die EINE Stelle dafuer.
 
@@ -705,7 +720,10 @@ def _ankunft_anker(geschlossen, sync):
     (sonst eine Zukunftszeit). Ohne geschlossenen Halt gibt es nichts, woran
     man sie pruefen koennte — dann gilt die Abfragezeit wie bisher.
     """
-    erfasst = getattr(sync, 'captured_at', None)
+    # v3.0.231: where the connector keeps the position's own stamp apart
+    # (Renault: ``position_at``), that one dates the arrival — ``captured_at``
+    # is the newest stamp of the snapshot and may be a later battery report.
+    erfasst = _positionszeit(sync) or getattr(sync, 'captured_at', None)
     abfrage = sync.timestamp
     if not isinstance(erfasst, datetime) or abfrage is None:
         return abfrage

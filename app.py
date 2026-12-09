@@ -228,6 +228,8 @@ def create_app(config_class=Config):
             # Car-side capture time (naive local), only where the connector
             # states it; dates a stop's arrival.
             ('captured_at', 'DATETIME'),
+            # v3.0.231: last poll that confirmed the row unchanged.
+            ('confirmed_at', 'DATETIME'),
         ]
         for col_name, col_type in _new_sync_cols:
             if col_name not in sync_columns:
@@ -784,6 +786,23 @@ def create_app(config_class=Config):
         except Exception as _e:
             db.session.rollback()
             logger.warning(f"auto-charge healing failed: {_e}")
+
+        # ── v3.0.231: charges nobody filed, from SoC jumps of the last 30 days ──
+        # ONCE per install (done-flag): a charge somebody deletes afterwards
+        # must not come back on the next start. Only adds; anything already
+        # filed near a jump stands (see ``heal_missed_charges``).
+        try:
+            if not AppConfig.get('heal_missed_charges_v3_0_231', ''):
+                _hm = heal_missed_charges()
+                AppConfig.set('heal_missed_charges_v3_0_231',
+                              datetime.now().isoformat(timespec='seconds'))
+                logger.info(
+                    "v3.0.231: look-back over 30 days of readings: %d charge(s) "
+                    "filed from SoC jumps (%d readings checked, %d car(s))"
+                    % (_hm['created'], _hm['checked'], _hm['cars']))
+        except Exception as _e:
+            db.session.rollback()
+            logger.warning(f"missed-charge look-back failed: {_e}")
 
         # ── v3.0.92 CO2 self-heal on every boot ──────────────────────
         # The v3.0.65 cleanup above fires only once (guarded by its
@@ -2032,6 +2051,18 @@ def _save_vehicle_sync(status, battery_kwh, raw_json='', vehicle_id=None):
         result = new_sync
     else:
         result = last
+        # v3.0.231: an unchanged poll is a confirmation — keep its time on
+        # the row, so "how long did this state last" has an answer. Without
+        # it a car read every hour looked unobserved for 44 h, and the charge
+        # inside that stretch was never filed.
+        try:
+            if last is not None and (last.confirmed_at is None
+                                     or _poll_time > last.confirmed_at):
+                last.confirmed_at = _poll_time
+                db.session.commit()
+        except Exception as _ce:
+            db.session.rollback()
+            logger.warning(f"poll confirmation not stored: {_ce}")
 
     # v3.0.176: remember this poll as answered — also when nothing changed
     # and no row was written — for the read-only API. Never raises.
@@ -2510,6 +2541,23 @@ _AUTO_CHARGE_SOCRISE_MIN_GAIN = 8     # %
 # the BMS may have recalibrated multiple times or the user could've
 # driven and parked and charged at a different location.
 _AUTO_CHARGE_SOCRISE_MAX_GAP_HOURS = 36
+# v3.0.231: a car that did not move between the two readings (same
+# odometer) cannot have charged anywhere but where it stands, and a BMS
+# does not add energy to a parked pack. So at an unchanged odometer a much
+# smaller rise is a charge: 3 % and at least 1 kWh (whichever is more for
+# the car), and the readings may lie up to a week apart. The rise of
+# 09.12.2026 (53 → 67 % on a 27.5 kWh car, odometer unchanged) was lost
+# only because the reading before it was 43.5 h old — every hourly poll in
+# between had answered "unchanged" and written no row.
+_AUTO_CHARGE_SOCRISE_PARKED_MIN_GAIN = 3       # %
+_AUTO_CHARGE_SOCRISE_PARKED_MIN_KWH = 1.0      # kWh into the pack
+_AUTO_CHARGE_SOCRISE_PARKED_MAX_GAP_HOURS = 7 * 24
+# A charge row holds one date and two clock times, so a charge spans less
+# than a day. A wider bracket is cut to its last 23 h (the charge ended
+# before the poll that saw the top SoC) and says so.
+_AUTO_CHARGE_SOCRISE_MAX_WINDOW_HOURS = 23
+# A bracket longer than this does not tell when the charge happened.
+_AUTO_CHARGE_SOCRISE_WINDOW_NOTE_MIN = 60
 # Driving consumption estimate (kWh/100 km) used to subtract drive
 # losses from the apparent SoC delta when ``odo`` increased between the
 # two samples. Fits the average for Kia Niro EV / Skoda Enyaq within
@@ -2518,10 +2566,20 @@ _AUTO_CHARGE_SOCRISE_MAX_GAP_HOURS = 36
 _AUTO_CHARGE_SOCRISE_KWH_PER_100KM = 18.0
 
 
-def _detect_auto_charge_from_soc_rise(end_sync):
+def _socrise_min_gain(parked, battery_kwh):
+    """The smallest SoC rise (in %) the SoC-jump detector calls a charge."""
+    if not parked:
+        return _AUTO_CHARGE_SOCRISE_MIN_GAIN
+    pct = _AUTO_CHARGE_SOCRISE_PARKED_MIN_GAIN
+    if battery_kwh and battery_kwh > 0:
+        pct = max(pct, _AUTO_CHARGE_SOCRISE_PARKED_MIN_KWH / battery_kwh * 100.0)
+    return pct
+
+
+def _detect_auto_charge_from_soc_rise(end_sync, heal=False):
     """Fallback detector for brands whose cached polling rarely catches
-    an ``is_charging=True`` frame (Skoda/VAG via MySkoda — the cloud only
-    pushes state on key events, not continuously). Infers a missed
+    an ``is_charging=True`` frame (Skoda/VAG via MySkoda, Renault — the cloud
+    only pushes state on key events, not continuously). Infers a missed
     charge from a SoC rise between *parked* samples.
 
     Two structural guarantees that have to hold or this thing runs amok:
@@ -2543,11 +2601,25 @@ def _detect_auto_charge_from_soc_rise(end_sync):
     row to the union of both SoC windows rather than creating a new
     one. On overlap with a reviewed/manual charge: bail (the user owns
     that slot).
+
+    v3.0.231:
+
+    * A row's state is known until its last confirming poll
+      (``seen_until``), not only at the moment it was written — an unchanged
+      poll writes no row. The look-back and the gap rule use that, and the
+      charge window starts at the last poll that still showed the low SoC.
+    * At an unchanged odometer 3 % / 1 kWh is a charge (see the constants),
+      unless the SoC only came back to where it was before a dip.
+    * A wallbox reading of a linked box inside the window gives the window
+      its real start and end.
+    * ``heal=True`` (the look-back over stored rows): never extends or
+      rewrites an existing charge — anything already filed near the window
+      wins, and the pass only adds what is missing.
     """
     if end_sync.is_charging:
-        return
+        return None
     if end_sync.soc_percent is None or end_sync.odometer_km is None:
-        return
+        return None
 
     vid = end_sync.vehicle_id
     q = VehicleSync.query
@@ -2555,13 +2627,14 @@ def _detect_auto_charge_from_soc_rise(end_sync):
         q = q.filter(VehicleSync.vehicle_id == vid)
     from datetime import timedelta as _td
     horizon = end_sync.timestamp - _td(hours=_AUTO_CHARGE_SOCRISE_MAX_GAP_HOURS)
+    far = end_sync.timestamp - _td(hours=_AUTO_CHARGE_SOCRISE_PARKED_MAX_GAP_HOURS)
     recent = (q.filter(VehicleSync.timestamp <= end_sync.timestamp)
-              .filter(VehicleSync.timestamp >= horizon)
-              .order_by(VehicleSync.timestamp.desc()).all())
+              .filter(VehicleSync.timestamp >= far)
+              .order_by(VehicleSync.timestamp.desc(), VehicleSync.id.desc()).all())
     if len(recent) < 2 or recent[0].id != end_sync.id:
-        return
+        return None
     if recent[1].is_charging:
-        return  # 1→0 transition — primary detector owns this
+        return None  # 1→0 transition — primary detector owns this
 
     # Walk back to the SoC valley where this rise began. The valley is
     # the most recent sync where SoC reached its running minimum going
@@ -2584,7 +2657,13 @@ def _detect_auto_charge_from_soc_rise(end_sync):
     # the traversal.
     valley = end_sync
     min_soc = end_sync.soc_percent
+    beyond = None          # the row that ended the walk (previous peak)
     for s in recent[1:]:
+        # v3.0.231: the far rows (beyond 36 h) are only usable while the
+        # car demonstrably stood: same odometer as the reading that ends
+        # the rise.
+        if s.seen_until < horizon and s.odometer_km != end_sync.odometer_km:
+            break
         # v3.0.135: the charging guard below belongs to the stretch this
         # walk-back actually crosses. A row whose SoC is ABOVE the running
         # minimum is the *previous* session's peak: it ends the walk-back
@@ -2598,15 +2677,16 @@ def _detect_auto_charge_from_soc_rise(end_sync):
         # always said "between end_sync and the valley candidate"; the
         # code stopped one row short of meaning it.
         if s.soc_percent is not None and s.soc_percent > min_soc:
+            beyond = s
             break
         if s.is_charging:
-            return
+            return None
         if s.soc_percent is None:
             continue
         min_soc = s.soc_percent
         valley = s
     if valley.id == end_sync.id:
-        return  # nothing below us in the window — no rise to attribute
+        return None  # nothing below us in the window — no rise to attribute
 
     # v3.0.231: the charge ended at the FIRST poll that reached the top SoC
     # (the rows between valley and end_sync never go down, see the walk
@@ -2630,59 +2710,113 @@ def _detect_auto_charge_from_soc_rise(end_sync):
     _peak_odo = peak.odometer_km if peak.odometer_km is not None else end_sync.odometer_km
     if valley.odometer_km is not None:
         if end_sync.odometer_km - valley.odometer_km < 0:
-            return  # corrupt odo (cluster swap etc.)
+            return None  # corrupt odo (cluster swap etc.)
         odo_delta = max(_peak_odo - valley.odometer_km, 0)
     else:
         odo_delta = 0
+    parked = (valley.odometer_km is not None and _peak_odo is not None
+              and _peak_odo == valley.odometer_km)
     bk = _get_battery_kwh(vehicle_id=vid)
     drive_consumed_pct = (
         odo_delta * _AUTO_CHARGE_SOCRISE_KWH_PER_100KM / 100.0 / bk * 100.0
     ) if bk > 0 else 0.0
     soc_delta = end_sync.soc_percent - valley.soc_percent
     inferred_charge_pct = soc_delta + drive_consumed_pct
-    if inferred_charge_pct < _AUTO_CHARGE_SOCRISE_MIN_GAIN:
-        return
-    gap_hours = (end_sync.timestamp - valley.timestamp).total_seconds() / 3600
-    if gap_hours > _AUTO_CHARGE_SOCRISE_MAX_GAP_HOURS:
-        return
+    if inferred_charge_pct < _socrise_min_gain(parked, bk):
+        return None
+    # The bracket runs from the last poll that still showed the low SoC to
+    # the first poll that showed the high one.
+    t0 = valley.seen_until
+    t1 = peak.timestamp
+    gap_hours = (t1 - t0).total_seconds() / 3600
+    max_gap = (_AUTO_CHARGE_SOCRISE_PARKED_MAX_GAP_HOURS if parked
+               else _AUTO_CHARGE_SOCRISE_MAX_GAP_HOURS)
+    if gap_hours > max_gap:
+        return None
+    # v3.0.231: a small rise that only brings the SoC back to where it stood
+    # before a dip, without the car moving, is the BMS re-estimating — not a
+    # charge. (A real charge after such a dip still passes: it ends higher.)
+    if (inferred_charge_pct < _AUTO_CHARGE_SOCRISE_MIN_GAIN and beyond is not None
+            and beyond.odometer_km is not None
+            and beyond.odometer_km == valley.odometer_km
+            and beyond.soc_percent is not None
+            and beyond.soc_percent >= end_sync.soc_percent):
+        return None
+
+    # The car's own capture time of the top SoC ends the window earlier than
+    # the poll, when it is believable (after the low reading, not after the
+    # poll).
+    _cap = getattr(peak, 'captured_at', None)
+    if isinstance(_cap, datetime) and t0 < _cap < t1:
+        t1 = _cap
+    extra_reasons = ['soc_jump']
+    metered = None
+    try:
+        from services.shelly_link import messung_im_fenster
+        metered = messung_im_fenster(vid, t0, t1)
+    except Exception as e:
+        logger.debug(f"wallbox lookup for the SoC jump failed: {e}")
+    if metered is not None:
+        t0 = datetime.fromtimestamp(int(metered.start_ts))
+        t1 = datetime.fromtimestamp(int(metered.end_ts))
+    else:
+        if (t1 - t0) > _td(hours=_AUTO_CHARGE_SOCRISE_MAX_WINDOW_HOURS):
+            t0 = t1 - _td(hours=_AUTO_CHARGE_SOCRISE_MAX_WINDOW_HOURS)
+        if (t1 - t0) > _td(minutes=_AUTO_CHARGE_SOCRISE_WINDOW_NOTE_MIN):
+            extra_reasons.append('time_window')
+    if t1 <= t0:
+        t1 = t0 + _td(minutes=1)
 
     soc_from = max(0, int(round(valley.soc_percent - drive_consumed_pct)))
     soc_to = end_sync.soc_percent
     if soc_to <= soc_from:
-        return
-    # Anchor the date on the valley (the "before charge" sample).
-    charge_date = valley.timestamp.date()
+        return None
+    # Anchor the date on the start of the window (the "before charge" side).
+    charge_date = t0.date()
 
+    from services import charge_kind as _ck
+    _days = {valley.timestamp.date(), end_sync.timestamp.date(),
+             t0.date(), t1.date()}
     existing = Charge.query.filter(
         Charge.vehicle_id == vid,
-        Charge.date.in_({valley.timestamp.date(), end_sync.timestamp.date()}),
+        Charge.date.in_(_days),
     ).all()
     merge_target = None
     for c in existing:
+        if heal:
+            # The look-back only fills gaps. Anything filed near this window
+            # — by a person, a meter or a detector — stands as it is.
+            cs, ce = _ck.charge_window(c)
+            if c.soc_from is None or c.soc_to is None:
+                return None
+            if not (c.soc_to <= soc_from or c.soc_from >= soc_to):
+                return None
+            if cs is not None and ce is not None and cs <= t1 and ce >= t0:
+                return None
+            continue
         if c.soc_from is None or c.soc_to is None:
-            return  # opaque same-day charge — leave alone
+            return None  # opaque same-day charge — leave alone
         overlaps = not (c.soc_to <= soc_from or c.soc_from >= soc_to)
         if not c.needs_review:
             if overlaps:
-                return  # reviewed/manual charge wins
+                return None  # reviewed/manual charge wins
             continue
         if overlaps:
             merge_target = c
             break
 
     eff = _get_charge_efficiency(vehicle_id=vid)
-    from services import charge_kind as _ck
 
     # v3.0.64: live CO2 over the actual SoC-rise window. No stale fallback —
     # leave NULL if ENTSO-E hasn't published yet; the backfill thread picks
     # it up later.
-    def _co2_for(t0, t1):
+    def _co2_for(a, b):
         api_key = AppConfig.get('entsoe_api_key', Config.ENTSOE_API_KEY)
         if not api_key:
             return None
         try:
             from services.entsoe_service import get_co2_intensity_window
-            return get_co2_intensity_window(api_key, t0, t1)
+            return get_co2_intensity_window(api_key, a, b)
         except Exception as e:
             logger.warning(f"ENTSO-E window query failed: {e}")
             return None
@@ -2691,32 +2825,32 @@ def _detect_auto_charge_from_soc_rise(end_sync):
         new_from = min(merge_target.soc_from, soc_from)
         new_to = max(merge_target.soc_to, soc_to)
         t_start, t_end_old = _ck.charge_window(merge_target)
-        t_start = min(t_start, valley.timestamp) if t_start else valley.timestamp
+        t_start = min(t_start, t0) if t_start else t0
         # v3.0.231: nothing new (the car just stands at the top SoC) → no
         # rewrite, no log line per poll.
         if (new_from == merge_target.soc_from and new_to == merge_target.soc_to
                 and merge_target.review_reason
                 and t_end_old is not None
-                and abs((t_end_old - peak.timestamp).total_seconds()) < 60):
-            return
-        minutes = (peak.timestamp - t_start).total_seconds() / 60.0
-        stop = _ck.charging_stop(vid, t_start, peak.timestamp)
-        _in = [s for s in recent if t_start <= s.timestamp <= peak.timestamp]
+                and abs((t_end_old - t1).total_seconds()) < 60):
+            return None
+        minutes = (t1 - t_start).total_seconds() / 60.0
+        stop = _ck.charging_stop(vid, t_start, t1)
+        _in = [s for s in recent if t_start <= s.timestamp <= t1]
         cls = _ck.classify(new_from, new_to, bk, minutes,
                            place_label=stop.label if stop else None,
                            ac_place=_ck.known_ac_place(stop),
                            samples=samples, ac_limit=_ck.ac_limit_kw(vid),
                            max_gap_min=_ck.max_gap_minutes(_in))
         kind = 'DC' if merge_target.charge_type == 'DC' else cls['type']
-        place = _ck.charge_place(vid, t_start, peak.timestamp, kind,
+        place = _ck.charge_place(vid, t_start, t1, kind,
                                  fallback_sync=peak, exclude_id=merge_target.id)
         merge_target.soc_from = new_from
         merge_target.soc_to = new_to
         merge_target.odometer = _peak_odo
         merge_target.created_at = end_sync.timestamp
-        merge_target.charge_end_hour = peak.timestamp.hour  # v3.0.64
-        merge_target.charge_end_min = peak.timestamp.minute
-        co2 = _co2_for(t_start, peak.timestamp)
+        merge_target.charge_end_hour = t1.hour  # v3.0.64
+        merge_target.charge_end_min = t1.minute
+        co2 = _co2_for(t_start, t1)
         if co2 is not None:
             merge_target.co2_g_per_kwh = co2
             merge_target.co2_estimated = False
@@ -2729,32 +2863,34 @@ def _detect_auto_charge_from_soc_rise(end_sync):
             f"now {merge_target.charge_type} {new_from}->{new_to}% "
             f"{merge_target.kwh_loaded}kWh (avg {cls['avg_kw']} kW)"
         )
-        return
+        return merge_target
 
-    minutes = (peak.timestamp - valley.timestamp).total_seconds() / 60.0
-    stop = _ck.charging_stop(vid, valley.timestamp, peak.timestamp)
-    _in = [s for s in recent if valley.timestamp <= s.timestamp <= peak.timestamp]
+    minutes = (t1 - t0).total_seconds() / 60.0
+    stop = _ck.charging_stop(vid, t0, t1)
+    _in = [s for s in recent if t0 <= s.timestamp <= t1]
     cls = _ck.classify(soc_from, soc_to, bk, minutes,
                        place_label=stop.label if stop else None,
                        ac_place=_ck.known_ac_place(stop),
                        samples=samples, ac_limit=_ck.ac_limit_kw(vid),
-                       max_gap_min=_ck.max_gap_minutes(_in))
+                       bracketed=metered is None,
+                       max_gap_min=(_ck.max_gap_minutes(_in) if metered is None
+                                    else minutes))
     charge_type = cls['type']
-    place = _ck.charge_place(vid, valley.timestamp, peak.timestamp, charge_type,
-                             fallback_sync=peak)
+    place = _ck.charge_place(vid, t0, t1, charge_type, fallback_sync=peak)
 
     c = Charge(
-        vehicle_id=vid, date=charge_date, charge_hour=valley.timestamp.hour,
-        charge_start_min=valley.timestamp.minute,
-        charge_end_hour=peak.timestamp.hour,
-        charge_end_min=peak.timestamp.minute,
+        vehicle_id=vid, date=charge_date, charge_hour=t0.hour,
+        charge_start_min=t0.minute,
+        charge_end_hour=t1.hour,
+        charge_end_min=t1.minute,
         charge_type=charge_type, soc_from=soc_from, soc_to=soc_to,
         odometer=_peak_odo,
-        co2_g_per_kwh=_co2_for(valley.timestamp, peak.timestamp),
+        co2_g_per_kwh=_co2_for(t0, t1),
         needs_review=True, created_at=end_sync.timestamp,
         notes=_ck.SOC_RISE_NOTE,
     )
-    _ck.apply(c, kind=charge_type, place=place, reasons=cls['reasons'],
+    _ck.apply(c, kind=charge_type, place=place,
+              reasons=list(cls['reasons']) + extra_reasons,
               battery_kwh=bk, efficiency=eff)
     db.session.add(c)
     db.session.commit()
@@ -2762,9 +2898,62 @@ def _detect_auto_charge_from_soc_rise(end_sync):
         f"Auto-detected charge (SoC-rise) id={c.id}: {charge_type} "
         f"{soc_from}->{soc_to}% {c.kwh_loaded}kWh (avg {cls['avg_kw']} kW, "
         f"place {'known' if place['lat'] is not None else 'unknown'}, "
-        f"gap={gap_hours:.1f}h, needs_review)"
+        f"gap={gap_hours:.1f}h{', parked' if parked else ''}"
+        f"{', wallbox window' if metered is not None else ''}"
+        f"{', look-back' if heal else ''}, needs_review)"
     )
-    _push_charge_notice(c, 'charge detected')
+    if not heal:
+        _push_charge_notice(c, 'charge detected')
+    return c
+
+
+def heal_missed_charges(vehicle_id=None, days=30, now=None):
+    """Look back over the stored readings for charges nobody filed.
+
+    v3.0.231. Runs the SoC-jump detector over every reading of the last
+    ``days`` days that ends a rise (the next reading is not higher, or the
+    car moved, or it is the last one) — in heal mode, so it only ADDS what is
+    missing: a charge anything else already covers (typed in, corrected,
+    measured, detected) is never touched. A car whose source files its own
+    charges is left alone. Returns a tally.
+    """
+    from datetime import timedelta as _td
+    from models.database import Vehicle
+    now = now or datetime.now()
+    since = now - _td(days=days)
+    out = {'checked': 0, 'created': 0, 'cars': 0}
+    vq = Vehicle.query.filter(Vehicle.api_brand.isnot(None))
+    if vehicle_id is not None:
+        vq = vq.filter(Vehicle.id == vehicle_id)
+    for v in vq.all():
+        if _records_own_charges(v.id):
+            continue
+        rows = (VehicleSync.query
+                .filter(VehicleSync.vehicle_id == v.id,
+                        VehicleSync.timestamp >= since,
+                        VehicleSync.timestamp <= now)
+                .order_by(VehicleSync.timestamp.asc(), VehicleSync.id.asc()).all())
+        if len(rows) < 2:
+            continue
+        out['cars'] += 1
+        for i, r in enumerate(rows):
+            if r.soc_percent is None or r.is_charging:
+                continue
+            nxt = rows[i + 1] if i + 1 < len(rows) else None
+            if (nxt is not None and nxt.soc_percent is not None
+                    and nxt.soc_percent > r.soc_percent
+                    and nxt.odometer_km == r.odometer_km):
+                continue        # still rising: the top comes later
+            out['checked'] += 1
+            try:
+                c = _detect_auto_charge_from_soc_rise(r, heal=True)
+            except Exception as e:
+                db.session.rollback()
+                logger.warning(f"missed-charge look-back failed at sync {r.id}: {e}")
+                continue
+            if c is not None:
+                out['created'] += 1
+    return out
 
 
 def register_routes(app):

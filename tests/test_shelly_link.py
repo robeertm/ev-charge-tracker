@@ -222,7 +222,12 @@ def test_08_one_reading_one_charge_a_second_reading_may_not_steal_it():
     c = _charge(kia, TAG, 12, 14)
     L.store_charges(_payload(_reading('f1', MITTAG)))
     L.match_all()
-    L.store_charges(_payload(_reading('f2', MITTAG + timedelta(minutes=20))))
+    # v3.0.231: a reading that OVERLAPS the first is the same charge told
+    # twice (one meter cannot run two sessions at once) and is folded into
+    # it on storing. The thief has to be a separate session that still meets
+    # the charge window within the tolerance.
+    L.store_charges(_payload(_reading('f2', MITTAG + timedelta(hours=2, minutes=30),
+                                      hours=0.5, kwh=3.0)))
     t = L.match_all()
     pruefe("the taken charge stays with the first", 
            WallboxCharge.query.filter_by(source_id='f1').first().charge_id, c.id)
