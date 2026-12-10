@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## v3.0.233 (2026-12-10)
 
 ### Fixed
 - **The Report entry in the top navigation is named "Report" in every language.** In French, Spanish, Italian and Dutch it still read "Download PDF report" (from the time the entry was only the PDF), which wrapped the menu onto two lines and promised a download the page does not start. It now reads Rapport / Informe / Rapporto / Rapport.
