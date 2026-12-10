@@ -335,6 +335,16 @@ def build_report(start: date, end: date, lang: str = 'de',
                 return i
         return -1
 
+    # v3.0.234: base fees of the providers (services.operator_fees, the one
+    # rule), split into the same buckets as the charges.
+    from services import operator_fees as _fees
+    fee_in_bucket = _fees.in_buckets([(b[0], b[1]) for b in buckets], start, end, vehicle_id)
+    buck_fees = list(fee_in_bucket)
+    for i, f in enumerate(fee_in_bucket):
+        buck_cost[i] += f
+    total_fees = _fees.total(start, end, vehicle_id)
+    fee_by_op = _fees.by_operator(start, end, vehicle_id)
+
     for c in charges:
         i = _bucket_index(c.date)
         if i < 0:
@@ -356,7 +366,8 @@ def build_report(start: date, end: date, lang: str = 'de',
 
     # ── Totals ──────────────────────────────────────────────────────
     total_kwh = sum(_safe(c.kwh_loaded) for c in charges)
-    total_cost = sum(_safe(c.total_cost) for c in charges)
+    charges_cost = sum(_safe(c.total_cost) for c in charges)
+    total_cost = charges_cost + total_fees
     total_discount = sum(_safe(c.discount_eur) for c in charges)
     total_co2_kg = sum(_safe(c.co2_kg) for c in charges)
     trip_km = sum(_safe(t.distance_km) for t in trips)
@@ -374,7 +385,8 @@ def build_report(start: date, end: date, lang: str = 'de',
     # the fallback when no odometer was ever recorded.
     total_km, km_source, km_from, km_to, ratio_charges = _fleet_km_basis(
         charges, trips, start, end, vehicle_id)
-    ratio_cost = sum(_safe(c.total_cost) for c in ratio_charges)
+    ratio_cost = (sum(_safe(c.total_cost) for c in ratio_charges)
+                  + _fees.total(km_from, km_to, vehicle_id))
     ratio_kwh = sum(_safe(c.kwh_loaded) for c in ratio_charges)
     ratio_co2_kg = sum(_safe(c.co2_kg) for c in ratio_charges)
     total_loss = sum(_safe(c.loss_kwh) for c in charges)
@@ -467,6 +479,9 @@ def build_report(start: date, end: date, lang: str = 'de',
         op_kwh[key] += _safe(c.kwh_loaded)
         op_cost[key] += _safe(c.total_cost)
         op_cnt[key] += 1
+    for key, eur in fee_by_op.items():
+        if key in op_kwh:
+            op_cost[key] += eur
     top_operators = sorted(op_kwh.items(), key=lambda kv: kv[1], reverse=True)[:8]
     top_operators = [{'name': k, 'kwh': round(v, 1), 'cost': round(op_cost[k], 2),
                       'count': op_cnt[k]} for k, v in top_operators if v > 0]
@@ -595,6 +610,7 @@ def build_report(start: date, end: date, lang: str = 'de',
         'summary': {
             'total_kwh': round(total_kwh, 1),
             'total_cost': round(total_cost, 2),
+            'total_fees_eur': round(total_fees, 2),
             'total_discount_eur': round(total_discount, 2),
             'total_gross_eur': round(total_cost + total_discount, 2),
             'total_co2_kg': round(total_co2_kg, 1),
@@ -626,6 +642,7 @@ def build_report(start: date, end: date, lang: str = 'de',
             'bucket_labels': bucket_labels,
             'kwh': [round(v, 2) for v in buck_kwh],
             'cost': [round(v, 2) for v in buck_cost],
+            'fees': [round(v, 2) for v in buck_fees],
             'co2_kg': [round(v, 2) for v in buck_co2],
             'km': [round(v, 1) for v in buck_km],
             'trips_count': buck_trips,

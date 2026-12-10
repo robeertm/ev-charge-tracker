@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- **Monthly base fee per provider, with periods** (Settings → Base fees): each fee has a start day ("valid from"), an optional last day, an amount per month and a note. End or pause a fee from a day on (it counts up to the day before), resume it later (amount prefilled), edit or delete a period, add past periods in one go. Several periods per provider are fine, overlapping ones are refused with the clashing days named.
+- **The fee now counts in every figure.** Until now the flat fee was only stored. One rule in `services/operator_fees.py` feeds the cost total, price per kWh, cost per 100 km, the monthly and yearly figures and charts, the report (summary, plots, per provider) and the PDF: a month the fee covers completely costs the full amount, a part month costs amount × covered days ÷ days of the month, a running fee counts up to today. A month with only a fee and no charge shows up as a month. Discounts are untouched and combine with fees. In a single-vehicle view the fee is shared by that vehicle's kWh at the provider that month.
+- **Existing flat fees are carried over once** as an open period starting at the provider's first charge, marked "please check". They do **not** count until confirmed (the start day can be corrected first), so no existing sum changes silently. The old setting and a copy of the database are kept; the carry-over runs once.
+- All texts in the six app languages.
+
+### Changed
+- The "Monthly base fee" column is gone from the provider table; the new section replaces it. Saving the provider list no longer touches the fees.
+
 ## v3.0.233 (2026-12-10)
 
 ### Fixed

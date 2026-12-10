@@ -284,6 +284,7 @@
 
     const T = {
         discount: {{ t('disc.rpdf_saved')|tojson }},
+        fees:    {{ t('fee.report_label')|tojson }},
         kwh:     {{ t('report.lbl_kwh')|tojson }},
         cost:    {{ t('report.lbl_cost')|tojson }},
         km:      {{ t('report.lbl_km')|tojson }},
@@ -476,6 +477,7 @@
         const eParts = [];
         if (s.total_start_fee_eur > 0) eParts.push(T.start_fee + ' ' + U.money(s.total_start_fee_eur, 2));
         if (s.total_blocking_fee_eur > 0) eParts.push(T.block_fee + ' ' + U.money(s.total_blocking_fee_eur, 2));
+        if (s.total_fees_eur > 0) eParts.push(T.fees + ' ' + U.money(s.total_fees_eur, 2));
         if (s.total_discount_eur > 0) eParts.push(T.discount + ' −' + U.money(s.total_discount_eur, 2));
         document.getElementById('kpiExtrasSub').textContent = eParts.join(' · ');
         document.getElementById('kpiAvgPrice').textContent = s.avg_eur_per_kwh > 0

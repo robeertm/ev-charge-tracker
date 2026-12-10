@@ -232,6 +232,9 @@ never mix with a real history.
 - **Smart sync mode** — runs cached by default but auto-upgrades to a force-refresh when GPS is older than 6 h and the car is not charging, so the Fahrtenbuch stays current without burning the daily API quota
 - **Backfill** — replays existing vehicle syncs through the parking hook to retroactively rebuild the driving log
 
+### Base fees
+- **Monthly base fee per provider, with periods** — a start day, an optional last day, an amount per month; end or pause a fee when the plan is cancelled and resume it later. The fee counts in the cost total, price per kWh, cost per 100 km, the monthly and yearly figures, the report and the PDF (part months by days). A flat fee entered before is carried over once as "please check" and counts only after you confirm it
+
 ### Discounts
 - **`/discounts` page** — vouchers or credit in money, free kWh, percentage coupons (with an optional cap per use) and points with a value per point, each with a provider, a note and a "valid until" date. The balance is the sum of a ledger of grants, credits and redemptions, so it always adds up
 - **Redeem on a charge** — the charge form lists the open discounts of its provider (an expired one is not offered, the date of the charge counts); exactly one fit is preselected, and nothing is booked before the charge is saved with a choice. The charge keeps its gross price, the discount and its net price; a remainder stays on the voucher or points account; deleting the charge gives the discount back

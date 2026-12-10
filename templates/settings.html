@@ -77,6 +77,7 @@
     ('remote',    'bi-broadcast-pin', t('skoda.remote_title')),
     ('entsoe',    'bi-cloud',       t('set.entsoe_title')),
     ('operators', 'bi-building',    t('set.operators_title')),
+    ('fees',      'bi-calendar2-check', t('fee.title')),
     ('syncaudit', 'bi-clipboard-check', t('audit.title')),
     ('database',  'bi-database',    t('set.db_title')),
     ('ssl',       'bi-shield-lock', t('set.ssl_title')),
@@ -1898,17 +1899,11 @@
                                 <span class="badge bg-body-tertiary text-muted border flex-shrink-0">{{ t('set.operators_builtin_badge') }}</span>
                             </div>
                             <div class="row g-2">
-                                <div class="col-6">
+                                <div class="col-12 col-sm-6">
                                     <label class="form-label small text-muted mb-1">{{ t('set.operators_col_price') }} ({{ cur() }}/kWh)</label>
                                     <input type="number" step="0.0001" min="0" name="op_price"
                                            class="form-control form-control-sm" value="{{ '%.4f' % operator_prices[op] if op in operator_prices else '' }}"
                                            placeholder="0.0000" inputmode="decimal">
-                                </div>
-                                <div class="col-6">
-                                    <label class="form-label small text-muted mb-1">{{ t('set.operators_col_monthly') }} ({{ cur() }}{{ t('set.per_month') }})</label>
-                                    <input type="number" step="0.01" min="0" name="op_monthly_fee"
-                                           class="form-control form-control-sm" value="{{ '%.2f' % operator_monthly_fees[op] if op in operator_monthly_fees else '' }}"
-                                           placeholder="0.00" inputmode="decimal">
                                 </div>
                             </div>
                         </div>
@@ -1924,17 +1919,11 @@
                                 </button>
                             </div>
                             <div class="row g-2">
-                                <div class="col-6">
+                                <div class="col-12 col-sm-6">
                                     <label class="form-label small text-muted mb-1">{{ t('set.operators_col_price') }} ({{ cur() }}/kWh)</label>
                                     <input type="number" step="0.0001" min="0" name="op_price"
                                            class="form-control form-control-sm" value="{{ '%.4f' % operator_prices[op] if op in operator_prices else '' }}"
                                            placeholder="0.0000" inputmode="decimal">
-                                </div>
-                                <div class="col-6">
-                                    <label class="form-label small text-muted mb-1">{{ t('set.operators_col_monthly') }} ({{ cur() }}{{ t('set.per_month') }})</label>
-                                    <input type="number" step="0.01" min="0" name="op_monthly_fee"
-                                           class="form-control form-control-sm" value="{{ '%.2f' % operator_monthly_fees[op] if op in operator_monthly_fees else '' }}"
-                                           placeholder="0.00" inputmode="decimal">
                                 </div>
                             </div>
                         </div>
@@ -1953,6 +1942,180 @@
             </div>
         </div>
 
+        {# ── Base fees per provider, with periods (v3.0.234) ───────────── #}
+        {% set fee_ops = [] %}
+        {% for op in operators_builtin %}{% if op not in fee_ops %}{% set _ = fee_ops.append(op) %}{% endif %}{% endfor %}
+        {% for op in operators_custom %}{% if op not in fee_ops %}{% set _ = fee_ops.append(op) %}{% endif %}{% endfor %}
+        {% for op in fee_periods %}{% if op not in fee_ops %}{% set _ = fee_ops.append(op) %}{% endif %}{% endfor %}
+        {% macro fee_date(iso) %}{{ iso[8:10] }}.{{ iso[5:7] }}.{{ iso[0:4] }}{% endmacro %}
+        {% macro fee_money(v) %}{{ '%.2f' % v }} {{ cur() }}{{ t('set.per_month') }}{% endmacro %}
+        <style>
+            #sec-fees .fee-act > summary { list-style: none; cursor: pointer; }
+            #sec-fees .fee-act > summary::-webkit-details-marker { display: none; }
+            #sec-fees .fee-act[open] { flex-basis: 100%; }
+            #sec-fees .fee-act > form { margin-top: .5rem; }
+            #sec-fees .fee-btn { min-height: 38px; display: inline-flex; align-items: center; gap: .25rem; }
+            @media (max-width: 575.98px) {
+                #sec-fees .fee-btn, #sec-fees .form-control, #sec-fees .form-select { min-height: 44px; }
+            }
+        </style>
+        <div class="card mb-4 settings-card" id="sec-fees">
+            <div class="card-header bg-white fw-bold">
+                <i class="bi bi-calendar2-check"></i> {{ t('fee.title') }}
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-3">{{ t('fee.desc') }}</p>
+
+                {% set ns = namespace(review=0) %}
+                {% for op, rows in fee_periods.items() %}{% for p in rows %}{% if p.status == 'review' %}{% set ns.review = ns.review + 1 %}{% endif %}{% endfor %}{% endfor %}
+                {% if ns.review %}
+                <div class="alert alert-warning small" id="feeReview">
+                    <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle"></i> {{ t('fee.review_title') }}</div>
+                    <div class="mb-2">{{ t('fee.review_text') }}</div>
+                    {% for op, rows in fee_periods.items() %}{% for p in rows %}{% if p.status == 'review' %}
+                    <form method="POST" class="border rounded bg-body p-2 mb-2">
+                        <input type="hidden" name="action" value="fee_confirm">
+                        <input type="hidden" name="return_section" value="sec-fees">
+                        <input type="hidden" name="operator" value="{{ op }}">
+                        <input type="hidden" name="period_id" value="{{ p.id }}">
+                        <div class="fw-semibold">{{ op }} · {{ fee_money(p.eur) }}</div>
+                        <div class="row g-2 align-items-end mt-0">
+                            <div class="col-12 col-sm-6">
+                                <label class="form-label small mb-1">{{ t('fee.valid_from') }}</label>
+                                <input type="date" class="form-control form-control-sm" name="ab" value="{{ p.ab }}" required>
+                            </div>
+                            <div class="col-12 col-sm-6 d-flex gap-2">
+                                <button type="submit" class="btn btn-sm btn-primary fee-btn flex-grow-1"><i class="bi bi-check-lg"></i> {{ t('fee.confirm') }}</button>
+                                <button type="submit" name="do" value="delete" class="btn btn-sm btn-outline-danger fee-btn" title="{{ t('fee.delete') }}"
+                                        onclick="return confirm({{ t('fee.delete_confirm')|tojson }});"><i class="bi bi-trash"></i></button>
+                            </div>
+                        </div>
+                    </form>
+                    {% endif %}{% endfor %}{% endfor %}
+                </div>
+                {% endif %}
+
+                {# one block per provider that has periods #}
+                {% for op, rows in fee_periods.items() %}{% if rows %}
+                <div class="border rounded p-2 mb-3 fee-op">
+                    <div class="fw-semibold mb-1">{{ op }}</div>
+                    {% for p in rows %}
+                    {% set is_last = loop.last %}
+                    <div class="d-flex flex-wrap align-items-center gap-2 py-2 {% if not loop.first %}border-top{% endif %} fee-row">
+                        <div class="flex-grow-1" style="min-width:12rem">
+                            <div>
+                                <span class="fw-semibold">{{ fee_date(p.ab) }} – {% if p.bis %}{{ fee_date(p.bis) }}{% else %}{{ t('fee.open_end') }}{% endif %}</span>
+                                <span class="text-nowrap">· {{ fee_money(p.eur) }}</span>
+                            </div>
+                            <div class="small">
+                                {% if p.status == 'review' %}<span class="badge bg-warning text-dark">{{ t('fee.st_review') }}</span>
+                                {% elif p.status == 'upcoming' %}<span class="badge bg-info text-dark">{{ t('fee.st_upcoming') }}</span>
+                                {% elif p.status == 'ended' %}<span class="badge bg-secondary">{% if is_last %}{{ t('fee.st_paused_since', date=fee_date(p.after)) }}{% else %}{{ t('fee.st_ended') }}{% endif %}</span>
+                                {% else %}<span class="badge bg-success">{{ t('fee.st_running') }}</span>{% endif %}
+                                {% if p.note %}<span class="text-muted ms-1">{{ p.note }}</span>{% endif %}
+                            </div>
+                        </div>
+
+                        <details class="fee-act">
+                            <summary class="btn btn-sm btn-outline-secondary fee-btn"><i class="bi bi-pencil"></i> {{ t('fee.edit') }}</summary>
+                            <form method="POST" class="border rounded p-2">
+                                <input type="hidden" name="action" value="fee_edit">
+                                <input type="hidden" name="return_section" value="sec-fees">
+                                <input type="hidden" name="operator" value="{{ op }}">
+                                <input type="hidden" name="period_id" value="{{ p.id }}">
+                                <div class="row g-2">
+                                    <div class="col-12 col-sm-6"><label class="form-label small mb-1">{{ t('fee.valid_from') }}</label>
+                                        <input type="date" class="form-control form-control-sm" name="ab" value="{{ p.ab }}" required></div>
+                                    <div class="col-12 col-sm-6"><label class="form-label small mb-1">{{ t('fee.valid_to') }}</label>
+                                        <input type="date" class="form-control form-control-sm" name="bis" value="{{ p.bis or '' }}"></div>
+                                    <div class="col-12 col-sm-6"><label class="form-label small mb-1">{{ t('fee.amount') }} ({{ cur() }}{{ t('set.per_month') }})</label>
+                                        <input type="number" step="0.01" min="0.01" class="form-control form-control-sm" name="eur" value="{{ '%.2f' % p.eur }}" required inputmode="decimal"></div>
+                                    <div class="col-12 col-sm-6"><label class="form-label small mb-1">{{ t('fee.note') }}</label>
+                                        <input type="text" maxlength="120" class="form-control form-control-sm" name="note" value="{{ p.note }}"></div>
+                                    <div class="col-12 d-flex gap-2">
+                                        <button type="submit" class="btn btn-sm btn-primary fee-btn"><i class="bi bi-save"></i> {{ t('fee.save') }}</button>
+                                        <button type="submit" name="do" value="delete" class="btn btn-sm btn-outline-danger fee-btn"
+                                                onclick="return confirm({{ t('fee.delete_confirm')|tojson }});"><i class="bi bi-trash"></i> {{ t('fee.delete') }}</button>
+                                    </div>
+                                </div>
+                            </form>
+                        </details>
+
+                        {% if not p.bis and p.status != 'review' %}
+                        <details class="fee-act">
+                            <summary class="btn btn-sm btn-outline-warning fee-btn"><i class="bi bi-pause-circle"></i> {{ t('fee.end') }}</summary>
+                            <form method="POST" class="border rounded p-2">
+                                <input type="hidden" name="action" value="fee_end">
+                                <input type="hidden" name="return_section" value="sec-fees">
+                                <input type="hidden" name="operator" value="{{ op }}">
+                                <input type="hidden" name="period_id" value="{{ p.id }}">
+                                <label class="form-label small mb-1">{{ t('fee.end_from') }}</label>
+                                <div class="d-flex gap-2">
+                                    <input type="date" class="form-control form-control-sm" name="first_free_day" value="{{ fee_today }}" required>
+                                    <button type="submit" class="btn btn-sm btn-warning fee-btn flex-shrink-0">{{ t('fee.end_do') }}</button>
+                                </div>
+                                <div class="form-text">{{ t('fee.end_hint') }}</div>
+                            </form>
+                        </details>
+                        {% elif is_last and p.bis and p.status != 'review' %}
+                        <details class="fee-act">
+                            <summary class="btn btn-sm btn-outline-success fee-btn"><i class="bi bi-play-circle"></i> {{ t('fee.resume') }}</summary>
+                            <form method="POST" class="border rounded p-2">
+                                <input type="hidden" name="action" value="fee_resume">
+                                <input type="hidden" name="return_section" value="sec-fees">
+                                <input type="hidden" name="operator" value="{{ op }}">
+                                <div class="row g-2">
+                                    <div class="col-12 col-sm-6"><label class="form-label small mb-1">{{ t('fee.resume_from') }}</label>
+                                        <input type="date" class="form-control form-control-sm" name="ab" value="{{ fee_today }}" required></div>
+                                    <div class="col-12 col-sm-6"><label class="form-label small mb-1">{{ t('fee.amount') }} ({{ cur() }}{{ t('set.per_month') }})</label>
+                                        <input type="number" step="0.01" min="0.01" class="form-control form-control-sm" name="eur" value="{{ '%.2f' % p.eur }}" required inputmode="decimal"></div>
+                                    <div class="col-12"><button type="submit" class="btn btn-sm btn-success fee-btn"><i class="bi bi-play-circle"></i> {{ t('fee.resume_do') }}</button></div>
+                                </div>
+                            </form>
+                        </details>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}{% endfor %}
+
+                {# add a fee #}
+                <form method="POST" class="border rounded p-2" id="feeAddForm">
+                    <input type="hidden" name="action" value="fee_add">
+                    <input type="hidden" name="return_section" value="sec-fees">
+                    <div class="fw-semibold mb-2"><i class="bi bi-plus-lg"></i> {{ t('fee.add_title') }}</div>
+                    <div class="row g-2">
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label small text-muted mb-1">{{ t('fee.operator') }}</label>
+                            <select class="form-select form-select-sm" name="operator" required>
+                                {% for op in fee_ops %}<option value="{{ op }}">{{ op }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label small text-muted mb-1">{{ t('fee.amount') }} ({{ cur() }}{{ t('set.per_month') }})</label>
+                            <input type="number" step="0.01" min="0.01" name="eur" class="form-control form-control-sm" placeholder="0.00" inputmode="decimal" required>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label small text-muted mb-1">{{ t('fee.valid_from') }}</label>
+                            <input type="date" name="ab" class="form-control form-control-sm" value="{{ fee_today }}" required>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label class="form-label small text-muted mb-1">{{ t('fee.valid_to') }}</label>
+                            <input type="date" name="bis" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small text-muted mb-1">{{ t('fee.note') }}</label>
+                            <input type="text" name="note" maxlength="120" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary btn-sm fee-btn"><i class="bi bi-plus-lg"></i> {{ t('fee.add') }}</button>
+                        </div>
+                    </div>
+                </form>
+                <div class="form-text small mt-2">{{ t('fee.rule_help') }}</div>
+            </div>
+        </div>
+
         <!-- Hidden template row for JS-added custom operators -->
         <template id="operatorRowTemplate">
             <div class="operator-row operator-custom-row border rounded p-2">
@@ -1966,15 +2129,10 @@
                     </button>
                 </div>
                 <div class="row g-2">
-                    <div class="col-6">
+                    <div class="col-12 col-sm-6">
                         <label class="form-label small text-muted mb-1">{{ t('set.operators_col_price') }} ({{ cur() }}/kWh)</label>
                         <input type="number" step="0.0001" min="0" name="op_price"
                                class="form-control form-control-sm" placeholder="0.0000" inputmode="decimal">
-                    </div>
-                    <div class="col-6">
-                        <label class="form-label small text-muted mb-1">{{ t('set.operators_col_monthly') }} ({{ cur() }}{{ t('set.per_month') }})</label>
-                        <input type="number" step="0.01" min="0" name="op_monthly_fee"
-                               class="form-control form-control-sm" placeholder="0.00" inputmode="decimal">
                     </div>
                 </div>
             </div>

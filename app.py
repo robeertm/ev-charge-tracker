@@ -914,6 +914,14 @@ def create_app(config_class=Config):
             _backfill_regen_cumulative()
             logger.info(f"Backfilled regen_cumulative_kwh for {_missing} vehicle_syncs rows")
 
+        # v3.0.234: the flat monthly provider fees become dated periods once
+        # (idempotent; the old key stays, a copy of the database is taken).
+        try:
+            from services import operator_fees as _operator_fees
+            _operator_fees.migrate()
+        except Exception as _fee_exc:
+            logger.warning("fee periods migration skipped: %s", _fee_exc)
+
         # ── v2.29.0 multi-vehicle migration ──────────────────────────
         # Goal: every Charge / VehicleSync / ParkingEvent / VehicleTrip
         # / MaintenanceEntry row carries vehicle_id; legacy installs
@@ -1735,27 +1743,28 @@ def _thg_quotas_for_picker():
     return q.all()
 
 
-def _get_operator_monthly_fees():
-    """Return {operator_name: monthly_eur} for the contract Grundgebühren
-    column on the operator settings page. Same shape/lookup semantics
-    as _get_operator_prices; unset/blank fees drop out."""
-    import json as _json
+def _fee_date_text(v):
+    """ISO date -> dd.mm.yyyy for messages; everything else untouched."""
+    from datetime import date as _d
     try:
-        raw = AppConfig.get('operator_monthly_fees', '{}') or '{}'
-        data = _json.loads(raw)
-        if not isinstance(data, dict):
-            return {}
-        out = {}
-        for name, fee in data.items():
-            try:
-                f = float(fee)
-                if f > 0:
-                    out[str(name).strip()] = round(f, 2)
-            except (TypeError, ValueError):
-                continue
-        return out
-    except (ValueError, TypeError):
-        return {}
+        return _d.fromisoformat(str(v)).strftime('%d.%m.%Y')
+    except ValueError:
+        return v
+
+
+def _fee_periods_view():
+    """The base fee periods for the settings page: {operator: [period + status
+    + the first day without fee]}."""
+    from services import operator_fees as _fees
+    data = _fees.load()
+    today = date.today()
+    out = {}
+    for op, rows in data.items():
+        out[op] = [dict(r, status=_fees.status(r, today),
+                        after=((date.fromisoformat(r['bis']) + timedelta(days=1)).isoformat()
+                               if r['bis'] else ''))
+                   for r in rows]
+    return out
 
 
 def _get_last_rollback():
@@ -5455,11 +5464,8 @@ def register_routes(app):
                 # know not to re-add built-ins to the custom list.
                 names      = request.form.getlist('op_name')
                 prices     = request.form.getlist('op_price')
-                # Monthly base fee per operator — added v2.28.59 for users
-                # with a contract / Grundgebühr that doesn't show up in
-                # the per-kWh price. Stored as a parallel JSON dict so
-                # the field is optional per row and unset rows drop out.
-                monthly    = request.form.getlist('op_monthly_fee')
+                # v3.0.234: the monthly base fee has its own section with
+                # periods (services/operator_fees.py), not a column here.
                 builtins   = request.form.getlist('op_builtin')  # '1'/'0' per row
                 # Pad the builtin flag in case the form was tampered with —
                 # safer than crashing on IndexError.
@@ -5468,7 +5474,6 @@ def register_routes(app):
 
                 custom_list = []
                 price_map = {}
-                monthly_map = {}
                 for i, raw_name in enumerate(names):
                     name = (raw_name or '').strip()
                     if not name:
@@ -5490,20 +5495,42 @@ def register_routes(app):
                                 price_map[name] = round(p, 4)
                         except ValueError:
                             pass
-                    raw_monthly = (monthly[i] if i < len(monthly) else '') or ''
-                    raw_monthly = raw_monthly.replace(',', '.').strip()
-                    if raw_monthly:
-                        try:
-                            m = float(raw_monthly)
-                            if m > 0:
-                                monthly_map[name] = round(m, 2)
-                        except ValueError:
-                            pass
 
                 AppConfig.set('custom_operators', _json.dumps(custom_list))
                 AppConfig.set('operator_prices', _json.dumps(price_map))
-                AppConfig.set('operator_monthly_fees', _json.dumps(monthly_map))
                 flash(t('flash.operators_saved'), 'success')
+
+            elif action in ('fee_add', 'fee_edit', 'fee_end', 'fee_resume',
+                            'fee_delete', 'fee_confirm'):
+                # v3.0.234: base fee periods of a provider.
+                from services import operator_fees as _fees
+                f = request.form
+                if f.get('do') == 'delete':
+                    action = 'fee_delete'
+                op = (f.get('operator') or '').strip()
+                pid = (f.get('period_id') or '').strip()
+                err = None
+                if action == 'fee_add':
+                    _, err = _fees.add(op, f.get('ab'), f.get('eur'),
+                                       bis=f.get('bis'), note=f.get('note', ''))
+                elif action == 'fee_edit':
+                    _, err = _fees.edit(op, pid, f.get('ab'), f.get('eur'),
+                                        bis=f.get('bis'), note=f.get('note', ''))
+                elif action == 'fee_end':
+                    _, err = _fees.end(op, pid, f.get('first_free_day'))
+                elif action == 'fee_resume':
+                    _, err = _fees.resume(op, f.get('ab'), eur=f.get('eur'))
+                elif action == 'fee_confirm':
+                    _, err = _fees.confirm(op, pid, ab=f.get('ab'))
+                elif action == 'fee_delete':
+                    if not _fees.delete(op, pid):
+                        err = ('fee.err_missing', {})
+                if err:
+                    key, params = err
+                    params = {k: (_fee_date_text(v) if v else '…') for k, v in params.items()}
+                    flash(t(key, **params), 'danger')
+                else:
+                    flash(t('fee.saved'), 'success')
 
             elif action == 'save_pv':
                 # v3.0.66: the user-facing input is now kWp + actual
@@ -6019,7 +6046,8 @@ def register_routes(app):
                                operators_builtin=get_default_operators(),
                                operators_custom=_get_custom_operators(),
                                operator_prices=_get_operator_prices(),
-                               operator_monthly_fees=_get_operator_monthly_fees(),
+                               fee_periods=_fee_periods_view(),
+                               fee_today=date.today().isoformat(),
                                _json_logical_field_labels=_json_logical_field_labels_for_ui(),
                                last_rollback=_get_last_rollback(),
                                wallbox=_wallbox_settings_ctx(),

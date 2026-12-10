@@ -389,6 +389,12 @@ def generate_report(vehicle_id=None, car_name=None):
             (_t('rpdf.net_cost'), f"{_U.cur_code()} {stats['net_cost']:,.0f}", ''),
         ],
     ]
+    if stats.get('total_fees', 0) > 0:
+        # v3.0.234: the cost above includes the providers' base fees.
+        kpi_rows.append([
+            (_t('fee.report_label'), f"{_U.cur_code()} {stats['total_fees']:,.2f}", ''),
+            (_t('fee.report_charges'), f"{_U.cur_code()} {stats['charges_cost']:,.2f}", ''),
+        ])
     if stats.get('total_discount', 0) > 0:
         # v3.0.232: the figures above are net of discounts; say what came off.
         kpi_rows.append([

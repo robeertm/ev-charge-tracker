@@ -402,6 +402,14 @@ def get_regen_stats(vehicle_id=None):
     return stats
 
 
+def _fee_window(vehicle_id):
+    """(first day of the month of the first charge, today) of the view — the
+    span base fees count over (v3.0.234); (None, None) without charges."""
+    from services import operator_fees as _fees
+    first = _fees.first_charge_day(vehicle_id)
+    return (first.replace(day=1), date.today()) if first else (None, None)
+
+
 def get_summary_stats(vehicle_id=None):
     """Get overall summary statistics.
 
@@ -413,7 +421,13 @@ def get_summary_stats(vehicle_id=None):
         return {}
 
     total_kwh = sum(c.kwh_loaded or 0 for c in charges)
-    total_cost = sum(c.total_cost or 0 for c in charges)
+    charges_cost = sum(c.total_cost or 0 for c in charges)
+    # v3.0.234: the monthly base fees of the providers (periods, one rule in
+    # services.operator_fees) belong to what the charging cost.
+    from services import operator_fees as _fees
+    _f0, _f1 = _fee_window(vehicle_id)
+    total_fees = _fees.total(_f0, _f1, vehicle_id) if _f0 else 0.0
+    total_cost = charges_cost + total_fees
     # v3.0.232: total_cost is what the charges really cost (net of discounts);
     # the discounts taken off are reported next to it.
     total_discount = sum(c.discount_eur or 0 for c in charges)
@@ -522,6 +536,8 @@ def get_summary_stats(vehicle_id=None):
         'total_charges': len(charges),
         'total_kwh': round(total_kwh, 1),
         'total_cost': round(total_cost, 2),
+        'total_fees': round(total_fees, 2),
+        'charges_cost': round(charges_cost, 2),
         'total_discount': round(total_discount, 2),
         'gross_cost': round(total_cost + total_discount, 2),
         'total_thg_eur': round(total_thg, 2),
@@ -588,7 +604,7 @@ def get_monthly_stats(vehicle_id=None):
     for r in results:
         key = (int(r.year), int(r.month))
         m = merged.setdefault(key, {'kwh': 0.0, 'cost': 0.0, 'co2': 0.0, 'count': 0,
-                                    'km': 0, 'loss_sum': 0.0, 'loss_n': 0})
+                                    'km': 0, 'loss_sum': 0.0, 'loss_n': 0, 'fees': 0.0})
         m['kwh'] += r.kwh or 0
         m['cost'] += r.cost or 0
         m['co2'] += r.co2 or 0
@@ -599,6 +615,16 @@ def get_monthly_stats(vehicle_id=None):
             m['loss_sum'] += r.avg_loss_pct * r.count
             m['loss_n'] += r.count
 
+    # v3.0.234: base fees of the providers, month by month (a month with only
+    # a fee and no charge is a month too).
+    from services import operator_fees as _fees
+    _f0, _f1 = _fee_window(vehicle_id)
+    for key, eur in (_fees.by_month(_f0, _f1, vehicle_id).items() if _f0 else []):
+        m = merged.setdefault(key, {'kwh': 0.0, 'cost': 0.0, 'co2': 0.0, 'count': 0,
+                                    'km': 0, 'loss_sum': 0.0, 'loss_n': 0, 'fees': 0.0})
+        m['fees'] += eur
+        m['cost'] += eur
+
     months = []
     for (year, month) in sorted(merged):
         m = merged[(year, month)]
@@ -608,6 +634,7 @@ def get_monthly_stats(vehicle_id=None):
             'label': f"{month:02d}/{year}",
             'kwh': round(m['kwh'], 1),
             'cost': round(m['cost'], 2),
+            'fees': round(m['fees'], 2),
             'co2': round(m['co2'], 2),
             'count': m['count'],
             'km': m['km'],
@@ -641,15 +668,29 @@ def get_yearly_stats(vehicle_id=None):
         for y in range(t.year_from, t.year_to + 1):
             thg_map[y] = thg_map.get(y, 0) + t.amount_eur / (t.year_to - t.year_from + 1)
 
-    return [{
-        'year': int(r.year),
-        'kwh': round(r.kwh or 0, 1),
-        'cost': round(r.cost or 0, 2),
-        'co2': round(r.co2 or 0, 2),
-        'count': r.count,
-        'thg': round(thg_map.get(int(r.year), 0), 2),
-        'net_cost': round((r.cost or 0) - thg_map.get(int(r.year), 0), 2),
-    } for r in results]
+    # v3.0.234: base fees per year (a year with only fees is a year too).
+    from services import operator_fees as _fees
+    _f0, _f1 = _fee_window(vehicle_id)
+    fee_year = {}
+    for (y, _m), eur in (_fees.by_month(_f0, _f1, vehicle_id).items() if _f0 else []):
+        fee_year[y] = round(fee_year.get(y, 0.0) + eur, 2)
+    by_year = {int(r.year): r for r in results}
+    out = []
+    for y in sorted(set(by_year) | set(fee_year)):
+        r = by_year.get(y)
+        cost = (r.cost or 0) if r else 0
+        fees = fee_year.get(y, 0.0)
+        out.append({
+            'year': y,
+            'kwh': round((r.kwh or 0) if r else 0, 1),
+            'cost': round(cost + fees, 2),
+            'fees': round(fees, 2),
+            'co2': round((r.co2 or 0) if r else 0, 2),
+            'count': r.count if r else 0,
+            'thg': round(thg_map.get(y, 0), 2),
+            'net_cost': round(cost + fees - thg_map.get(y, 0), 2),
+        })
+    return out
 
 
 def get_ac_dc_stats(vehicle_id=None):
