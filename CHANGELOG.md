@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- **Settings: two selects no longer cut off their chosen text.** The wallbox "Adopt the measured values" select and the import mode select now carry short option texts in all six languages (the long explanation stays in the line below the select). Checked in light and dark theme at phone and wide width.
+
 ## v3.0.234 (2026-12-10)
 
 ### Added
