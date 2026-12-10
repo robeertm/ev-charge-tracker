@@ -3,8 +3,9 @@
 ## [Unreleased]
 
 ### Fixed
-- **Settings: two selects no longer cut off their chosen text.** The wallbox "Adopt the measured values" select and the import mode select now carry short option texts in all six languages (the long explanation stays in the line below the select). Checked in light and dark theme at phone and wide width.
+- **Settings: two selects no longer cut off their chosen text.** The wallbox "Adopt the measured values" select and the import mode select now carry short option texts in all six languages (the long explanation stays in the line below the select). The distance unit select shows just the unit name; the units (km, km/h, kWh/100 km or the mile ones) moved into the hint line. Checked in light and dark theme at phone and wide width.
 - **The driving log reads SoC and regeneration per car.** The readings behind a trip's start/end SoC, consumption and regeneration were one series for all cars, so with two active cars (switching cars, a second car) a trip could pick up a reading of the other car whenever it was closer in time. Each trip now looks only at the readings of its own car; installs with one car are unchanged.
+- Base fees tab checked in the dark theme at phone and wide width.
 
 ## v3.0.234 (2026-12-10)
 
