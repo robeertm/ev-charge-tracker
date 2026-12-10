@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v3.0.234 (2026-12-10)
 
 ### Added
 - **Monthly base fee per provider, with periods** (Settings → Base fees): each fee has a start day ("valid from"), an optional last day, an amount per month and a note. End or pause a fee from a day on (it counts up to the day before), resume it later (amount prefilled), edit or delete a period, add past periods in one go. Several periods per provider are fine, overlapping ones are refused with the clashing days named.
