@@ -851,6 +851,18 @@ class HomeAssistantConnector(VehicleConnector):
             if fa is not None and fa >= 0 and written:
                 from datetime import datetime, timedelta
                 fix_ts = (datetime.fromisoformat(written) - timedelta(seconds=fa)).isoformat()
+        # When the POSITION itself last changed: the latitude/longitude
+        # entities' own ``last_changed`` (HA only moves it when the value
+        # differs). ``last_data_update`` is no position stamp - the car keeps
+        # reporting while the integration still serves the old coordinate
+        # (measured on an XPENG: the position stayed at the shop for hours
+        # after the car had driven home, the data time kept moving).
+        pos_changed = None
+        if lat is not None:
+            _pc = [_utc_iso((roles.get(r) or {}).get('last_changed')) for r in ('lat', 'lon')]
+            _pc = [x for x in _pc if x]
+            if _pc:
+                pos_changed = max(_pc)
         creds = _is_on(v(roles.get('credentials_valid')))
         units_seen = {str(u(roles.get(r)) or '').lower() for r in ('odometer', 'range') if roles.get(r)}
 
@@ -903,6 +915,9 @@ class HomeAssistantConnector(VehicleConnector):
                 # integrations only fix while parked) from one taken after.
                 'odometer_changed_at': _utc_iso(
                     (roles.get('odometer') or {}).get('last_changed')),
+                # When the position entities last changed value (see above);
+                # None where the source has no latitude/longitude entities.
+                'position_changed_at': pos_changed,
             },
         )
         if fix_ts:

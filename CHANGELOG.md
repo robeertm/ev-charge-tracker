@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+- **A short trip to the shop no longer disappears from the driving log, and the stop at home gets its place.** Measured on a Home Assistant XPENG: the odometer went 713 → 714 → 715 over two polls (a 2 km drive in five minutes) while the polls read "Silent" and speed 0; each step alone looked like the parked car's odometer catching up by one, so the stop at home simply grew and the drive plus the stop at the shop were gone. Catch-up steps now count from the reading the car arrived with (one step in total), and a step taken a few minutes before the odometer climbs on is counted as the first kilometre of that drive.
+- **Home Assistant: the position carries its own change stamp.** The integration's "last data update" keeps moving while the coordinate stays frozen (here the shop position stayed for hours after the car was home). The connector now records when the latitude/longitude entities last changed (`position_changed_at`); the driving log treats a position that changed before the latest odometer advance as old, however fresh the data time looks, and a position that changed after the car stood still names the stop at once, even hours later. The healing pass reads the same stamp. Sources without such entities behave exactly as before.
+- **No stop opens while the car is still driving.** A poll with the status "Active" counts as moving (like a reported speed of 5 km/h or more): a stop that opened there moves along with the car instead of becoming a stop of its own, and a +1 km step on it is the drive going on, not a catch-up.
+- Stops of about 20 minutes stay stops, traffic lights and one-poll passes stay out (short-stop rule unchanged, covered by the existing tests).
+
 ## v3.0.235 (2026-12-10)
 
 ### Changed

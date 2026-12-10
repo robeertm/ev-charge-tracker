@@ -330,3 +330,24 @@ def test_the_test_button_names_the_charging_state_sensor(ha):
     text = c.verify_credentials()
     assert 'sensor.xpeng_g6_battery' in text and 'sensor.xpeng_g6_odometer' in text
     assert 'sensor.xpeng_g6_charging_state' in text
+
+
+def test_position_change_stamp_comes_from_the_coordinate_entities_not_the_data_time(ha):
+    """v3.0.236: the car's data time keeps moving while the integration still
+    serves the old coordinate — only the latitude/longitude entities' own
+    change stamp says how old the position is."""
+    moved = '2026-11-10T13:20:00+00:00'
+    more = []
+    for eid, val in (('sensor.xpeng_g6_latitude', '51.0'), ('sensor.xpeng_g6_longitude', '14.0')):
+        st = _st(eid, val)
+        st['last_changed'] = moved
+        more.append(st)
+    ha(_car(more=more))
+    s = _status()
+    assert s.raw_data['position_changed_at'] == moved
+    assert s.raw_data['data_time'] == DATA
+
+
+def test_without_coordinate_entities_there_is_no_position_stamp(ha):
+    ha(_car())
+    assert _status().raw_data['position_changed_at'] is None

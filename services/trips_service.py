@@ -106,6 +106,9 @@ MERGE_SAME_PLACE_MAX_GAP_MIN = 60.0
 # integration: ``polling_status`` Silent / Parked, Active while driving).
 PARKED_STATUSES = frozenset({'silent', 'parked'})
 
+# ... and the status word while it drives.
+DRIVING_STATUSES = frozenset({'active'})
+
 # How far back the stop consolidation looks on start-up.
 CONSOLIDATE_DAYS = 30
 
@@ -123,6 +126,17 @@ def _odometer_changed_at(raw) -> Optional[datetime]:
         return None
     from services.vehicle.gps_time import to_local_naive
     return to_local_naive(d.get('odometer_changed_at'))
+
+
+def _position_stamp(sync) -> Optional[datetime]:
+    """When the source's POSITION last changed value (naive local), if the
+    connector recorded it (Home Assistant: ``last_changed`` of the
+    latitude/longitude entities). Unlike the sync's fix time — for a source
+    like the XPENG integration only the car's last data update — it says how
+    old the coordinate really is."""
+    from services.vehicle.gps_time import to_local_naive
+    v = _raw_dict(sync).get('position_changed_at')
+    return to_local_naive(v) if v else None
 
 
 def _raw_dict(sync) -> dict:
@@ -179,9 +193,23 @@ def _arrival_sync(evt):
     return q.order_by(VehicleSync.timestamp.asc(), VehicleSync.id.asc()).first()
 
 
+def _moving_at_poll(sync) -> bool:
+    """Does this poll itself show the car driving?
+
+    A reported speed at or above ``MOVING_KMH``, or a source that names its
+    state and says it is driving ('Active' on the Home Assistant XPENG
+    integration, whose speed reads 0.0 at every poll — measured 10.12.2026:
+    a poll with status Active and the odometer changed 20 s before)."""
+    if sync is None:
+        return False
+    speed = reported_speed(sync)
+    if speed is not None and speed >= MOVING_KMH:
+        return True
+    return _status_word(sync) in DRIVING_STATUSES
+
+
 def _arrived_moving(evt) -> bool:
-    speed = reported_speed(_arrival_sync(evt))
-    return speed is not None and speed >= MOVING_KMH
+    return _moving_at_poll(_arrival_sync(evt))
 
 
 def _odo_tick_while_standing(open_evt, sync) -> bool:
@@ -199,6 +227,18 @@ def _odo_tick_while_standing(open_evt, sync) -> bool:
     if odo is None or sync.odometer_km is None or sync.timestamp is None:
         return False
     if not (0 < sync.odometer_km - odo <= MERGE_SAME_PLACE_MAX_KM):
+        return False
+    # v3.0.236: ONE catch-up step, not a staircase. Measured 10.12.2026: 713 →
+    # 714 → 715 over two polls (a 2 km drive to the shop in five minutes) was
+    # taken step by step for two ticks of a parked car, so the drive and the
+    # shop stop vanished. The reading may be at most ``MERGE_SAME_PLACE_MAX_KM``
+    # above the one the car ARRIVED with, however many polls it took.
+    if (open_evt.odometer_arrived is not None
+            and sync.odometer_km - open_evt.odometer_arrived > MERGE_SAME_PLACE_MAX_KM):
+        return False
+    # A stop opened while the car was still rolling has no parked car to
+    # catch up: the next step is the drive going on.
+    if _arrived_moving(open_evt):
         return False
     speed = reported_speed(sync)
     if speed is None or speed >= 1.0:
@@ -224,6 +264,39 @@ def _odo_tick_while_standing(open_evt, sync) -> bool:
             > SAME_PLACE_M):
         return False
     return True
+
+
+def _tick_was_drive_start(open_evt, sync) -> bool:
+    """Did the odometer climb on past the one step ``_odo_tick_while_standing``
+    allows, shortly after that step was absorbed?
+
+    Then the step was no catch-up: the car had begun to drive (measured
+    10.12.2026: 713 → 714 at 16:05, 715 at 16:15 — the drive to the shop took
+    its first kilometre as a tick). The stop's departure odometer goes back to
+    the arrival reading so the trip counts every kilometre.
+    """
+    if open_evt is None or open_evt.departed_at is not None:
+        return False
+    arr, dep = open_evt.odometer_arrived, open_evt.odometer_departed
+    if arr is None or dep is None or dep <= arr or sync.odometer_km is None:
+        return False
+    if sync.odometer_km - arr <= MERGE_SAME_PLACE_MAX_KM:
+        return False
+    if sync.timestamp is None or open_evt.arrived_at is None:
+        return False
+    # The poll that took the step: the first one at the departure reading.
+    # Unchanged polls keep ``last_seen_at`` moving all night, so it cannot
+    # tell how long ago that was.
+    from models.database import VehicleSync
+    q = VehicleSync.query.filter(VehicleSync.timestamp > open_evt.arrived_at,
+                                 VehicleSync.timestamp < sync.timestamp,
+                                 VehicleSync.odometer_km == dep)
+    if open_evt.vehicle_id is not None:
+        q = q.filter(VehicleSync.vehicle_id == open_evt.vehicle_id)
+    step = q.order_by(VehicleSync.timestamp.asc()).first()
+    if step is None:
+        return False
+    return (sync.timestamp - step.timestamp).total_seconds() / 60.0 <= ROLL_MAX_GAP_MIN
 
 
 def _absorb_odo_tick(open_evt, sync, seen_at=None) -> None:
@@ -295,6 +368,19 @@ def fix_predates_motion(sync, history=None) -> bool:
             break
     if a is None:
         return False
+    # v3.0.236: where the source says when the POSITION changed, that stamp
+    # decides: the position is older than the latest drive when it changed at
+    # or before the moment the odometer reached its new reading (else before
+    # the poll that still showed the old one). The fix time below is only the
+    # car's last data update on such a source and keeps moving while the
+    # coordinate stays frozen.
+    pos_at = _position_stamp(sync)
+    if pos_at is not None:
+        b = seq[i]
+        ref = _odometer_changed_at(getattr(b, 'raw_json', None))
+        if ref is None or not (a.timestamp < ref <= b.timestamp):
+            ref = a.timestamp
+        return pos_at <= ref
     fix = sync.location_last_updated_at
     if fix is not None and fix <= a.timestamp:
         return True
@@ -383,7 +469,8 @@ def _roll_forward(open_evt, sync, lat=None, lon=None) -> ParkingEvent:
     fresh fix after the car stopped will name (``_upgrade_unknown``). A
     position that predates the drive never names it.
     """
-    open_evt.arrived_at = sync.timestamp
+    _ab = sync.timestamp
+    open_evt.arrived_at = _ab
     open_evt.last_seen_at = sync.timestamp
     open_evt.odometer_arrived = sync.odometer_km
     open_evt.odometer_departed = sync.odometer_km
@@ -782,6 +869,10 @@ def update_parking_from_sync(sync, seen_at=None) -> Optional[ParkingEvent]:
     # The stop takes the new reading and the checks below see no advance.
     if _odo_tick_while_standing(open_evt, sync):
         _absorb_odo_tick(open_evt, sync, seen_at)
+    elif _tick_was_drive_start(open_evt, sync):
+        # v3.0.236: the step taken for a catch-up a few minutes ago was the
+        # first kilometre of this drive.
+        open_evt.odometer_departed = open_evt.odometer_arrived
 
     # Brand lookup: Vehicle row first, AppConfig as legacy fallback.
     brand = ''
@@ -852,6 +943,10 @@ def update_parking_from_sync(sync, seen_at=None) -> Optional[ParkingEvent]:
     def _is_fresh_gps() -> bool:
         if sync.location_lat is None or sync.location_lon is None:
             return False
+        if _position_stamp(sync) is not None:
+            # v3.0.236: the position's own change stamp replaces the age of
+            # the data time — a parked car's coordinate stays right for hours.
+            return not _predates_motion()
         if sync.location_last_updated_at is None:
             return not _car_ever_reports_gps_time() and not _predates_motion()
         age = (sync.timestamp - sync.location_last_updated_at).total_seconds() / 60.0
@@ -1000,7 +1095,7 @@ def update_parking_from_sync(sync, seen_at=None) -> Optional[ParkingEvent]:
             _hist = _sync_history(veh_id, sync.timestamp) if earlier else []
             for es in earlier:
                 age = (es.timestamp - es.location_last_updated_at).total_seconds() / 60.0
-                if age > STALE_GPS_MAX_MIN:
+                if age > STALE_GPS_MAX_MIN and _position_stamp(es) is None:
                     continue
                 # v3.0.222: a fix taken before the drive is no second opinion
                 # about where the car stands now.
@@ -1143,7 +1238,7 @@ def update_parking_from_sync(sync, seen_at=None) -> Optional[ParkingEvent]:
     # certainly a cloud-cache echo of the last known position — not a
     # fresh fix. Treat it exactly like Kia's "None" GPS behaviour: ignore
     # entirely, so PE doesn't build phantom transitions out of echoes.
-    if sync.location_last_updated_at is not None:
+    if sync.location_last_updated_at is not None and _position_stamp(sync) is None:
         age_min = (sync.timestamp - sync.location_last_updated_at).total_seconds() / 60.0
         if age_min > STALE_GPS_MAX_MIN:
             return None
@@ -2973,6 +3068,12 @@ def heal_unknown_stops(vehicle_id=None, days: float = HEAL_UNKNOWN_DAYS,
             # The raw dump first: rows written before v3.0.196 stored a fix
             # time the app had mis-read (the forced GPS feed's UTC clock
             # taken for local time). The library's parsed value is truthful.
+            if _position_stamp(s) is not None:
+                # v3.0.236: the position's own change stamp — fresh when it
+                # did not predate the latest drive, however old it is.
+                if not fix_predates_motion(s, _hist):
+                    fresh.append(pos)
+                continue
             fix_ts = (location_time_from_raw(s.raw_json)
                       or s.location_last_updated_at)
             if fix_ts is None:
