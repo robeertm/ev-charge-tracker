@@ -2673,7 +2673,7 @@
   "disc.dash_gross": "Lordo prima degli sconti",
   "disc.rpdf_saved": "Risparmiato con gli sconti",
   "fee.title": "Canoni mensili",
-  "fee.desc": "Il canone mensile di un fornitore di ricarica, con i giorni in cui vale. Inseriscilo dal primo giorno, terminalo o sospendilo alla disdetta, riprendilo più tardi. È incluso nei costi, nel €/kWh e €/100 km, nei rapporti e nel PDF.",
+  "fee.desc": "Il canone mensile di un fornitore di ricarica, con i giorni in cui vale. Inseriscilo dal primo giorno, terminalo o sospendilo alla disdetta, riprendilo più tardi. È incluso nei costi, nel prezzo per kWh e per distanza, nei rapporti e nel PDF.",
   "fee.review_title": "Controlla la data di inizio",
   "fee.review_text": "Questi canoni provengono dalla vecchia impostazione. Non contano in nessun valore finché non li confermi. La data proposta è la tua prima ricarica presso quel fornitore; modificala se il piano è iniziato prima o dopo.",
   "fee.valid_from": "Valido dal",

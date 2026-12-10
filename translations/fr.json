@@ -2673,7 +2673,7 @@
   "disc.dash_gross": "Brut avant remises",
   "disc.rpdf_saved": "Économisé grâce aux remises",
   "fee.title": "Abonnements",
-  "fee.desc": "L'abonnement mensuel d'un fournisseur de recharge, avec les jours où il s'applique. Saisissez-le à partir du premier jour, arrêtez-le ou suspendez-le en cas de résiliation, reprenez-le plus tard. Il est inclus dans les coûts, le €/kWh et le €/100 km, les rapports et le PDF.",
+  "fee.desc": "L'abonnement mensuel d'un fournisseur de recharge, avec les jours où il s'applique. Saisissez-le à partir du premier jour, arrêtez-le ou suspendez-le en cas de résiliation, reprenez-le plus tard. Il est inclus dans les coûts, le prix par kWh et par distance, les rapports et le PDF.",
   "fee.review_title": "Veuillez vérifier la date de début",
   "fee.review_text": "Ces abonnements viennent de l'ancien réglage. Ils ne comptent dans aucun chiffre tant que vous ne les confirmez pas. La date proposée est votre première recharge chez ce fournisseur ; changez-la si l'abonnement a commencé plus tôt ou plus tard.",
   "fee.valid_from": "Valable à partir du",

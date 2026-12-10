@@ -2673,7 +2673,7 @@
   "disc.dash_gross": "Bruto voor kortingen",
   "disc.rpdf_saved": "Bespaard door kortingen",
   "fee.title": "Abonnementskosten",
-  "fee.desc": "Het maandelijkse abonnement van een laadaanbieder, met de dagen waarop het geldt. Voer het in vanaf de startdag, beëindig of pauzeer het bij opzegging, hervat het later. De kosten zitten in de kosten, €/kWh en €/100 km, de rapporten en de pdf.",
+  "fee.desc": "Het maandelijkse abonnement van een laadaanbieder, met de dagen waarop het geldt. Voer het in vanaf de startdag, beëindig of pauzeer het bij opzegging, hervat het later. De kosten zitten in de kosten, de prijs per kWh en per afstand, de rapporten en de pdf.",
   "fee.review_title": "Controleer de startdatum",
   "fee.review_text": "Deze abonnementen komen uit de oude instelling. Ze tellen in geen enkel cijfer mee tot je ze bevestigt. Voorgesteld is je eerste lading bij die aanbieder; pas de dag aan als het abonnement eerder of later begon.",
   "fee.valid_from": "Geldig vanaf",

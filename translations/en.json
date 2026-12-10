@@ -2673,7 +2673,7 @@
   "disc.dash_gross": "Gross before discounts",
   "disc.rpdf_saved": "Saved by discounts",
   "fee.title": "Base fees",
-  "fee.desc": "A monthly base fee of a charging provider, with the days it applies. Add it from the day it starts, end or pause it when you cancel the plan, resume it later. The fee is included in the cost figures, the €/kWh and €/100 km, the reports and the PDF.",
+  "fee.desc": "A monthly base fee of a charging provider, with the days it applies. Add it from the day it starts, end or pause it when you cancel the plan, resume it later. The fee is included in the cost figures, the price per kWh and per distance, the reports and the PDF.",
   "fee.review_title": "Please check the start date",
   "fee.review_text": "These base fees were carried over from the old setting. They do not count in any figure until you confirm them. The suggested start is your first charge at that provider; change it if the plan started earlier or later.",
   "fee.valid_from": "Valid from",

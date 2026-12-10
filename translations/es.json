@@ -2673,7 +2673,7 @@
   "disc.dash_gross": "Bruto antes de descuentos",
   "disc.rpdf_saved": "Ahorrado con descuentos",
   "fee.title": "Cuotas mensuales",
-  "fee.desc": "La cuota mensual de un proveedor de carga, con los días en que se aplica. Añádela desde el primer día, termínala o páusala al cancelar el plan y reanúdala más tarde. Se incluye en los costes, el €/kWh y €/100 km, los informes y el PDF.",
+  "fee.desc": "La cuota mensual de un proveedor de carga, con los días en que se aplica. Añádela desde el primer día, termínala o páusala al cancelar el plan y reanúdala más tarde. Se incluye en los costes, el precio por kWh y por distancia, los informes y el PDF.",
   "fee.review_title": "Revisa la fecha de inicio",
   "fee.review_text": "Estas cuotas proceden del ajuste anterior. No cuentan en ninguna cifra hasta que las confirmes. La fecha propuesta es tu primera carga con ese proveedor; cámbiala si el plan empezó antes o después.",
   "fee.valid_from": "Válida desde",

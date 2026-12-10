@@ -2003,9 +2003,9 @@
                     {% set is_last = loop.last %}
                     <div class="d-flex flex-wrap align-items-center gap-2 py-2 {% if not loop.first %}border-top{% endif %} fee-row">
                         <div class="flex-grow-1" style="min-width:12rem">
-                            <div>
-                                <span class="fw-semibold">{{ fee_date(p.ab) }} – {% if p.bis %}{{ fee_date(p.bis) }}{% else %}{{ t('fee.open_end') }}{% endif %}</span>
-                                <span class="text-nowrap">· {{ fee_money(p.eur) }}</span>
+                            <div class="d-flex flex-wrap column-gap-3">
+                                <span class="fw-semibold text-nowrap">{{ fee_date(p.ab) }} – {% if p.bis %}{{ fee_date(p.bis) }}{% else %}{{ t('fee.open_end') }}{% endif %}</span>
+                                <span class="text-nowrap">{{ fee_money(p.eur) }}</span>
                             </div>
                             <div class="small">
                                 {% if p.status == 'review' %}<span class="badge bg-warning text-dark">{{ t('fee.st_review') }}</span>
