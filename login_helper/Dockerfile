@@ -12,6 +12,13 @@
 # distributions it knows, and the plain `slim` tag moved to Debian 13.
 FROM python:3.12-slim-bookworm
 
+# Fresh base layer (see docs: BASE_REFRESH comes from the build, "none" keeps the cache).
+ARG BASE_REFRESH=none
+RUN echo "base refresh: ${BASE_REFRESH}" \
+ && apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends upgrade \
+ && apt-get clean && rm -rf /var/lib/apt/lists/*
+
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PLAYWRIGHT_BROWSERS_PATH=/ms-playwright \

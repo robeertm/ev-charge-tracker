@@ -18,6 +18,15 @@
 # sign-in becomes installable from the Fahrzeug-API page. Keep this at >=3.12.
 FROM python:3.12-slim
 
+# Fresh base layer: the OS packages of the base image are upgraded on every
+# build whose BASE_REFRESH value changes. The value comes from the build
+# (CI date / week stamp), never fixed here; "none" keeps the cached layer.
+ARG BASE_REFRESH=none
+RUN echo "base refresh: ${BASE_REFRESH}" \
+ && apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get -y --no-install-recommends upgrade \
+ && apt-get clean && rm -rf /var/lib/apt/lists/*
+
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     APP_HOST=0.0.0.0 \
