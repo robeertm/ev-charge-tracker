@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.235 (2026-12-10)
+
 ### Changed
 - **Fresh base image on every build.** The app image and the sign-in helper image upgrade the operating-system packages of their Python base in the build (`BASE_REFRESH` build argument, set to the build date by the image workflows), so a rebuild no longer ships an old cached base layer. No change to the app itself.
 
