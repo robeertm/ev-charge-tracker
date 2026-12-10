@@ -1626,6 +1626,7 @@ def recompute_pe_soc(evt: ParkingEvent, soc_lookup=None) -> bool:
         return False
     if soc_lookup is None:
         soc_lookup = _load_soc_lookup()
+    soc_lookup = _lookup_of(soc_lookup, evt.vehicle_id)
 
     changed = False
     window_end = evt.arrived_at + timedelta(minutes=_ARRIVAL_SOC_WINDOW_MIN)
@@ -1714,6 +1715,34 @@ class _Lookup(list):
         self.keys = [r[0] for r in self]
 
 
+class _PerCar:
+    """Readings split by vehicle (v3.0.234). Two active cars have
+    overlapping SoC / regen series; one shared series let a trip of car A
+    pick up a reading of car B. ``of(vehicle_id)`` gives that car's sorted
+    ``_Lookup``; a missing id (legacy rows without a vehicle) gets all rows."""
+
+    def __init__(self, rows):
+        by_car, every = {}, []
+        for ts, val, vid in rows:
+            by_car.setdefault(vid, []).append((ts, val))
+            every.append((ts, val))
+        self._by_car = {k: _Lookup(v) for k, v in by_car.items()}
+        self._all = _Lookup(every)
+
+    def of(self, vehicle_id):
+        if vehicle_id is None:
+            return self._all
+        return self._by_car.get(vehicle_id) or _Lookup([])
+
+    def __bool__(self):
+        return bool(self._all)
+
+
+def _lookup_of(lookup, vehicle_id):
+    """The per-car series of a ``_PerCar`` (plain lookups pass through)."""
+    return lookup.of(vehicle_id) if isinstance(lookup, _PerCar) else lookup
+
+
 def _keys_of(lookup):
     keys = getattr(lookup, 'keys', None)
     return keys if keys is not None else [r[0] for r in lookup]
@@ -1725,11 +1754,12 @@ def _load_regen_lookup():
     per-trip lookups via bisect."""
     from models.database import VehicleSync
     rows = (db.session.query(VehicleSync.timestamp,
-                             VehicleSync.regen_cumulative_kwh)
+                             VehicleSync.regen_cumulative_kwh,
+                             VehicleSync.vehicle_id)
             .filter(VehicleSync.regen_cumulative_kwh.isnot(None))
-            .order_by(VehicleSync.timestamp.asc())
+            .order_by(VehicleSync.timestamp.asc(), VehicleSync.id.asc())
             .all())
-    return _Lookup((r[0], r[1]) for r in rows)
+    return _PerCar(rows)
 
 
 def _cum_regen_at(lookup, ts, strict=False):
@@ -1794,11 +1824,12 @@ def _load_soc_lookup():
     SoC *at origin* as the car leaves, because ParkingEvent.soc_departed
     is captured by the first sync at the *new* location (post-trip)."""
     from models.database import VehicleSync
-    rows = (db.session.query(VehicleSync.timestamp, VehicleSync.soc_percent)
+    rows = (db.session.query(VehicleSync.timestamp, VehicleSync.soc_percent,
+                             VehicleSync.vehicle_id)
             .filter(VehicleSync.soc_percent.isnot(None))
-            .order_by(VehicleSync.timestamp.asc())
+            .order_by(VehicleSync.timestamp.asc(), VehicleSync.id.asc())
             .all())
-    return _Lookup((r[0], r[1]) for r in rows)
+    return _PerCar(rows)
 
 
 def _soc_before(lookup, ts):
@@ -2240,9 +2271,13 @@ def _get_trips_uncached(limit: Optional[int] = None,
     used_sdk_ids: set = set()
 
     # Primary: ParkingEvent pairs.
+    soc_all, regen_all = soc_lookup, regen_lookup
     for prev, curr in zip(events, events[1:]):
         if prev.departed_at is None:
             continue
+        # Each trip reads its own car's series only.
+        soc_lookup = _lookup_of(soc_all, prev.vehicle_id)
+        regen_lookup = _lookup_of(regen_all, prev.vehicle_id)
 
         # Trip km: prefer odometer_departed (last at-spot reading) as the
         # origin km — it's the reading we're most confident reflects the

@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- **The driving log reads SoC and regeneration per car.** The readings behind a trip's start/end SoC, consumption and regeneration were one series for all cars, so with two active cars (switching cars, a second car) a trip could pick up a reading of the other car whenever it was closer in time. Each trip now looks only at the readings of its own car; installs with one car are unchanged.
+
 ## v3.0.233 (2026-12-10)
 
 ### Fixed
