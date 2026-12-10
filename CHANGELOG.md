@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- **Data-path map.** `docs/data-paths.md` (with a machine-readable copy in `docs/data_paths.json`) lists, for each page and API (`/`, `/trips`, `/history`, `/report`, the PDF, `/report/energy`, `/api/stats`, `/api/readonly/vehicle`, the trip exports and more), the function that reads and the tables it reads, plus which function of which brand feed writes which table. It states plainly that `vehicle_trips` is a live second trip feed (the driving log is built from `parking_events`), so an empty or old `vehicle_trips` for a car says nothing about whether it drove. `tests/test_data_paths.py` keeps the map true by parsing the source: listed functions and routes must exist, a function must name the tables listed for it, no page may read a table marked legacy, and any new function that touches `vehicle_trips` must be added to the map. Documentation and test only, no change in behavior.
+
 ## v3.0.236 (2026-12-10)
 
 ### Fixed

@@ -1,0 +1,463 @@
+{
+ "schema": 1,
+ "tables": {
+  "charges": {
+   "model": "Charge",
+   "role": "primary",
+   "note": "Every charging session (typed in, imported, detected, or written by a brand feed)."
+  },
+  "vehicle_syncs": {
+   "model": "VehicleSync",
+   "role": "primary",
+   "note": "One row per poll of the car: SoC, odometer, position, raw payload. Everything live reads it."
+  },
+  "parking_events": {
+   "model": "ParkingEvent",
+   "role": "primary",
+   "note": "Stops (arrived/departed, place, odometer, SoC). The driving log is built from pairs of these; a trip is the gap between two stops."
+  },
+  "vehicle_trips": {
+   "model": "VehicleTrip",
+   "role": "secondary",
+   "note": "Trips as a source reports them (Kia/Hyundai day trip list, MySkoda, Leapmotor Mate trips export, Data Act import). Not dead and not removed: it fills days without stops, adds minutes and speeds to a paired trip, and is the km basis of the report. The driving log itself does not start from it."
+  },
+  "energy_days": {
+   "model": "EnergyDay",
+   "role": "primary",
+   "note": "Vendor energy report per day (XPENG app/web import, file import). Feeds the energy page, the report headline figures and the PDF."
+  },
+  "wallbox_charges": {
+   "model": "WallboxCharge",
+   "role": "primary",
+   "note": "Measured wallbox sessions kept next to the charges they were matched with."
+  },
+  "thg_quotas": {
+   "model": "ThgQuota",
+   "role": "primary",
+   "note": "Yearly quota income added to the cost figures."
+  }
+ },
+ "views": [
+  {
+   "path": "/",
+   "route": "app.py:dashboard",
+   "reads": [
+    {
+     "fn": "services/stats_service.py:get_summary_stats",
+     "tables": [
+      "charges",
+      "vehicle_syncs",
+      "thg_quotas"
+     ],
+     "why": ""
+    },
+    {
+     "fn": "services/stats_service.py:get_chart_data",
+     "tables": [
+      "charges"
+     ],
+     "why": ""
+    },
+    {
+     "fn": "services/stats_service.py:get_ac_dc_stats",
+     "tables": [
+      "charges"
+     ],
+     "why": ""
+    },
+    {
+     "fn": "services/stats_service.py:get_yearly_stats",
+     "tables": [
+      "charges",
+      "thg_quotas"
+     ],
+     "why": ""
+    },
+    {
+     "fn": "services/stats_service.py:get_vehicle_history",
+     "tables": [
+      "vehicle_syncs"
+     ],
+     "why": ""
+    },
+    {
+     "fn": "app.py:_dashboard_cards",
+     "tables": [
+      "energy_days"
+     ],
+     "why": ""
+    }
+   ]
+  },
+  {
+   "path": "/history",
+   "route": "app.py:history",
+   "reads": [
+    {
+     "fn": "app.py:_build_charges_query",
+     "tables": [
+      "charges"
+     ],
+     "why": ""
+    }
+   ]
+  },
+  {
+   "path": "/trips",
+   "route": "app.py:trips_page",
+   "reads": [
+    {
+     "fn": "services/trips_service.py:_get_trips_uncached",
+     "tables": [
+      "parking_events",
+      "vehicle_trips"
+     ],
+     "why": ""
+    },
+    {
+     "fn": "services/trips_service.py:get_parking_events",
+     "tables": [
+      "parking_events"
+     ],
+     "why": ""
+    }
+   ]
+  },
+  {
+   "path": "/api/trips/export.csv",
+   "route": "app.py:trips_export_csv",
+   "reads": [
+    {
+     "fn": "services/trips_service.py:_get_trips_uncached",
+     "tables": [
+      "parking_events",
+      "vehicle_trips"
+     ],
+     "why": ""
+    }
+   ]
+  },
+  {
+   "path": "/api/trips/export.gpx",
+   "route": "app.py:trips_export_gpx",
+   "reads": [
+    {
+     "fn": "services/trips_service.py:get_parking_events",
+     "tables": [
+      "parking_events"
+     ],
+     "why": ""
+    }
+   ]
+  },
+  {
+   "path": "/report",
+   "route": "app.py:report",
+   "reads": [
+    {
+     "fn": "app.py:report",
+     "tables": [
+      "charges",
+      "vehicle_trips"
+     ],
+     "why": ""
+    }
+   ]
+  },
+  {
+   "path": "/api/report",
+   "route": "app.py:api_report",
+   "reads": [
+    {
+     "fn": "services/report_range.py:resolve_range",
+     "tables": [
+      "charges",
+      "vehicle_trips"
+     ],
+     "why": ""
+    },
+    {
+     "fn": "services/report_range.py:build_report",
+     "tables": [
+      "charges",
+      "vehicle_trips",
+      "parking_events"
+     ],
+     "why": ""
+    },
+    {
+     "fn": "services/report_range.py:_km_basis",
+     "tables": [
+      "charges",
+      "vehicle_syncs",
+      "vehicle_trips"
+     ],
+     "why": ""
+    }
+   ]
+  },
+  {
+   "path": "/report/export.pdf",
+   "route": "app.py:report_export_pdf",
+   "reads": [
+    {
+     "fn": "services/report_service.py:generate_report",
+     "tables": [
+      "energy_days"
+     ],
+     "why": ""
+    }
+   ]
+  },
+  {
+   "path": "/report/energy",
+   "route": "services/energy_days_web.py:energy_days_page",
+   "reads": [
+    {
+     "fn": "services/energy_days.py:all_rows",
+     "tables": [
+      "energy_days"
+     ],
+     "why": ""
+    }
+   ]
+  },
+  {
+   "path": "/api/stats",
+   "route": "app.py:api_stats",
+   "reads": [
+    {
+     "fn": "services/stats_service.py:get_summary_stats",
+     "tables": [
+      "charges",
+      "vehicle_syncs",
+      "thg_quotas"
+     ],
+     "why": ""
+    },
+    {
+     "fn": "services/energy_days.py:all_rows",
+     "tables": [
+      "energy_days"
+     ],
+     "why": ""
+    }
+   ]
+  },
+  {
+   "path": "/api/highlights",
+   "route": "app.py:api_highlights",
+   "reads": [
+    {
+     "fn": "services/highlights_service.py:get_highlights",
+     "tables": [
+      "charges",
+      "parking_events"
+     ],
+     "why": ""
+    }
+   ]
+  },
+  {
+   "path": "/api/vehicle/history",
+   "route": "app.py:api_vehicle_history",
+   "reads": [
+    {
+     "fn": "services/stats_service.py:get_vehicle_history",
+     "tables": [
+      "vehicle_syncs"
+     ],
+     "why": ""
+    }
+   ]
+  },
+  {
+   "path": "/vehicle/raw",
+   "route": "app.py:vehicle_raw_list",
+   "reads": [
+    {
+     "fn": "app.py:vehicle_raw_list",
+     "tables": [
+      "vehicle_syncs"
+     ],
+     "why": ""
+    }
+   ]
+  },
+  {
+   "path": "/api/range",
+   "route": "app.py:api_range",
+   "reads": [
+    {
+     "fn": "app.py:api_range",
+     "tables": [
+      "vehicle_syncs"
+     ],
+     "why": ""
+    }
+   ]
+  },
+  {
+   "path": "/api/readonly/vehicle",
+   "route": "app.py:api_readonly_vehicle",
+   "reads": [
+    {
+     "fn": "services/readonly_api.py:_vehicle_entry",
+     "tables": [
+      "vehicle_syncs"
+     ],
+     "why": ""
+    },
+    {
+     "fn": "services/readonly_api.py:_last_charge",
+     "tables": [
+      "charges"
+     ],
+     "why": ""
+    },
+    {
+     "fn": "services/readonly_api.py:_charge_times",
+     "tables": [
+      "wallbox_charges"
+     ],
+     "why": ""
+    }
+   ]
+  }
+ ],
+ "sources": [
+  {
+   "brand": "Kia / Hyundai (cloud SDK)",
+   "writes": [
+    {
+     "fn": "services/vehicle/trip_log_fetch.py:fetch_day_trip_info",
+     "tables": [
+      "vehicle_trips"
+     ]
+    },
+    {
+     "fn": "services/trip_reconcile.py:reconcile_day",
+     "tables": [
+      "parking_events",
+      "vehicle_trips"
+     ]
+    },
+    {
+     "fn": "services/trips_service.py:update_parking_from_sync",
+     "tables": [
+      "parking_events"
+     ]
+    }
+   ]
+  },
+  {
+   "brand": "Skoda (MySkoda)",
+   "writes": [
+    {
+     "fn": "services/vehicle/skoda_trip_fetch.py:fetch_skoda_trips",
+     "tables": [
+      "vehicle_trips"
+     ]
+    },
+    {
+     "fn": "services/vehicle/skoda_charging_fetch.py:fetch_skoda_charging",
+     "tables": [
+      "charges"
+     ]
+    },
+    {
+     "fn": "services/trips_service.py:update_parking_from_sync",
+     "tables": [
+      "parking_events"
+     ]
+    }
+   ]
+  },
+  {
+   "brand": "XPENG through Home Assistant",
+   "writes": [
+    {
+     "fn": "services/trips_service.py:update_parking_from_sync",
+     "tables": [
+      "parking_events"
+     ]
+    }
+   ]
+  },
+  {
+   "brand": "XPENG app / web (energy report)",
+   "writes": [
+    {
+     "fn": "services/energy_days.py:apply_import",
+     "tables": [
+      "energy_days"
+     ]
+    }
+   ]
+  },
+  {
+   "brand": "Renault and other poll-only brands",
+   "writes": [
+    {
+     "fn": "services/trips_service.py:update_parking_from_sync",
+     "tables": [
+      "parking_events"
+     ]
+    },
+    {
+     "fn": "services/trip_reconcile.py:synthesize_day",
+     "tables": [
+      "parking_events",
+      "vehicle_trips"
+     ]
+    }
+   ]
+  },
+  {
+   "brand": "Leapmotor Mate (CSV exports)",
+   "writes": [
+    {
+     "fn": "services/leapmotor_mate_import.py:import_trips",
+     "tables": [
+      "vehicle_trips"
+     ]
+    },
+    {
+     "fn": "services/leapmotor_mate_import.py:import_sessions",
+     "tables": [
+      "charges"
+     ]
+    }
+   ]
+  },
+  {
+   "brand": "XPENG Data Act file",
+   "writes": [
+    {
+     "fn": "services/data_act_apply.py:apply_plan",
+     "tables": [
+      "charges",
+      "vehicle_trips"
+     ]
+    },
+    {
+     "fn": "services/data_act_apply.py:undo_last",
+     "tables": [
+      "charges",
+      "vehicle_trips"
+     ]
+    }
+   ]
+  }
+ ],
+ "vehicle_trips_other": [
+  "app.py:create_app",
+  "app.py:_save_vehicle_sync",
+  "app.py:api_setup_save_vehicles",
+  "app.py:vehicles_delete",
+  "app.py:api_trip_sdk_create_pes",
+  "services/data_act_apply.py:make_plan",
+  "services/trips_service.py:_records_own_trips",
+  "services/vehicle/capabilities.py:observed"
+ ]
+}
