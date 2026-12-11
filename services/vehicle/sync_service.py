@@ -581,6 +581,7 @@ def _do_sync(app):
         if not targets:
             return []
         from . import login_state, pleos_key
+        from services import poll_gaps
         results = []
         for v in targets:
             # After a rejected credential no automatic sign-in until the
@@ -593,6 +594,8 @@ def _do_sync(app):
                     r = _sync_one_vehicle(app, v)
                 if r is not None:
                     results.append(r)
+                    if brand != 'homeassistant':
+                        poll_gaps.note_cloud_ok(v.id)
                     _note_vendor_block(v.id, None)
                     login_state.note_ok(v.id, brand)
                 if pleos_key.is_pleos(brand):
@@ -602,6 +605,9 @@ def _do_sync(app):
                     login_state.set_key_expires(v.id, pleos_key.expiry(v))
             except Exception as e:
                 logger.error(f"Vehicle sync [{v.name}] error: {e}")
+                if brand != 'homeassistant':      # Home Assistant keeps its own log
+                    poll_gaps.note_cloud_failed(
+                        v.id, getattr(e, 'kind', '') or type(e).__name__)
                 # v3.0.112: shared session across the fleet loop — clear any
                 # half-applied write so the next vehicle doesn't inherit a
                 # PendingRollbackError from this one's failure.

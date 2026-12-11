@@ -1209,6 +1209,8 @@
   "trips.edit_trip_start": "Trip start",
   "trips.edit_trip_start_hint": "Departure from this place",
   "trips.empty": "No trips recorded yet. Recording starts as soon as the car parks at a new location.",
+  "trips.gap": "No data {start}–{end} — query failed",
+  "trips.gap_open": "No data since {start} — query failed",
   "trips.fresh_d": "GPS {days} d ago",
   "trips.fresh_hr": "GPS {hours} h ago",
   "trips.fresh_min": "GPS {minutes} min ago",

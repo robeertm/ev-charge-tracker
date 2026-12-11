@@ -784,13 +784,16 @@ class ParkingEvent(db.Model):
 
 
 class VehicleTrip(db.Model):
-    """Individual trip as reported by the Kia/Hyundai server.
+    """Individual trip as a source reports it (Kia/Hyundai day trip list,
+    MySkoda, Leapmotor Mate trips export, Data Act import).
 
-    This is the truth source for Kia/Hyundai vehicles — the car uploads
-    a trip record at the end of every drive (unrelated to our polling)
-    and the manufacturer server caches it. `update_day_trip_info` pulls
-    the full list for a date from the same endpoint the Bluelink/UVO
-    mobile apps use — server-side, no car wake-up, no 12V drain.
+    Secondary source, see ``docs/data_paths.json``: the driving log is built
+    from pairs of ``ParkingEvent`` rows (a trip is the gap between two
+    stops). These rows fill days without stops, add minutes and speeds to a
+    paired trip, and are the km basis of the report. For Kia/Hyundai the car
+    uploads a trip record at the end of every drive (unrelated to our
+    polling) and `update_day_trip_info` pulls the list for a date from the
+    endpoint the mobile apps use — server-side, no car wake-up, no 12V drain.
 
     `start_time` is derived from (date + hhmmss) in the vehicle's local
     timezone as reported by the server; we store it as naive datetime to

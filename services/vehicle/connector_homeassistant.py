@@ -567,6 +567,7 @@ class HomeAssistantConnector(VehicleConnector):
             if n > 1:
                 ha_poll_log.finished(path, 'recovered', n, time.monotonic() - started)
                 logger.info(f"Home Assistant: read succeeded on attempt {n}/{tries}")
+            ha_poll_log.note_success(path)
             return data
 
     def _states(self) -> list:

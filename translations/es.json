@@ -1222,6 +1222,8 @@
   "trips.edit_trip_start": "Inicio del viaje",
   "trips.edit_trip_start_hint": "Salida desde este lugar",
   "trips.empty": "Aún no hay viajes registrados. El registro comienza en cuanto el coche aparca en una nueva ubicación.",
+  "trips.gap": "Sin datos {start}–{end} — consulta fallida",
+  "trips.gap_open": "Sin datos desde {start} — consulta fallida",
   "trips.fresh_d": "GPS hace {days} d",
   "trips.fresh_hr": "GPS hace {hours} h",
   "trips.fresh_min": "GPS hace {minutes} min",

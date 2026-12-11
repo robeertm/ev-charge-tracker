@@ -10,6 +10,9 @@ rotated at 256 KB with one older generation kept.
 
 One line per failed *attempt* and one closing line per read that needed
 more than one attempt (``recovered``) or never got through (``gave_up``).
+After a ``gave_up`` the first read that works again writes one ``resumed``
+line, so a run of failed polls has a known end (``services.poll_gaps`` turns
+such runs into the grey "no data" line of the driving log).
 No address, no token, no entity name is written: the reason text is
 scrubbed of anything that looks like a URL or an IP address.
 
@@ -81,8 +84,29 @@ def attempt_failed(path_: str, n: int, of: int, kind: str, seconds: float, reaso
 
 def finished(path_: str, outcome: str, attempts: int, seconds: float) -> None:
     """``outcome``: 'recovered' (a later attempt got through) or 'gave_up'."""
+    global _failing
+    if outcome == 'gave_up':
+        _failing = True
     _write({'t': _stamp(), 'ev': outcome, 'path': path_, 'tries': attempts,
             's': round(float(seconds), 1)})
+
+
+_failing = None            # None = not looked up yet; True after a gave_up, False after a resumed
+
+
+def note_success(path_: str) -> None:
+    """A read worked. Writes one ``resumed`` line, and only after a ``gave_up``."""
+    global _failing
+    if _failing is None:
+        _failing = False
+        for rec in _lines():
+            if rec.get('ev') == 'gave_up':
+                _failing = True
+            elif rec.get('ev') == 'resumed':
+                _failing = False
+    if _failing:
+        _failing = False
+        _write({'t': _stamp(), 'ev': 'resumed', 'path': path_})
 
 
 def _lines():

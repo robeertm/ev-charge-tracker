@@ -1222,6 +1222,8 @@
   "trips.edit_trip_start": "Début du trajet",
   "trips.edit_trip_start_hint": "Départ de cet endroit",
   "trips.empty": "Aucun trajet enregistré. L'enregistrement démarre dès que la voiture se gare à un nouvel endroit.",
+  "trips.gap": "Pas de données {start}–{end} — requête échouée",
+  "trips.gap_open": "Pas de données depuis {start} — requête échouée",
   "trips.fresh_d": "GPS il y a {days} j",
   "trips.fresh_hr": "GPS il y a {hours} h",
   "trips.fresh_min": "GPS il y a {minutes} min",

@@ -1222,6 +1222,8 @@
   "trips.edit_trip_start": "Fahrtbeginn",
   "trips.edit_trip_start_hint": "Abfahrt von diesem Ort",
   "trips.empty": "Noch keine Fahrten erfasst. Sobald das Auto an einem neuen Ort parkt, beginnt die Aufzeichnung.",
+  "trips.gap": "Keine Daten {start}–{end} — Abfrage fehlgeschlagen",
+  "trips.gap_open": "Keine Daten seit {start} — Abfrage fehlgeschlagen",
   "trips.fresh_d": "GPS vor {days} Tagen",
   "trips.fresh_hr": "GPS vor {hours} h",
   "trips.fresh_min": "GPS vor {minutes} min",

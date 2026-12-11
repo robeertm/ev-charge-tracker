@@ -1222,6 +1222,8 @@
   "trips.edit_trip_start": "Inizio del viaggio",
   "trips.edit_trip_start_hint": "Partenza da questo luogo",
   "trips.empty": "Nessun viaggio registrato. La registrazione inizia non appena lauto parcheggia in un nuovo luogo.",
+  "trips.gap": "Nessun dato {start}–{end} — richiesta non riuscita",
+  "trips.gap_open": "Nessun dato da {start} — richiesta non riuscita",
   "trips.fresh_d": "GPS {days} g fa",
   "trips.fresh_hr": "GPS {hours} h fa",
   "trips.fresh_min": "GPS {minutes} min fa",

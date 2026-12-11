@@ -143,7 +143,16 @@
                 <tbody>
                 {% set _veh_by_id = {} %}
                 {% for v in fleet_vehicles %}{% set _ = _veh_by_id.update({v.id: v}) %}{% endfor %}
-                {% for tr in trips %}
+                {% for row in trip_rows %}
+                {% if row.gap %}
+                    {# A stretch in which no query got through: a quiet line, not an alarm. #}
+                    <tr class="trip-gap" data-gap-from="{{ row.gap.sort }}">
+                        <td colspan="{{ 8 if active_vehicle_filter == 'all' else 7 }}" class="small text-muted py-1">
+                            <i class="bi bi-wifi-off me-1"></i>{% if row.gap.ongoing %}{{ t('trips.gap_open', start=row.gap['from']) }}{% else %}{{ t('trips.gap', start=row.gap['from'], end=row.gap['to']) }}{% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    {% set tr = row.trip %}
                     {% set _dep = tr.from.departed_at or '' %}
                     {% set _arr = tr.to.arrived_at or '' %}
                     {# The tooltip names where the trip's statistics came from. #}
@@ -221,6 +230,7 @@
                             {% endif %}
                         </td>
                     </tr>
+                {% endif %}
                 {% else %}
                     <tr><td colspan="{{ 8 if active_vehicle_filter == 'all' else 7 }}" class="text-center text-muted py-4">{{ t('trips.empty') }}</td></tr>
                 {% endfor %}

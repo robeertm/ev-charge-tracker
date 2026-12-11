@@ -33,6 +33,7 @@ Read this as: page or API, the function that serves it, then the functions that 
 | `/history` | `app.py:history` | `app.py:_build_charges_query` | `charges` |
 | `/trips` | `app.py:trips_page` | `services/trips_service.py:_get_trips_uncached` | `parking_events`, `vehicle_trips` |
 |  |  | `services/trips_service.py:get_parking_events` | `parking_events` |
+|  |  | `services/poll_gaps.py:_inside_one_stop` | `parking_events` |
 | `/api/trips/export.csv` | `app.py:trips_export_csv` | `services/trips_service.py:_get_trips_uncached` | `parking_events`, `vehicle_trips` |
 | `/api/trips/export.gpx` | `app.py:trips_export_gpx` | `services/trips_service.py:get_parking_events` | `parking_events` |
 | `/report` | `app.py:report` | `app.py:report` | `charges`, `vehicle_trips` |

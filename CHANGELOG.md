@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+- **Driving log: a stretch without data is shown instead of missing silently.** When two or more polls in a row of a car's source failed (Home Assistant reads, cloud polls) and no read got through in between, the list shows one thin grey line between the stops, e.g. "No data 15:38–16:05 — query failed", in all six languages. No alarm, no banner. Nothing is shown when the whole window lies inside one stop of the car (parked, nothing can have been missed), for sources that are not polled (XPENG live/push, imports, typed-in data) or for single failures. The facts come from the existing `poll_errors.log` (Home Assistant) and a small sibling file `poll_failures.log` for cloud sources (error kind only, same size limit with one older generation); no table, no migration. Both files now also write one `resumed` line when the first read works again, which gives a run its end. Older stretches than the files hold are simply no longer shown.
+
+### Changed
+- The `VehicleTrip` docstring no longer calls the table the "truth source"; it now matches the data-path map (secondary source, the driving log is built from stops).
+
 ## v3.0.237 (2026-12-10)
 
 ### Added

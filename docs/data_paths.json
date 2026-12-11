@@ -120,6 +120,13 @@
       "parking_events"
      ],
      "why": ""
+    },
+    {
+     "fn": "services/poll_gaps.py:_inside_one_stop",
+     "tables": [
+      "parking_events"
+     ],
+     "why": "Grey 'no data' lines between stops: runs of failed polls come from poll_errors.log / poll_failures.log (files, no table); parking_events only tells whether the car stood still through the window."
     }
    ]
   },

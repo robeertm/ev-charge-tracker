@@ -1222,6 +1222,8 @@
   "trips.edit_trip_start": "Begin van de rit",
   "trips.edit_trip_start_hint": "Vertrek vanaf deze plek",
   "trips.empty": "Nog geen ritten geregistreerd. Registratie begint zodra de auto op een nieuwe locatie parkeert.",
+  "trips.gap": "Geen gegevens {start}–{end} — opvraag mislukt",
+  "trips.gap_open": "Geen gegevens sinds {start} — opvraag mislukt",
   "trips.fresh_d": "GPS {days} d geleden",
   "trips.fresh_hr": "GPS {hours} u geleden",
   "trips.fresh_min": "GPS {minutes} min geleden",

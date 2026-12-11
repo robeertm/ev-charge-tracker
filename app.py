@@ -7557,6 +7557,33 @@ def register_routes(app):
             'message': 'Update wird installiert. Die App startet in wenigen Sekunden neu.',
         })
 
+    def _trip_rows_with_gaps(trips, vehicle_id):
+        """The driving log rows, newest first: every trip plus a quiet grey line for each
+        stretch in which the source could not be read (``services.poll_gaps``).
+        A gap older than the oldest trip on the page is left out. Never raises."""
+        rows = [{'gap': None, 'trip': tr} for tr in trips]
+        try:
+            from services import poll_gaps
+            from models.database import Vehicle as _V
+            key = lambda t: t['from'].get('departed_at') or t['to'].get('arrived_at') or ''
+            if not trips:
+                return rows
+            oldest = min(key(t) for t in trips)
+            ha_ids = [v.id for v in _V.query.filter_by(is_archived=False, api_brand='homeassistant')]
+            shown = None if vehicle_id is None else {vehicle_id}
+            parts = []
+            for g in poll_gaps.gaps(shown, ha_ids):
+                d = poll_gaps.describe(g)
+                if d['sort'] >= oldest:
+                    parts.append({'gap': d, 'trip': None})
+            if parts:
+                rows = rows + parts
+                rows.sort(key=lambda r: r['gap']['sort'] if r['gap'] else key(r['trip']),
+                          reverse=True)
+        except Exception as e:                      # a hint must never break the page
+            logger.warning(f"trips_page: gap lines skipped: {e}")
+        return rows
+
     # ── TRIPS / FAHRTENBUCH ────────────────────────────────────
     @app.route('/trips')
     def trips_page():
@@ -7607,6 +7634,7 @@ def register_routes(app):
             events = [e for e in events if e.vehicle_id == _vid]
         summary = get_trip_summary(vehicle_id=_vid)
         locations = _load_locations()
+        trip_rows = _trip_rows_with_gaps(trips, _vid)
 
         # Freshness info for the UI
         # Both of these describe ONE car. Unfiltered, the trips page
@@ -7627,7 +7655,7 @@ def register_routes(app):
         return render_template('trips.html',
                                gps_freshness=gps_freshness,
                                vehicle_brand=_brand_tp,
-                               trips=trips, events=[
+                               trips=trips, trip_rows=trip_rows, events=[
                                    {'id': e.id, 'arrived_at': e.arrived_at.isoformat(),
                                     'departed_at': e.departed_at.isoformat() if e.departed_at else None,
                                     'lat': e.lat, 'lon': e.lon, 'label': e.label,
