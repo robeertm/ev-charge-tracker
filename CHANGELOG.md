@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.241 (2026-12-11)
+
 ### Fixed
 - **Driving log map: every marker has a 44 px tap zone and the map credit no longer carries the library link.** Cluster bubbles are 44 px, single stops sit in an invisible 44 px zone around the small dot, and the trip, split and edit maps show only the OpenStreetMap credit. The layout measurement of the trips page now ends with two documented exceptions (the map tile pane, which is wider than its frame by design, and repeated place names in the trip table) instead of ten. New test keeps the map inside its frame at 390 px.
 
