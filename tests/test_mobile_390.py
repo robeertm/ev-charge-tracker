@@ -135,3 +135,34 @@ def test_phone_layout_in_every_language(phone_app):
                 problems += [f'{where} input below 16 px: {x}' for x in r['inputs']]
         browser.close()
     assert not problems, '\n'.join(sorted(set(problems))[:40])
+
+
+def test_trips_map_fits_frame_and_markers_are_tappable(phone_app):
+    """The trips map never exceeds the page, its markers have a 44 px tap zone
+    and the library link is gone from the attribution (v3.0.240)."""
+    base, data_dir = phone_app
+    _set_language(data_dir, 'en')
+    with sync_api.sync_playwright() as p:
+        try:
+            browser = p.chromium.launch()
+        except Exception:
+            pytest.skip('no Chromium available')
+        ctx = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True)
+        ctx.route('**://*.tile.openstreetmap.org/**', lambda route: route.abort())
+        page = ctx.new_page()
+        page.goto(base + '/trips', wait_until='load', timeout=60000)
+        page.wait_for_selector('#tripsMap .leaflet-marker-icon', timeout=20000)
+        r = page.evaluate("""() => {
+          const m = document.querySelector('#tripsMap').getBoundingClientRect();
+          const vw = document.documentElement.clientWidth;
+          return {left: m.left, right: m.right, vw,
+                  overflow: document.documentElement.scrollWidth - vw,
+                  small: [...document.querySelectorAll('#tripsMap .leaflet-marker-icon')]
+                    .map(e => e.getBoundingClientRect()).filter(b => b.width < 43.5 || b.height < 43.5).length,
+                  links: [...document.querySelectorAll('#tripsMap .leaflet-control-attribution a')].map(a => a.textContent)};
+        }""")
+        browser.close()
+    assert r['left'] >= -1 and r['right'] <= r['vw'] + 1, r
+    assert r['overflow'] <= 1, r
+    assert r['small'] == 0, r
+    assert 'Leaflet' not in r['links'], r

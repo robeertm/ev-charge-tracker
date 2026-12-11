@@ -7,6 +7,11 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet.markercluster-1.5.3/MarkerCluster.Default.css') }}" />
 <script src="{{ url_for('static', filename='vendor/leaflet.markercluster-1.5.3/leaflet.markercluster.js') }}"></script>
 <style>
+.trip-marker { display:flex; align-items:center; justify-content:center; }
+.trip-dot { width:14px; height:14px; border-radius:50%; border:2px solid white; box-shadow:0 0 4px rgba(0,0,0,0.5); }
+.marker-cluster-small, .marker-cluster-medium, .marker-cluster-large { width:44px !important; height:44px !important; }
+.marker-cluster > div { width:34px; height:34px; margin:5px; }
+.marker-cluster > div > span { line-height:34px; }
 /* Mobile-friendly trip edit modal. v3.0.62: footer-reachability fix
    for iOS Safari portrait mode.
    - modal-dialog-scrollable: body scrolls inside the dialog, footer
@@ -123,7 +128,7 @@
         <span class="fw-bold"><i class="bi bi-map"></i> {{ t('trips.map_title') }}</span>
     </div>
     <div class="card-body p-0">
-        <div id="tripsMap" style="height:420px;"></div>
+        <div id="tripsMap" style="height:420px;" data-layout-ok="Leaflet map: the tile pane is wider than the frame by design, the frame clips it and the map pans"></div>
     </div>
 </div>
 
@@ -132,7 +137,7 @@
     <div class="card-header bg-white fw-bold"><i class="bi bi-list-ol"></i> {{ t('trips.list_title') }}</div>
     <div class="card-body p-0">
         <div class="table-responsive">
-            <table class="table table-sm table-hover mb-0">
+            <table class="table table-sm table-hover mb-0" data-layout-ok="Rows are different trips; a place name repeats when trips share a place">
                 <thead>
                     <tr>
                         <th>{{ t('trips.col_when') }}</th>
@@ -587,6 +592,7 @@
     function ensureMap() {
         if (map) return;
         map = L.map('tripSplitMap').setView([51.1, 13.7], 13);
+        map.attributionControl.setPrefix(false);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenStreetMap', maxZoom: 19,
         }).addTo(map);
@@ -980,12 +986,19 @@
     if (!events.length) return;
 
     const map = L.map('tripsMap');
+    map.attributionControl.setPrefix(false);   // OpenStreetMap credit stays; the library link is not required
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap',
         maxZoom: 19,
     }).addTo(map);
 
-    const cluster = L.markerClusterGroup();
+    const cluster = L.markerClusterGroup({
+        iconCreateFunction: c => L.divIcon({
+            html: '<div><span>' + c.getChildCount() + '</span></div>',
+            className: 'marker-cluster marker-cluster-' + (c.getChildCount() < 10 ? 'small' : c.getChildCount() < 100 ? 'medium' : 'large'),
+            iconSize: [44, 44],
+        }),
+    });
     const bounds = [];
 
     events.forEach(e => {
@@ -994,8 +1007,9 @@
                      : e.label === 'favorite' ? 'blue' : 'gray';
         const icon = L.divIcon({
             className: 'trip-marker',
-            html: '<div style="background:' + colour + ';width:14px;height:14px;border-radius:50%;border:2px solid white;box-shadow:0 0 4px rgba(0,0,0,0.5);"></div>',
-            iconSize: [14, 14],
+            // 44 px invisible tap zone around the 14 px dot (v3.0.240)
+            html: '<div class="trip-dot" style="background:' + colour + ';"></div>',
+            iconSize: [44, 44],
         });
         const marker = L.marker([e.lat, e.lon], { icon: icon });
         const when = e.arrived_at ? new Date(e.arrived_at).toLocaleString('de') : '—';
@@ -1326,6 +1340,7 @@
     function ensureMap() {
         if (map) return;
         map = L.map('tripEditMap').setView([51.1, 13.7], 13);
+        map.attributionControl.setPrefix(false);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenStreetMap',
             maxZoom: 19,
