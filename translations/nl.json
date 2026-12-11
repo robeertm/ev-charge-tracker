@@ -1227,6 +1227,8 @@
   "trips.fresh_d": "GPS {days} d geleden",
   "trips.fresh_hr": "GPS {hours} u geleden",
   "trips.fresh_min": "GPS {minutes} min geleden",
+  "trips.position_age_hr": "Positie {hours} u oud",
+  "trips.position_age_min": "Positie {minutes} min oud",
   "trips.home": "Thuis",
   "trips.home_work": "Woon-werk",
   "trips.list_title": "Ritten",

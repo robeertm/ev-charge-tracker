@@ -139,6 +139,37 @@ def _position_stamp(sync) -> Optional[datetime]:
     return to_local_naive(v) if v else None
 
 
+POSITION_AGE_MIN_SHOWN = 5
+
+
+def position_age_minutes(sync, now=None) -> Optional[int]:
+    """Age in whole minutes of the car's coordinate, for the "Position vor
+    18 min" hint; ``None`` when nothing should be shown.
+
+    Only for sources that record when the position last changed (Home
+    Assistant: ``position_changed_at``); push and live sources are untouched.
+    Quiet for a fresh position (5 min or less) and for a parked, quiet car:
+    one that reports standing, or whose odometer has not moved since the
+    position changed (an unchanged coordinate is then simply correct)."""
+    if sync is None:
+        return None
+    stamp = _position_stamp(sync)
+    if stamp is None:
+        return None
+    from services.vehicle.gps_time import to_local_naive
+    now = now or datetime.now()
+    age = (now - stamp).total_seconds() / 60.0
+    if age <= POSITION_AGE_MIN_SHOWN:
+        return None
+    if reports_standing(sync):
+        return None
+    odo_at = _raw_dict(sync).get('odometer_changed_at')
+    odo_at = to_local_naive(odo_at) if odo_at else None
+    if odo_at is not None and odo_at <= stamp:
+        return None
+    return int(age)
+
+
 def _raw_dict(sync) -> dict:
     raw = getattr(sync, 'raw_json', None)
     if not raw:

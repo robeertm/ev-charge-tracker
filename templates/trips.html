@@ -95,8 +95,13 @@
             {% endif %}
             <a href="/api/trips/export.csv" class="btn btn-sm btn-outline-secondary"><i class="bi bi-filetype-csv"></i> CSV</a>
             <a href="/api/trips/export.gpx" class="btn btn-sm btn-outline-secondary"><i class="bi bi-geo"></i> GPX</a>
+            {% if position_age_min %}
+            <span class="ms-auto small text-muted" id="positionAge"><i class="bi bi-clock-history"></i>
+                {% if position_age_min < 60 %}{{ t('trips.position_age_min', minutes=position_age_min) }}{% else %}{{ t('trips.position_age_hr', hours=(position_age_min // 60)) }}{% endif %}
+            </span>
+            {% endif %}
             {% if gps_freshness %}
-            <span class="ms-auto small text-muted">
+            <span class="{{ '' if position_age_min else 'ms-auto ' }}small text-muted">
                 <i class="bi bi-geo-alt-fill"></i>
                 {% if gps_freshness.minutes_ago < 60 %}
                     {{ t('trips.fresh_min', minutes=gps_freshness.minutes_ago) }}

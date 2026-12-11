@@ -1227,6 +1227,8 @@
   "trips.fresh_d": "GPS il y a {days} j",
   "trips.fresh_hr": "GPS il y a {hours} h",
   "trips.fresh_min": "GPS il y a {minutes} min",
+  "trips.position_age_hr": "Position d'il y a {hours} h",
+  "trips.position_age_min": "Position d'il y a {minutes} min",
   "trips.home": "Domicile",
   "trips.home_work": "Trajets domicile-travail",
   "trips.list_title": "Trajets",

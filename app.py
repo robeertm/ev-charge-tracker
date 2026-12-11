@@ -6944,6 +6944,13 @@ def register_routes(app):
             'age_seconds': age,
         })
 
+    def _position_age_for(sync):
+        try:
+            from services.trips_service import position_age_minutes
+            return position_age_minutes(sync)
+        except Exception:
+            return None
+
     @app.route('/api/vehicle/status')
     def api_vehicle_status():
         """Fetch current vehicle status with full details.
@@ -7058,6 +7065,7 @@ def register_routes(app):
                 'location_lat': s.location_lat,
                 'location_lon': s.location_lon,
                 'last_updated': s.last_updated,
+                'position_age_min': _position_age_for(sync),
                 'vehicle_name': s.vehicle_name,
                 'vehicle_model': s.vehicle_model,
                 'doors': {
@@ -7655,8 +7663,20 @@ def register_routes(app):
                 'minutes_ago': int((datetime.now() - last_with_gps.timestamp).total_seconds() / 60),
             }
 
+        _pos_age = None
+        try:
+            from services.trips_service import position_age_minutes
+            _last_any = VehicleSync.query
+            if _vid_tp is not None:
+                _last_any = _last_any.filter(VehicleSync.vehicle_id == _vid_tp)
+            _pos_age = position_age_minutes(
+                _last_any.order_by(VehicleSync.timestamp.desc()).first())
+        except Exception as e:
+            logger.warning(f"trips_page position age failed: {e}")
+
         return render_template('trips.html',
                                gps_freshness=gps_freshness,
+                               position_age_min=_pos_age,
                                vehicle_brand=_brand_tp,
                                trips=trips, trip_rows=trip_rows, events=[
                                    {'id': e.id, 'arrived_at': e.arrived_at.isoformat(),

@@ -1227,6 +1227,8 @@
   "trips.fresh_d": "GPS vor {days} Tagen",
   "trips.fresh_hr": "GPS vor {hours} h",
   "trips.fresh_min": "GPS vor {minutes} min",
+  "trips.position_age_hr": "Position vor {hours} h",
+  "trips.position_age_min": "Position vor {minutes} min",
   "trips.home": "Zuhause",
   "trips.home_work": "Pendelweg",
   "trips.list_title": "Fahrten",

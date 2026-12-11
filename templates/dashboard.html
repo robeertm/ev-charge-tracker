@@ -256,6 +256,8 @@
         open: '{{ t("dash.open") }}',
         climate_off: '{{ t("dash.climate_off") }}',
         vehicle_prefix: '{{ t("dash.vehicle_prefix") }}',
+        pos_age_min: {{ t('trips.position_age_min', minutes='{n}')|tojson }},
+        pos_age_hr: {{ t('trips.position_age_hr', hours='{n}')|tojson }},
         api_prefix: '{{ t("dash.api_prefix") }}',
         trunk: '{{ t("dash.trunk") }}',
         hood: '{{ t("dash.hood") }}',
@@ -367,6 +369,11 @@
         }
         let updParts = [];
         if (d.last_updated) updParts.push(T.vehicle_prefix + ' ' + new Date(d.last_updated).toLocaleString('de'));
+        if (d.position_age_min != null) {
+            updParts.push(d.position_age_min < 60
+                ? T.pos_age_min.replace('{n}', d.position_age_min)
+                : T.pos_age_hr.replace('{n}', Math.floor(d.position_age_min / 60)));
+        }
         if (d.api_calls_today) updParts.push(T.api_prefix + ' ' + d.api_calls_today + '/200');
         document.getElementById('vUpdated').innerHTML = '<span class="text-muted">' + updParts.join(' · ') + '</span>';
         tidyTiles();

@@ -1214,6 +1214,8 @@
   "trips.fresh_d": "GPS {days} d ago",
   "trips.fresh_hr": "GPS {hours} h ago",
   "trips.fresh_min": "GPS {minutes} min ago",
+  "trips.position_age_hr": "Position {hours} h old",
+  "trips.position_age_min": "Position {minutes} min old",
   "trips.home": "Home",
   "trips.home_work": "Commute",
   "trips.list_title": "Trips",

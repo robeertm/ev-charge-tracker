@@ -1227,6 +1227,8 @@
   "trips.fresh_d": "GPS {days} g fa",
   "trips.fresh_hr": "GPS {hours} h fa",
   "trips.fresh_min": "GPS {minutes} min fa",
+  "trips.position_age_hr": "Posizione di {hours} h fa",
+  "trips.position_age_min": "Posizione di {minutes} min fa",
   "trips.home": "Casa",
   "trips.home_work": "Pendolarismo",
   "trips.list_title": "Viaggi",

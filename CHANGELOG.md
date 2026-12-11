@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- **"Position 18 min old" hint.** For Home Assistant sources the age of the car's coordinate (when latitude/longitude last changed) now shows as a small grey line in the dashboard vehicle card and in the driving-log toolbar, so a stale position is recognised before acting on it. Quiet when the position is 5 minutes old or less, and for a parked, quiet car (reports standing, or odometer unchanged since the position changed). Push and live sources are untouched. All six languages.
+
 ## v3.0.239 (2026-12-11)
 
 ### Fixed
