@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.239 (2026-12-11)
+
 ### Fixed
 - **Driving log: a drive whose destination never got a fresh position no longer ends as a ten-minute "place unknown" hop.** Measured on a Home Assistant XPENG: after an 18 km commute the integration delivered one reading (odometer +18 km, car parked) but kept the coordinate of home from before the drive, and no new position came for hours. The stop was rightly opened without a place, but three things were wrong around it:
   - The departure came out 20 minutes late: the car was already driving (state "Escalated") while its data stayed frozen, and every unchanged poll during the drive still counted as "seen standing at home". An unchanged poll now proves the stop only up to its own data stamp when the source says the car is awake and not parked. Sources without a state word behave as before.
