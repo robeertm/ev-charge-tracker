@@ -812,14 +812,57 @@ def _ankunft_anker(geschlossen, sync):
     # is the newest stamp of the snapshot and may be a later battery report.
     erfasst = _positionszeit(sync) or getattr(sync, 'captured_at', None)
     abfrage = sync.timestamp
-    if not isinstance(erfasst, datetime) or abfrage is None:
+    if abfrage is None:
         return abfrage
     ab = getattr(geschlossen, 'departed_at', None)
     if ab is None:
         return abfrage
+    if not isinstance(erfasst, datetime):
+        # v3.0.238: a source that says when its odometer reached the new
+        # reading (Home Assistant ``last_changed``) and reports the car
+        # standing at this poll dates the arrival there: the drive ended with
+        # its last kilometre. Measured 11.12.2026: odometer 736 at 06:43:21,
+        # the poll at 06:50:15 showed the car parked — the stop began seven
+        # minutes before the poll. A poll that shows the car still driving
+        # keeps the poll time (the drive may go on).
+        erfasst = _odometer_changed_at(getattr(sync, 'raw_json', None))
+        if not isinstance(erfasst, datetime) or not reports_standing(sync):
+            return abfrage
     if ab < erfasst <= abfrage:
         return erfasst
     return abfrage
+
+
+def _data_time(sync) -> Optional[datetime]:
+    """The source's own data stamp of a poll (Home Assistant XPENG:
+    ``last_data_update``), naive local — or None."""
+    from services.vehicle.gps_time import to_local_naive
+    v = _raw_dict(sync).get('data_time')
+    return to_local_naive(v) if v else None
+
+
+def unchanged_poll_proves_until(seen_at, seen_sync):
+    """How far an UNCHANGED poll proves the car still stood at its stop.
+
+    Normally up to the poll time: the odometer did not move. But a source
+    that names its state can say the car is awake and NOT parked while its
+    data stays frozen. Measured 11.12.2026 on an XPENG via Home Assistant:
+    the car left at about 06:23 (state 'Escalated' from 06:23:10), the
+    integration delivered no new reading until it arrived (06:43:20), so the
+    polls at 06:30 and 06:40 still showed the old odometer with data from
+    05:51 — and the stop was confirmed until 06:40, the 18 km drive squeezed
+    into ten minutes. Such a poll proves the stop only up to its data stamp.
+    ``seen_sync`` is the (unsaved) sync built from that poll.
+    """
+    if seen_at is None or seen_sync is None:
+        return seen_at
+    word = _status_word(seen_sync)
+    if not word or word in PARKED_STATUSES:
+        return seen_at
+    data_at = _data_time(seen_sync)
+    if data_at is None or data_at >= seen_at:
+        return seen_at
+    return data_at
 
 
 def _gesehen_um(open_evt, sync, seen_at):
@@ -837,12 +880,15 @@ def _gesehen_um(open_evt, sync, seen_at):
     return seen_at if seen_at > sync.timestamp else sync.timestamp
 
 
-def update_parking_from_sync(sync, seen_at=None) -> Optional[ParkingEvent]:
+def update_parking_from_sync(sync, seen_at=None, seen_sync=None) -> Optional[ParkingEvent]:
     """Hook called from _save_vehicle_sync after a new sync row is created.
 
     ``seen_at`` (optional): the poll time of an UNCHANGED poll (no new row).
     It only extends ``last_seen_at`` of the open stop — see ``_gesehen_um``.
-    ``None`` keeps the behaviour exactly as before.
+    ``None`` keeps the behaviour exactly as before. ``seen_sync`` (optional):
+    the unsaved sync of that poll; a car awake and not parked with frozen
+    data proves the stop only up to its data stamp
+    (``unchanged_poll_proves_until``).
 
     Decides whether to:
     - Open a new ParkingEvent (car arrived somewhere new)
@@ -858,6 +904,7 @@ def update_parking_from_sync(sync, seen_at=None) -> Optional[ParkingEvent]:
     """
     if sync is None:
         return None
+    seen_at = unchanged_poll_proves_until(seen_at, seen_sync)
 
     veh_id = getattr(sync, 'vehicle_id', None)
     open_evt_q = ParkingEvent.query.filter(ParkingEvent.departed_at.is_(None))
@@ -1080,6 +1127,16 @@ def update_parking_from_sync(sync, seen_at=None) -> Optional[ParkingEvent]:
                 if (this_odo is not None and prev_odo is not None
                         and this_odo - prev_odo >= 1):
                     teleport = True
+                    # v3.0.238: the car drove on from the placeholder, and
+                    # the source says the position changed after that drive
+                    # (``_position_stamp``; ``_is_fresh_gps`` checked it) —
+                    # it came back, no echo. Measured: home → unknown → home,
+                    # the evening at home stayed unknown.
+                    if (_position_stamp(sync) is not None
+                            and this_odo is not None
+                            and sync.odometer_km is not None
+                            and sync.odometer_km - this_odo >= 1):
+                        teleport = False
         flip = False
         if not teleport:
             from models.database import VehicleSync
@@ -2703,6 +2760,13 @@ def _get_trips_uncached(limit: Optional[int] = None,
         mark_charging_stops(trips)
     except Exception as e:
         logger.debug(f"charging stops not marked: {e}")
+    # v3.0.238: an unknown stop the same drive always led to shows that
+    # place, marked as an estimate.
+    try:
+        mark_route_estimates(trips)
+    except Exception as e:
+        db.session.rollback()
+        logger.debug(f"route estimates not marked: {e}")
     return trips
 
 
@@ -3143,6 +3207,154 @@ def heal_unknown_stops(vehicle_id=None, days: float = HEAL_UNKNOWN_DAYS,
 def _valid_coord(evt) -> bool:
     return (evt.label != 'unknown' and evt.lat is not None and evt.lon is not None
             and not (abs(evt.lat) < 1e-9 and abs(evt.lon) < 1e-9))
+
+
+# An ``unknown`` stop (no fresh position after the car parked) may show the
+# place the very same drive always led to — marked as an estimate, never
+# stored. Measured 11.12.2026 on an XPENG via Home Assistant: the integration
+# sent no coordinate at all after the morning commute, while the four commutes
+# before from the same start had 17 km each and all ended at the same saved
+# place (this one 18 km).
+ROUTE_MIN_MATCHES = 3
+ROUTE_KM_TOLERANCE = 1
+ROUTE_HISTORY_DAYS = 90
+
+
+def _place_key(evt):
+    """What makes two stops 'the same place' for the route estimate."""
+    if evt is None or not _valid_coord(evt):
+        return None
+    if evt.label in ('home', 'work'):
+        return (evt.label,)
+    if evt.label == 'favorite' and evt.favorite_name:
+        return ('favorite', evt.favorite_name)
+    return ('at', float(evt.lat), float(evt.lon))
+
+
+def _same_place_key(a, b) -> bool:
+    if a is None or b is None:
+        return False
+    if a[0] == 'at' and b[0] == 'at':
+        return _haversine_m(a[1], a[2], b[1], b[2]) <= NAMED_PLACE_M
+    return a == b
+
+
+def _leg_km(a, b):
+    start = a.odometer_departed if a.odometer_departed is not None else a.odometer_arrived
+    if start is None or b.odometer_arrived is None:
+        return None
+    return b.odometer_arrived - start
+
+
+def _route_vote(matches):
+    """The one place every matching drive ended at, ``False`` when they
+    disagree, ``None`` when there are too few to say."""
+    if not matches:
+        return None
+    key = _place_key(matches[-1])
+    if not all(_same_place_key(_place_key(m), key) for m in matches):
+        return False
+    return matches[-1] if len(matches) >= ROUTE_MIN_MATCHES else None
+
+
+def route_place_estimates(vehicle_id, stop_ids) -> dict:
+    """Estimated places for ``unknown`` stops from the car's own routine.
+
+    A stop counts when the drive INTO it started at a known place and every
+    one of at least ``ROUTE_MIN_MATCHES`` earlier drives from that place with
+    the same distance (± ``ROUTE_KM_TOLERANCE`` km, the integer odometer)
+    ended at one and the same place — and, where the drive OUT of it is
+    known too, that side agrees (same rule backwards). One drive of the same
+    length that went elsewhere and there is no estimate. Returns
+    ``{stop_id: ParkingEvent of the latest matching destination}``.
+    """
+    ids = {i for i in stop_ids if i is not None}
+    if not ids:
+        return {}
+    first = (db.session.query(db.func.min(ParkingEvent.arrived_at))
+             .filter(ParkingEvent.id.in_(ids)).scalar())
+    if first is None:
+        return {}
+    # The history is the car's own, the days before the earliest such stop
+    # (and everything after it).
+    q = ParkingEvent.query.filter(
+        ParkingEvent.arrived_at >= first - timedelta(days=ROUTE_HISTORY_DAYS))
+    if vehicle_id is not None:
+        q = q.filter(ParkingEvent.vehicle_id == vehicle_id)
+    stops = q.order_by(ParkingEvent.arrived_at.asc(), ParkingEvent.id.asc()).all()
+    legs = []
+    for a, b in zip(stops, stops[1:]):
+        km = _leg_km(a, b) if a.departed_at is not None else None
+        if km is not None and km >= 1:
+            legs.append((a, b, km))
+    out = {}
+    for i, u in enumerate(stops):
+        if u.id not in ids or u.label != 'unknown':
+            continue
+        votes = []
+        prev = stops[i - 1] if i > 0 else None
+        if prev is not None and prev.departed_at is not None:
+            k_from, km_in = _place_key(prev), _leg_km(prev, u)
+            if k_from is not None and km_in is not None and km_in >= 1:
+                votes.append(_route_vote([
+                    b for a, b, km in legs
+                    if b is not u and _place_key(b) is not None
+                    and abs(km - km_in) <= ROUTE_KM_TOLERANCE
+                    and _same_place_key(_place_key(a), k_from)]))
+        nxt = stops[i + 1] if i + 1 < len(stops) else None
+        if nxt is not None and u.departed_at is not None:
+            k_to, km_out = _place_key(nxt), _leg_km(u, nxt)
+            if k_to is not None and km_out is not None and km_out >= 1:
+                votes.append(_route_vote([
+                    a for a, b, km in legs
+                    if a is not u and _place_key(a) is not None
+                    and abs(km - km_out) <= ROUTE_KM_TOLERANCE
+                    and _same_place_key(_place_key(b), k_to)]))
+        if any(v is False for v in votes):
+            continue
+        places = [v for v in votes if v is not None]
+        if not places:
+            continue
+        if not all(_same_place_key(_place_key(p), _place_key(places[0])) for p in places):
+            continue
+        out[u.id] = places[0]
+    return out
+
+
+def mark_route_estimates(trips) -> None:
+    """Put the estimated place (``route_place_estimates``) on driving-log
+    endpoints that are ``unknown`` stops; the endpoint says ``estimated``."""
+    wanted = {}
+    for tr in trips:
+        if tr.get('source') != 'polled':
+            continue
+        for side in ('from', 'to'):
+            ep = tr.get(side) or {}
+            if ep.get('id') and ep.get('label') == 'unknown':
+                wanted.setdefault(tr.get('vehicle_id'), set()).add(ep['id'])
+    if not wanted:
+        return
+    found = {}
+    for vid, ids in wanted.items():
+        found.update(route_place_estimates(vid, ids))
+    if not found:
+        return
+    for tr in trips:
+        if tr.get('source') != 'polled':
+            continue
+        for side in ('from', 'to'):
+            ep = tr.get(side) or {}
+            src = found.get(ep.get('id')) if ep.get('label') == 'unknown' else None
+            if src is None:
+                continue
+            ep.update({
+                'label': src.label,
+                'name': (None if src.label in ('home', 'work')
+                         else (src.favorite_name if src.favorite_name != '_synth' else None)),
+                'address': src.address if src.label == 'other' else None,
+                'lat': src.lat, 'lon': src.lon,
+                'estimated': True,
+            })
 
 
 def _source_reports_live_speed(vehicle_id, now) -> bool:

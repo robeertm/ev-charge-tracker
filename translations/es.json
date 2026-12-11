@@ -1292,6 +1292,7 @@
   "trips.total_km": "{u_dist} total",
   "trips.total_trips": "Viajes",
   "trips.unknown_location": "Ubicación desconocida",
+  "trips.place_estimated": "Lugar estimado: no llegó ninguna posición reciente tras aparcar. El mismo trayecto desde este inicio siempre ha terminado aquí. Toca para fijarlo.",
   "trips.via": "vía {places}",
   "trips.work": "Trabajo",
   "wiz.done": "¡Listo!",

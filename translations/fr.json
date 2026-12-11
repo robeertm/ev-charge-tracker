@@ -1292,6 +1292,7 @@
   "trips.total_km": "{u_dist} total",
   "trips.total_trips": "Trajets",
   "trips.unknown_location": "Lieu inconnu",
+  "trips.place_estimated": "Lieu estimé : aucune position récente après l'arrivée. Le même trajet depuis ce départ s'est toujours terminé ici. Touchez pour le définir.",
   "trips.via": "via {places}",
   "trips.work": "Travail",
   "wiz.done": "Terminé!",

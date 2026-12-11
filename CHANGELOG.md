@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+- **Driving log: a drive whose destination never got a fresh position no longer ends as a ten-minute "place unknown" hop.** Measured on a Home Assistant XPENG: after an 18 km commute the integration delivered one reading (odometer +18 km, car parked) but kept the coordinate of home from before the drive, and no new position came for hours. The stop was rightly opened without a place, but three things were wrong around it:
+  - The departure came out 20 minutes late: the car was already driving (state "Escalated") while its data stayed frozen, and every unchanged poll during the drive still counted as "seen standing at home". An unchanged poll now proves the stop only up to its own data stamp when the source says the car is awake and not parked. Sources without a state word behave as before.
+  - The arrival was the poll time (seven minutes late). A poll that shows the car parked now dates the arrival back to the moment the odometer reached its reading.
+  - The destination stayed "place unknown". When at least three earlier drives from the same start with the same distance (±1 km, the integer odometer) all ended at one and the same place, and none of that length went elsewhere, the driving log shows that place with an approximate sign (≈) and a tooltip saying it is an estimate (all six languages); the CSV export prefixes it the same way. The drive out of the stop is checked the same way and must agree. Nothing is stored: the stop stays unknown in the database, a real position that arrives later (changed after the car stood still) names it, and the place can be set by tapping it as before.
+- **Coming back to a place after a stop without position is recognised again.** The guard against a cloud echoing the previous place ("the car cannot be back where it left") also fired when the car had driven on from the placeholder and the source said its position changed after that drive, so the evening at home stayed "place unknown" as well.
+
 ## v3.0.238 (2026-12-11)
 
 ### Added

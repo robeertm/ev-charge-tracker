@@ -181,7 +181,9 @@ def test_02_halt_laden_mit_dem_neuen_ort_trotz_gleichem_kilometerstand():
         laden = [p for p in h if p.label == 'other'][0]
         assert (round(laden.lat, 4), round(laden.lon, 4)) == LADEN
         assert laden.odometer_arrived == 715
-        assert laden.arrived_at == _t(16, 15, 51)
+        # v3.0.238: the poll at 16:15:51 showed the car parked; the stop began
+        # when the odometer reached 715 (16:10:36), not at the poll
+        assert laden.arrived_at == _t(16, 10, 36)
         assert _t(16, 35, 56) <= laden.departed_at <= _t(16, 45, 38), laden.departed_at
     finally:
         ctx.pop()

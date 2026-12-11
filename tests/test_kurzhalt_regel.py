@@ -246,7 +246,9 @@ def test_02_nachmittag_kein_50_sekunden_halt_kein_doppelter_halt():
         assert a.departed_at == _t(T1, 16, 13, 55)
         zuhause = [h for h in halte if h.label == 'home']
         assert len(zuhause) == 1, [(h.id, h.arrived_at, h.odometer_arrived) for h in zuhause]
-        assert zuhause[0].arrived_at == _t(T1, 17, 11, 13)
+        # v3.0.238: the poll at 17:11:13 showed the car parked; it arrived when
+        # the odometer reached 1632 (17:02:58, measured arrival ~17:03)
+        assert zuhause[0].arrived_at == _t(T1, 17, 2, 58)
         assert zuhause[0].odometer_departed == 1633
         fahrten = [f for f in _fahrten(vid, _t(T1, 0, 0)) if f[0] and f[0] < _iso(_t(T2, 0, 0))]
         assert [(f[2], f[3]) for f in fahrten] == [

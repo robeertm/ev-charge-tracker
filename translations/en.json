@@ -1279,6 +1279,7 @@
   "trips.total_km": "Total {u_dist}",
   "trips.total_trips": "Trips",
   "trips.unknown_location": "Unknown location",
+  "trips.place_estimated": "Estimated place: no fresh position arrived after parking. The same drive from this start has always ended here. Tap to set it.",
   "trips.via": "via {places}",
   "trips.work": "Work",
   "wiz.done": "Done!",

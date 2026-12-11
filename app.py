@@ -2140,7 +2140,10 @@ def _save_vehicle_sync(status, battery_kwh, raw_json='', vehicle_id=None):
             except Exception as _se:
                 db.session.rollback()
                 logger.warning(f"trip-source check failed: {_se}")
-        update_parking_from_sync(result, seen_at=_seen_at)
+        # v3.0.238: the unchanged poll itself says whether the car was parked
+        # (``unchanged_poll_proves_until``).
+        update_parking_from_sync(result, seen_at=_seen_at,
+                                 seen_sync=new_sync if _seen_at is not None else None)
     except Exception as e:
         logger.warning(f"Failed to update parking event: {e}")
 
@@ -7689,6 +7692,11 @@ def register_routes(app):
             to_label = (t['to'].get('address')
                         or t['to'].get('name')
                         or t['to'].get('label') or '')
+            # v3.0.238: a place estimated from the route says so.
+            if t['from'].get('estimated') and from_label:
+                from_label = '≈ ' + from_label
+            if t['to'].get('estimated') and to_label:
+                to_label = '≈ ' + to_label
             # Place names can come from outside (a geocoder, Leapmotor
             # Mate's export): a cell a spreadsheet would run as a formula
             # gets the usual apostrophe.

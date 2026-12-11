@@ -1292,6 +1292,7 @@
   "trips.total_km": "Totaal {u_dist}",
   "trips.total_trips": "Ritten",
   "trips.unknown_location": "Onbekende locatie",
+  "trips.place_estimated": "Geschatte plaats: na het parkeren kwam geen verse positie binnen. Dezelfde rit vanaf dit vertrekpunt eindigde tot nu toe altijd hier. Tik om vast te leggen.",
   "trips.via": "via {places}",
   "trips.work": "Werk",
   "wiz.done": "Klaar!",

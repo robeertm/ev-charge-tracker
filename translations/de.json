@@ -1292,6 +1292,7 @@
   "trips.total_km": "Gesamt {u_dist}",
   "trips.total_trips": "Fahrten",
   "trips.unknown_location": "Ort unbekannt",
+  "trips.place_estimated": "Ort geschätzt: Nach der Ankunft kam keine frische Position. Dieselbe Strecke von diesem Start endete bisher immer hier. Antippen zum Festlegen.",
   "trips.via": "über {places}",
   "trips.work": "Arbeit",
   "wiz.done": "Fertig!",
