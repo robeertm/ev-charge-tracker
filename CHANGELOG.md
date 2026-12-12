@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.251 (2026-12-12)
+
 ### Fixed
 - **An install without a fuel-car catalogue fetches it right after the start.** A failed attempt recorded before the fallback source existed (every EEA service answered "temporarily unavailable") set the next check a day ahead, and the new version kept to that date, so instances updated from the previous version showed no suggestions until the next day. The first round after the app starts now ignores that date while there is no table at all; with a table the monthly rhythm stays.
 
