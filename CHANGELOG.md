@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.252 (2026-12-12)
+
 ### Added
 - **Charging invoices in: `POST /api/import/charging-invoice`.** A program that reads your charging providers' invoices (for example the self-hosted mail assistant Postwache) sends the sessions as JSON following a versioned schema (`docs/charging-invoice.schema.json`, guide in `docs/charging-invoice-import.md`). A session that matches a charge (start within 45 minutes or overlapping, kWh within 20 % or 1.5 kWh) gives it the billed price, fees and kWh, marked "Price from invoice"; a session without a charge becomes a new charge marked "From invoice"; several or half-fitting candidates go to a list to confirm (assign, create, discard). The same invoice twice changes nothing, the same session on a later invoice is skipped, a charge that already has an invoice price is never matched again. `dry_run` answers without writing. A base fee on the invoice is offered as a fee period of the provider for review. New settings card "Invoice import" with token (create, renew, delete; stored only as a hash), the address to copy, the last import and the lines to confirm. All 6 languages.
 
