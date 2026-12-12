@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.254 (2026-12-12)
+
 ### Added
 - **Price per kWh by period, set automatically.** Settings has a new card "Price per kWh by period": per provider a price with the first and last day it applies (open end allowed), several periods per provider, no overlaps, same layout as the base fee periods. A charge that still waits for review, has a known provider and no price yet gets the price valid on its day and shows a small tag ("Price from tariff") in the history and in the edit dialog. Typed-in prices, confirmed charges, charges that already carry a price and charges before the first period are never touched; the tag disappears as soon as a person changes the price. The tariff of the day wins over the flat price of the provider list and over the price of an older charge at the same spot. A switch in the card turns the automation off; it is on by default and does nothing without a stored tariff. Adding or changing a period also prices the open charges that were waiting. Texts in all six languages, amounts through the money formatter.
 
