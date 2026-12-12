@@ -205,9 +205,39 @@ def _meta_source(meta: dict) -> str:
 
 
 # ── reading the local table ────────────────────────────────────────────
+BASE_NAME = 'ice_catalog_base.json.gz'
+_base_cache: dict = {'doc': None, 'done': False}
+
+
+def base_path() -> str:
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), 'bundled', BASE_NAME)
+
+
+def load_base() -> Optional[dict]:
+    """The small table that ships with the app (a snapshot of the fallback
+    source), so the comparison car can be chosen without any network.
+    Never raises."""
+    with _lock:
+        if _base_cache['done']:
+            return _base_cache['doc']
+    doc = _read_file(base_path())
+    with _lock:
+        _base_cache.update(doc=doc, done=True)
+    return doc
+
+
 def load(data_dir: Optional[str] = None) -> Optional[dict]:
-    """The local table as ``{'meta': {...}, 'rows': [dict, ...]}`` or None.
-    Cached until the file changes. Never raises."""
+    """The table in use: the downloaded one, else the one shipped with the
+    app (offline fallback). Never raises."""
+    doc = load_local(data_dir)
+    if doc and doc['rows']:
+        return doc
+    return load_base() or doc
+
+
+def load_local(data_dir: Optional[str] = None) -> Optional[dict]:
+    """The downloaded table as ``{'meta': {...}, 'rows': [dict, ...]}`` or
+    None. Cached until the file changes. Never raises."""
     p = paths(data_dir)['file']
     try:
         st = os.stat(p)
@@ -284,6 +314,7 @@ def status(data_dir: Optional[str] = None) -> dict:
         'tables': meta.get('tables') or [],
         'years': meta.get('years') or [],
         'built_at': meta.get('built_at'),
+        'bundled': bool(doc) and not (load_local(data_dir) or {}).get('rows'),
         'checked_at': st.get('checked_at'),
         'last_error': st.get('last_error'),
         'last_result': st.get('last_result'),
@@ -807,7 +838,7 @@ def update(force: bool = False, get_json: Optional[Callable] = None,
     st = _read_state(data_dir)
     if env_disabled() and not force:
         return {'result': 'disabled'}
-    current = load(data_dir)
+    current = load_local(data_dir)
     on_fallback = bool(current and current['rows']
                        and _meta_source(current.get('meta')) == 'fallback')
     primary_error = None
@@ -864,7 +895,7 @@ def tick(data_dir: Optional[str] = None, first: bool = False) -> Optional[dict]:
     must not leave a fresh install without suggestions for a day."""
     if not auto_enabled():
         return None
-    if not due(data_dir) and not (first and not load(data_dir)):
+    if not due(data_dir) and not (first and not load_local(data_dir)):
         return None
     return update(data_dir=data_dir)
 
@@ -879,12 +910,15 @@ def start_loop(app) -> bool:
 
     def _loop():
         # no table yet: fetch soon, the first-run dialog is waiting for it
-        time.sleep(FIRST_DELAY_S if load() else FIRST_DELAY_EMPTY_S)
+        time.sleep(FIRST_DELAY_S if load_local() else FIRST_DELAY_EMPTY_S)
         first = True
         while True:
             try:
                 with app.app_context():
                     tick(first=first)
+                    # also a car connected later, or a table that just arrived
+                    from services import ice_web
+                    ice_web.auto_pick_all()
             except Exception:  # noqa: BLE001
                 logger.debug('fuel-car catalogue loop', exc_info=True)
             first = False

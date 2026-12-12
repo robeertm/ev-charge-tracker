@@ -909,6 +909,12 @@ def create_app(config_class=Config):
             from services import ice_catalog as _ic
             if _ic.start_loop(app):
                 logger.info("Fuel-car catalogue: monthly check started")
+            # A car still on the EU mean gets its comparison fuel car by
+            # itself (shipped table when nothing was downloaded yet).
+            from services import ice_web as _iw0
+            _n_auto = _iw0.auto_pick_all()
+            if _n_auto:
+                logger.info(f"Comparison car chosen automatically for {_n_auto} vehicle(s)")
         except Exception as _e:
             logger.warning(f"Fuel-car catalogue loop could not start: {_e}")
 
@@ -4066,8 +4072,10 @@ def register_routes(app):
         if 'fossil_ref_present' in request.form:
             _src = (request.form.get('fossil_ref_source', '') or '').strip().lower()
             _lbl = (request.form.get('fossil_ref_label', '') or '').strip()[:120]
-            if v.fossil_co2_per_km and _src == 'catalog' and _lbl:
-                v.fossil_ref_label, v.fossil_ref_source = _lbl, 'catalog'
+            if v.fossil_co2_per_km and _src in ('catalog', 'auto') and _lbl:
+                # 'auto' stays 'auto' while nobody touched it; a pick in the
+                # form arrives as 'catalog'
+                v.fossil_ref_label, v.fossil_ref_source = _lbl, _src
             elif v.fossil_co2_per_km:
                 v.fossil_ref_label, v.fossil_ref_source = None, 'manual'
             else:
@@ -4992,6 +5000,11 @@ def register_routes(app):
             else:
                 _ivs = (_IV.query.filter_by(is_archived=False)
                         .order_by(_IV.id.asc()).all())
+            _auto_n = sum(1 for _iv in _ivs if _iw.auto_pick(_iv))
+            if _auto_n:
+                db.session.commit()
+                for _iv in _ivs:
+                    _iw._mirror(_iv)
             _ice_ref = _iw.ref_lines(_ivs)
             for _iv in _ivs:
                 _ice_hint = _iw.hint(_iv)

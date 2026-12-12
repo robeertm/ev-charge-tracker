@@ -6,6 +6,7 @@
 * ``GET  /api/ice/search?q=``       free search in the downloaded catalogue
 * ``POST /api/ice/choose``          take a suggestion for a car (dashboard hint)
 * ``POST /api/ice/hint``            "no thanks" for the dashboard hint
+* ``POST /api/ice/reset``           back to the EU mean (stays that way)
 * ``GET  /api/ice/catalog``         catalogue status (Settings)
 * ``POST /api/ice/catalog/update``  check the source now (runs in the background)
 * ``POST /api/ice/catalog/auto``    monthly check on/off
@@ -15,6 +16,12 @@
 that names the comparison car, and the one-time, dismissable suggestion for
 a car that never had one chosen. A value somebody set stays untouched until
 they press "take it".
+
+``auto_pick`` is the self-healing part: a car still on the EU mean whose owner
+never chose, never said "no thanks" and never went back to the EU mean gets the
+best catalogue match by itself (source ``auto``), and every figure that uses
+the comparison car follows at once - the CO2 saving is computed from the car's
+value when it is read, nothing is stored per charge.
 """
 from __future__ import annotations
 
@@ -52,6 +59,7 @@ def run_update_async(app) -> bool:
         try:
             with app.app_context():
                 IC.update(force=True)
+                auto_pick_all()
         finally:
             _update_running['on'] = False
 
@@ -71,7 +79,7 @@ def kick_if_empty(app) -> bool:
     from services import ice_catalog as IC
     if 'pytest' in sys.modules and not KICK_UNDER_TESTS['on']:
         return False                      # no network from the test runner
-    if _update_running['on'] or IC.rows() or not IC.auto_enabled():
+    if _update_running['on'] or (IC.load_local() or {}).get('rows') or not IC.auto_enabled():
         return False
     last = IC.status().get('checked_at')
     if last:
@@ -91,21 +99,131 @@ def suggestions_for(vehicle, **overrides):
 
 
 def ref_lines(vehicles):
-    """What each car is compared with: ``[{name, label, g_km, kind}]``.
-    kind: 'catalog' (a named fuel car), 'manual' (a typed value),
-    'default' (the EU mean)."""
+    """What each car is compared with: ``[{id, name, label, g_km, kind}]``.
+    kind: 'catalog' (a named fuel car), 'auto' (named, chosen by the app),
+    'manual' (a typed value), 'default' (the EU mean)."""
     from services.vehicle_figures import fossil_g_per_km, FOSSIL_DEFAULT_G_PER_KM
     out = []
     for v in vehicles:
         g = fossil_g_per_km(v)
-        if v.fossil_ref_source == 'catalog' and v.fossil_ref_label and v.fossil_co2_per_km:
-            kind, label = 'catalog', v.fossil_ref_label
-        elif v.fossil_co2_per_km or abs(g - FOSSIL_DEFAULT_G_PER_KM) > 0.5:
+        if v.fossil_ref_source in ('catalog', 'auto') and v.fossil_ref_label and v.fossil_co2_per_km:
+            kind, label = v.fossil_ref_source, v.fossil_ref_label
+        elif v.fossil_ref_source == 'manual' or abs(g - FOSSIL_DEFAULT_G_PER_KM) > 0.5:
             kind, label = 'manual', None
         else:
             kind, label = 'default', None
-        out.append({'name': v.name, 'label': label, 'g_km': g, 'kind': kind})
+        out.append({'id': v.id, 'name': v.name, 'label': label, 'g_km': g, 'kind': kind})
     return out
+
+
+def _table_stamp():
+    """Changes when the table in use changes (downloaded one, else shipped)."""
+    import os
+    from services import ice_catalog as IC
+    for path in (IC.paths()['file'], IC.base_path()):
+        try:
+            st = os.stat(path)
+            return (path, st.st_mtime_ns)
+        except OSError:
+            continue
+    return None
+
+
+# a match further from the car's power than this is not "safe" enough for the
+# app to take it without being asked
+AUTO_MAX_POWER_GAP = 0.30
+_auto_seen = {}
+
+
+def auto_enabled() -> bool:
+    """``EV_ICE_AUTO=off`` switches the automatic choice off (tests, tinkerers)."""
+    import os
+    return os.environ.get('EV_ICE_AUTO', '').strip().lower() not in ('off', '0', 'false', 'no')
+
+
+def _on_eu_mean(vehicle) -> bool:
+    """Still on the EU mean: no value, or the 164 g/km that the first car of
+    an install was seeded with, and nothing recorded about a choice."""
+    from services.vehicle_figures import fossil_g_per_km, FOSSIL_DEFAULT_G_PER_KM
+    if vehicle.fossil_ref_source:
+        return False
+    return abs(fossil_g_per_km(vehicle) - FOSSIL_DEFAULT_G_PER_KM) <= 0.5
+
+
+def auto_pick(vehicle) -> bool:
+    """Choose the comparison car for ``vehicle`` when it is still on the EU
+    mean and nobody ever decided. True when a car was set (not committed).
+
+    Nothing happens when: the car is archived, has a value of its own (any
+    source), the owner pressed "no thanks" or went back to the EU mean (both
+    set ``HINT_KEY``), the catalogue is empty, the car's power is unknown
+    (several versions in the spec table, no input) or the best match is more
+    than ``AUTO_MAX_POWER_GAP`` away in power."""
+    from models.database import AppConfig
+    from services import ice_catalog as IC
+    if not auto_enabled() or vehicle is None or vehicle.is_archived or vehicle.id is None:
+        return False
+    if vehicle.fossil_ref_source or not _on_eu_mean(vehicle):
+        return False
+    if AppConfig.get(HINT_KEY % vehicle.id):
+        return False
+    stamp = _table_stamp()
+    if stamp is None:
+        return False
+    key = (vehicle.id, stamp, vehicle.brand, vehicle.model, vehicle.power_kw,
+           vehicle.curb_kg, vehicle.battery_kwh, vehicle.battery_kwh_gross)
+    if _auto_seen.get(vehicle.id) == key:
+        return False                      # tried with exactly this data
+    _auto_seen[vehicle.id] = key
+    try:
+        prof, sugg = suggestions_for(vehicle)
+    except Exception:  # noqa: BLE001 - self-healing must never break a page
+        logger.debug('ice auto pick failed', exc_info=True)
+        return False
+    kw0 = prof.get('power_kw')
+    if not kw0 or not sugg:
+        return False
+    top = sugg[0]
+    if not top.get('kw') or abs(top['kw'] / kw0 - 1) > AUTO_MAX_POWER_GAP:
+        return False
+    if not top.get('co2_g_km') or not top.get('label'):
+        return False
+    vehicle.fossil_co2_per_km = float(top['co2_g_km'])
+    vehicle.fossil_ref_label = top['label'][:120]
+    vehicle.fossil_ref_source = 'auto'
+    logger.info('comparison car for vehicle %s chosen automatically: %s, %s g/km',
+                vehicle.id, top['label'], top['co2_g_km'])
+    return True
+
+
+def _mirror(vehicle):
+    """The single-car code paths still read the flat AppConfig copy."""
+    try:
+        import sys
+        mod = sys.modules.get('app') or sys.modules.get('__main__')
+        fn = getattr(mod, 'mirror_primary_vehicle_to_legacy_config', None)
+        if fn:
+            fn(vehicle)
+    except Exception:  # noqa: BLE001
+        logger.debug('ice mirror failed', exc_info=True)
+
+
+def auto_pick_all() -> int:
+    """``auto_pick`` for every active car; commits once. Returns how many."""
+    from models.database import db, Vehicle
+    n = 0
+    try:
+        for v in Vehicle.query.filter_by(is_archived=False).order_by(Vehicle.id.asc()).all():
+            if auto_pick(v):
+                n += 1
+                _mirror(v)
+        if n:
+            db.session.commit()
+    except Exception:  # noqa: BLE001
+        logger.debug('ice auto pick (all) failed', exc_info=True)
+        db.session.rollback()
+        return 0
+    return n
 
 
 def hint(vehicle):
@@ -119,15 +237,12 @@ def hint(vehicle):
     from services import ice_catalog as IC
     if vehicle is None or vehicle.is_archived:
         return None
-    if vehicle.fossil_ref_source == 'catalog':
+    if vehicle.fossil_ref_source in ('catalog', 'auto'):
         return None
     if AppConfig.get(HINT_KEY % vehicle.id):
         return None
-    st = IC.paths()['file']
-    try:
-        import os
-        mt = os.stat(st).st_mtime_ns
-    except OSError:
+    mt = _table_stamp()
+    if mt is None:
         return None
     key = (vehicle.id, mt, vehicle.brand, vehicle.model, vehicle.power_kw,
            vehicle.curb_kg, vehicle.battery_kwh, vehicle.battery_kwh_gross)
@@ -215,6 +330,7 @@ def register(app):
         veh.fossil_ref_source = 'catalog'
         AppConfig.set(HINT_KEY % veh.id, datetime.now().isoformat(timespec='seconds'))
         db.session.commit()
+        _mirror(veh)
         return jsonify({'ok': True})
 
     @app.route('/api/ice/hint', methods=['POST'])
@@ -224,6 +340,21 @@ def register(app):
         if veh is None:
             return jsonify({'ok': False}), 404
         AppConfig.set(HINT_KEY % veh.id, datetime.now().isoformat(timespec='seconds'))
+        return jsonify({'ok': True})
+
+    @app.route('/api/ice/reset', methods=['POST'])
+    def api_ice_reset():
+        """Back to the EU mean - and the app does not choose again."""
+        d = request.get_json(silent=True) or {}
+        veh = _vehicle(d.get('vehicle_id'))
+        if veh is None:
+            return jsonify({'ok': False, 'error': 'vehicle'}), 404
+        veh.fossil_co2_per_km = None
+        veh.fossil_ref_label = None
+        veh.fossil_ref_source = None
+        AppConfig.set(HINT_KEY % veh.id, datetime.now().isoformat(timespec='seconds'))
+        db.session.commit()
+        _mirror(veh)
         return jsonify({'ok': True})
 
     @app.route('/api/ice/catalog')

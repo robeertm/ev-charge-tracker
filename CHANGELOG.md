@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+- **The comparison fuel car chooses itself.** A car that is still on the EU mean — nobody picked a fuel car, nobody said "no thanks", nobody went back to the EU mean — gets the best catalogue match (same power band, mass, size, body) when the app starts, when the catalogue arrives, when a car that was connected later becomes known, and on the dashboard. No push, no confirmation button. Only a safe match is taken (within 30 % of the car's power); unknown model or power, empty catalogue → the EU mean stays. A car with a value of its own is never touched. `EV_ICE_AUTO=off` switches it off.
+- **"Comparison car: <car>, <g> g/km (WLTP, chosen automatically) · change"** under the CO₂ chart, for every car. "change" opens the suggestions for that car, the free search in the whole catalogue (works when the model is not recognised) and "Back to the EU mean" — which stays that way.
+- **A small fuel-car table ships with the app** (a snapshot of the open fallback source), so the choice works offline and before the first download. A downloaded table replaces it; the download is still started on first use.
+- All six languages.
+
+### Changed
+- The CO₂ saving follows the comparison car for every past charge and trip at once: the figure is computed from the car's value when it is read, nothing is stored per charge, so there is no cut-off date.
+- A car created with the seeded 164 g/km and no recorded choice counts as "EU mean", not as an own value.
+
 ## v3.0.259 (2026-12-12)
 
 ### Fixed
