@@ -1948,7 +1948,7 @@
         {% for op in operators_custom %}{% if op not in fee_ops %}{% set _ = fee_ops.append(op) %}{% endif %}{% endfor %}
         {% for op in fee_periods %}{% if op not in fee_ops %}{% set _ = fee_ops.append(op) %}{% endif %}{% endfor %}
         {% macro fee_date(iso) %}{{ iso[8:10] }}.{{ iso[5:7] }}.{{ iso[0:4] }}{% endmacro %}
-        {% macro fee_money(v) %}{{ '%.2f' % v }} {{ cur() }}{{ t('set.per_month') }}{% endmacro %}
+        {% macro fee_money(v) %}{{ money(v, 2) }}{{ t('set.per_month') }}{% endmacro %}
         <style>
             #sec-fees .fee-act > summary { list-style: none; cursor: pointer; }
             #sec-fees .fee-act > summary::-webkit-details-marker { display: none; }
