@@ -33,7 +33,8 @@ services:
       # The image carries the same check (HEALTHCHECK in the Dockerfile), so
       # this block only repeats it explicitly and can be tuned or removed.
       # The app answers /api/health before the setup wizard has been run, so
-      # this reports "healthy" on a fresh install too.
+      # this reports "healthy" on a fresh install too. It reads the database
+      # and answers 503 when it cannot, which turns the check "unhealthy".
       test: ["CMD", "python", "-c",
              "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:7654/api/health', timeout=5).status==200 else 1)"]
       interval: 30s

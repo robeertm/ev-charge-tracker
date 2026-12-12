@@ -250,6 +250,7 @@
   "edit.title": "Edit",
   "err.current_password_wrong": "Current password is wrong.",
   "err.db_file_not_found": "Database file not found.",
+  "err.db_export_failed": "The database could not be backed up.",
   "err.import_failed": "Import failed: {error}",
   "err.kia_hyundai_no_credential": "No credentials stored. Please save your password or token under Settings → \"Vehicle API\".",
   "err.kia_hyundai_only": "Only available for Kia/Hyundai.",

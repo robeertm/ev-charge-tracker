@@ -148,7 +148,6 @@ def _legacy_fees():
 def _backup_db():
     """Copy the database file next to the other safety backups. Best effort."""
     try:
-        import shutil
         from pathlib import Path
         from datetime import datetime
         uri = str(db.engine.url)
@@ -160,7 +159,9 @@ def _backup_db():
         d = path.parent / 'backups'
         d.mkdir(parents=True, exist_ok=True)
         target = d / f"ev_tracker-pre-fee-periods-{datetime.now():%Y%m%d-%H%M%S}.db"
-        shutil.copy2(path, target)
+        # backup API, not a file copy of the live database (db_guard)
+        from services.db_guard import copy_live_db
+        copy_live_db(path, target)
         return target
     except Exception as exc:  # a missing copy must never stop the app
         logger.warning('fee periods: safety copy failed: %s', exc)

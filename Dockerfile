@@ -90,6 +90,11 @@ EXPOSE 7654
 # Python's urllib is used because the slim base image has neither curl nor
 # wget. The port follows APP_PORT, so a changed port does not turn the
 # container permanently unhealthy. Values match docker-compose.yml.
+# /api/health reads the database for real and answers 503 when it cannot
+# (after one heal, see services/db_guard.py); urlopen raises on any non-2xx
+# answer, so the probe exits non-zero and five failures in a row (about
+# 2.5 minutes) mark the container unhealthy. Docker itself does not restart
+# an unhealthy container — that takes a watcher outside the container.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=5 \
     CMD ["python", "-c", "import os,sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:%s/api/health' % os.environ.get('APP_PORT', '7654'), timeout=5).status == 200 else 1)"]
 

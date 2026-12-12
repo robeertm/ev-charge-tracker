@@ -235,7 +235,8 @@ def test_replace_writes_a_readable_backup_before_it_deletes(env):
 def test_replace_refuses_to_delete_when_the_backup_cannot_be_made(env, monkeypatch):
     _live_db(env)
     env.G.import_csv_data(_csv(BASE))
-    monkeypatch.setattr(env.G.shutil, 'copy2',
+    import services.db_guard as DG
+    monkeypatch.setattr(DG, 'copy_live_db',
                         lambda *a, **k: (_ for _ in ()).throw(OSError('disk full')))
     with pytest.raises(RuntimeError):
         env.G.import_csv_data(_csv(HEAD + "05.05.2025;8;5,0;0,3;1,5;AC;5\n"), mode='replace')

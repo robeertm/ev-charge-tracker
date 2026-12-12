@@ -23,7 +23,6 @@ import csv
 import io
 import os
 import re
-import shutil
 import subprocess
 import sys
 from datetime import datetime, date
@@ -361,22 +360,16 @@ def _backup_db_before_replace():
             return None
         backup_dir = os.path.join(DATA_DIR, 'backups')
         os.makedirs(backup_dir, exist_ok=True)
-        # v3.0.111: the DB runs in WAL mode, so the newest commits may
-        # still be in ev_tracker.db-wal. Checkpoint before copying or the
-        # backup is a stale snapshot. Best-effort — never block the
-        # backup itself on this.
-        try:
-            import sqlite3 as _sqlite3
-            _conn = _sqlite3.connect(src, timeout=30.0)
-            try:
-                _conn.execute('PRAGMA wal_checkpoint(TRUNCATE)')
-            finally:
-                _conn.close()
-        except Exception as _e:
-            print(f'Warnung: WAL-Checkpoint vor Backup fehlgeschlagen: {_e}')
+        # The copy goes through SQLite's backup API: it already contains
+        # what still sits in the WAL (no checkpoint needed), and the live
+        # file is never opened with open() — closing such a descriptor
+        # drops this process's SQLite locks on it, and a later read-write
+        # visitor then deletes -wal/-shm under the running app ("disk I/O
+        # error" on every request; see services/db_guard.py).
+        from services.db_guard import copy_live_db
         stamp = datetime.now().strftime('%Y%m%d_%H%M%S')
         dst = os.path.join(backup_dir, f'pre_import_{stamp}.db')
-        shutil.copy2(src, dst)
+        copy_live_db(src, dst)
         # Keep only the 5 newest pre_import_*.db files
         files = sorted(
             (f for f in os.listdir(backup_dir) if f.startswith('pre_import_')),

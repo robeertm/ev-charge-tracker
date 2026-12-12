@@ -170,6 +170,14 @@ def create_app(config_class=Config):
             init_sqlite_pragmas(app, busy_timeout_ms=SQLITE_BUSY_TIMEOUT_MS)
         except Exception as _e:
             logger.warning(f'SQLite pragma setup failed (continuing): {_e}')
+        # A "disk I/O error" (the -wal/-shm files were taken away under the
+        # running app) heals by dropping the pool; /api/health reads the
+        # database for real. See services/db_guard.py.
+        try:
+            from services import db_guard as _db_guard
+            _db_guard.install(app, db)
+        except Exception as _e:
+            logger.warning(f'database guard not installed (continuing): {_e}')
 
         db.create_all()
         # Migrate: add charge_hour column if missing
@@ -3285,7 +3293,18 @@ def register_routes(app):
 
     @app.route('/api/health', methods=['GET'])
     def api_health():
-        return jsonify({'ok': True, 'version': Config.APP_VERSION})
+        # Reads the database for real (``select 1`` alone never touches the
+        # file): a pool that lost its files is healed and asked once more,
+        # and only then does the answer turn 503 — which is what turns the
+        # container health check ``unhealthy``. The counters are the record
+        # of earlier heals; there is no push message.
+        from services import db_guard as _db_guard
+        ok, kind = _db_guard.probe(db)
+        st = _db_guard.stats()
+        body = {'ok': ok, 'version': Config.APP_VERSION,
+                'db': 'ok' if ok else kind,
+                'db_heals': st['heals'], 'db_io_errors': st['io_errors']}
+        return jsonify(body), (200 if ok else 503)
 
     @app.route('/api/readonly/vehicle', methods=['GET'])
     def api_readonly_vehicle():
@@ -3716,13 +3735,43 @@ def register_routes(app):
         db_path = Path(DATA_DIR) / 'ev_tracker.db'
         if not db_path.is_file():
             return jsonify({'error': t('err.db_file_not_found')}), 404
-        # Force SQLite to flush any pending writes so the export file is
-        # consistent. Checkpoint is cheap for an idle DB. Before v3.0.111
-        # this was a silent no-op — the database wasn't in WAL mode yet.
-        _checkpoint_wal()
+        # A consistent snapshot through SQLite's backup API (it includes
+        # what still sits in the WAL), sent from a temporary file. Sending
+        # the live file itself would open and close it in this process,
+        # which drops the process's SQLite locks — see services/db_guard.py.
+        import glob as _glob
+        import tempfile as _tempfile
+        import time as _time
+        from services.db_guard import copy_live_db
+        # Snapshots an earlier export could not delete (Windows) go first.
+        for _old in _glob.glob(os.path.join(_tempfile.gettempdir(),
+                                            'ev-tracker-export-*.db')):
+            try:
+                if _time.time() - os.path.getmtime(_old) > 3600:
+                    os.unlink(_old)
+            except OSError:
+                pass
+        fd, snap = _tempfile.mkstemp(prefix='ev-tracker-export-', suffix='.db')
+        os.close(fd)
+        try:
+            copy_live_db(db_path, snap)
+            fh = open(snap, 'rb')
+        except Exception as e:
+            try:
+                os.unlink(snap)
+            except OSError:
+                pass
+            logger.error(f'DB export: snapshot failed: {e}')
+            return jsonify({'error': t('err.db_export_failed')}), 500
+        try:
+            # POSIX: the open handle keeps the data until it is sent, the
+            # name is gone at once. Windows refuses; the next export sweeps.
+            os.unlink(snap)
+        except OSError:
+            pass
         ts = _dt.now().strftime('%Y%m%d-%H%M%S')
         return send_file(
-            str(db_path),
+            fh,
             mimetype='application/x-sqlite3',
             as_attachment=True,
             download_name=f'ev-tracker-backup-{ts}.db',
@@ -3788,9 +3837,12 @@ def register_routes(app):
                 # sidecar, so fold them into the main file first — else the
                 # safety copy silently loses whatever was written since the
                 # last checkpoint.
-                _checkpoint_wal()
+                # Through SQLite's backup API, never a file copy of the live
+                # database (see services/db_guard.py): consistent with the
+                # WAL and leaves this process's locks alone.
+                from services.db_guard import copy_live_db
                 backup_name = f'ev_tracker-pre-import-{_dt.now().strftime("%Y%m%d-%H%M%S")}.db'
-                shutil.copy2(db_path, backup_dir / backup_name)
+                copy_live_db(db_path, backup_dir / backup_name)
 
             # Close any open DB handles from SQLAlchemy before replacing
             # the file — on POSIX an open fd keeps the old inode alive so
@@ -7614,7 +7666,8 @@ def register_routes(app):
                 backup_dir.mkdir(parents=True, exist_ok=True)
                 ts = datetime.now().strftime('%Y%m%d-%H%M%S')
                 safety_backup = backup_dir / f'ev_tracker-pre-factory-reset-{ts}.db'
-                shutil.copy2(db_path, safety_backup)
+                from services.db_guard import copy_live_db
+                copy_live_db(db_path, safety_backup)
                 db_path.unlink()
                 _drop_wal_sidecars(db_path)
             if notify_path.is_file():

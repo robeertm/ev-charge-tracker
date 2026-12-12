@@ -71,10 +71,18 @@ def resolve_db_path() -> str:
     return running or configured
 
 
-def _connect(path: str) -> sqlite3.Connection:
+def _connect(path: str, readonly: bool = False) -> sqlite3.Connection:
     if not os.path.isfile(path):
         raise SystemExit(f"error: no database at {path} — is this the app's data folder?")
-    conn = sqlite3.connect(path, timeout=30)
+    if readonly:
+        # ``status`` only reads: a second process that opens the live file
+        # read-write may, on closing, take its WAL sidecars away from the
+        # running app (see services/db_guard.py). Read-only cannot.
+        from pathlib import Path
+        conn = sqlite3.connect(Path(path).resolve().as_uri() + '?mode=ro',
+                               uri=True, timeout=30)
+    else:
+        conn = sqlite3.connect(path, timeout=30)
     ok = conn.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='app_config'").fetchone()
     if not ok:
@@ -128,7 +136,7 @@ def main(argv=None) -> int:
     if len(argv) != 1 or argv[0] not in COMMANDS:
         _err("usage: python3 -m services.readonly_token new|off|status")
         return 2
-    conn = _connect(resolve_db_path())
+    conn = _connect(resolve_db_path(), readonly=(argv[0] == 'status'))
     try:
         return COMMANDS[argv[0]](conn)
     finally:

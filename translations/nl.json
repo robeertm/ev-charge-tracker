@@ -250,6 +250,7 @@
   "edit.title": "Bewerken",
   "err.current_password_wrong": "Huidig wachtwoord onjuist.",
   "err.db_file_not_found": "Databasebestand niet gevonden.",
+  "err.db_export_failed": "Er kon geen back-up van de database worden gemaakt.",
   "err.import_failed": "Import mislukt: {error}",
   "err.kia_hyundai_no_credential": "Geen inloggegevens opgeslagen. Sla je wachtwoord of token op onder Instellingen → \"Voertuig-API\".",
   "err.kia_hyundai_only": "Alleen beschikbaar voor Kia/Hyundai.",

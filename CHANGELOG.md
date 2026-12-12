@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+- **"Internal Server Error" on every page after an update, until a restart.** Safety copies of the live database (before settling invoice lines at start, before a CSV replace, a backup import, a factory reset, new fee periods) were plain file copies. Closing that file handle dropped every SQLite lock the app held, so the next program that opened the database read-write and closed it again deleted the `-wal`/`-shm` files under the running app; from then on every new database connection failed with "disk I/O error". Copies now go through SQLite's backup API (consistent, includes what is still in the WAL, leaves the locks alone). The database download in Settings sends such a snapshot instead of the live file.
+- **The app heals itself from a "disk I/O error".** The error now drops the whole connection pool and the session (connections other threads still hold are closed when they come back), and a failed GET/HEAD request runs once more; other requests answer 503 instead of repeating a write. "Database disk image is malformed" is only logged and counted — a new connection does not repair a file. No notification, the log and the counters are the record.
+- **`/api/health` reads the database for real** (`select 1` plus an `app_config` read, healed and asked once more) and answers 503 with `"db": "io_error"` or `"malformed"` when it cannot, so the container health check turns `unhealthy`. It also reports `db_heals` and `db_io_errors`. A test runs the image's health probe against 200, 500 and 503.
+- `python3 -m services.readonly_token status` opens the database read-only.
+
 ## v3.0.259 (2026-12-12)
 
 ### Fixed

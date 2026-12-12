@@ -250,6 +250,7 @@
   "edit.title": "Modifica",
   "err.current_password_wrong": "Password attuale errata.",
   "err.db_file_not_found": "File del database non trovato.",
+  "err.db_export_failed": "Impossibile eseguire il backup del database.",
   "err.import_failed": "Importazione non riuscita: {error}",
   "err.kia_hyundai_no_credential": "Nessuna credenziale salvata. Salva la password o il token in Impostazioni → «API veicolo».",
   "err.kia_hyundai_only": "Disponibile solo per Kia/Hyundai.",
