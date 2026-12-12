@@ -2931,7 +2931,7 @@
         </div>
 
         <!-- Charging invoices in -->
-        {% set inv = invoice_import | default({'token': {'on': False, 'created_at': ''}, 'last': None, 'open': [], 'url': '/api/import/charging-invoice'}) %}
+        {% set inv = invoice_import | default({'token': {'on': False, 'created_at': ''}, 'last': None, 'open': {'items': [], 'total': 0, 'page': 1, 'pages': 1}, 'auto': {'items': [], 'total': 0}, 'url': '/api/import/charging-invoice'}) %}
         <div class="card mb-4 settings-card" id="sec-invoices">
             <div class="card-header bg-white fw-bold">
                 <i class="bi bi-receipt"></i> {{ t('inv.title') }}
@@ -3004,19 +3004,21 @@
                     {% if inv.last.period_from and inv.last.period_to %}· {{ t('inv.period', start=inv.last.period_from.strftime('%d.%m.%Y'), end=inv.last.period_to.strftime('%d.%m.%Y')) }}{% endif %}
                 </div>
                 <div class="inv-counts small">
-                    <span class="badge text-bg-success">{{ t('inv.count_accepted', n=inv.last.counts.accepted) }}</span>
-                    <span class="badge text-bg-primary">{{ t('inv.count_changed', n=inv.last.counts.changed) }}</span>
-                    <span class="badge text-bg-secondary">{{ t('inv.count_duplicate', n=inv.last.counts.duplicate) }}</span>
-                    <span class="badge text-bg-warning">{{ t('inv.count_unmatched', n=inv.last.counts.unmatched) }}</span>
+                    <span class="badge text-bg-light border">{{ t('inv.run_invoices', n=inv.last.invoices) }}</span>
+                    <span class="badge text-bg-success">{{ t('inv.run_taken', n=inv.last.taken) }}</span>
+                    {% if inv.last.auto %}<span class="badge text-bg-info">{{ t('inv.run_auto', n=inv.last.auto) }}</span>{% endif %}
+                    <span class="badge text-bg-warning">{{ t('inv.run_open', n=inv.last.open) }}</span>
+                    <span class="badge text-bg-secondary">{{ t('inv.run_dismissed', n=inv.last.dismissed) }}</span>
+                    {% if inv.last.duplicate %}<span class="badge text-bg-light border">{{ t('inv.run_duplicate', n=inv.last.duplicate) }}</span>{% endif %}
                 </div>
                 {% else %}
                 <p class="small text-muted mb-0" id="invLast">{{ t('inv.last_none') }}</p>
                 {% endif %}
 
-                <h6 class="mt-4"><i class="bi bi-question-diamond"></i> {{ t('inv.open_title') }}{% if inv.open %} ({{ inv.open|length }}){% endif %}</h6>
-                {% if inv.open %}
+                <h6 class="mt-4"><i class="bi bi-question-diamond"></i> {{ t('inv.open_title') }}{% if inv.open.total %} ({{ inv.open.total }}){% endif %}</h6>
+                {% if inv.open['items'] %}
                 <p class="small text-muted mb-2">{{ t('inv.open_desc') }}</p>
-                {% for it in inv.open %}
+                {% for it in inv.open['items'] %}
                 <div class="border rounded p-2 mb-2 inv-item" data-item="{{ it.id }}">
                     <div class="d-flex flex-wrap column-gap-3 fw-semibold">
                         <span>{{ it.provider }}</span>
@@ -3050,8 +3052,31 @@
                     </div>
                 </div>
                 {% endfor %}
+                {% if inv.open.pages > 1 %}
+                <nav class="d-flex flex-wrap align-items-center gap-2 inv-pager" aria-label="{{ t('inv.open_title') }}">
+                    {% if inv.open.page > 1 %}<a class="btn btn-sm btn-outline-secondary inv-btn" href="?inv_page={{ inv.open.page - 1 }}#sec-invoices"><i class="bi bi-chevron-left"></i> {{ t('inv.page_prev') }}</a>{% endif %}
+                    <span class="small text-muted">{{ t('inv.page_of', page=inv.open.page, pages=inv.open.pages) }}</span>
+                    {% if inv.open.page < inv.open.pages %}<a class="btn btn-sm btn-outline-secondary inv-btn" href="?inv_page={{ inv.open.page + 1 }}#sec-invoices">{{ t('inv.page_next') }} <i class="bi bi-chevron-right"></i></a>{% endif %}
+                </nav>
+                {% endif %}
                 {% else %}
                 <p class="small text-muted mb-0" id="invOpenNone">{{ t('inv.open_none') }}</p>
+                {% endif %}
+
+                {% if inv.auto.total %}
+                <details class="mt-4" id="invAuto">
+                    <summary class="fw-semibold"><i class="bi bi-magic"></i> {{ t('inv.auto_title', n=inv.auto.total) }}</summary>
+                    <p class="small text-muted my-2">{{ t('inv.auto_desc') }}</p>
+                    {% for it in inv.auto['items'] %}
+                    <div class="border rounded p-2 mb-2 inv-item d-flex flex-wrap align-items-center column-gap-3 row-gap-1" data-item="{{ it.id }}">
+                        <span class="text-nowrap">{{ it.start.strftime('%d.%m.%Y %H:%M') }}</span>
+                        <span class="text-nowrap">{{ '%.1f'|format(it.kwh) }} kWh</span>
+                        <span class="text-nowrap">{{ money(it.price, 2) }}</span>
+                        <button type="button" class="btn btn-sm btn-outline-secondary inv-btn ms-auto" data-act="undo"><i class="bi bi-arrow-counterclockwise"></i> {{ t('inv.undo') }}</button>
+                    </div>
+                    {% endfor %}
+                    {% if inv.auto.total > inv.auto['items']|length %}<p class="small text-muted mb-0">{{ t('inv.auto_more', n=inv.auto.total - inv.auto['items']|length) }}</p>{% endif %}
+                </details>
                 {% endif %}
                 <div id="invItemMsg" class="small text-danger mt-2" role="status"></div>
             </div>
@@ -3122,7 +3147,7 @@
                         body.charge_id = parseInt(sel.value, 10);
                     }
                     b.disabled = true;
-                    try { await post('/api/invoice-import/items/' + id + '/resolve', body); window.location.hash = 'sec-invoices'; window.location.reload(); }
+                    try { await post('/api/invoice-import/items/' + id + '/' + (body.action === 'undo' ? 'undo' : 'resolve'), body); window.location.hash = 'sec-invoices'; window.location.reload(); }
                     catch (e) { b.disabled = false; document.getElementById('invItemMsg').textContent = T.failed + ' (' + e.message + ')'; }
                 });
             });

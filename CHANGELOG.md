@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+- **Invoice lines with one clear charge settle themselves.** Open lines of imported charging invoices no longer wait for a click when the answer is clear: exactly one free charge of the same day whose energy fits (within 3 % or 0.5 kWh) and whose operator is the provider or empty takes the invoice price and the "price from invoice" mark. One day off only counts when no charge of the day fits and the price is the same. It runs at the start and after every import (with a database backup first when it is more than a few lines), and each line can be undone in *Settings → Invoice import* (the old values come back and the line is not settled again). `scripts/invoice_auto_settle.py` shows the result on a database first (counts, reasons, sums per year) and can run it with a backup.
+- **Every line that stays open says why:** several charges fit, energy differs, one charge fits a day off but at another price, two lines for one charge, no charge near, another operator.
+
+### Changed
+- **The list to confirm shows all open lines, 20 per page** (it was cut off at 100).
+- **"Last import" sums up the whole run:** all invoices that came in one after the other — invoices, taken over (of them by itself), to confirm, rejected, duplicates — instead of only the last invoice.
+
 ## v3.0.254 (2026-12-12)
 
 ### Added

@@ -21,6 +21,12 @@ The rules, in one place:
   settings (assign to a candidate, create, discard). Never guessed.
 * A charge that already took a price from an invoice is never matched again.
 * ``dry_run`` runs the very same plan and writes nothing.
+* Lines left in ``unmatched`` settle themselves where the answer is clear
+  (:func:`auto_settle`, "self-healing instead of push"): exactly one free
+  charge of the same day whose energy fits (±3 % or ±0.5 kWh) and whose
+  operator is the provider or empty takes the invoice price. One day off only
+  counts when no same-day charge fits and the price is the same. Everything
+  else stays for the user, each line with its reason.
 
 Only the hash of the token is stored (``AppConfig``), like the read-only and
 the energy-report token.
@@ -51,7 +57,14 @@ DC_AVG_KW = 24.2
 
 STATUSES = ('accepted', 'changed', 'duplicate', 'unmatched')
 REASONS = ('several_candidates', 'energy_differs', 'day_only',
-           'already_invoiced', 'vehicle_unknown')
+           'already_invoiced', 'vehicle_unknown', 'next_day_price',
+           'no_charge', 'operator_differs', 'shared_charge', 'undone')
+#: what counts as "the energy fits" for the self-settling (tighter than the
+#: tolerance of the import itself, which has the invoice's clock time to go by)
+AUTO_TOLERANCE = {'kwh_percent': 3.0, 'kwh_min': 0.5}
+#: invoices closer together than this belong to one "run" on the card
+RUN_GAP = timedelta(minutes=15)
+PAGE_SIZE = 20
 
 
 class InvoiceError(Exception):
@@ -692,18 +705,51 @@ def run(doc, *, dry_run=False, currency='EUR', battery_kwh_fn=None,
 
 
 # ── the settings card ────────────────────────────────────────────────
+#: statuses of a line that ended up in the books
+_TAKEN = ('accepted', 'changed', 'assigned', 'created', 'auto')
+
+
 def last_import():
-    from models.database import InvoiceImport
-    imp = InvoiceImport.query.order_by(InvoiceImport.id.desc()).first()
-    if imp is None:
+    """The last *run*: all invoices that came in one after the other (less than
+    ``RUN_GAP`` apart) — one mail pull brings dozens of invoices, and the card
+    must not show only the last one of them."""
+    from models.database import InvoiceImport, InvoiceItem, db
+    imps = InvoiceImport.query.order_by(InvoiceImport.id.desc()).limit(500).all()
+    if not imps:
         return None
-    try:
-        counts = json.loads(imp.counts_json or '{}')
-    except ValueError:
-        counts = {}
-    return {'provider': imp.provider, 'when': imp.created_at,
-            'period_from': imp.period_from, 'period_to': imp.period_to,
-            'counts': {k: int(counts.get(k, 0)) for k in STATUSES}}
+    run = [imps[0]]
+    for imp in imps[1:]:
+        newer = run[-1]
+        if imp.created_at and newer.created_at and \
+                newer.created_at - imp.created_at <= RUN_GAP:
+            run.append(imp)
+        else:
+            break
+    ids = [i.id for i in run]
+    dup = 0
+    for imp in run:
+        try:
+            dup += int(json.loads(imp.counts_json or '{}').get('duplicate', 0))
+        except (ValueError, TypeError):
+            pass
+    st = {k: 0 for k in _TAKEN + ('unmatched', 'dismissed')}
+    for status, n in (db.session.query(InvoiceItem.status, db.func.count())
+                      .filter(InvoiceItem.import_id.in_(ids))
+                      .group_by(InvoiceItem.status).all()):
+        st[status] = st.get(status, 0) + n
+    froms = [i.period_from for i in run if i.period_from]
+    tos = [i.period_to for i in run if i.period_to]
+    names = sorted({i.provider for i in run})
+    return {
+        'provider': ', '.join(names), 'when': run[0].created_at,
+        'started': run[-1].created_at, 'invoices': len(run),
+        'period_from': min(froms) if froms else None,
+        'period_to': max(tos) if tos else None,
+        'taken': sum(st[k] for k in _TAKEN), 'auto': st['auto'],
+        'open': st['unmatched'], 'dismissed': st['dismissed'],
+        'duplicate': dup,
+        'lines': sum(st.values()) + dup,
+    }
 
 
 def _charge_brief(c, names):
@@ -714,13 +760,18 @@ def _charge_brief(c, names):
             'vehicle': names.get(c.vehicle_id), 'invoiced': bool(c.invoice_item_id)}
 
 
-def open_items():
-    """Unmatched lines with their candidate charges, newest first."""
+def open_items(page=1, per_page=PAGE_SIZE):
+    """Unmatched lines with their candidate charges, newest first, one page.
+    Returns ``{'items', 'total', 'page', 'pages'}`` — nothing is cut off."""
     from models.database import Charge, InvoiceImport, InvoiceItem, Vehicle, db
     names = {v.id: v.name for v in Vehicle.query.all()}
     multi = len(_active_vehicle_ids()) > 1
-    rows = (InvoiceItem.query.filter_by(status='unmatched')
-            .order_by(InvoiceItem.start_at.desc()).limit(100).all())
+    q = InvoiceItem.query.filter_by(status='unmatched')
+    total = q.count()
+    pages = max(1, -(-total // per_page))
+    page = min(max(int(page or 1), 1), pages)
+    rows = (q.order_by(InvoiceItem.start_at.desc(), InvoiceItem.id.desc())
+            .offset((page - 1) * per_page).limit(per_page).all())
     out = []
     for r in rows:
         imp = db.session.get(InvoiceImport, r.import_id)
@@ -735,7 +786,211 @@ def open_items():
                     'price': r.price, 'location': r.location, 'ref': r.ref,
                     'reason': r.reason, 'candidates': cands,
                     'can_create': bool(r.vehicle_id) or not multi})
+    return {'items': out, 'total': total, 'page': page, 'pages': pages}
+
+
+def auto_items(limit=20):
+    """The lines that settled themselves, newest first (each can be undone)."""
+    from models.database import Charge, InvoiceImport, InvoiceItem, db
+    rows = (InvoiceItem.query.filter_by(status='auto')
+            .order_by(InvoiceItem.start_at.desc(), InvoiceItem.id.desc())
+            .limit(limit).all())
+    out = []
+    for r in rows:
+        c = db.session.get(Charge, r.charge_id) if r.charge_id else None
+        imp = db.session.get(InvoiceImport, r.import_id)
+        out.append({'id': r.id, 'provider': imp.provider if imp else '',
+                    'start': r.start_at, 'kwh': r.kwh, 'price': r.price,
+                    'charge_id': r.charge_id,
+                    'charge_date': c.date if c else None})
+    total = InvoiceItem.query.filter_by(status='auto').count()
+    return {'items': out, 'total': total}
+
+
+# ── settling by itself ────────────────────────────────────────────────
+def _energy_fits(c, kwh):
+    if c.kwh_loaded is None:
+        return False
+    allowed = max(AUTO_TOLERANCE['kwh_min'], kwh * AUTO_TOLERANCE['kwh_percent'] / 100.0)
+    return abs(float(c.kwh_loaded) - kwh) <= allowed + 1e-9
+
+
+def _operator_fits(c, provider):
+    return not (c.operator or '').strip() or norm_provider(c.operator) == norm_provider(provider)
+
+
+def _price_equal(c, price):
+    return any(v is not None and abs(float(v) - price) <= 0.01
+               for v in (c.total_cost, c.gross_cost))
+
+
+def auto_plan(scope_items=None) -> list[dict]:
+    """Decide every open line: ``{'item', 'decision': 'auto'|'open', 'charge',
+    'reason', 'candidates'}``. Writes nothing."""
+    from models.database import Charge, InvoiceImport, InvoiceItem, db
+    items = scope_items
+    if items is None:
+        items = (InvoiceItem.query.filter_by(status='unmatched')
+                 .order_by(InvoiceItem.start_at, InvoiceItem.id).all())
+    items = [r for r in items if r.reason != 'undone']
+    plans = []
+    providers = {}
+    for r in items:
+        if r.import_id not in providers:
+            imp = db.session.get(InvoiceImport, r.import_id)
+            providers[r.import_id] = imp.provider if imp else ''
+        provider = providers[r.import_id]
+        day = r.start_at.date()
+        q = Charge.query.filter(Charge.date >= day - timedelta(days=1),
+                                Charge.date <= day + timedelta(days=1))
+        if r.vehicle_id:
+            q = q.filter(Charge.vehicle_id == r.vehicle_id)
+        charges = q.order_by(Charge.date, Charge.id).all()
+        same = [c for c in charges if c.date == day]
+        near = [c for c in charges if c.date != day]
+
+        def free(c):
+            return not c.invoice_item_id
+        fit_same = [c for c in same if _energy_fits(c, r.kwh)]
+        fit_near = [c for c in near if _energy_fits(c, r.kwh)]
+        plan_row = {'item': r, 'decision': 'open', 'charge': None,
+                    'reason': 'energy_differs', 'candidates': []}
+        ok_same = [c for c in fit_same if free(c) and _operator_fits(c, provider)]
+        if len(ok_same) == 1:
+            plan_row.update(decision='auto', charge=ok_same[0])
+        elif len(ok_same) > 1:
+            plan_row.update(reason='several_candidates',
+                            candidates=[c.id for c in ok_same])
+        elif fit_same:
+            blocked = [c for c in fit_same if not free(c)]
+            plan_row.update(
+                reason='already_invoiced' if blocked else 'operator_differs',
+                candidates=[c.id for c in fit_same])
+        else:
+            ok_near = [c for c in fit_near if free(c) and _operator_fits(c, provider)]
+            if len(ok_near) == 1 and _price_equal(ok_near[0], r.price):
+                plan_row.update(decision='auto', charge=ok_near[0])
+            elif len(ok_near) == 1:
+                plan_row.update(reason='next_day_price',
+                                candidates=[ok_near[0].id])
+            elif len(ok_near) > 1:
+                plan_row.update(reason='several_candidates',
+                                candidates=[c.id for c in ok_near])
+            elif fit_near:
+                plan_row.update(reason='already_invoiced',
+                                candidates=[c.id for c in fit_near])
+            elif same:
+                plan_row.update(reason='energy_differs',
+                                candidates=[c.id for c in same])
+            else:
+                plan_row.update(reason='no_charge')
+        plans.append(plan_row)
+    # Two lines for one charge: neither is clear.
+    taken = {}
+    for p in plans:
+        if p['decision'] == 'auto':
+            taken.setdefault(p['charge'].id, []).append(p)
+    for cid, rows in taken.items():
+        if len(rows) > 1:
+            for p in rows:
+                p.update(decision='open', reason='shared_charge',
+                         candidates=[cid], charge=None)
+    return plans
+
+
+def _year_sums(plans):
+    years = {}
+    for p in plans:
+        if p['decision'] != 'auto':
+            continue
+        c = p['charge']
+        y = str(c.date.year)
+        d = years.setdefault(y, {'n': 0, 'before': 0.0, 'after': 0.0})
+        d['n'] += 1
+        d['before'] += float(c.total_cost or 0)
+        d['after'] += float(p['item'].price)
+    return {y: {'n': d['n'], 'before': round(d['before'], 2),
+                'after': round(d['after'], 2)} for y, d in sorted(years.items())}
+
+
+def auto_settle(*, dry_run=False, backup_fn=None, backup_from=10,
+                battery_kwh_fn=None, efficiency_fn=None) -> dict:
+    """Settle every clear open line by itself and label the rest with its
+    reason. ``dry_run`` only reports. ``backup_fn`` runs before a bigger
+    write (``backup_from`` lines or more). Idempotent."""
+    from models.database import Charge, InvoiceImport, InvoiceItem, db
+    plans = auto_plan()
+    auto = [p for p in plans if p['decision'] == 'auto']
+    rest = [p for p in plans if p['decision'] != 'auto']
+    reasons = {}
+    for p in rest:
+        reasons[p['reason']] = reasons.get(p['reason'], 0) + 1
+    out = {'dry_run': bool(dry_run), 'open_before': len(plans),
+           'auto': len(auto), 'open': len(rest), 'reasons': reasons,
+           'years': _year_sums(plans),
+           'lines': [{'item': p['item'].id, 'charge': p['charge'].id,
+                      'date': p['charge'].date.isoformat(),
+                      'kwh': p['item'].kwh, 'price': p['item'].price,
+                      'price_before': p['charge'].total_cost} for p in auto]}
+    if dry_run or not plans:
+        return out
+    if backup_fn is not None and len(auto) >= backup_from:
+        backup_fn()
+    try:
+        for p in plans:
+            r = p['item']
+            if p['decision'] == 'auto':
+                c = p['charge']
+                imp = db.session.get(InvoiceImport, r.import_id)
+                item = {'price': r.price, 'kwh': r.kwh, 'session_fee': r.session_fee,
+                        'blocking_fee': r.blocking_fee, 'charge_type': r.charge_type,
+                        'location': r.location}
+                r.prev_json = json.dumps({f: getattr(c, f) for f in _PREV_FIELDS})
+                _price_into(c, item, r.kwh, imp.provider if imp else '',
+                            battery_kwh_fn, efficiency_fn)
+                c.invoice_mark, c.invoice_item_id = 'price', r.id
+                r.status, r.charge_id, r.reason = 'auto', c.id, None
+                r.candidates = None
+                r.resolved_at = datetime.now()
+            else:
+                r.reason = p['reason']
+                r.candidates = ','.join(str(x) for x in p['candidates']) or None
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
+    if auto:
+        logger.info('invoice import: %d line(s) settled by themselves, %d open (%s)',
+                    len(auto), len(rest), reasons)
     return out
+
+
+def undo_auto(item_id) -> int:
+    """Take back a line that settled itself: the charge gets its old values
+    back, the line is open again and is not settled by itself a second time."""
+    from models.database import Charge, InvoiceItem, db
+    r = db.session.get(InvoiceItem, item_id)
+    if r is None or r.status != 'auto':
+        raise InvoiceError('not_found', status=404)
+    c = db.session.get(Charge, r.charge_id) if r.charge_id else None
+    try:
+        if c is not None and c.invoice_item_id == r.id:
+            try:
+                prev = json.loads(r.prev_json or '{}')
+            except ValueError:
+                prev = {}
+            for f in _PREV_FIELDS:
+                if f in prev:
+                    setattr(c, f, prev[f])
+            c.invoice_mark, c.invoice_item_id = None, None
+        r.status, r.reason, r.charge_id = 'unmatched', 'undone', None
+        r.candidates = ','.join(str(x) for x in ([c.id] if c else [])) or None
+        r.prev_json, r.resolved_at = None, None
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        raise
+    return c.id if c else 0
 
 
 def resolve(item_id, action, charge_id=None, vehicle_id=None, *,

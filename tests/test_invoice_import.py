@@ -459,7 +459,7 @@ def _unclear(client, token):
     b = _charge(date(2026, 10, 12), 15, 30, 16, 10, 21.0)
     _send(client, token, _doc([_item('2026-10-12T15:25:00', '2026-10-12T16:00:00', 20.5, 10.0)]))
     from services import invoice_import as II
-    items = II.open_items()
+    items = II.open_items()['items']
     assert len(items) == 1
     return items[0], a, b
 
@@ -474,7 +474,7 @@ def test_resolve_assign(client, token):
     c = db.session.get(Charge, b.id)
     assert c.total_cost == 10.0 and c.invoice_mark == 'price'
     from services import invoice_import as II
-    assert II.open_items() == []
+    assert II.open_items()['items'] == []
     r = client.post('/api/invoice-import/items/%d/resolve' % item['id'], headers=XHR,
                     json={'action': 'dismiss'})
     assert r.status_code == 404
@@ -492,12 +492,12 @@ def test_resolve_create_and_dismiss(client, token):
     _send(client, token, _doc([_item('2026-10-12T15:26:00', '2026-10-12T16:00:00',
                                      20.6, 10.0)], number='X2'))
     from services import invoice_import as II
-    second = II.open_items()[0]
+    second = II.open_items()['items'][0]
     r = client.post('/api/invoice-import/items/%d/resolve' % second['id'], headers=XHR,
                     json={'action': 'dismiss'})
     assert r.status_code == 200
     assert db.session.get(InvoiceItem, second['id']).status == 'dismissed'
-    assert II.open_items() == []
+    assert II.open_items()['items'] == []
 
 
 def test_deleting_a_charge_releases_its_line(client, token):
@@ -541,3 +541,225 @@ def test_translations_complete():
         keys = mine if keys is None else keys
         assert mine == keys, lang
     assert len(keys) >= 40
+
+
+# ── settling by itself (LA5) ─────────────────────────────────────────
+def _line(day, kwh, price, provider=PROVIDER, number=None, hour=12, created=None):
+    """An open line as an import leaves it (without the import's own plan)."""
+    from datetime import datetime
+    from models.database import InvoiceImport, InvoiceItem, db
+    number = number or 'N-%s-%s-%s' % (day, kwh, price)
+    imp = InvoiceImport(invoice_key=_num(number + provider), provider=provider,
+                        number_sha256=_num(number), period_from=day, period_to=day,
+                        currency='EUR', counts_json='{"unmatched": 1}',
+                        created_at=created or datetime.now())
+    db.session.add(imp)
+    db.session.flush()
+    start = datetime(day.year, day.month, day.day, hour, 0)
+    it = InvoiceItem(import_id=imp.id, idx=0, item_key=_num('k' + number + str(kwh)),
+                     start_at=start, kwh=kwh, price=price, status='unmatched',
+                     reason='day_only')
+    db.session.add(it)
+    db.session.commit()
+    return it
+
+
+def _hand(day, kwh, cost, **kw):
+    """A hand-entered charge: date, energy and cost, no clock time."""
+    from models.database import Charge, db
+    c = Charge(vehicle_id=kw.pop('vehicle_id', None) or _vid(), date=day,
+               kwh_loaded=kwh, total_cost=cost, charge_type='AC', **kw)
+    db.session.add(c)
+    db.session.commit()
+    return c
+
+
+def _settle(**kw):
+    from services import invoice_import as II
+    return II.auto_settle(**kw)
+
+
+def test_one_charge_that_day_takes_the_invoice_price(client):
+    from models.database import Charge, InvoiceItem, db
+    c = _hand(date(2025, 3, 3), 18.5, 12.0)
+    it = _line(date(2025, 3, 3), 18.514, 9.07)
+    dry = _settle(dry_run=True)
+    assert dry['auto'] == 1 and dry['open'] == 0
+    assert dry['years'] == {'2025': {'n': 1, 'before': 12.0, 'after': 9.07}}
+    db.session.expire_all()
+    assert db.session.get(InvoiceItem, it.id).status == 'unmatched'   # nothing written
+    out = _settle()
+    assert out['auto'] == 1
+    db.session.expire_all()
+    c = db.session.get(Charge, c.id)
+    assert c.total_cost == 9.07 and c.invoice_mark == 'price' and c.invoice_item_id == it.id
+    assert db.session.get(InvoiceItem, it.id).status == 'auto'
+    assert _settle()['auto'] == 0                                     # idempotent
+
+
+def test_two_lines_two_charges_the_same_day_each_find_theirs(client):
+    from models.database import Charge, db
+    a = _hand(date(2023, 2, 14), 13.8, 1.0)
+    b = _hand(date(2023, 2, 14), 24.2, 1.0)
+    _line(date(2023, 2, 14), 13.8, 6.07, hour=8)
+    _line(date(2023, 2, 14), 24.2, 10.65, hour=10)
+    assert _settle()['auto'] == 2
+    db.session.expire_all()
+    assert db.session.get(Charge, a.id).total_cost == 6.07
+    assert db.session.get(Charge, b.id).total_cost == 10.65
+
+
+def test_two_fitting_charges_stay_open_with_their_reason(client):
+    from models.database import InvoiceItem, db
+    _hand(date(2024, 4, 6), 14.5, 8.0)
+    _hand(date(2024, 4, 6), 14.4, 8.0)
+    it = _line(date(2024, 4, 6), 14.5, 8.26)
+    out = _settle()
+    assert out['auto'] == 0 and out['reasons'] == {'several_candidates': 1}
+    row = db.session.get(InvoiceItem, it.id)
+    assert row.status == 'unmatched' and row.reason == 'several_candidates'
+    assert len(row.candidates.split(',')) == 2
+
+
+def test_energy_beyond_three_percent_is_not_clear(client):
+    from models.database import InvoiceItem, db
+    c = _hand(date(2024, 4, 6), 30.0, 8.0)
+    it = _line(date(2024, 4, 6), 31.2, 8.26)       # 4 % off
+    assert _settle()['auto'] == 0
+    assert db.session.get(InvoiceItem, it.id).reason == 'energy_differs'
+    it2 = _line(date(2024, 4, 7), 1.0, 0.5)         # 0.4 kWh off a tiny charge: fits
+    _hand(date(2024, 4, 7), 1.4, 0.5)
+    assert _settle()['auto'] == 1
+
+
+def test_one_day_off_only_with_the_same_price(client):
+    from models.database import Charge, InvoiceItem, db
+    c1 = _hand(date(2025, 7, 26), 35.0, 17.03)
+    i1 = _line(date(2025, 7, 25), 35.0, 17.03)      # same price: clear
+    c2 = _hand(date(2024, 7, 6), 12.3, 15.72)
+    i2 = _line(date(2024, 7, 7), 12.3, 9.73)        # price differs: asks
+    out = _settle()
+    assert out['auto'] == 1 and out['reasons'] == {'next_day_price': 1}
+    db.session.expire_all()
+    assert db.session.get(InvoiceItem, i1.id).status == 'auto'
+    row = db.session.get(InvoiceItem, i2.id)
+    assert row.status == 'unmatched' and row.reason == 'next_day_price'
+    assert row.candidates == str(c2.id)
+    assert db.session.get(Charge, c2.id).invoice_item_id is None
+
+
+def test_a_fitting_charge_that_day_beats_the_neighbour_day(client):
+    from models.database import Charge, db
+    near = _hand(date(2025, 5, 1), 20.0, 10.0)
+    same = _hand(date(2025, 5, 2), 20.0, 11.0)
+    _line(date(2025, 5, 2), 20.0, 10.0)
+    assert _settle()['auto'] == 1
+    db.session.expire_all()
+    assert db.session.get(Charge, same.id).invoice_mark == 'price'
+    assert db.session.get(Charge, near.id).invoice_mark is None
+
+
+def test_operator_must_be_the_provider_or_empty(client):
+    from models.database import InvoiceItem, db
+    _hand(date(2025, 5, 2), 20.0, 11.0, operator='Somebody Else')
+    it = _line(date(2025, 5, 2), 20.0, 10.0)
+    assert _settle()['auto'] == 0
+    assert db.session.get(InvoiceItem, it.id).reason == 'operator_differs'
+    _hand(date(2025, 6, 2), 20.0, 11.0, operator='example charge')
+    _line(date(2025, 6, 2), 20.0, 10.0)
+    assert _settle()['auto'] == 1
+
+
+def test_two_lines_for_one_charge_ask(client):
+    _hand(date(2025, 5, 2), 20.0, 11.0)
+    _line(date(2025, 5, 2), 20.0, 10.0, number='A')
+    _line(date(2025, 5, 2), 20.1, 10.1, number='B')
+    out = _settle()
+    assert out['auto'] == 0 and out['reasons'] == {'shared_charge': 2}
+
+
+def test_no_charge_near_says_so(client):
+    from models.database import InvoiceItem, db
+    it = _line(date(2025, 5, 2), 20.0, 10.0)
+    assert _settle()['reasons'] == {'no_charge': 1}
+    assert db.session.get(InvoiceItem, it.id).reason == 'no_charge'
+
+
+def test_undo_restores_the_charge_and_is_not_settled_again(client):
+    from models.database import Charge, InvoiceItem, db
+    c = _hand(date(2025, 3, 3), 18.5, 12.0)
+    it = _line(date(2025, 3, 3), 18.5, 9.07)
+    _settle()
+    r = client.post('/api/invoice-import/items/%d/undo' % it.id, headers=XHR)
+    assert r.status_code == 200 and r.get_json()['charge_id'] == c.id
+    db.session.expire_all()
+    c = db.session.get(Charge, c.id)
+    assert c.total_cost == 12.0 and c.invoice_mark is None and c.invoice_item_id is None
+    row = db.session.get(InvoiceItem, it.id)
+    assert row.status == 'unmatched' and row.reason == 'undone'
+    assert _settle()['auto'] == 0
+    assert db.session.get(InvoiceItem, it.id).reason == 'undone'
+    assert client.post('/api/invoice-import/items/%d/undo' % it.id,
+                       headers=XHR).status_code == 404
+    assert client.post('/api/invoice-import/items/%d/undo' % it.id).status_code in (400, 403)
+
+
+def test_an_import_settles_the_clear_lines_by_itself(client, token):
+    from models.database import Charge, db
+    c = _hand(date(2026, 10, 12), 20.0, 14.0)         # no clock time → "day_only"
+    body = _send(client, token, _doc([_item('2026-10-12T09:00:00', '2026-10-12T11:00:00',
+                                            20.2, 8.0)])).get_json()
+    assert body['items'][0]['status'] == 'unmatched'  # the answer is the plan's
+    db.session.expire_all()
+    assert db.session.get(Charge, c.id).total_cost == 8.0
+    from services import invoice_import as II
+    assert II.open_items()['total'] == 0 and II.auto_items()['total'] == 1
+
+
+def test_open_list_shows_everything_with_pages(client):
+    from services import invoice_import as II
+    for i in range(45):
+        _line(date(2024, 1, 1), 10.0 + i, 5.0, number='P%d' % i)
+    first = II.open_items()
+    assert first['total'] == 45 and first['pages'] == 3 and len(first['items']) == 20
+    assert len(II.open_items(page=3)['items']) == 5
+    assert II.open_items(page=99)['page'] == 3
+    ids = {x['id'] for p in (1, 2, 3) for x in II.open_items(page=p)['items']}
+    assert len(ids) == 45
+
+
+def test_last_run_adds_up_all_invoices_of_one_pull(client):
+    from datetime import datetime, timedelta
+    from models.database import InvoiceItem, db
+    from services import invoice_import as II
+    old = _line(date(2022, 1, 1), 5.0, 1.0, number='old', created=datetime(2026, 1, 1, 9, 0))
+    base = datetime(2026, 12, 12, 17, 19, 0)
+    for i in range(4):
+        _line(date(2022, 9, 1 + i), 5.0 + i, 1.0, number='run%d' % i,
+              created=base + timedelta(seconds=i))
+    rows = InvoiceItem.query.filter(InvoiceItem.id != old.id).order_by(InvoiceItem.id).all()
+    rows[0].status = 'auto'
+    rows[1].status = 'changed'
+    rows[2].status = 'dismissed'
+    db.session.commit()
+    last = II.last_import()
+    assert last['invoices'] == 4 and last['taken'] == 2 and last['auto'] == 1
+    assert last['open'] == 1 and last['dismissed'] == 1
+    assert last['period_from'] == date(2022, 9, 1) and last['period_to'] == date(2022, 9, 4)
+
+
+@pytest.mark.parametrize('lang', ['de', 'en', 'fr', 'es', 'it', 'nl'])
+def test_card_shows_run_pages_reasons_and_undo(client, lang):
+    from models.database import AppConfig
+    AppConfig.set('app_language', lang)
+    for i in range(25):
+        _line(date(2024, 1, 1), 10.0 + i, 5.0, number='C%d' % i)
+    _hand(date(2025, 3, 3), 18.5, 12.0)
+    _line(date(2025, 3, 3), 18.5, 9.07)
+    _settle()
+    html = client.get('/settings').get_data(as_text=True)
+    card = html.split('id="sec-invoices"')[1].split('HTTPS / Sicherheit')[0]
+    assert 'inv_page=2' in card and 'data-act="undo"' in card
+    assert 'id="invAuto"' in card and 'inv.' not in card.replace('inv.title', '')
+    page2 = client.get('/settings?inv_page=2').get_data(as_text=True)
+    assert 'inv_page=1' in page2.split('id="sec-invoices"')[1]

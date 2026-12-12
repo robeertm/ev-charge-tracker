@@ -8,6 +8,8 @@
 * ``POST /api/invoice-import/token`` / ``…/token/delete`` — create / renew /
   delete the token from the settings card.
 * ``POST /api/invoice-import/items/<id>/resolve`` — settle an unmatched line.
+* ``POST /api/invoice-import/items/<id>/undo`` — take back a line that
+  settled itself.
 
 The settings-card routes sit behind the web login like every other page and
 need the ``X-Requested-With`` header the card's own script sends (a forged
@@ -24,7 +26,8 @@ logger = logging.getLogger(__name__)
 IMPORT_PATH = '/api/import/charging-invoice'
 
 
-def register(app, *, write_guard, battery_kwh_fn, efficiency_fn, co2_fn=None):
+def register(app, *, write_guard, battery_kwh_fn, efficiency_fn, co2_fn=None,
+             backup_fn=None):
     from services import invoice_import as II
     from services import readonly_api as ro
 
@@ -71,6 +74,13 @@ def register(app, *, write_guard, battery_kwh_fn, efficiency_fn, co2_fn=None):
             return _fail(exc.code, exc.status, **extra)
         logger.info('charging invoice import: provider=%s result=%s %s',
                     out['provider'], out['result'], out['counts'])
+        if out['result'] == 'imported' and out['counts']['unmatched']:
+            # Self-healing instead of push: what is clear settles itself.
+            try:
+                II.auto_settle(backup_fn=backup_fn, battery_kwh_fn=battery_kwh_fn,
+                               efficiency_fn=efficiency_fn)
+            except Exception:
+                logger.warning('invoice import: self-settling failed', exc_info=True)
         if out['result'] == 'imported' and out['counts']['accepted'] and co2_fn:
             try:
                 co2_fn()
@@ -95,6 +105,17 @@ def register(app, *, write_guard, battery_kwh_fn, efficiency_fn, co2_fn=None):
         II.delete_token()
         logger.info('invoice import token deleted')
         return jsonify({'ok': True})
+
+    @app.route('/api/invoice-import/items/<int:item_id>/undo', methods=['POST'])
+    def invoice_import_undo(item_id):
+        bad = write_guard()
+        if bad:
+            return bad
+        try:
+            cid = II.undo_auto(item_id)
+        except II.InvoiceError as exc:
+            return _fail(exc.code, exc.status)
+        return jsonify({'ok': True, 'charge_id': cid})
 
     @app.route('/api/invoice-import/items/<int:item_id>/resolve', methods=['POST'])
     def invoice_import_resolve(item_id):

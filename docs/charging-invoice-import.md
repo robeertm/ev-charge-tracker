@@ -119,8 +119,29 @@ estimate (unless a wallbox meter measured that charge), and the provider is set
 when the charge had none. A discount already applied to the charge stays and comes
 off the new price. Location and charging point of the invoice only fill empty fields.
 
-Unmatched items stay in *Settings → Invoice import* until someone assigns them to
-one of the suggested charges, creates a new charge from them, or discards them.
+Unmatched items stay in *Settings → Invoice import* (all of them, 20 per page) until
+they settle by themselves (below) or someone assigns them to one of the suggested
+charges, creates a new charge from them, or discards them.
+
+### Settling by itself
+
+Lines left in the list to confirm are looked at again by the tracker — at its start
+and after every import — and settle by themselves when the answer is clear:
+
+- exactly **one free charge on the same day** whose energy is within 3 % (or 0.5 kWh)
+  of the billed kWh and whose operator is the provider or empty takes the invoice
+  price, marked "price from invoice";
+- **one day off** counts only when no charge of the day fits the energy and the
+  charge already has the invoice's price;
+- two lines for the same charge, several fitting charges or a different operator
+  stay open.
+
+Every line that stays open names its reason. A line that settled by itself is
+listed under *Assigned by itself* with **Undo**: the charge gets its old values
+back and the line is not settled by itself again. Before more than a few lines are
+written the database is backed up. `python scripts/invoice_auto_settle.py --data-dir
+<folder with ev_tracker.db>` shows what would happen (counts, reasons, sums per
+year); `--apply` runs it. `EV_NO_INVOICE_AUTO=1` switches the automatic run off.
 
 ### Base fee
 

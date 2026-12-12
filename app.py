@@ -784,6 +784,33 @@ def create_app(config_class=Config):
             db.session.rollback()
             logger.warning(f"unknown-stop self-heal failed: {_e}")
 
+        # ── Charging invoices: lines that are clear settle themselves ──────
+        # Open lines whose charge is unambiguous (one free charge that day,
+        # energy fits) take the invoice price; the rest gets its reason. A
+        # backup of the database comes first when it is more than a few
+        # lines. Idempotent, a no-op without open lines.
+        try:
+            if os.environ.get('EV_NO_INVOICE_AUTO'):
+                raise LookupError('switched off (EV_NO_INVOICE_AUTO)')
+            from services import invoice_import as _inv_auto
+            def _inv_backup():
+                # imported only when needed: ``import_gsheet`` keeps its own
+                # reference to the models and must not load at every start
+                from import_gsheet import _backup_db_before_replace
+                _backup_db_before_replace()
+            _inv_erg = _inv_auto.auto_settle(
+                backup_fn=_inv_backup,
+                battery_kwh_fn=lambda vid: _get_battery_kwh(vehicle_id=vid),
+                efficiency_fn=lambda vid: _get_charge_efficiency(vehicle_id=vid))
+            if _inv_erg.get('auto'):
+                logger.info("invoice lines settled at start: %s" % {
+                    k: _inv_erg[k] for k in ('auto', 'open', 'reasons', 'years')})
+        except LookupError:
+            pass
+        except Exception as _e:
+            db.session.rollback()
+            logger.warning(f"invoice self-settle failed: {_e}")
+
         # ── v3.0.229: short and doubled stops (see ``consolidate_stops``) ──
         # After the unknown-stop heal, which may name stops that then turn out
         # to be the same place. Without a done-flag like the heal above: an
@@ -9441,7 +9468,7 @@ def register_routes(app):
         app, write_guard=_sheet_write_guard,
         battery_kwh_fn=lambda vid: _get_battery_kwh(vehicle_id=vid),
         efficiency_fn=lambda vid: _get_charge_efficiency(vehicle_id=vid),
-        co2_fn=_data_act_co2)
+        co2_fn=_data_act_co2, backup_fn=_data_act_backup)
 
 def _float(val):
     if val is None or val == '':
@@ -9456,12 +9483,18 @@ def _invoice_import_ctx():
     """What the settings card "Charging invoices" shows."""
     try:
         from services import invoice_import as II
+        try:
+            page = int(request.args.get('inv_page', 1))
+        except (TypeError, ValueError):
+            page = 1
         return {'token': II.token_state(), 'last': II.last_import(),
-                'open': II.open_items(),
+                'open': II.open_items(page=page), 'auto': II.auto_items(),
                 'url': request.host_url.rstrip('/') + '/api/import/charging-invoice'}
     except Exception:
         logger.warning('invoice import card unavailable', exc_info=True)
-        return {'token': {'on': False, 'created_at': ''}, 'last': None, 'open': [],
+        return {'token': {'on': False, 'created_at': ''}, 'last': None,
+                'open': {'items': [], 'total': 0, 'page': 1, 'pages': 1},
+                'auto': {'items': [], 'total': 0},
                 'url': '/api/import/charging-invoice'}
 
 
