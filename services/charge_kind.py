@@ -65,11 +65,42 @@ DRIVE_KWH_PER_100KM = 18.0
 HEAL_DAYS = 30
 # Reason codes healing keeps: they describe how the charge was FOUND
 # (v3.0.231), which re-deriving type and place cannot know.
-KEEP_REASONS = ('soc_jump', 'time_window')
+KEEP_REASONS = ('soc_jump', 'time_window', 'wallbox_pending', 'wallbox_missing')
+# v3.0.245: where the wallbox measurement stands. They describe the state of
+# the measurement, not the charge, so re-deriving type and place never drops
+# them (see ``apply``).
+WALLBOX_REASONS = ('wallbox_pending', 'wallbox_missing')
 
 AUTO_NOTE_PREFIX = 'Automatisch erkannt'
 AUTO_NOTE_SUFFIX = 'bitte prüfen'
 SOC_RISE_NOTE = 'Automatisch erkannt aus SoC-Sprung (kein is_charging-Signal) — bitte prüfen'
+NO_SESSION_NOTE = 'Automatisch erkannt (keine App-Session) — bitte prüfen'
+# v3.0.245: a home charge whose wallbox reading is on its way. Not "please
+# check": the measured kWh and cost replace the estimate within minutes.
+WALLBOX_WAIT_NOTE = 'Automatisch erkannt · wartet auf die Wallbox-Messung'
+# v3.0.245: an auto charge somebody confirmed in the edit form. The flag and
+# the note say the same thing again.
+CONFIRMED_NOTE = 'Automatisch erkannt · bestätigt'
+
+
+def is_review_note(text) -> bool:
+    """One of the app's own notes that ask for (or wait for) a check."""
+    t = (text or '').strip()
+    return ((t.startswith(AUTO_NOTE_PREFIX) and t.endswith(AUTO_NOTE_SUFFIX))
+            or t == WALLBOX_WAIT_NOTE)
+
+
+def review_note_for(c) -> str:
+    """The "please check" note matching how this auto charge was found."""
+    r = (getattr(c, 'review_reason', None) or '')
+    return SOC_RISE_NOTE if 'soc_jump' in r.split(',') else NO_SESSION_NOTE
+
+
+def waits_for_wallbox(c) -> bool:
+    """An auto charge whose wallbox reading has not arrived yet."""
+    return (bool(getattr(c, 'needs_review', False))
+            and getattr(c, 'wallbox_charge_id', None) is None
+            and 'wallbox_pending' in (getattr(c, 'review_reason', None) or '').split(','))
 
 
 # ── type ──────────────────────────────────────────────────────────────
@@ -454,6 +485,7 @@ def apply(c, *, kind, place, reasons, battery_kwh, efficiency,
     before = (c.charge_type, c.kwh_loaded, c.location_lat, c.location_lon,
               c.location_name, c.operator, c.eur_per_kwh, c.total_cost,
               c.review_reason, c.loss_kwh)
+    _wb = [r for r in (c.review_reason or '').split(',') if r in WALLBOX_REASONS]
     basis = c.loss_basis()
     if not keep_type and kind in ('AC', 'DC') and c.charge_type != 'PV':
         c.charge_type = kind
@@ -475,7 +507,7 @@ def apply(c, *, kind, place, reasons, battery_kwh, efficiency,
     c.eur_per_kwh = place.get('eur')
     if c.eur_per_kwh is None and c.start_fee_eur is None and c.blocking_fee_eur is None:
         c.total_cost = None
-    c.review_reason = reason_string(reasons, place.get('reasons'))
+    c.review_reason = reason_string(reasons, place.get('reasons'), _wb)
     c.drop_stale_loss(basis)
     if c.charge_type == 'DC' and not measured:
         c.loss_kwh = None
@@ -491,8 +523,7 @@ def apply(c, *, kind, place, reasons, battery_kwh, efficiency,
 
 
 def is_auto_charge(c) -> bool:
-    n = (c.notes or '').strip()
-    return n.startswith(AUTO_NOTE_PREFIX) and n.endswith(AUTO_NOTE_SUFFIX)
+    return is_review_note(c.notes)
 
 
 def max_gap_minutes(rows) -> Optional[float]:
@@ -545,7 +576,8 @@ def heal_auto_charges(vehicle_id=None, days: float = HEAL_DAYS, *,
         rows = [s for s in _syncs(vid, start - timedelta(minutes=1),
                                   end + timedelta(minutes=1))
                 if s.soc_percent is not None]
-        soc_rise = 'SoC-Sprung' in (c.notes or '')
+        soc_rise = ('SoC-Sprung' in (c.notes or '')
+                    or 'soc_jump' in (c.review_reason or '').split(','))
         _keep = [r for r in (c.review_reason or '').split(',')
                  if r in KEEP_REASONS]
         if soc_rise and rows:
