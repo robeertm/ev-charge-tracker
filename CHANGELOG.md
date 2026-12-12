@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.242 (2026-12-12)
+
 ### Fixed
 - **Driving log: a car that keeps saying "Active" after it stopped no longer arrives minutes late.** Measured on a Home Assistant XPENG: after three drives on one afternoon the arrival was the poll time, 5.7 to 9.9 minutes after the odometer reached its reading and 4.7 to 8.1 minutes after the position had changed to the destination (the integration reports "Active" with speed 0.0 for minutes after parking, so the odometer rule of 3.0.238 never applied). A poll that shows a fresh position (changed after the car left its last stop, at most 15 minutes old), at least 300 m from that stop, with a reported speed of zero, now dates the arrival at the position's own stamp. It also applies when the stop opened at the poll before is carried forward to the next one. Replayed on the real afternoon: 15:35 becomes 15:27, 17:05 becomes 17:01, 18:16 becomes 18:10; every other drive since 09.12. stays as it was. The rule only dates a stop that is opened anyway: standing in a jam is counted from the poll, so a car that drives on is still carried forward and never leaves a stop behind. No stamp, no speed, a stamp from before the drive or older than 15 minutes, or a position near the old stop keep the older order (odometer stamp, then poll time); sources without a position stamp (cloud sources) are unchanged.
 
