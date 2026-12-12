@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- **No English default texts left in the German interface.** The close button of every dialog (12 places), the zoom buttons of the maps, the *Home* and *Work* placeholders, the "automatic" placeholder of the recuperation field and the error fallbacks in the scripts now come from the language files in all six languages. The page's `lang` attribute follows the interface language instead of being fixed to German. A test (`tests/test_no_untranslated_literals.py`) keeps new bare literals out of templates.
+
 ## v3.0.258 (2026-12-12)
 
 - Test only: `test_in_miles_no_page_says_km` allows the unit list in the Settings units hint (it is explanatory text, like the other allowed phrases).

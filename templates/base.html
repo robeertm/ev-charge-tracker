@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="de" data-bs-theme="light">
+<html lang="{{ current_lang() }}" data-bs-theme="light" data-zoom-in="{{ t('map.zoom_in') }}" data-zoom-out="{{ t('map.zoom_out') }}">
 <script>
 // Apply saved theme immediately to prevent flash
 (function(){var t=localStorage.getItem('ev_theme');if(t)document.documentElement.setAttribute('data-bs-theme',t)})();

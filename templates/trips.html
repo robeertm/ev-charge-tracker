@@ -3,6 +3,7 @@
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet-1.9.4/leaflet.css') }}" />
 <script src="{{ url_for('static', filename='vendor/leaflet-1.9.4/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='js/leaflet_i18n.js') }}"></script>
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet.markercluster-1.5.3/MarkerCluster.css') }}" />
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet.markercluster-1.5.3/MarkerCluster.Default.css') }}" />
 <script src="{{ url_for('static', filename='vendor/leaflet.markercluster-1.5.3/leaflet.markercluster.js') }}"></script>
@@ -260,7 +261,7 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-pencil-square"></i> {{ t('trips.edit_trip_heading') }}</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ t('common.close') }}"></button>
       </div>
       <div class="modal-body">
         <div id="tripEditAgeWarn" class="alert alert-warning small" style="display:none">
@@ -417,7 +418,7 @@
         <h5 class="modal-title">
             <i class="bi bi-scissors"></i> {{ t('trips.split_title') }}
         </h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ t('common.close') }}"></button>
       </div>
       <div class="modal-body" style="overflow-x: hidden;">
         <p class="small text-muted mb-2">{{ t('trips.split_hint') }}</p>
@@ -1456,7 +1457,7 @@
     async function openTripEditor(fromId, toId, sdkId, rowInfo) {
         rowInfo = rowInfo || {};
         const m = getModal();
-        if (!m) { alert('Bootstrap not loaded'); return; }
+        if (!m) { alert({{ t('common.error')|tojson }}); return; }
         ids = { from: fromId, to: toId };
         sdkTripId = sdkId || null;
         maxAgeDays = 0;

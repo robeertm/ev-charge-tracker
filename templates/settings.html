@@ -883,7 +883,7 @@
                 <div class="row g-2 mb-2">
                     <div class="col-md-4">
                         <label class="form-label small mb-1"><i class="bi bi-house-fill text-success"></i> {{ t('set.loc_home') }}</label>
-                        <input type="text" id="homeLabel" class="form-control form-control-sm mb-1" placeholder="Home" value="{{ home_label }}">
+                        <input type="text" id="homeLabel" class="form-control form-control-sm mb-1" placeholder="{{ t('input.location_home') }}" value="{{ home_label }}">
                         <div class="input-group input-group-sm mb-1">
                             <span class="input-group-text">{{ t('set.loc_lat') }}</span>
                             <input type="number" step="0.000001" id="homeLat" class="form-control" value="{{ home_lat }}">
@@ -901,7 +901,7 @@
                     </div>
                     <div class="col-md-4">
                         <label class="form-label small mb-1"><i class="bi bi-briefcase-fill text-warning"></i> {{ t('set.loc_work') }}</label>
-                        <input type="text" id="workLabel" class="form-control form-control-sm mb-1" placeholder="Work" value="{{ work_label }}">
+                        <input type="text" id="workLabel" class="form-control form-control-sm mb-1" placeholder="{{ t('input.location_work') }}" value="{{ work_label }}">
                         <div class="input-group input-group-sm mb-1">
                             <span class="input-group-text">{{ t('set.loc_lat') }}</span>
                             <input type="number" step="0.000001" id="workLat" class="form-control" value="{{ work_lat }}">
@@ -3355,7 +3355,7 @@
                                     status.innerHTML = '<span class="text-success">' + (d.message || T_LK.ok) + '</span>';
                                 }
                             } else {
-                                status.innerHTML = '<span class="text-danger">' + (d.error || 'Error') + '</span>';
+                                status.innerHTML = '<span class="text-danger">' + (d.error || {{ t('common.error')|tojson }}) + '</span>';
                             }
                         } catch (err) {
                             status.innerHTML = '<span class="text-danger">' + evFriendly(err) + '</span>';
@@ -3452,7 +3452,7 @@
                             alert(T_AU.ok);
                             refresh();
                         } else {
-                            alert((d.error) || 'Error');
+                            alert((d.error) || {{ t('common.error')|tojson }});
                         }
                     });
 
@@ -3463,7 +3463,7 @@
                             alert(T_AU.ok_off);
                             refresh();
                         } else {
-                            alert((d.error) || 'Error');
+                            alert((d.error) || {{ t('common.error')|tojson }});
                         }
                     });
 
@@ -3747,7 +3747,7 @@
     <div class="modal-content border-danger">
       <div class="modal-header bg-danger text-white">
         <h5 class="modal-title"><i class="bi bi-exclamation-octagon"></i> {{ t('set.danger_modal_title') }}</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{{ t('common.close') }}"></button>
       </div>
       <div class="modal-body">
         <div class="alert alert-danger small">
@@ -4539,6 +4539,7 @@
 <!-- Location picker (Leaflet) -->
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet-1.9.4/leaflet.css') }}" />
 <script src="{{ url_for('static', filename='vendor/leaflet-1.9.4/leaflet.js') }}"></script>
+<script src="{{ url_for('static', filename='js/leaflet_i18n.js') }}"></script>
 <script>
 (function() {
     if (!document.getElementById('locMap')) return;
@@ -4776,7 +4777,7 @@
 
         const btnDel = document.createElement('button');
         btnDel.className = 'btn btn-link btn-sm text-danger p-0 px-1';
-        btnDel.title = T_LOC.fav_btn_delete || 'Delete';
+        btnDel.title = T_LOC.fav_btn_delete || {{ t('common.delete')|tojson }};
         btnDel.innerHTML = '<i class="bi bi-trash"></i>';
 
         btnGroup.append(btnRename, btnReposition, btnDel);
