@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.263 (2026-12-12)
+
 ### Fixed
 - **The automatic comparison fuel car now also works for cars without an entered power.** It stayed on the EU mean for cars whose power was empty: the spec table did not know the model (some small city cars, several common compact and family models), listed several versions (the version was not asked), or the model name carried extra words ("... AWD LR 72,6 kWh MY21") that the search did not understand. Now the power comes from the value on the car, else from the spec table narrowed by what the name says (drive, "long range", battery size, whole-word model match so "Ioniq 5" no longer returns "Ioniq 6" rows), else from a built-in table of common electric cars the spec table lacks. When versions of different power remain, the weakest one is taken (a stronger comparison car would flatter the saving). Every car writes one log line: "chosen X, because ..." or "no match, because ...". Test with four cars as they exist on real installs.
 
