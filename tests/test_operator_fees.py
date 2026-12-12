@@ -419,6 +419,13 @@ def test_settings_shows_what_has_been_counted(client, fees, lang):
     assert re.search(rf'\b1\b.*\b{dim}\b', month)
     assert (cents.replace('.', ',') if lang != 'en' else cents) in since
     assert not re.search(r'fee\.fig_', card)
+    # the monthly amount goes through the app's money formatter like every other figure
+    nb = '\u00a0'
+    expect = {'de': '11,99' + nb + '\u20ac/Monat', 'en': '\u20ac11.99/month', 'fr': '11,99' + nb + '\u20ac/mois',
+              'es': '11,99' + nb + '\u20ac/mes', 'it': '11,99' + nb + '\u20ac/mese',
+              'nl': '\u20ac' + nb + '11,99/maand'}[lang]
+    assert expect in card
+    assert '11.99 ' not in card or lang == 'en'
 
 
 def test_report_extras_tile_contains_the_base_fee(client, fees):
