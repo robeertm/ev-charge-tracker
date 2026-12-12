@@ -693,6 +693,8 @@ Charging providers bill by email. The tracker can take those invoices in and put
 - Schema: [`docs/charging-invoice.schema.json`](docs/charging-invoice.schema.json)
 - Guide with matching rules, answers, error codes and a curl example: [`docs/charging-invoice-import.md`](docs/charging-invoice-import.md)
 
+**Postwache and the tracker on the same Docker host.** Give them a network of their own instead of a published port or a tunnel. Create it once (`docker network create ev-link`), then add the overlay [`docker-compose.postwache.yml`](docker-compose.postwache.yml) to this compose file and the matching one of Postwache's repository to its own. Both name the network in the compose file — that is what keeps it: a container joined by hand (`docker network connect`) is outside again the next time it is recreated by an update or `docker compose up`. Make it permanent with `COMPOSE_FILE=docker-compose.yml:docker-compose.postwache.yml` in `.env`. In Postwache the address is then `http://ev-tracker:7654`; *Check connection* turns green and stays green after every update. Nothing is published, and only the containers you put on `ev-link` can reach the tracker.
+
 **With [Postwache](https://github.com/robeertm/Postwache)**, our self-hosted mail assistant, the invoices of your charging providers arrive here automatically. Anything else that can send JSON works just as well — a script, a home automation, a spreadsheet macro.
 
 ---

@@ -1,0 +1,41 @@
+# Link the tracker to a Postwache that runs on the SAME Docker host, so that its
+# invoice hand-over reaches the tracker without a published port or a tunnel.
+#
+# Use it TOGETHER with the main file, it only adds a network:
+#
+#     docker network create ev-link          # once, on this host
+#     docker compose -f docker-compose.yml -f docker-compose.postwache.yml up -d
+#
+# or put this line into `.env` next to the compose file, so that a plain
+# `docker compose up -d` (and anything else that recreates the container)
+# keeps the link:
+#
+#     COMPOSE_FILE=docker-compose.yml:docker-compose.postwache.yml
+#
+# Why a network written into the compose file: a container joined to a network
+# by hand (`docker network connect`) is outside again the next time it is
+# recreated — by an update, by `docker compose up`, by a watcher that pulls a
+# new image. A network named here is part of the container's definition and
+# comes back every time. It is created once, outside, so taking one compose
+# project down never removes it for the other.
+#
+# The Postwache joins the same network (its overlay is `docker-compose.ev-link.yml`).
+# In its EV tracker card the address is then
+#
+#     http://ev-tracker:7654
+#
+# (the alias below and the app's port; a name without a dot is accepted over
+# plain http inside a container because the traffic never leaves the host).
+# Use one alias per tracker if you link several, and only put containers you
+# trust on this network.
+services:
+  ev-charge-tracker:
+    networks:
+      default:
+      ev-link:
+        aliases: [ev-tracker]
+
+networks:
+  ev-link:
+    name: ev-link
+    external: true

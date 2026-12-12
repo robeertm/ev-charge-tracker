@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- **`docker-compose.postwache.yml`:** an overlay that joins the tracker to a named network (`ev-link`) shared with a Postwache on the same Docker host, under the alias `ev-tracker`. The network is written into the compose file, so the link survives every recreation of the container (update, `docker compose up`, a watcher) — a connection made by hand does not. README: *Postwache and the tracker on the same Docker host*.
+
 ## v3.0.255 (2026-12-12)
 
 ### Added
