@@ -278,6 +278,16 @@ def create_app(config_class=Config):
         for _dc in ('gross_cost', 'discount_eur'):
             if _dc not in columns:
                 db.session.execute(text(f'ALTER TABLE charges ADD COLUMN {_dc} REAL'))
+        # Charging-invoice import — where a price came from.
+        if 'invoice_mark' not in columns:
+            db.session.execute(text(
+                'ALTER TABLE charges ADD COLUMN invoice_mark VARCHAR(8)'))
+        if 'invoice_item_id' not in columns:
+            db.session.execute(text(
+                'ALTER TABLE charges ADD COLUMN invoice_item_id INTEGER'))
+            db.session.execute(text(
+                'CREATE INDEX IF NOT EXISTS ix_charges_invoice_item_id '
+                'ON charges (invoice_item_id)'))
 
         # ── v3.0.127: the wallbox link ────────────────────────────────
         # charges keeps a pointer to the meter's reading of the same charge;
@@ -3515,7 +3525,8 @@ def register_routes(app):
     # web login. Compared for equality, never as a prefix — a prefix entry
     # would also open every future route that happens to start the same way.
     _AUTH_ALLOWED_EXACT = frozenset({'/api/readonly/vehicle',
-                                     '/api/energy-days/import'})
+                                     '/api/energy-days/import',
+                                     '/api/import/charging-invoice'})
 
     @app.before_request
     def _auth_guard():
@@ -5233,6 +5244,12 @@ def register_routes(app):
         except Exception:
             logger.warning('could not release the discount of a charge',
                            exc_info=True)
+        try:
+            from services import invoice_import as _inv
+            _inv.on_charge_deleted(charge)
+        except Exception:
+            logger.warning('could not release the invoice line of a charge',
+                           exc_info=True)
 
     def _release_wallbox_reading(charge):
         """Detach the meter's reading from a charge that is going away.
@@ -6167,6 +6184,7 @@ def register_routes(app):
                                _json_logical_field_labels=_json_logical_field_labels_for_ui(),
                                last_rollback=_get_last_rollback(),
                                wallbox=_wallbox_settings_ctx(),
+                               invoice_import=_invoice_import_ctx(),
                                app_version=Config.APP_VERSION)
 
     # ══ WALLBOX LINK ═══════════════════════════════════════════
@@ -9354,6 +9372,14 @@ def register_routes(app):
         release_fn=_release_charge_links, t=t,
         backup_fn=_data_act_backup, co2_fn=_data_act_co2)
 
+    # Charging invoices in (from a mail assistant or any script)
+    from services import invoice_import_web as _invoice_import_web
+    _invoice_import_web.register(
+        app, write_guard=_sheet_write_guard,
+        battery_kwh_fn=lambda vid: _get_battery_kwh(vehicle_id=vid),
+        efficiency_fn=lambda vid: _get_charge_efficiency(vehicle_id=vid),
+        co2_fn=_data_act_co2)
+
 def _float(val):
     if val is None or val == '':
         return None
@@ -9361,6 +9387,19 @@ def _float(val):
         return float(str(val).replace(',', '.'))
     except (ValueError, TypeError):
         return None
+
+
+def _invoice_import_ctx():
+    """What the settings card "Charging invoices" shows."""
+    try:
+        from services import invoice_import as II
+        return {'token': II.token_state(), 'last': II.last_import(),
+                'open': II.open_items(),
+                'url': request.host_url.rstrip('/') + '/api/import/charging-invoice'}
+    except Exception:
+        logger.warning('invoice import card unavailable', exc_info=True)
+        return {'token': {'on': False, 'created_at': ''}, 'last': None, 'open': [],
+                'url': '/api/import/charging-invoice'}
 
 
 def _discounts_expiring():

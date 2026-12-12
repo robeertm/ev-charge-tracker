@@ -311,6 +311,9 @@ never mix with a real history.
   - `off` switches the endpoint off, `status` says `on` / `off` and never shows the token
 - Only a SHA-256 hash of the token is stored. Protection is the token alone: behind a container bridge every request comes from the same address, so the source address is not used as a safeguard
 
+### Charging invoices in
+- **`POST /api/import/charging-invoice`** takes a provider's invoice as JSON (versioned schema), gives matching charges the billed price, creates the missing ones, lists unclear lines to confirm and ignores an invoice it has seen before; `dry_run` writes nothing. Its own token, created, renewed and deleted under *Settings → Invoice import*, stored only as a hash. Details: [Import from charging invoices](#import-from-charging-invoices-with-postwache)
+
 ### First-run Setup Wizard (VM deployments)
 - **Browser-based wizard** that appears on first access to a freshly provisioned VM (triggered by a `/srv/ev-data/.setup_pending` marker)
 - **Web login + at least one vehicle** — the two mandatory steps; the web credentials replace the old SSH-password step and gate every subsequent request
@@ -670,6 +673,24 @@ python import_gsheet.py downloaded_file.csv
 ```
 
 The importer handles German number format (comma as decimal separator) and various date formats. Missing CO2 values are automatically fetched from ENTSO-E in the background after import.
+
+## Import from charging invoices (with Postwache)
+
+Charging providers bill by email. The tracker can take those invoices in and put the billed price where it belongs:
+
+- a session on the invoice that matches a charge gives that charge the **billed price** (shown as *Price from invoice* in the history),
+- a session the tracker never saw becomes a **new charge** (*From invoice*),
+- a session that fits more than one charge, or only half fits, waits in *Settings → Invoice import* for you to confirm — nothing is guessed,
+- the **same invoice sent twice changes nothing**, and a base fee on the invoice is offered as a fee period of that provider for review.
+
+**Set up:** *Settings → Invoice import → Create token*, then copy the token and the address shown there into the sending program. The token is shown once and stored only as a SHA-256 hash; *Renew* replaces it, *Delete* switches the import off.
+
+**The interface** is one request: `POST /api/import/charging-invoice` with `Authorization: Bearer <token>` and a JSON body that follows a versioned schema — provider, a hash of the invoice number, billing period, and per session start, end, kWh and price (optional location, charging point id, fees). `dry_run` shows what would happen without writing. The answer lists every line as `accepted`, `changed`, `duplicate` or `unmatched`.
+
+- Schema: [`docs/charging-invoice.schema.json`](docs/charging-invoice.schema.json)
+- Guide with matching rules, answers, error codes and a curl example: [`docs/charging-invoice-import.md`](docs/charging-invoice-import.md)
+
+**With [Postwache](https://github.com/robeertm/Postwache)**, our self-hosted mail assistant, the invoices of your charging providers arrive here automatically. Anything else that can send JSON works just as well — a script, a home automation, a spreadsheet macro.
 
 ---
 

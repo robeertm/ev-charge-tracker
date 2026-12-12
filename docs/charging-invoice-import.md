@@ -85,7 +85,7 @@ settings or delete charges, and the web login is not needed for this path.
 | `items[].location`, `items[].evse_id`, `items[].ref` | no | Shown in the tracker; never used to match. |
 | `base_fee` | no | Base fee billed for `from`..`to` (see below). |
 | `vehicle_id` | no | Car that new charges belong to. Needed to create charges when the tracker has more than one active car. |
-| `tolerance` | no | `minutes` (1–240, default 45), `kwh_percent` (0–50, default 15), `kwh_min` (0–10, default 1.5). |
+| `tolerance` | no | `minutes` (1–240, default 45), `kwh_percent` (0–50, default 20), `kwh_min` (0–10, default 1.5). |
 | `dry_run` | no | `true` = answer as usual, write nothing. Same as `?dry_run=1`. |
 
 How to compute the hash of an invoice number, e.g. in a shell:
