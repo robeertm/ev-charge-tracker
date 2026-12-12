@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Reading the last-rollback notice no longer creates the updates folder or fails with a server error when the install folder is read-only; the dashboard's rollback check now answers an empty result instead, so the page settles again.
+
 ## v3.0.244 (2026-12-12)
 
 ### Fixed
