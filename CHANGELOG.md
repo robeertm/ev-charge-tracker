@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Test only: `test_in_miles_no_page_says_km` allows the unit list in the Settings units hint (it is explanatory text, like the other allowed phrases).
+
 ## v3.0.257 (2026-12-12)
 
 - Invoice import card: kWh follow the language's decimal separator like the amounts; test for all languages

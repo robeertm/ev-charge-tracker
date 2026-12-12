@@ -490,7 +490,7 @@ def test_in_miles_no_page_says_km(server):
     try:
         # the units card explains that data is stored in km — allowed
         # (and '/' shows it too on an install without data: it redirects)
-        erklaert = ('gespeichert', 'als km', 'in km umrechnen')
+        erklaert = ('gespeichert', 'als km', 'in km umrechnen', '(km, km/h')  # last: unit list in set.unit_hint
         found = {p: [f for f in _visible_km(_get(base, p))
                      if not any(e in f.lower() for e in erklaert)] for p in PAGES}
         assert not any(found.values()), {k: v[:3] for k, v in found.items() if v}
