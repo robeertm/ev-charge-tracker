@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- **A base fee of a month nobody charged in is no longer split with a car that came later.** In the single-car view a month without a charge at that provider was shared equally between *all* cars of the database, so a second car bought years later took half of the fee of 2023 or 2025. Now only the cars that already had a charge by the end of that month count. The fleet view was always right.
+
 ## v3.0.261 (2026-12-12)
 
 ### Added

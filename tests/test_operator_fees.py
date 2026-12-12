@@ -233,6 +233,22 @@ def test_single_car_view_shares_by_kwh(app, fees):
         assert fees.total(nxt, _month_end(nxt), vehicle_id=_vid(), today=_month_end(nxt)) == 4.0
 
 
+def test_month_without_a_charge_ignores_a_car_that_came_later(app, fees):
+    """A fee of 2023 belongs wholly to the only car of 2023, even though a
+    second car joined years later (invoices of an old car, entered late)."""
+    from models.database import db, Vehicle
+    v2 = Vehicle(name='Later', battery_kwh=50)
+    db.session.add(v2)
+    db.session.commit()
+    _charge(date(2023, 5, 10), kwh=30.0, operator='Anderer', vehicle_id=_vid())
+    _charge(date(2026, 5, 10), kwh=30.0, operator='Anderer', vehicle_id=v2.id)
+    # no charge at OP in April 2023: before the second car existed
+    fees.add(OP, '2023-04-01', 3.49, bis='2023-04-30')
+    a, b = date(2023, 4, 1), date(2023, 4, 30)
+    assert fees.total(a, b, vehicle_id=_vid(), today=date(2026, 12, 12)) == 3.49
+    assert fees.total(a, b, today=date(2026, 12, 12)) == 3.49
+
+
 # ── carry-over of the old flat fee ────────────────────────────────────
 def test_migration_carries_over_marks_for_review_and_counts_nothing(app, fees):
     from models.database import AppConfig, db

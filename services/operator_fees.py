@@ -352,11 +352,14 @@ def _shares(operator_months, vehicle_id):
             .group_by(Charge.operator, extract('year', Charge.date),
                       extract('month', Charge.date), Charge.vehicle_id).all())
     kwh = {}
-    cars = set()
     for op, y, m, vid, k in rows:
-        cars.add(vid)
         kwh.setdefault(((op or '').strip(), int(y), int(m)), {})[vid] = k or 0.0
-    cars.add(vehicle_id)
+    # A month nobody charged at that provider splits between the cars that
+    # existed by then: a car whose first charge lies after the month is not
+    # one of them (a car bought years later must not take half of the fee of
+    # a month it did not exist in).
+    first = dict(db.session.query(Charge.vehicle_id, func.min(Charge.date))
+                 .group_by(Charge.vehicle_id).all())
     out = {}
     for key in operator_months:
         per = kwh.get(key, {})
@@ -364,6 +367,9 @@ def _shares(operator_months, vehicle_id):
         if total > 0:
             out[key] = per.get(vehicle_id, 0.0) / total
         else:
+            month_end = date(key[1], key[2], calendar.monthrange(key[1], key[2])[1])
+            cars = {v for v, d in first.items() if (parse_date(d) or date.max) <= month_end}
+            cars.add(vehicle_id)
             out[key] = 1.0 / len(cars)
     return out
 
