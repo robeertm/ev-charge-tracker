@@ -36,7 +36,7 @@
         <h5 class="modal-title mb-0">
           <i class="bi bi-plus-circle"></i> {{ t('input.title') }}
         </h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="{{ t('common.close') }}"></button>
       </div>
       <div class="modal-body" style="overflow-x: hidden;">
 
@@ -280,7 +280,7 @@
                         </label>
                         <div class="input-group">
                             <input type="number" class="form-control" id="co2_g_per_kwh" name="co2_g_per_kwh"
-                                   min="0" max="1500" placeholder="automatisch" inputmode="numeric"
+                                   min="0" max="1500" placeholder="{{ t('set.recup_auto') }}" inputmode="numeric"
                                    value="{{ pre_charge.co2_g_per_kwh if pre_charge and pre_charge.co2_g_per_kwh is not none else '' }}">
                             <button type="button" class="btn btn-outline-secondary" id="btnFetchCo2"
                                     title="{{ t('input.co2_fetch') }}">
