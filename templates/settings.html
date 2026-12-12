@@ -2070,14 +2070,16 @@
             <div class="card-body">
                 <p class="text-muted small mb-3">{{ t('tar.desc') }}</p>
 
-                <form method="POST" class="form-check form-switch mb-3 d-flex align-items-center gap-2 ps-0" id="tarSwitchForm">
+                <form method="POST" class="mb-3" id="tarSwitchForm">
                     <input type="hidden" name="action" value="tar_switch">
                     <input type="hidden" name="return_section" value="sec-tariffs">
                     <input type="hidden" name="tariff_auto" value="0">
-                    <input class="form-check-input ms-0 flex-shrink-0" type="checkbox" role="switch" id="tarAuto"
-                           name="tariff_auto" value="1" {% if tariff_auto %}checked{% endif %}
-                           onchange="this.form.submit()" style="min-width:2.5em;min-height:1.25rem">
-                    <label class="form-check-label" for="tarAuto">{{ t('tar.switch') }}</label>
+                    <label class="form-check form-switch mb-0 form-check-tap" for="tarAuto">
+                        <input class="form-check-input" type="checkbox" role="switch" id="tarAuto"
+                               name="tariff_auto" value="1" {% if tariff_auto %}checked{% endif %}
+                               onchange="this.form.submit()">
+                        <span class="form-check-label">{{ t('tar.switch') }}</span>
+                    </label>
                 </form>
 
                 {% for op, rows in tariff_periods.items() %}{% if rows %}

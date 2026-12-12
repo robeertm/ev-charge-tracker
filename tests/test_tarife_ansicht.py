@@ -103,7 +103,10 @@ AUDIT = """(sel) => {
     if (!vis(e)) return;
     const b = e.getBoundingClientRect();
     if (e.matches('input[type=checkbox],input[type=radio]')) {
-      if (b.width < 24 || b.height < 24) small.push('checkbox ' + Math.round(b.width) + 'x' + Math.round(b.height));
+      // Same rule as the layout checker: a checkbox inside a label is tapped
+      // through the label, which must reach 44 px in height.
+      const l = e.closest('label'), t = (l || e).getBoundingClientRect();
+      if (t.height < 43.5) small.push('checkbox#' + e.id + ' ' + Math.round(t.width) + 'x' + Math.round(t.height));
       return; }
     if (b.height < 43.5 || b.width < 43.5) small.push(e.tagName + '#' + e.id + '[' + e.type + ',' + e.name + '].' + String(e.className).slice(0, 40) + ' ' + Math.round(b.width) + 'x' + Math.round(b.height));
   });
