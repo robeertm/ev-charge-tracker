@@ -774,3 +774,90 @@ def test_migration_old_db_eu_mean_becomes_auto_old_choice_stays(fresh_app_module
         assert db.session.get(Vehicle, ids[0]).fossil_ref_source == 'auto'
         o = db.session.get(Vehicle, ids[1])
         assert o.fossil_co2_per_km == 222 and o.fossil_ref_source == 'manual'
+
+
+# ── the automatic choice without an entered power (#3058) ─────────────
+def _fleet_catalogue():
+    def car(mk, md, kw, kg, co2, body):
+        return {'make': mk, 'model': md, 'fuel': 'petrol', 'kw': kw, 'kg': kg,
+                'wb': None, 'co2': co2, 'n': 5000, 'year': 2024, 'body': body}
+    return ([car('Kleinfix', 'Zwerg %d' % i, 58 + i, 1000 + 10 * i, 118 + i, 'car') for i in range(4)]
+            + [car('Mittelwerk', 'Limousine %d' % i, 160 + 4 * i, 1500, 150 + i, 'car') for i in range(4)]
+            + [car('Mittelwerk', 'Allrad-SUV %d' % i, 225 + 5 * i, 1900, 190 + i, 'suv') for i in range(4)]
+            + [car('Fuell', 'Typ %d' % i, 300 + i, 1700, 220, 'car') for i in range(300)])
+
+
+def test_auto_pick_without_entered_power_for_the_four_real_cars(fresh_app_modules, monkeypatch, caplog):
+    """Cars exactly as four installs hold them: no power, no source; one with
+    the seeded 164 g/km, one with the model name carrying drive and battery."""
+    import logging
+    d = tempfile.mkdtemp(prefix='evct-ice-fleet-')
+    fresh_app_modules(('app', 'config', 'models', 'services'), EV_DATA_DIR=d,
+                      SECRET_KEY=os.environ.get('SECRET_KEY') or 'ice-test')
+    monkeypatch.delenv('EV_ICE_CATALOG', raising=False)
+    monkeypatch.setenv('EV_ICE_AUTO', 'off')
+    from app import create_app
+    a = create_app()
+    with a.app_context():
+        from models.database import db, Vehicle
+        from services import ice_catalog as IC, ice_web as W
+        IC.write_table(_fleet_catalogue(), {'tables': ['t'], 'years': [2024],
+                                            'built_at': '2026-12-12T10:00:00', 'makes': 4})
+        first = Vehicle.query.order_by(Vehicle.id.asc()).first()
+        first.name, first.brand, first.model, first.battery_kwh = 'Hyundai', None, 'IONIQ 6', 77.4
+        first.power_kw = first.fossil_co2_per_km = None
+        cars = {
+            'ioniq6': first,
+            'ioniq5': Vehicle(name='Hyundai Ioniq 5 AWD LR 72,6kWh MY21', brand='Hyundai',
+                              model='Hyundai Ioniq 5 AWD LR 72,6kWh MY21', battery_kwh=72.6,
+                              fossil_co2_per_km=164.0),
+            'twingo': Vehicle(name='Twingo', brand='Renault', model='Twingo E-Tech',
+                              battery_kwh=27.5),
+        }
+        for v in cars.values():
+            db.session.add(v)
+        db.session.commit()
+        ids = {k: v.id for k, v in cars.items()}
+        monkeypatch.setenv('EV_ICE_AUTO', 'on')
+        W._auto_seen.clear()
+        with caplog.at_level(logging.INFO, logger='services.ice_web'):
+            assert W.auto_pick_all() == 3
+        db.session.expire_all()
+        got = {k: db.session.get(Vehicle, i) for k, i in ids.items()}
+        for v in got.values():
+            assert v.fossil_ref_source == 'auto' and v.fossil_ref_label
+        assert got['twingo'].fossil_ref_label.startswith('Kleinfix')      # ~60 kW small car
+        assert 160 <= 168 and got['ioniq6'].fossil_ref_label.startswith('Mittelwerk Limousine')
+        assert got['ioniq5'].fossil_ref_label.startswith('Mittelwerk Allrad-SUV')   # 239 kW SUV
+        assert got['ioniq5'].fossil_co2_per_km != 164
+        # one log line per car: chosen X, because ...
+        lines = [r.getMessage() for r in caplog.records if 'comparison car for vehicle' in r.getMessage()]
+        assert len(lines) == 3 and all(' chosen ' in ln and ' because ' in ln for ln in lines)
+        assert any('lowest of 2 versions (168/239 kW)' in ln for ln in lines)
+        assert any('narrowed by the name (awd' in ln for ln in lines)
+        assert any('built-in table' in ln for ln in lines)
+
+
+def test_auto_pick_logs_why_there_is_no_match(app, monkeypatch, caplog):
+    import logging
+    from services import ice_web as W
+    monkeypatch.setenv('EV_ICE_AUTO', 'on')
+    _car(power_kw=None, brand='Nirgends', model='Unbekanntes Auto 9000')
+    W._auto_seen.clear()
+    with caplog.at_level(logging.INFO, logger='services.ice_web'):
+        assert W.auto_pick_all() == 0
+    assert any('no match, because the power of the car is unknown' in r.getMessage()
+               for r in caplog.records)
+
+
+def test_name_hints_and_whole_word_search():
+    from services import ev_name_hints as NH, ice_suggest as S
+    core, h = NH.parse_name('Hyundai', 'Hyundai Ioniq 5 AWD LR 72,6kWh MY21')
+    assert core == 'ioniq 5' and h['drive'] == 'awd' and h['long'] and h['battery_kwh'] == 72.6
+    assert NH.parse_name('XPENG', 'G6 2026 AWD Performance')[0] == 'g6'
+    # "ioniq 5" must not return the "ioniq 6 (2025)" rows
+    rows = S._spec_rows('Hyundai', 'Ioniq 5')
+    assert rows and all('5' in r['model'] for r in rows)
+    # built-in table: a car the spec table lacks
+    p = S.ev_profile(None, brand='Renault', model='Twingo E-Tech')
+    assert p['power_kw'] == 60.0 and p['source'] == 'builtin'

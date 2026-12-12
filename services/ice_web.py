@@ -156,9 +156,13 @@ def auto_pick(vehicle) -> bool:
 
     Nothing happens when: the car is archived, has a value of its own (any
     source), the owner pressed "no thanks" or went back to the EU mean (both
-    set ``HINT_KEY``), the catalogue is empty, the car's power is unknown
-    (several versions in the spec table, no input) or the best match is more
-    than ``AUTO_MAX_POWER_GAP`` away in power."""
+    set ``HINT_KEY``), the catalogue is empty, the car's power cannot be told
+    (not entered, not in the spec table, not in the built-in table - a model
+    with several versions takes the weakest one, see ``ice_suggest.auto_profile``)
+    or the best match is more than ``AUTO_MAX_POWER_GAP`` away in power.
+    Every car gets one log line: chosen X, because ... / no match, because ...
+    The 164 g/km an install was once seeded with, without a recorded source,
+    counts as "never chosen"."""
     from models.database import AppConfig
     from services import ice_catalog as IC
     if not auto_enabled() or vehicle is None or vehicle.is_archived or vehicle.id is None:
@@ -175,24 +179,44 @@ def auto_pick(vehicle) -> bool:
     if _auto_seen.get(vehicle.id) == key:
         return False                      # tried with exactly this data
     _auto_seen[vehicle.id] = key
+    from services import ice_suggest as IS
+    from services import vehicle_figures as VF
+    name = '%s %s' % (vehicle.brand or '', vehicle.model or '')
+    name = name.strip() or str(vehicle.name or vehicle.id)
     try:
-        prof, sugg = suggestions_for(vehicle)
+        prof, how = IS.auto_profile(vehicle)
+        sugg = IS.suggest(prof, IC.rows())
     except Exception:  # noqa: BLE001 - self-healing must never break a page
         logger.debug('ice auto pick failed', exc_info=True)
         return False
     kw0 = prof.get('power_kw')
-    if not kw0 or not sugg:
+    if not kw0:
+        logger.info('comparison car for vehicle %s (%s): no match, because the power of the '
+                    'car is unknown (not entered, not in the spec table, not in the '
+                    'built-in table)', vehicle.id, name)
+        return False
+    if not sugg:
+        logger.info('comparison car for vehicle %s (%s): no match, because the catalogue has '
+                    'no fuel car near %s kW', vehicle.id, name, int(kw0))
         return False
     top = sugg[0]
     if not top.get('kw') or abs(top['kw'] / kw0 - 1) > AUTO_MAX_POWER_GAP:
+        logger.info('comparison car for vehicle %s (%s): no match, because the best fuel car '
+                    '(%s kW) is further than %d %% from %s kW', vehicle.id, name,
+                    top.get('kw'), int(AUTO_MAX_POWER_GAP * 100), int(kw0))
         return False
     if not top.get('co2_g_km') or not top.get('label'):
+        logger.info('comparison car for vehicle %s (%s): no match, because the best '
+                    'catalogue row has no CO2 figure', vehicle.id, name)
         return False
+    was = VF.fossil_g_per_km(vehicle)
     vehicle.fossil_co2_per_km = float(top['co2_g_km'])
     vehicle.fossil_ref_label = top['label'][:120]
     vehicle.fossil_ref_source = 'auto'
-    logger.info('comparison car for vehicle %s chosen automatically: %s, %s g/km',
-                vehicle.id, top['label'], top['co2_g_km'])
+    logger.info('comparison car for vehicle %s (%s): chosen %s, %s g/km (was %s g/km), '
+                'because the car has %s kW (%s) and this is its closest fuel car (%s kW)',
+                vehicle.id, name, top['label'], top['co2_g_km'], int(was), int(kw0), how,
+                top.get('kw'))
     return True
 
 

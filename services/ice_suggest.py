@@ -68,26 +68,34 @@ def _spec_rows(brand: str, model: str) -> list:
         from services.vehicle.ev_specs_service import search
     except Exception:  # pragma: no cover
         return []
+    from services import ev_name_hints as NH
     brand, model = (brand or '').strip(), (model or '').strip()
     if not brand and not model:
         return []
-    # A model typed with its year ("<model> 2026 <version>") may hit only a
-    # model-year row that carries no power yet; the same version of other
-    # years usually has it. So: the full name, then without year numbers,
-    # then the model alone - first set that knows a power wins.
+    # The name is cleaned first: "Hyundai Ioniq 5 AWD LR 72,6kWh MY21" is the
+    # model "ioniq 5" plus hints (the hints are applied in ``ev_profile``).
+    # A model typed with its year may hit only a model-year row that carries
+    # no power yet; the same version of other years usually has it. So: the
+    # make with the plain model, then the plain model alone - the first set
+    # that knows a power wins. Only whole words count, so "ioniq 5" never
+    # returns the "ioniq 6 2025" rows.
+    core, _hints = NH.parse_name(brand, model)
     no_year = ' '.join(w for w in model.split() if not re.fullmatch(r'(19|20)\d\d', w))
-    queries = []
-    for q in ('%s %s' % (brand, model), model, '%s %s' % (brand, no_year), no_year):
+    queries = []        # (query, whole words of the plain model it must match)
+    for q, strict in (('%s %s' % (brand, core), core), (core, core),
+                      ('%s %s' % (brand, model), ''), (model, ''),
+                      ('%s %s' % (brand, no_year), ''), (no_year, '')):
         q = q.strip()
-        if q and q not in queries:
-            queries.append(q)
+        if q and q not in [x[0] for x in queries]:
+            queries.append((q, strict))
     first = []
-    for q in queries:
-        hits = search(q, limit=60)
+    for q, strict in queries:
+        hits = [r for r in search(q, limit=120)
+                if not strict or NH.word_match(strict, r.get('model', ''), r.get('make', ''))]
         if any(r.get('power_kw') for r in hits):
             return hits
         first = first or hits
-    return first
+    return first or NH.builtin_rows(brand, model)
 
 
 def ev_profile(vehicle=None, *, brand=None, model=None, variant=None,
@@ -105,6 +113,10 @@ def ev_profile(vehicle=None, *, brand=None, model=None, variant=None,
             'curb_kg': curb_kg, 'battery_kwh': battery_kwh, 'wheelbase_mm': None,
             'drive': None, 'body': None, 'source': 'input' if power_kw else None,
             'variants': [], 'variant': None}
+    from services import ev_name_hints as NH
+    _core, hints = NH.parse_name(brand, model)
+    battery_kwh = battery_kwh or hints.get('battery_kwh')
+    prof['battery_kwh'] = battery_kwh
     rows = [r for r in _spec_rows(brand, model) if r.get('power_kw')]
     if variant:
         picked = [r for r in rows if r.get('variant') == variant]
@@ -113,6 +125,29 @@ def ev_profile(vehicle=None, *, brand=None, model=None, variant=None,
         near = [r for r in rows if r.get('net_kwh') and abs(r['net_kwh'] - battery_kwh) <= 1.5
                 or r.get('gross_kwh') and abs(r['gross_kwh'] - battery_kwh) <= 1.5]
         rows = near or rows
+    if len(rows) > 1 and not variant:
+        # what the name itself says: "AWD", "RWD", "Long Range", "SR"
+        notes = []
+        if hints.get('drive'):
+            same = [r for r in rows if r.get('drive') == hints['drive']]
+            if same:
+                rows = same
+                notes.append(hints['drive'])
+        if len(rows) > 1 and hints.get('long'):
+            lng = [r for r in rows if 'long' in str(r.get('variant') or '').lower()]
+            if not lng:
+                top = max((r.get('gross_kwh') or r.get('net_kwh') or 0) for r in rows)
+                lng = [r for r in rows if (r.get('gross_kwh') or r.get('net_kwh') or 0) == top]
+            if lng:
+                rows = lng
+                notes.append('long range')
+        if len(rows) > 1 and hints.get('standard'):
+            std = [r for r in rows if 'standard' in str(r.get('variant') or '').lower()]
+            if std:
+                rows = std
+                notes.append('standard range')
+        if notes:
+            prof['name_hints'] = notes
     if power_kw:
         # the user's figure decides; the table only adds what is missing
         close = [r for r in rows if abs(r['power_kw'] - power_kw) <= max(5.0, 0.05 * power_kw)]
@@ -127,7 +162,7 @@ def ev_profile(vehicle=None, *, brand=None, model=None, variant=None,
         prof['body'] = r.get('body')
         prof['battery_kwh'] = prof['battery_kwh'] or _f(r.get('gross_kwh') or r.get('net_kwh'))
         prof['variant'] = r.get('variant') if len(rows) == 1 or variant else None
-        prof['source'] = prof['source'] or 'spec'
+        prof['source'] = prof['source'] or ('builtin' if r.get('builtin') else 'spec')
     elif len(powers) > 1:
         seen = set()
         # newest model year first, so each version is offered once with its
@@ -144,6 +179,40 @@ def ev_profile(vehicle=None, *, brand=None, model=None, variant=None,
                                      'net_kwh': r.get('net_kwh')})
         prof['variants'].sort(key=lambda v: (v['power_kw'], v.get('variant') or ''))
     return prof
+
+
+def auto_profile(vehicle) -> tuple[dict, str]:
+    """The profile the *automatic* choice works with, and how it got its power.
+
+    ``ev_profile`` asks the owner when a model has versions with different
+    power. The automatic choice cannot ask, and a car without a power must not
+    silently stay on the EU mean either. So: the power comes from (1) the
+    value entered on the car, (2) the spec table narrowed down by the name
+    and battery size ("AWD", "Long Range", "72,6 kWh"), (3) the built-in
+    table of common cars. When versions of different power remain, the
+    weakest one is taken - a stronger comparison car would make the saving
+    look better than it is - and the reason says so.
+    """
+    prof = ev_profile(vehicle)
+    if prof.get('power_kw'):
+        how = {'input': 'power entered on the car', 'builtin': 'built-in table of common cars'}.get(
+            prof.get('source'), 'spec table')
+        if prof.get('name_hints'):
+            how += ' narrowed by the name (%s)' % ', '.join(prof['name_hints'])
+        return prof, how
+    vs = prof.get('variants') or []
+    if vs:
+        low = min(vs, key=lambda v: (v['power_kw'], v.get('variant') or ''))
+        picked = ev_profile(vehicle, variant=low.get('variant'))
+        if not picked.get('power_kw'):
+            picked['power_kw'] = low['power_kw']
+            picked['drive'] = picked.get('drive') or low.get('drive')
+            picked['curb_kg'] = picked.get('curb_kg') or _f(low.get('curb_kg'))
+        picked['source'] = picked.get('source') or 'spec'
+        return picked, ('lowest of %d versions (%s kW), the model name does not tell which one'
+                        % (len(vs), '/'.join(str(int(v['power_kw'])) for v in
+                                             sorted(vs, key=lambda v: v['power_kw']))))
+    return prof, ''
 
 
 def target_mass(profile: dict) -> Optional[float]:
