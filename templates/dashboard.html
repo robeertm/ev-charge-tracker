@@ -1454,14 +1454,26 @@
                 {% elif bi.source in ('lfp', 'lmfp', 'nmc') %}{% set bsrc = t('dash.battery_src_chem', chem=bi.source|upper, per=nf(bi.per_kwh, 0)) %}
                 {% elif bi.source == 'nmc_assumed' %}{% set bsrc = t('dash.battery_src_assumed', per=nf(bi.per_kwh, 0)) %}
                 {% else %}{% set bsrc = t('dash.battery_src_fleet') %}{% endif %}
+                {# v3.0.244: how far the battery production is made up, as a bar —
+                   the target line is only drawn in the chart when it is within
+                   reach, else a 6 000 kg line flattens the curve. #}
+                {% if be.progress_pct is not none %}
+                <div class="mt-2" id="co2Progress">
+                    <div class="progress" style="height:8px;" role="progressbar" aria-label="{{ t('dash.co2_progress_label') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ [be.progress_pct, 100]|min }}">
+                        <div class="progress-bar bg-success" style="width: {{ [be.progress_pct, 100]|min }}%"></div>
+                    </div>
+                    <div class="small text-muted mt-1">{{ t('dash.co2_progress_pct', pct=nf(be.progress_pct, 1), saved=nf(be.saved_kg, 0), kg=nf(be.battery_kg, 0)) }}</div>
+                </div>
+                {% endif %}
                 <div class="small text-muted mt-2" id="co2Breakeven" title="{{ t('dash.battery_src_tip') }}">
                     <i class="bi bi-info-circle" aria-hidden="true"></i>
                     {% if be.reached %}{{ t('dash.co2_breakeven_done', kg=nf(be.battery_kg, 0)) }}
                     {% else %}{{ t('dash.co2_breakeven_left', kg=nf(be.battery_kg, 0), src=bsrc, left=nf(be.remaining_kg, 0)) }}{% if be.remaining_km %} · {{ t('dash.co2_breakeven_km', km=nf(((be.remaining_km|dist) / 100)|round * 100, 0)) }}{% elif be.saving_per_km_g <= 0 %} · {{ t('dash.co2_breakeven_none') }}{% endif %}{% endif %}
                 </div>
                 {% endif %}
+                {% set cref = chart_data.co2_reference %}
                 {% if ice_ref %}
-                <div class="small text-muted mt-1" id="co2CompareRef">
+                <div class="small text-muted mt-1" id="co2CompareRef"{% if cref and cref.km_per_kwh %} title="{{ t('dash.co2_ref_basis_tip', v=nf(cref.km_per_kwh|dist, 2)) }}"{% endif %}>
                     <i class="bi bi-fuel-pump" aria-hidden="true"></i>
                     {{ t('ice.ref_prefix') }}
                     {% for r in ice_ref %}{% if ice_ref|length > 1 %}{{ r.name }}: {% endif %}{% set gg = nf(r.g_km|per_dist(0), 0) %}{% if r.kind == 'catalog' %}{{ t('ice.ref_catalog', label=r.label, g=gg) }}{% elif r.kind == 'manual' %}{{ t('ice.ref_manual', g=gg) }}{% else %}{{ t('ice.ref_default', g=gg) }}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}
@@ -1711,48 +1723,67 @@ makeExpandableChart('chartMonthlyCo2', {
         plugins: { legend: mobileLegend },
         scales: {
             x: { ticks: mobileBarTicks },
-            y: { beginAtZero: true, ticks: { ...mobileYTicks, callback: v => v + ' kg' } }
+            y: { beginAtZero: true, ticks: { ...mobileYTicks, callback: v => U.fmt(v, 0) + ' kg' } }
         }
     }
 }, T.chart_co2_kg);
 
-// Cumulative CO2 Savings vs Battery Production Break-Even
+// Cumulative CO2 Savings vs Battery Production Break-Even (v3.0.244:
+// weekly points for a young history, the target line only when within reach)
 const batteryProductionCo2 = {{ chart_data.battery_production_co2 }};
-const savingsLabels = {{ chart_data.cumulative_labels | tojson }};
+const co2Progress = {{ chart_data.co2_progress | tojson }};
+const showCo2Target = {{ 'true' if chart_data.co2_breakeven.target_in_range else 'false' }};
+const co2Loc = {{ current_lang()|tojson }};
+const co2Fmt = (iso, opts) => new Date(iso + 'T12:00:00').toLocaleDateString(co2Loc, opts);
+const savingsLabels = co2Progress.labels.map(iso => co2Progress.step === 'month'
+    ? co2Fmt(iso, { month: '2-digit', year: 'numeric' })
+    : co2Fmt(iso, { day: '2-digit', month: '2-digit' }));
+// tooltip title names the period the point stands for (week or month)
+const co2PeriodTitle = i => {
+    const a = co2Progress.starts[i], b = co2Progress.ends[i];
+    if (co2Progress.step === 'month') return co2Fmt(a, { month: 'long', year: 'numeric' });
+    const full = { day: '2-digit', month: '2-digit', year: 'numeric' };
+    return a === b ? co2Fmt(b, full)
+        : co2Fmt(a, { day: '2-digit', month: '2-digit' }) + ' – ' + co2Fmt(b, full);
+};
+const co2Datasets = [{
+    label: isMobile ? T.chart_savings : T.chart_co2_savings,
+    data: co2Progress.values,
+    borderColor: chartColors.success,
+    backgroundColor: 'rgba(76, 175, 80, 0.1)',
+    fill: true,
+    // monotone: a flat stretch stays flat instead of dipping below it
+    cubicInterpolationMode: 'monotone',
+    tension: 0,
+    ...mobilePoint,
+}];
+if (showCo2Target) {
+    co2Datasets.push({
+        label: isMobile ? T.chart_battery_prod : T.chart_battery_co2,
+        data: savingsLabels.map(() => batteryProductionCo2),
+        borderColor: chartColors.danger,
+        borderDash: [8, 4],
+        borderWidth: 2,
+        pointRadius: 0,
+        fill: false,
+    });
+}
 makeExpandableChart('chartCumulativeCo2', {
     type: 'line',
-    data: {
-        labels: savingsLabels,
-        datasets: [{
-            label: isMobile ? T.chart_savings : T.chart_co2_savings,
-            data: {{ chart_data.cumulative_co2_savings | tojson }},
-            borderColor: chartColors.success,
-            backgroundColor: 'rgba(76, 175, 80, 0.1)',
-            fill: true,
-            tension: 0.3,
-            ...mobilePoint,
-        }, {
-            label: isMobile ? T.chart_battery_prod : T.chart_battery_co2,
-            data: savingsLabels.map(() => batteryProductionCo2),
-            borderColor: chartColors.danger,
-            borderDash: [8, 4],
-            borderWidth: 2,
-            pointRadius: 0,
-            fill: false,
-        }]
-    },
+    data: { labels: savingsLabels, datasets: co2Datasets },
     options: {
         plugins: {
             legend: mobileLegend,
             tooltip: {
                 callbacks: {
+                    title: items => items.length ? co2PeriodTitle(items[0].dataIndex) : '',
                     afterBody: function(context) {
-                        if (context[0].datasetIndex === 0) {
+                        if (context[0].datasetIndex === 0 && batteryProductionCo2 > 0) {
                             const savings = context[0].raw;
                             if (savings >= batteryProductionCo2) {
                                 return T.chart_breakeven;
                             } else {
-                                return (batteryProductionCo2 - savings).toLocaleString('de-DE', {maximumFractionDigits: 0}) + ' kg';
+                                return U.fmt(batteryProductionCo2 - savings, 0) + ' kg';
                             }
                         }
                     }
@@ -1761,7 +1792,7 @@ makeExpandableChart('chartCumulativeCo2', {
         },
         scales: {
             x: { ticks: mobileLineTicks },
-            y: { ticks: { ...mobileYTicks, callback: v => v.toLocaleString() + ' kg' } }
+            y: { beginAtZero: true, ticks: { ...mobileYTicks, callback: v => U.fmt(v, 0) + ' kg' } }
         }
     }
 }, T.chart_co2_savings);

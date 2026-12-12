@@ -22,6 +22,7 @@
       function fix(v, nd){ return nd === undefined ? v : +v.toFixed(nd); }
       var L = {{ current_lang()|tojson }};
       return {
+        lang: L,
         // v3.0.220: a number for display, in the page language (1.234,5 / 1,234.5)
         // v3.0.222: money in the page language and the chosen currency ("55,00 €", "€55.00", "€ 55,00")
         money: function(v, nd){ v = n(v); nd = (nd === undefined) ? 2 : nd; if (v === null) return '–';

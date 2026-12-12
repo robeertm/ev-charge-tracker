@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- **CO₂ saving chart: readable for a young car, and it says what it is measured against.** A car three weeks into tracking showed a flat green line next to a 6 000 kg battery line, with only two month points. Now: one point per week while the history is at most a year old (per month beyond that), running up to today; the battery-production line is drawn only when it is within reach of the saving (up to four times the saving so far), otherwise a slim progress bar under the chart shows "1.7 % offset (106 of 6,060 kg)" and the tooltip still names what is left. The curve is monotone, so a flat stretch no longer dips below itself. The existing comparison-car line under the chart now also carries the car's own km per kWh the distance is derived from, as its tooltip. Measured on a real installation: the saving of a car with 277 kWh charged was 25 kg against the 164 g/km default and 106 kg against a 260 g/km comparison car (844 km paid for by the charges at the car's own 3.05 km/kWh, minus 113 kg of electricity CO₂). Only the calculation and display change, no vehicle data. All 6 languages.
+
 ## v3.0.249 (2026-12-12)
 
 ### Added
@@ -38,6 +41,10 @@
 ## v3.0.245 (2026-12-12)
 
 - Settings base fees: the monthly amount goes through the app's money formatter (locale and currency), like every other figure
+
+### Fixed
+- **CO₂ saving chart reaches the latest charge.** A weekly point used to carry the date of the Monday that opened its week, so the curve seemed to stop days before the newest charge. A point now stands for the end of its period (the last one for today), and the tooltip names the period ("07.12. – 12.12.2026", or the month for a monthly point).
+- **Chart numbers follow the app language.** Axis ticks and tooltips formatted numbers with the browser's default (an axis read "6,000 kg" next to "4.651 kg" in the text below). All charts now take the page language through one setting, and the few axis labels that glued a raw number to a unit (dashboard CO₂ axes, report distance, CO₂, consumption and energy axes) use the same formatter.
 
 ## v3.0.244 (2026-12-12)
 
