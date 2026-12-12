@@ -269,6 +269,19 @@ def test_fallback_when_the_eea_is_down_and_there_is_no_table(IC):
     assert not [u for u in src2.fb_calls if u.endswith('/lines')]
 
 
+def test_first_round_without_a_table_ignores_an_old_failure(IC, monkeypatch):
+    # an older version recorded a failure and set the next check a day ahead
+    IC._write_state({'checked_at': '2026-12-12T15:06:03', 'last_result': 'failed',
+                     'next_check': '2099-01-01T00:00:00'})
+    monkeypatch.setattr(IC, 'auto_enabled', lambda: True)
+    calls = []
+    monkeypatch.setattr(IC, 'update', lambda **kw: calls.append(kw) or {'result': 'failed'})
+    assert IC.tick() is None and calls == []            # a normal round respects the date
+    assert IC.tick(first=True) == {'result': 'failed'}  # the first round after start does not
+    IC.write_table([{'make': 'A', 'model': 'B', 'fuel': 'petrol', 'kw': 100, 'co2': 150}], {'tables': []})
+    assert IC.tick(first=True) is None and len(calls) == 1   # with a table it waits as planned
+
+
 def test_the_fallback_never_replaces_an_eea_table(IC):
     assert IC.update(get_json=FakeSource({'co2cars_2024Fv30': _invented_rows(2024)}))['result'] == 'updated'
     src = Down503()

@@ -857,8 +857,14 @@ def due(data_dir: Optional[str] = None, now: Optional[datetime] = None) -> bool:
         return True
 
 
-def tick(data_dir: Optional[str] = None) -> Optional[dict]:
-    if not auto_enabled() or not due(data_dir):
+def tick(data_dir: Optional[str] = None, first: bool = False) -> Optional[dict]:
+    """One look at the clock. ``first`` (the first round after the app
+    started): with no table at all the date of the next check is ignored -
+    a failure recorded by an older version, or before the fallback existed,
+    must not leave a fresh install without suggestions for a day."""
+    if not auto_enabled():
+        return None
+    if not due(data_dir) and not (first and not load(data_dir)):
         return None
     return update(data_dir=data_dir)
 
@@ -874,12 +880,14 @@ def start_loop(app) -> bool:
     def _loop():
         # no table yet: fetch soon, the first-run dialog is waiting for it
         time.sleep(FIRST_DELAY_S if load() else FIRST_DELAY_EMPTY_S)
+        first = True
         while True:
             try:
                 with app.app_context():
-                    tick()
+                    tick(first=first)
             except Exception:  # noqa: BLE001
                 logger.debug('fuel-car catalogue loop', exc_info=True)
+            first = False
             time.sleep(LOOP_TICK_S)
 
     threading.Thread(target=_loop, daemon=True, name='ice-catalog-loop').start()
