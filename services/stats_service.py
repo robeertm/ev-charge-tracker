@@ -795,6 +795,75 @@ def get_vehicle_history(days=None, vehicle_id=None):
     return {'series': series, 'summary': summary}
 
 
+def _co2_reference(vehicle_id, basis) -> dict:
+    """What the saving is measured against, for the footer of the chart:
+    one car → its fuel-car reference (name, g/km, own or default) and its
+    km per kWh; several cars → ``fleet`` (each against its own)."""
+    from services.vehicle_figures import fossil_reference, vehicle_row
+    vids = [v for v in _charge_groups(vehicle_id) if v is not None]
+    if len(vids) == 1:
+        ref = dict(fossil_reference(vehicle_row(vids[0])))
+        b = basis['per_vehicle'].get(vids[0])
+        ref['km_per_kwh'] = round(_km_per_kwh_of(vids[0], b), 2)
+        ref['km_per_kwh_own'] = bool(b and b.get('ok') and b.get('km_per_kwh'))
+        return ref
+    if not vids:
+        g = _fossil_g_of(None)
+        return {'g': g, 'name': None, 'source': 'vehicle' if g != 164.0 else 'default',
+                'km_per_kwh': round(_km_per_kwh_of(None, basis['per_vehicle'].get(None)), 2),
+                'km_per_kwh_own': False}
+    return {'g': None, 'name': None, 'source': 'fleet', 'km_per_kwh': None,
+            'km_per_kwh_own': False}
+
+
+def _co2_progress(vehicle_id, basis, today=None) -> dict:
+    """Cumulative CO2 saving against a fuel car in finer steps than the
+    month grid: one point per week while the history is at most a year old
+    (a new car shows its line growing), per month beyond that. Every charge
+    adds what its kilometres would have emitted in a fuel car minus the
+    CO2 of its electricity — the same sum as the monthly figure, so the
+    last point is the total. The series runs to today: a week without a
+    charge is a flat step, not a missing point."""
+    today = today or date.today()
+    q = db.session.query(Charge.date, Charge.vehicle_id, Charge.kwh_loaded, Charge.co2_kg)
+    q = _filter_by_vehicle(q, Charge, vehicle_id)
+    rows = [r for r in q.all() if r[0] is not None]
+    if not rows:
+        return {'step': 'week', 'labels': [], 'starts': [], 'ends': [], 'values': []}
+    first = min(r[0] for r in rows)
+    last = max(max(r[0] for r in rows), today)
+    weekly = (last - first).days <= 366
+
+    def bucket(d):
+        return d - timedelta(days=d.weekday()) if weekly else d.replace(day=1)
+
+    def following(d):
+        if weekly:
+            return d + timedelta(days=7)
+        return date(d.year + (d.month == 12), d.month % 12 + 1, 1)
+
+    per_bucket = {}
+    for d, vid, kwh, co2 in rows:
+        km = (kwh or 0) * _km_per_kwh_of(vid, basis['per_vehicle'].get(vid))
+        key = bucket(d)
+        per_bucket[key] = per_bucket.get(key, 0.0) + km * _fossil_g_of(vid) / 1000.0 - (co2 or 0)
+    labels, starts, ends, values, cum = [], [], [], [], 0.0
+    b, end = bucket(first), bucket(last)
+    while b <= end:
+        cum += per_bucket.get(b, 0.0)
+        # A point stands for the end of its period (the last one for today),
+        # so the line reaches the day of the latest charge instead of
+        # stopping at the Monday that opened the week.
+        period_end = min(following(b) - timedelta(days=1), last)
+        starts.append(b.isoformat())
+        ends.append(period_end.isoformat())
+        labels.append(period_end.isoformat() if weekly else b.isoformat())
+        values.append(round(cum, 2))
+        b = following(b)
+    return {'step': 'week' if weekly else 'month', 'labels': labels,
+            'starts': starts, 'ends': ends, 'values': values}
+
+
 def get_chart_data(vehicle_id=None):
     """Get data formatted for Chart.js."""
     monthly = get_monthly_stats(vehicle_id=vehicle_id)
@@ -879,7 +948,16 @@ def get_chart_data(vehicle_id=None):
         'saving_per_km_g': round(per_km * 1000, 0),
         'remaining_km': int(round(remaining / per_km, -2)) if per_km > 0 and remaining > 0 else None,
         'battery': battery_info,
+        # Share of the battery production already made up (1 decimal); the
+        # chart draws the target line only when it is within reach of the
+        # saving, else a 6 000 kg line flattens a 100 kg curve to nothing.
+        'progress_pct': (round(saved / battery_production_co2 * 100, 1)
+                         if battery_production_co2 > 0 else None),
     }
+    progress = _co2_progress(vehicle_id, basis)
+    top = max(progress['values'] or [0.0])
+    breakeven['target_in_range'] = bool(
+        battery_production_co2 > 0 and top > 0 and battery_production_co2 <= 4 * top)
 
     return {
         'monthly_labels': [m['label'] for m in monthly],
@@ -895,4 +973,6 @@ def get_chart_data(vehicle_id=None):
         'cumulative_co2_savings': cumulative_co2_savings,
         'battery_production_co2': battery_production_co2,
         'co2_breakeven': breakeven,
+        'co2_progress': progress,
+        'co2_reference': _co2_reference(vehicle_id, basis),
     }

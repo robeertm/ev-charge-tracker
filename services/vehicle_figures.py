@@ -135,10 +135,17 @@ def battery_production(vehicle) -> dict | None:
             'kwh': kwh, 'range': BATTERY_CO2_RANGES.get(fam)}
 
 
-def fossil_g_per_km(vehicle) -> float:
+def fossil_reference(vehicle) -> dict:
+    """The combustion car one car's CO2 saving is measured against:
+    ``g`` per km, ``name`` (free text on the car, or None) and ``source``
+    — ``vehicle`` when the car (or, for the primary car, the legacy flat
+    setting) carries a value, else ``default`` (FOSSIL_DEFAULT_G_PER_KM)."""
+    name = None
+    if getattr(vehicle, 'fossil_ref_source', None) == 'catalog':
+        name = ((getattr(vehicle, 'fossil_ref_label', None) or '').strip() or None)
     if vehicle is not None and vehicle.fossil_co2_per_km:
         try:
-            return float(vehicle.fossil_co2_per_km)
+            return {'g': float(vehicle.fossil_co2_per_km), 'name': name, 'source': 'vehicle'}
         except (TypeError, ValueError):
             pass
     if vehicle is not None and vehicle.id == primary_vehicle_id():
@@ -146,10 +153,14 @@ def fossil_g_per_km(vehicle) -> float:
         try:
             raw = AppConfig.get('fossil_co2_per_km')
             if raw not in (None, ''):
-                return float(raw)
+                return {'g': float(raw), 'name': name, 'source': 'vehicle'}
         except (TypeError, ValueError):
             pass
-    return FOSSIL_DEFAULT_G_PER_KM
+    return {'g': FOSSIL_DEFAULT_G_PER_KM, 'name': name, 'source': 'default'}
+
+
+def fossil_g_per_km(vehicle) -> float:
+    return fossil_reference(vehicle)['g']
 
 
 # ── recuperation from the vendor's daily energy report ─────────────────

@@ -31,6 +31,8 @@
     var CAP = narrow ? 10 : 13;
 
     Chart.defaults.responsive = true;
+    // Axis ticks and tooltips format numbers in the page language (1.234 / 1,234)
+    if (window.U && U.lang) Chart.defaults.locale = U.lang;
     Chart.defaults.maintainAspectRatio = false;
     Chart.defaults.resizeDelay = 150;
     if (narrow) Chart.defaults.font.size = 10;
