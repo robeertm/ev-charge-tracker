@@ -2261,6 +2261,26 @@ def _push_charge_notice(c, how):
         logger.debug(f"charge notice not sent: {e}")
 
 
+def _wallbox_warten(c):
+    """v3.0.245: mark a fresh auto charge as waiting for its wallbox reading.
+
+    Never raises — a broken link must not cost the charge record."""
+    try:
+        from services import shelly_link as _wl
+        return _wl.als_wartend_markieren(c)
+    except Exception as e:      # noqa: BLE001
+        logger.debug(f"wallbox wait not set: {e}")
+        return False
+
+
+def _wallbox_wecken():
+    try:
+        from services import shelly_link as _wl
+        _wl.wecken()
+    except Exception as e:      # noqa: BLE001
+        logger.debug(f"wallbox link not woken: {e}")
+
+
 def _records_own_charges(vehicle_id):
     """True when this car's data source files finished charges itself.
 
@@ -2536,18 +2556,24 @@ def _detect_auto_charge(end_sync):
         kwh_loaded=gross,
         odometer=end_sync.odometer_km,
         co2_g_per_kwh=co2, needs_review=True, created_at=end_sync.timestamp,
-        notes='Automatisch erkannt (keine App-Session) — bitte prüfen',
+        notes=_ck.NO_SESSION_NOTE,
     )
     _ck.apply(c, kind=charge_type, place=place, reasons=_cls['reasons'],
               battery_kwh=bk, efficiency=eff)
+    # v3.0.245: a home charge of a car bound to the wallbox waits for the
+    # meter instead of asking to be checked; the link is woken right away.
+    _wartet = _wallbox_warten(c)
     db.session.add(c)
     db.session.commit()
     logger.info(
         f"Auto-detected charge id={c.id}: {charge_type} {soc_from}->{soc_to}% "
         f"{c.kwh_loaded}kWh, place {'known' if place['lat'] is not None else 'unknown'} "
-        f"(needs_review)"
+        f"({'waiting for the wallbox' if _wartet else 'needs_review'})"
     )
-    _push_charge_notice(c, 'charge detected')
+    if _wartet:
+        _wallbox_wecken()
+    else:
+        _push_charge_notice(c, 'charge detected')
 
 
 # Higher than _AUTO_CHARGE_MIN_SOC_GAIN because the SoC-rise path has no
@@ -2910,6 +2936,7 @@ def _detect_auto_charge_from_soc_rise(end_sync, heal=False):
     _ck.apply(c, kind=charge_type, place=place,
               reasons=list(cls['reasons']) + extra_reasons,
               battery_kwh=bk, efficiency=eff)
+    _wartet = (not heal) and _wallbox_warten(c)
     db.session.add(c)
     db.session.commit()
     logger.info(
@@ -2918,9 +2945,12 @@ def _detect_auto_charge_from_soc_rise(end_sync, heal=False):
         f"place {'known' if place['lat'] is not None else 'unknown'}, "
         f"gap={gap_hours:.1f}h{', parked' if parked else ''}"
         f"{', wallbox window' if metered is not None else ''}"
-        f"{', look-back' if heal else ''}, needs_review)"
+        f"{', look-back' if heal else ''}, "
+        f"{'waiting for the wallbox' if _wartet else 'needs_review'})"
     )
-    if not heal:
+    if _wartet:
+        _wallbox_wecken()
+    elif not heal:
         _push_charge_notice(c, 'charge detected')
     return c
 
@@ -3838,6 +3868,9 @@ def register_routes(app):
     # v3.0.231: why an auto charge wants checking, in the active language.
     from services.charge_kind import review_texts as _review_texts
     app.jinja_env.globals['charge_review_texts'] = _review_texts
+    # v3.0.245: a home charge whose wallbox reading is on its way.
+    from services.charge_kind import waits_for_wallbox as _waits_wb
+    app.jinja_env.globals['charge_waits_for_wallbox'] = _waits_wb
 
     @app.context_processor
     def inject_globals():
@@ -5302,6 +5335,19 @@ def register_routes(app):
                 charge.drop_stale_loss(_before)
                 # v3.0.18: editing+saving an auto-detected charge confirms
                 # it — clear the red needs_review flag.
+                # v3.0.245: and the app's own "please check" note goes with
+                # it — a confirmed entry that still asks to be checked is the
+                # contradiction of 12.12.2026. A note somebody typed stays.
+                if charge.needs_review:
+                    from services.charge_kind import (CONFIRMED_NOTE,
+                                                      WALLBOX_REASONS,
+                                                      is_review_note)
+                    if is_review_note(charge.notes):
+                        charge.notes = CONFIRMED_NOTE
+                    if charge.review_reason:
+                        charge.review_reason = ','.join(
+                            r for r in charge.review_reason.split(',')
+                            if r and r not in WALLBOX_REASONS) or 'ok'
                 charge.needs_review = False
                 _bk_e = _get_battery_kwh(vehicle_id=charge.vehicle_id)
                 _eff_e = _get_charge_efficiency(vehicle_id=charge.vehicle_id)
@@ -6581,6 +6627,8 @@ def register_routes(app):
         charge = db.get_or_404(Charge, charge_id)
         d = charge.to_dict()
         d['needs_review'] = bool(charge.needs_review)
+        from services.charge_kind import waits_for_wallbox
+        d['wallbox_pending'] = waits_for_wallbox(charge)
         d['vehicle_id'] = charge.vehicle_id
         from services.charge_kind import review_texts
         d['review_texts'] = review_texts(charge.review_reason) if charge.needs_review else []

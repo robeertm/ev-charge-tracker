@@ -616,6 +616,12 @@ def _candidates(wc, vehicles, tol_min):
             continue
         if c.wallbox_charge_id and c.wallbox_charge_id != wc.id:
             continue
+        if _sicher_woanders(c):
+            # v3.0.245: a charge that stood somewhere else (work, or away
+            # from every place this box was ever found at) is not this box's
+            # reading, however well the clock fits — on a shared box that
+            # clock may well be the other household's car.
+            continue
         cs, ce = charge_window(c)
         if cs is None:
             continue
@@ -643,6 +649,47 @@ def _candidates(wc, vehicles, tol_min):
         out.append((delta, de, c))
     out.sort(key=lambda t: (t[0], t[1]))
     return out
+
+
+def _sicher_woanders(c):
+    """Did this charge demonstrably happen away from the wallbox?
+
+    Only a known place counts. Work is never the wallbox; any other place is
+    away only once the box's place is known from earlier readings and this
+    charge is near none of them (nor home) — before that, nothing is known
+    and nothing is ruled out.
+    """
+    from models.database import Charge
+    op = (c.operator or '').strip()
+    if op:
+        # An operator never seen on a charge this box measured (e.g. "work"
+        # on an imported charge that carries the home coordinate by default)
+        # names another charger.
+        bekannt = {(x.operator or '').strip() for x in
+                   Charge.query.filter(Charge.wallbox_charge_id.isnot(None),
+                                       Charge.operator.isnot(None))
+                   .limit(200).all()}
+        bekannt.discard('')
+        if bekannt and op not in bekannt:
+            return True
+    lat, lon = c.location_lat, c.location_lon
+    if lat is None or lon is None:
+        return False
+    try:
+        from services.trips_service import _classify_location
+        label = _classify_location(lat, lon)[0]
+    except Exception:
+        return False
+    if label == 'home':
+        return False
+    if label == 'work':
+        return True
+    if _am_wallbox_ort(c):
+        return False
+    return (Charge.query
+            .filter(Charge.wallbox_charge_id.isnot(None),
+                    Charge.location_lat.isnot(None))
+            .first()) is not None
 
 
 def match_one(wc, vehicles, tol_min):
@@ -764,11 +811,12 @@ def _ist_pruefnotiz(text):
     """Is this the app's own "please check" note, rather than a person's?
 
     The app writes two of them (no app session / SoC jump), both ending in the
-    same words. Matching on those two ends — and not on a substring somewhere
-    in the middle — keeps a note somebody typed themselves out of reach.
+    same words, and since v3.0.245 a third one while the wallbox reading is
+    on its way. Matching on whole notes — and not on a substring somewhere in
+    the middle — keeps a note somebody typed themselves out of reach.
     """
-    t = (text or '').strip()
-    return t.startswith('Automatisch erkannt') and t.endswith('bitte pr\u00fcfen')
+    from services.charge_kind import is_review_note
+    return is_review_note(text)
 
 
 def co2_aus_mischung(wc, netz_g, pv_g):
@@ -812,9 +860,11 @@ def _zeit_von_der_messung(wc, charge):
     the app filed itself from a SoC jump and only when the reading lies
     inside its window: a time a person typed is never moved.
     """
-    from services.charge_kind import SOC_RISE_NOTE, charge_window as _cw
+    from services.charge_kind import (SOC_RISE_NOTE, is_review_note,
+                                      charge_window as _cw)
     reason = charge.review_reason or ''
-    if (charge.notes or '') != SOC_RISE_NOTE and 'soc_jump' not in reason:
+    soc_sprung = (charge.notes or '') == SOC_RISE_NOTE or 'soc_jump' in reason
+    if not soc_sprung and not is_review_note(charge.notes):
         return False
     if not charge.needs_review:
         return False
@@ -824,8 +874,17 @@ def _zeit_von_der_messung(wc, charge):
     ws = datetime.fromtimestamp(int(wc.start_ts))
     we = datetime.fromtimestamp(int(wc.end_ts))
     slack = timedelta(minutes=5)
-    if not (cs - slack <= ws and we <= ce + slack):
-        return False
+    if soc_sprung:
+        if not (cs - slack <= ws and we <= ce + slack):
+            return False
+    else:
+        # v3.0.245: a charge the car-side detector filed from its charging
+        # flag knows start and end only to the poll — on 12.12.2026 10:41 to
+        # 12:11 for a charge the meter saw from 10:11 to 11:59. Matched to
+        # this reading, it takes the meter's times. The windows must still
+        # meet; a reading hours away is not this charge's clock.
+        if not _overlaps(cs, ce, ws, we, timedelta(minutes=DEFAULT_TOLERANCE_MIN)):
+            return False
     charge.date = ws.date()
     charge.charge_hour = ws.hour
     charge.charge_start_min = ws.minute
@@ -893,6 +952,9 @@ def apply_measurement(wc, charge, battery_kwh=None, efficiency=None, pv_co2=None
     charge.needs_review = False
     if _ist_pruefnotiz(charge.notes):
         charge.notes = _GEMESSEN_NOTIZ
+    # v3.0.245: the reading is here — "waiting for" / "missing" no longer
+    # describe this charge, and flag, note and reasons say the same again.
+    _ohne_wallbox_gruende(charge)
 
     # The app has had a PV category since long before the meter existed; what
     # was missing was somebody to tick it. Only a MEASURED split may do so —
@@ -964,6 +1026,7 @@ def hole_versaeumtes_nach(mode, specs=None, pv_co2=None):
             charge.needs_review = False
             if _ist_pruefnotiz(charge.notes):
                 charge.notes = _GEMESSEN_NOTIZ
+            _ohne_wallbox_gruende(charge)
             typ = typ_aus_anteil(wc)
             if typ:
                 charge.charge_type = typ
@@ -990,7 +1053,8 @@ def unapply_measurement(wc, charge, battery_kwh=None, efficiency=None):
     if wc.prev_needs_review is not None:
         charge.needs_review = bool(wc.prev_needs_review)
         if charge.needs_review and charge.notes == _GEMESSEN_NOTIZ:
-            charge.notes = _PRUEFNOTIZ_ZURUECK
+            from services.charge_kind import review_note_for
+            charge.notes = review_note_for(charge)
     if wc.prev_charge_type is not None:
         charge.charge_type = wc.prev_charge_type
     if wc.prev_co2_g_per_kwh is not None:
@@ -1003,6 +1067,345 @@ def unapply_measurement(wc, charge, battery_kwh=None, efficiency=None):
     wc.prev_needs_review = wc.prev_charge_type = None
     wc.prev_co2_g_per_kwh = None
     return True
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# Waiting for the wallbox (v3.0.245)
+# ══════════════════════════════════════════════════════════════════════════
+#
+# 12.12.2026: a small car charged at its own wallbox, the car-side detector filed
+# the charge at 12:11 the moment the car reported "not charging" — as "please
+# check", with kWh estimated from the SoC. The meter's reading was ready at
+# 12:20 (the analyzer holds a session back for 20 minutes after it ends, so its
+# id stops moving) and fetched at 12:43, because the link only asked every 30
+# minutes. For half an hour a perfectly ordinary home charge asked its owner to
+# check it, and the owner did — by saving the edit form, which cleared the flag
+# and left the note asking.
+#
+# Now: a home charge of a car bound to the wallbox is filed as WAITING for the
+# reading, the link is woken at once and asks every two minutes while anything
+# waits. Only when no reading has come 30 minutes after the charge ended (90
+# while the analyzer still reports a session settling) does it turn into
+# "please check" — the measurement really is missing then.
+
+WARTE_GRUND = 'wallbox_pending'
+FEHLT_GRUND = 'wallbox_missing'
+#: Minutes after a charge's end before a missing reading counts as missing.
+WARTE_MIN = 30
+#: ... and while the analyzer still holds a session back as settling.
+WARTE_MAX_MIN = 90
+#: The link asks this often while a charge waits for its reading.
+NACHFASS_S = 120
+#: Never two passes closer together than this, however often it is woken.
+MIN_ABSTAND_S = 30
+#: A charge this close to where earlier wallbox readings were filed stands at
+#: the wallbox, even where that is not the place called "home".
+WALLBOX_ORT_M = 300.0
+
+_wecker = threading.Event()
+
+
+def wecken():
+    """Ask the link loop for a pass now (a home charge just ended)."""
+    _wecker.set()
+
+
+def _ohne_wallbox_gruende(charge):
+    from services.charge_kind import WALLBOX_REASONS
+    if charge.review_reason is None:
+        return
+    rest = [r for r in charge.review_reason.split(',')
+            if r and r not in WALLBOX_REASONS]
+    charge.review_reason = ','.join(rest) or 'ok'
+
+
+def _am_wallbox_ort(charge):
+    """Does this charge stand where the wallbox is?
+
+    Home (the app's own 200 m), or within ``WALLBOX_ORT_M`` of a charge a
+    wallbox reading was already filed against. The second matters where the
+    box is not at "home": a household may share a box down the road, away
+    from the address saved as home.
+    """
+    lat, lon = charge.location_lat, charge.location_lon
+    if lat is None or lon is None:
+        return False
+    try:
+        from services.trips_service import _classify_location, _haversine_m
+        if _classify_location(lat, lon)[0] == 'home':
+            return True
+        from models.database import Charge
+        d = 0.004
+        q = Charge.query.filter(
+            Charge.wallbox_charge_id.isnot(None),
+            Charge.location_lat.between(lat - d, lat + d),
+            Charge.location_lon.between(lon - 2 * d, lon + 2 * d))
+        if charge.id is not None:
+            q = q.filter(Charge.id != charge.id)
+        for c in q.limit(20).all():
+            if _haversine_m(lat, lon, c.location_lat, c.location_lon) <= WALLBOX_ORT_M:
+                return True
+    except Exception:
+        logger.debug('wallbox place unknown', exc_info=True)
+    return False
+
+
+def koennte_an_der_wallbox_sein(charge):
+    """Is a wallbox reading to be expected for this freshly filed charge?
+
+    Only with the link switched on and set up, for a car bound to the wallbox,
+    for an AC (or PV) charge standing at the wallbox's place. Everything else —
+    a fast charger, a charge at work, a car nobody bound — gets no reading, and
+    waiting for one would only delay the honest "please check".
+    """
+    from models.database import db, Vehicle
+    try:
+        if not configured():
+            return False
+    except Exception:
+        return False
+    if (charge.charge_type or 'AC').upper() not in ('AC', 'PV'):
+        return False
+    v = db.session.get(Vehicle, charge.vehicle_id) if charge.vehicle_id else None
+    if v is None or not getattr(v, 'wallbox_link_enabled', False):
+        return False
+    if charge.location_lat is not None and charge.location_lon is not None:
+        return _am_wallbox_ort(charge)
+    # No place on the entry (no parking stop known yet): the car's own
+    # readings inside the charge window say where it stood.
+    from models.database import VehicleSync
+    from services.charge_kind import charge_window as _cw
+    cs, ce = _cw(charge)
+    if cs is None:
+        return False
+    rows = (VehicleSync.query
+            .filter(VehicleSync.vehicle_id == charge.vehicle_id,
+                    VehicleSync.timestamp >= cs - timedelta(minutes=1),
+                    VehicleSync.timestamp <= ce + timedelta(minutes=1),
+                    VehicleSync.location_lat.isnot(None))
+            .all())
+    if not rows:
+        return False
+
+    class _Ort:
+        id = charge.id
+
+    def _hier(s):
+        o = _Ort()
+        o.location_lat, o.location_lon = s.location_lat, s.location_lon
+        return _am_wallbox_ort(o)
+    return all(_hier(s) for s in rows)
+
+
+def als_wartend_markieren(charge):
+    """File an auto charge as waiting for its wallbox reading. True if so.
+
+    The flag stays set — the kWh are still an estimate and must stay out of
+    the efficiency and price statistics until measured. What changes is what
+    the entry SAYS: it waits, it does not ask anybody to check anything.
+    """
+    from services.charge_kind import WALLBOX_WAIT_NOTE, is_review_note
+    if not charge.needs_review or charge.wallbox_charge_id is not None:
+        return False
+    if not is_review_note(charge.notes):
+        return False
+    if not koennte_an_der_wallbox_sein(charge):
+        return False
+    charge.notes = WALLBOX_WAIT_NOTE
+    gruende = [r for r in (charge.review_reason or '').split(',')
+               if r and r not in ('ok', FEHLT_GRUND)]
+    if WARTE_GRUND not in gruende:
+        gruende.append(WARTE_GRUND)
+    charge.review_reason = ','.join(gruende)
+    return True
+
+
+def _wartende_query():
+    from models.database import Charge
+    return (Charge.query
+            .filter(Charge.needs_review.is_(True),
+                    Charge.wallbox_charge_id.is_(None),
+                    Charge.review_reason.like('%' + WARTE_GRUND + '%')))
+
+
+def gibt_wartende():
+    try:
+        return _wartende_query().first() is not None
+    except Exception:
+        return False
+
+
+def _ladeende(charge):
+    from services.charge_kind import charge_window as _cw
+    _, ende = _cw(charge)
+    kandidaten = [t for t in (ende, charge.created_at) if t is not None]
+    return max(kandidaten) if kandidaten else None
+
+
+def wartende_pruefen(pending_settle=None, now=None, push=None):
+    """Turn charges whose reading never came into "please check". Returns n.
+
+    ``pending_settle``: how many sessions the analyzer still holds back as
+    settling on the last pass (None = unknown, e.g. it was unreachable). While
+    it holds one back, a reading IS on its way and the charge keeps waiting —
+    up to ``WARTE_MAX_MIN``.
+    """
+    from models.database import db
+    from services.charge_kind import review_note_for, WALLBOX_WAIT_NOTE
+    now = now or datetime.now()
+    n = 0
+    for c in _wartende_query().all():
+        if WARTE_GRUND not in (c.review_reason or '').split(','):
+            continue
+        ende = _ladeende(c)
+        if ende is None:
+            continue
+        alter = (now - ende).total_seconds() / 60.0
+        grenze = WARTE_MAX_MIN if (pending_settle or 0) > 0 else WARTE_MIN
+        if alter < grenze:
+            continue
+        if c.notes == WALLBOX_WAIT_NOTE:
+            c.notes = review_note_for(c)
+        c.review_reason = ','.join(
+            [r for r in c.review_reason.split(',') if r and r != WARTE_GRUND]
+            + [FEHLT_GRUND])
+        n += 1
+        logger.info('Wallbox link: no reading for charge %s %.0f min after it '
+                    'ended — now "please check"', c.id, alter)
+        if push is not None:
+            try:
+                push(c)
+            except Exception:
+                logger.debug('push failed', exc_info=True)
+    if n:
+        db.session.commit()
+    return n
+
+
+#: How much of the wall energy at least reaches the pack, and how much a car
+#: at most uses per km — both on the generous side, so the refutation below
+#: only speaks where nothing else is physically possible.
+MIN_ANTEIL_IM_AKKU = 0.75
+MAX_KWH_PRO_KM = 0.25
+#: Further margin in SoC points for BMS recalibration and SoC rounding.
+GEGENBEWEIS_RAND_PCT = 10
+#: Energy a plugged-in car may draw from the box without it showing in the
+#: SoC at all: preconditioning, battery heating in winter, standby.
+MAX_NEBENVERBRAUCH_KWH = 5.0
+
+
+def widerlegt(wc, vehicle, specs=None):
+    """Why this car can NOT have taken this reading — or None.
+
+    The other half of a shared wallbox (v3.0.245). Two cars of two
+    households charge at one box, and each household's tracker sees only its
+    own car. The tracker files a reading only on positive evidence that its
+    own car drew it; this is the counter-question, asked with the car's own
+    readings around the window: had it taken X kWh, its battery would have
+    gained at least (X − 5 kWh preconditioning/standby) × 0.75 — minus the
+    most the km it drove in between can have cost, minus 10 points. A battery
+    that ended LOWER than that did not take the energy. On 06.12.2026 the
+    small car went 64 % → 58 % over 6 km across a 14.99 kWh reading — it
+    would have needed at least +12 %.
+
+    🔴 Silent wherever it cannot judge: no reading on either side, no
+    odometer, no capacity. And small readings are never refuted — standby
+    top-ups of a few kWh hide inside the margin by design (see
+    ``beleg_fuer_dieses_auto``, route C).
+    """
+    from models.database import VehicleSync
+    if not wc.energy_kwh or not wc.start_ts or not wc.end_ts:
+        return None
+    bk, _ = (specs or _default_specs)(vehicle.id)
+    if not bk:
+        return None
+    ws = datetime.fromtimestamp(int(wc.start_ts))
+    we = datetime.fromtimestamp(int(wc.end_ts))
+    vor = (VehicleSync.query
+           .filter(VehicleSync.vehicle_id == vehicle.id,
+                   VehicleSync.timestamp <= ws,
+                   VehicleSync.soc_percent.isnot(None))
+           .order_by(VehicleSync.timestamp.desc()).first())
+    nach = (VehicleSync.query
+            .filter(VehicleSync.vehicle_id == vehicle.id,
+                    VehicleSync.timestamp >= we,
+                    VehicleSync.soc_percent.isnot(None))
+            .order_by(VehicleSync.timestamp.asc()).first())
+    if vor is None or nach is None:
+        return None
+    if (ws - vor.timestamp) > timedelta(days=WEG_D_MAX_TAGE) \
+            or (nach.timestamp - we) > timedelta(days=WEG_D_MAX_TAGE):
+        return None
+    if vor.odometer_km is None or nach.odometer_km is None:
+        return None
+    km = max(0.0, float(nach.odometer_km) - float(vor.odometer_km))
+    noetig = ((float(wc.energy_kwh) - MAX_NEBENVERBRAUCH_KWH)
+              * MIN_ANTEIL_IM_AKKU / float(bk) * 100.0
+              - km * MAX_KWH_PRO_KM / float(bk) * 100.0
+              - GEGENBEWEIS_RAND_PCT)
+    gesehen = float(nach.soc_percent) - float(vor.soc_percent)
+    if noetig <= 0 or gesehen >= noetig:
+        return None
+    return ('%s did not take it: its battery went %s -> %s %% over %d km, '
+            'taking %.2f kWh needs at least +%.0f %%'
+            % (vehicle.name, vor.soc_percent, nach.soc_percent, int(km),
+               float(wc.energy_kwh), noetig))
+
+
+#: v3.0.245 one-off repairs, each under its own flag.
+_HEIL_NOTIZ_FLAG = 'heal_review_notes_v3_0_245'
+_HEIL_ZEIT_FLAG = 'heal_wallbox_times_v3_0_245'
+#: Meter times for measured auto charges filed from this day on (the day the
+#: rule changed) — older entries keep what they say.
+_HEIL_ZEIT_AB = datetime(2026, 12, 12)
+
+
+def heile_notizen_und_zeiten():
+    """Make flag and note agree; give today's measured charges meter times.
+
+    * An auto charge somebody confirmed (flag cleared) still saying "please
+      check" now says "confirmed" — only the app's own notes, never a text a
+      person typed.
+    * A charge the meter was adopted into from 12.12.2026 on takes the meter's
+      start and end, as one filed from now on does.
+    Each runs once per database. Returns ``(notes, times)``.
+    """
+    from models.database import db, AppConfig, Charge, WallboxCharge
+    from services.charge_kind import CONFIRMED_NOTE, is_review_note, SOC_RISE_NOTE
+    n_notiz = n_zeit = 0
+    if not AppConfig.get(_HEIL_NOTIZ_FLAG, ''):
+        for c in Charge.query.filter(Charge.needs_review.isnot(True)).all():
+            if is_review_note(c.notes):
+                c.notes = CONFIRMED_NOTE
+                _ohne_wallbox_gruende(c)
+                n_notiz += 1
+        AppConfig.set(_HEIL_NOTIZ_FLAG, '1')
+    if not AppConfig.get(_HEIL_ZEIT_FLAG, ''):
+        for wc in (WallboxCharge.query
+                   .filter(WallboxCharge.match_state == 'matched',
+                           WallboxCharge.charge_id.isnot(None),
+                           WallboxCharge.applied_at >= _HEIL_ZEIT_AB,
+                           WallboxCharge.undone_at.is_(None)).all()):
+            c = db.session.get(Charge, wc.charge_id)
+            if c is None or c.notes != _GEMESSEN_NOTIZ:
+                continue
+            if 'soc_jump' in (c.review_reason or '') or not wc.start_ts or not wc.end_ts:
+                continue
+            ws = datetime.fromtimestamp(int(wc.start_ts))
+            we = datetime.fromtimestamp(int(wc.end_ts))
+            neu = (ws.date(), ws.hour, ws.minute, we.hour, we.minute)
+            alt = (c.date, c.charge_hour, c.charge_start_min,
+                   c.charge_end_hour, c.charge_end_min)
+            if neu != alt:
+                (c.date, c.charge_hour, c.charge_start_min,
+                 c.charge_end_hour, c.charge_end_min) = neu
+                n_zeit += 1
+        AppConfig.set(_HEIL_ZEIT_FLAG, '1')
+    db.session.commit()
+    if n_notiz or n_zeit:
+        logger.info('Wallbox link: %d note(s) made to agree with the flag, '
+                    '%d charge(s) given the meter times', n_notiz, n_zeit)
+    return n_notiz, n_zeit
 
 
 def _default_specs(vehicle_id):
@@ -1431,12 +1834,26 @@ def aus_der_messung_anlegen(wc, vehicles, cfg, specs=None):
     # one car and for five: put it to each of them, and file only if exactly
     # one answers. Two answers is an ambiguity, and guessing between two cars
     # is the one thing this file has refused to do since ``match_one``.
-    belege = []
+    # v3.0.245: a car whose own readings show it cannot have taken this
+    # energy is out — the counter-question to the proof below. On a box two
+    # households share, the reading then belongs to the other household's
+    # car, and the note says why it was not filed here.
+    widerlegungen = []
+    offen = []
     for _v in vehicles:
+        _w = widerlegt(wc, _v, specs)
+        if _w:
+            widerlegungen.append(_w)
+        else:
+            offen.append(_v)
+    belege = []
+    for _v in offen:
         _b = beleg_fuer_dieses_auto(wc, _v, cfg.get('tolerance_min'))
         if _b:
             belege.append((_v, _b))
     if not belege:
+        if widerlegungen and not offen:
+            return None, 'not a car of this household: ' + '; '.join(widerlegungen)
         return None, 'nothing shows which car was the one charging'
     if len(belege) > 1:
         return None, ('more than one car could have taken this energy (%s)'
@@ -1573,6 +1990,9 @@ def sync(app, days=None, full=False, specs=None, pv_co2=None):
                'error': None}
         if not configured(cfg):
             res['error'] = 'not configured'
+            # A charge filed as waiting while the link was on must not wait
+            # for ever once it is switched off.
+            _frist(res, None)
             return res
         try:
             info = probe(cfg)
@@ -1626,11 +2046,27 @@ def sync(app, days=None, full=False, specs=None, pv_co2=None):
         except Exception as e:            # noqa: BLE001 — a background pass must not die
             res['error'] = '%s: %s' % (type(e).__name__, e)
             logger.exception('Wallbox link sync failed')
+        _frist(res, res.get('pending_settle') if res.get('ok') else None)
         try:
             AppConfig.set(K_LAST_RESULT, _json.dumps(res))
         except Exception:
             logger.debug('could not store the link result', exc_info=True)
         return res
+
+
+def _frist(res, pending_settle):
+    """v3.0.245: waiting charges past their deadline become "please check"."""
+    try:
+        push = None
+        try:
+            from app import _push_charge_notice
+            push = lambda c: _push_charge_notice(c, 'charge detected')  # noqa: E731
+        except Exception:
+            push = None
+        res['waiting_expired'] = wartende_pruefen(pending_settle, push=push)
+        res['waiting'] = _wartende_query().count()
+    except Exception:
+        logger.debug('wallbox deadline check failed', exc_info=True)
 
 
 def last_result():
@@ -1670,25 +2106,47 @@ def start_sync(app, days=None, full=False, specs=None, pv_co2=None):
 
 
 def start_loop(app, interval_s=1800, specs=None, pv_co2=None):
-    """A quiet poll while the app runs.
+    """A quiet poll while the app runs — and a quick one while a charge waits.
 
-    Half-hourly on purpose: the analyzer withholds a charge until it has been
-    over for about twenty minutes anyway, so polling faster only asks the same
-    question more often. A charge that finishes now shows up within the hour,
-    which is the same order of delay the car's own cloud imposes.
+    Half-hourly when nothing waits: the analyzer withholds a charge until it
+    has been over for about twenty minutes, so polling faster only asks the
+    same question more often. 🔴 v3.0.245: that rhythm alone made a home
+    charge ask its owner to be checked for up to 50 minutes (12.12.2026: ready
+    at 12:20, fetched at 12:43). Now the car-side detector wakes the loop the
+    moment it files a home charge (``wecken``), and while any charge waits for
+    its reading the loop asks every ``NACHFASS_S`` seconds.
     """
     def _loop():
         # Let the app finish booting — the first pass runs a full backfill and
         # there is no reason for it to compete with startup.
         time.sleep(90)
+        try:
+            with app.app_context():
+                heile_notizen_und_zeiten()
+        except Exception:
+            logger.debug('wallbox heal failed', exc_info=True)
+        letzter = 0.0
         while True:
             try:
                 with app.app_context():
                     on = configured()
+                    if not on:
+                        wartende_pruefen(None)
                 if on:
+                    letzter = time.time()
                     sync(app, specs=specs, pv_co2=pv_co2)
             except Exception:
                 logger.debug('wallbox link loop', exc_info=True)
-            time.sleep(max(300, int(interval_s)))
+            try:
+                with app.app_context():
+                    warten = gibt_wartende()
+            except Exception:
+                warten = False
+            pause = NACHFASS_S if warten else max(300, int(interval_s))
+            _wecker.wait(pause)
+            _wecker.clear()
+            rest = MIN_ABSTAND_S - (time.time() - letzter)
+            if rest > 0:
+                time.sleep(rest)
 
     threading.Thread(target=_loop, daemon=True, name='wallbox-link-loop').start()
