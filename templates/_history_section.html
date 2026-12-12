@@ -5,6 +5,11 @@
     the JS for inline odometer edit + bulk-type change lives at the
     bottom so the partial works wherever it's included.
 #}
+<style>
+/* Operator and place under the date: one line with ellipsis on a phone (the
+   table scrolls sideways there), wrapped in full where the column has room. */
+@media (min-width: 768px) { .hist-place { white-space: normal !important; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; } }
+</style>
 
 {% macro _history_url(page=None) -%}
     {%- set parts = [] -%}
@@ -149,7 +154,7 @@
                     </button>
                     {% endif %}
                     {% if c.operator or c.location_name %}
-                    <div class="small text-muted text-truncate" style="max-width: 300px;"
+                    <div class="small text-muted text-truncate hist-place" style="max-width: 300px;"
                          title="{{ c.operator }}{% if c.operator and c.location_name %} · {% endif %}{{ c.location_name }}">
                         {% if c.operator %}<i class="bi bi-building"></i> {{ c.operator }}{% endif %}
                         {% if c.location_name %}{% if c.operator %} · {% endif %}{{ c.location_name }}{% endif %}
@@ -190,7 +195,7 @@
                     {% endif %}
                 </td>
                 <td class="text-end">{{ "%.2f"|format(c.eur_per_kwh or 0) }}</td>
-                <td class="text-end fw-bold">{{ money(c.total_cost or 0, 2) }}{% if c.discount_eur %}<div class="small fw-normal text-success" title="{{ t('disc.edit_gross_net', gross=money(c.gross_total or 0, 2), eur=money(c.discount_eur, 2), net=money(c.total_cost or 0, 2)) }}"><i class="bi bi-ticket-perforated"></i> −{{ money(c.discount_eur, 2) }}</div>{% endif %}</td>
+                <td class="text-end fw-bold">{{ money(c.total_cost or 0, 2) }}{% if c.discount_eur %}<div class="small fw-normal text-success" title="{{ t('disc.edit_gross_net', gross=money(c.gross_total or 0, 2), eur=money(c.discount_eur, 2), net=money(c.total_cost or 0, 2)) }}"><i class="bi bi-ticket-perforated"></i> −{{ money(c.discount_eur, 2) }}</div>{% endif %}{% if c.invoice_mark %}<div class="small fw-normal text-body-secondary"><i class="bi bi-receipt"></i> {{ t('inv.mark_price') if c.invoice_mark == 'price' else t('inv.mark_new') }}</div>{% endif %}</td>
                 <td class="text-end d-none d-md-table-cell rowStop">
                     <span class="editable-km" data-id="{{ c.id }}" data-km="{{ c.odometer if c.odometer else '' }}" role="button" title="{{ t('hist.click_edit_km') }}"
                           style="cursor:pointer; border-bottom:1px dashed #aaa;">

@@ -326,6 +326,12 @@ class Charge(db.Model):
     # equals total_cost) and ``discount_eur`` the amount taken off (NULL = 0).
     gross_cost = db.Column(db.Float)
     discount_eur = db.Column(db.Float)
+    # Charging-invoice import. ``invoice_mark`` = 'price' (the
+    # price came from the provider's invoice) or 'new' (the whole charge was
+    # created from an invoice line); ``invoice_item_id`` the line it came
+    # from (plain integer, released when the charge is deleted).
+    invoice_mark = db.Column(db.String(8))
+    invoice_item_id = db.Column(db.Integer, index=True)
     created_at = db.Column(db.DateTime, default=datetime.now)
 
     # The inputs a derived loss depends on. ``calculate_fields`` only derives a
@@ -480,6 +486,7 @@ class Charge(db.Model):
             'operator': self.operator,
             'start_fee_eur': self.start_fee_eur,
             'blocking_fee_eur': self.blocking_fee_eur,
+            'invoice_mark': self.invoice_mark,
         }
 
 
@@ -532,6 +539,69 @@ class DiscountEntry(db.Model):
     note = db.Column(db.String(200))
     created_at = db.Column(db.DateTime, default=datetime.now)
 
+
+
+class InvoiceImport(db.Model):
+    """One charging-provider invoice that came in over
+    ``POST /api/import/charging-invoice``. ``invoice_key`` is the
+    SHA-256 of the normalised provider name and the hash of the invoice
+    number, so the same invoice sent twice is recognised and changes nothing.
+    The invoice number itself is never stored."""
+    __tablename__ = 'invoice_imports'
+
+    id = db.Column(db.Integer, primary_key=True)
+    invoice_key = db.Column(db.String(64), unique=True, index=True, nullable=False)
+    provider = db.Column(db.String(64), nullable=False)
+    number_sha256 = db.Column(db.String(64), nullable=False)
+    invoice_date = db.Column(db.Date)
+    period_from = db.Column(db.Date)
+    period_to = db.Column(db.Date)
+    currency = db.Column(db.String(3))
+    total = db.Column(db.Float)
+    #: JSON {"accepted": n, "changed": n, "duplicate": n, "unmatched": n}
+    counts_json = db.Column(db.Text)
+    #: JSON {"status": ..., "monthly": ...} or NULL
+    base_fee_json = db.Column(db.Text)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+
+
+class InvoiceItem(db.Model):
+    """One session line of an imported invoice and what became of it.
+
+    ``status``: accepted (a new charge was created from it), changed (an
+    existing charge took its price), unmatched (waiting for the user),
+    assigned / created (the user settled an unmatched line), dismissed.
+    ``item_key`` (provider, start, end, kWh) recognises the same session on
+    a later invoice."""
+    __tablename__ = 'invoice_items'
+
+    id = db.Column(db.Integer, primary_key=True)
+    import_id = db.Column(db.Integer, db.ForeignKey('invoice_imports.id'),
+                          nullable=False, index=True)
+    idx = db.Column(db.Integer, nullable=False)
+    item_key = db.Column(db.String(64), index=True, nullable=False)
+    ref = db.Column(db.String(64))
+    start_at = db.Column(db.DateTime, nullable=False)
+    end_at = db.Column(db.DateTime)
+    kwh = db.Column(db.Float, nullable=False)
+    price = db.Column(db.Float, nullable=False)
+    session_fee = db.Column(db.Float)
+    blocking_fee = db.Column(db.Float)
+    unit_price = db.Column(db.Float)
+    charge_type = db.Column(db.String(2))
+    location = db.Column(db.String(200))
+    evse_id = db.Column(db.String(64))
+    vehicle_id = db.Column(db.Integer)
+    status = db.Column(db.String(12), nullable=False, index=True)
+    reason = db.Column(db.String(32))
+    #: comma-separated charge ids that came into question (unmatched only)
+    candidates = db.Column(db.String(200))
+    #: plain integer like DiscountEntry.charge_id: released when the charge goes
+    charge_id = db.Column(db.Integer, index=True)
+    #: JSON of the charge fields before the invoice changed them
+    prev_json = db.Column(db.Text)
+    resolved_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.now)
 
 class WallboxCharge(db.Model):
     """One charge as the home energy meter saw it.

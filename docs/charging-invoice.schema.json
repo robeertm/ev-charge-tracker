@@ -83,12 +83,12 @@
       }
     },
     "tolerance": {
-      "description": "How far an invoice item may differ from a charge in the tracker and still be the same charge. Defaults: 45 minutes, 15 percent, at least 1.5 kWh.",
+      "description": "How far an invoice item may differ from a charge in the tracker and still be the same charge. Defaults: 45 minutes, 20 percent, at least 1.5 kWh.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "minutes": {"type": "integer", "minimum": 1, "maximum": 240, "default": 45},
-        "kwh_percent": {"type": "number", "minimum": 0, "maximum": 50, "default": 15},
+        "kwh_percent": {"type": "number", "minimum": 0, "maximum": 50, "default": 20},
         "kwh_min": {"type": "number", "minimum": 0, "maximum": 10, "default": 1.5}
       }
     }
