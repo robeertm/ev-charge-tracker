@@ -1134,7 +1134,7 @@
                 {% endif %}
                 {# the base fee shows whenever there is one, also next to THG and discount; small amounts with cents #}
                 {% if stats.total_fees > 0 %}
-                <div class="kpi-label mt-1" id="dashFeeLine" style="text-transform:none; letter-spacing:0"><a href="/settings#sec-fees" class="text-decoration-none"><i class="bi bi-calendar2-check"></i> {{ t('fee.dash_incl', amount=money(stats.total_fees, 2 if stats.total_fees < 10 else 0)) }}</a></div>
+                <div class="kpi-label mt-1" id="dashFeeLine" style="text-transform:none; letter-spacing:0"><a href="/settings#sec-fees" class="text-decoration-none d-flex align-items-center justify-content-center" style="min-height:44px; text-wrap:balance"><span><i class="bi bi-calendar2-check"></i> {{ t('fee.dash_incl', amount=money(stats.total_fees, 2 if stats.total_fees < 10 else 0)) }}</span></a></div>
                 {% endif %}
             </div>
         </div>
