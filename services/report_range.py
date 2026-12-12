@@ -392,7 +392,9 @@ def build_report(start: date, end: date, lang: str = 'de',
     total_loss = sum(_safe(c.loss_kwh) for c in charges)
     total_extras_start = sum(_safe(getattr(c, 'start_fee_eur', None)) for c in charges)
     total_extras_block = sum(_safe(getattr(c, 'blocking_fee_eur', None)) for c in charges)
-    total_extras = total_extras_start + total_extras_block
+    # the base fees of the providers belong to the extras tile too: its sub-line
+    # names them, so the figure above must contain them
+    total_extras = total_extras_start + total_extras_block + total_fees
     count_charges = len(charges)
     count_trips = len(trips)
 

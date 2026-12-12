@@ -2720,6 +2720,8 @@
   "fee.err_missing": "Deze periode bestaat niet meer.",
   "fee.err_end_before_start": "Het abonnement moet minstens een dag lopen voordat het eindigt.",
   "fee.dash_incl": "incl. {amount} abonnementskosten",
+  "fee.fig_month": "deze maand naar evenredigheid {amount} ({n} van {m} dagen)",
+  "fee.fig_since": "sinds het begin in totaal {amount}",
   "fee.report_label": "Abonnementskosten",
   "fee.report_charges": "Alleen ladingen"
 }

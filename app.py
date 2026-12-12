@@ -1761,6 +1761,7 @@ def _fee_periods_view():
     out = {}
     for op, rows in data.items():
         out[op] = [dict(r, status=_fees.status(r, today),
+                        fig=_fees.period_figures(op, r, today=today),
                         after=((date.fromisoformat(r['bis']) + timedelta(days=1)).isoformat()
                                if r['bis'] else ''))
                    for r in rows]

@@ -2720,6 +2720,8 @@
   "fee.err_missing": "Questo periodo non esiste più.",
   "fee.err_end_before_start": "Il canone deve durare almeno un giorno prima di terminare.",
   "fee.dash_incl": "incl. {amount} di canoni",
+  "fee.fig_month": "questo mese in proporzione {amount} ({n} di {m} giorni)",
+  "fee.fig_since": "dall'inizio in totale {amount}",
   "fee.report_label": "Canoni",
   "fee.report_charges": "Solo ricariche"
 }

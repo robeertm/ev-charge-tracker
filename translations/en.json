@@ -2720,6 +2720,8 @@
   "fee.err_missing": "This period no longer exists.",
   "fee.err_end_before_start": "The fee must run at least one day before it ends.",
   "fee.dash_incl": "incl. {amount} base fees",
+  "fee.fig_month": "this month pro rata {amount} ({n} of {m} days)",
+  "fee.fig_since": "total since the start {amount}",
   "fee.report_label": "Base fees",
   "fee.report_charges": "Charges only"
 }

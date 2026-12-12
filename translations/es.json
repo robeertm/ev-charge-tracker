@@ -2720,6 +2720,8 @@
   "fee.err_missing": "Este periodo ya no existe.",
   "fee.err_end_before_start": "La cuota debe durar al menos un día antes de terminar.",
   "fee.dash_incl": "incl. {amount} de cuotas",
+  "fee.fig_month": "este mes prorrateado {amount} ({n} de {m} días)",
+  "fee.fig_since": "desde el inicio en total {amount}",
   "fee.report_label": "Cuotas",
   "fee.report_charges": "Solo cargas"
 }

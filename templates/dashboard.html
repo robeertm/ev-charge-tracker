@@ -1127,12 +1127,14 @@
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.net') }}: {{ money(stats.net_cost, 0) }} ({{ t('dash.thg') }} −{{ money(stats.total_thg_eur, 0) }})</div>
                 {% elif stats.total_discount > 0 %}
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0"><a href="/discounts" class="text-decoration-none text-success"><i class="bi bi-ticket-perforated"></i> {{ t('disc.dash_saved') }}: −{{ money(stats.total_discount, 0) }}</a></div>
-                {% elif stats.total_fees > 0 %}
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0"><a href="/settings#sec-fees" class="text-decoration-none"><i class="bi bi-calendar2-check"></i> {{ t('fee.dash_incl', amount=money(stats.total_fees, 0)) }}</a></div>
-                {% else %}
+                {% elif not (stats.total_fees > 0) %}
                 {# v3.0.222: a sub-line like its neighbours — the same monthly mean as the cost chart's Ø line #}
                 {% set mc = (chart_data.monthly_cost if chart_data else none) or [] %}
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{% if mc %}{{ t('dash.avg_per_month', amount=money((mc|sum) / (mc|length), 0)) }}{% else %}&nbsp;{% endif %}</div>
+                {% endif %}
+                {# the base fee shows whenever there is one, also next to THG and discount; small amounts with cents #}
+                {% if stats.total_fees > 0 %}
+                <div class="kpi-label mt-1" id="dashFeeLine" style="text-transform:none; letter-spacing:0"><a href="/settings#sec-fees" class="text-decoration-none"><i class="bi bi-calendar2-check"></i> {{ t('fee.dash_incl', amount=money(stats.total_fees, 2 if stats.total_fees < 10 else 0)) }}</a></div>
                 {% endif %}
             </div>
         </div>

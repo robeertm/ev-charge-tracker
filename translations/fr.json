@@ -2720,6 +2720,8 @@
   "fee.err_missing": "Cette période n'existe plus.",
   "fee.err_end_before_start": "L'abonnement doit courir au moins un jour avant de se terminer.",
   "fee.dash_incl": "dont {amount} d'abonnements",
+  "fee.fig_month": "ce mois au prorata {amount} ({n} jours sur {m})",
+  "fee.fig_since": "depuis le début au total {amount}",
   "fee.report_label": "Abonnements",
   "fee.report_charges": "Recharges seules"
 }

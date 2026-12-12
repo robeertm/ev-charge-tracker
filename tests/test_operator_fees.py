@@ -338,3 +338,101 @@ def test_saving_the_operator_list_keeps_the_periods(client, fees):
     fees.add(OP, '2027-01-01', 5.0)
     _post(client, action='save_operators', op_name=[OP], op_price=['0.40'], op_builtin=['0'])
     assert fees.load()[OP][0]['eur'] == 5.0
+
+
+# ── the fee stays visible (dashboard next to THG, settings figures, report) ──
+def _de_money(v):
+    return f'{v:.2f}'.replace('.', ',')
+
+
+def test_period_figures_use_the_one_rule(fees):
+    import calendar
+    today = D('2027-03-12')
+    p, _ = fees.add(OP, '2027-03-12', 11.99)
+    f = fees.period_figures(OP, p, today=today)
+    assert f == {'month_eur': round(11.99 / 31, 2), 'month_days': 1, 'days_in_month': 31,
+                 'since_eur': round(11.99 / 31, 2)}
+    # a running period over several months: whole months in full, this month by days
+    q, _ = fees.add(OP2, '2027-01-01', 10.00)
+    g = fees.period_figures(OP2, q, today=today)
+    assert g['since_eur'] == round(10 + 10 + 10 * 12 / 31, 2)
+    assert g['month_eur'] == round(10 * 12 / 31, 2) and g['month_days'] == 12
+    assert g['since_eur'] == fees.total('2027-01-01', today, today=today) - f['since_eur']
+    # ended before this month: no month figure, total stays
+    e, _ = fees.add('Altnetz', '2027-01-01', 5.00, bis='2027-01-31')
+    h = fees.period_figures('Altnetz', e, today=today)
+    assert h['month_days'] == 0 and h['month_eur'] == 0 and h['since_eur'] == 5.0
+    # not started yet / waiting for review: nothing counts, nothing shown
+    u, _ = fees.add('Spaeter', '2027-05-01', 5.00)
+    assert fees.period_figures('Spaeter', u, today=today) is None
+    assert fees.period_figures(OP, dict(p, check=True), today=today) is None
+    assert calendar.monthrange(2027, 3)[1] == 31
+
+
+def _open_dashboard(client):
+    with client.session_transaction() as sess:
+        sess['cw_shown'] = True                  # skip the first-run wizard redirect
+    r = client.get('/')
+    assert r.status_code == 200
+    return r.get_data(as_text=True)
+
+
+def test_dashboard_shows_the_fee_next_to_thg(client, fees, app):
+    from calendar import monthrange
+    from models.database import AppConfig, ThgQuota, db
+    AppConfig.set('app_language', 'de')
+    today = date.today()
+    _charge(today - timedelta(days=3))
+    db.session.add(ThgQuota(vehicle_id=_vid(), year_from=today.year, year_to=today.year, amount_eur=100.0))
+    db.session.commit()
+    fees.add(OP, today.isoformat(), 11.99)
+    html = _open_dashboard(client)
+    assert 'id="dashFeeLine"' in html
+    dim = monthrange(today.year, today.month)[1]
+    line = html.split('id="dashFeeLine"')[1].split('</div>')[0]
+    assert _de_money(round(11.99 / dim, 2)) in line and 'Grundgebühren' in line
+    assert 'Netto' in html                                   # the THG line is still there
+
+
+def test_dashboard_without_fee_has_no_fee_line(client, fees):
+    today = date.today()
+    _charge(today - timedelta(days=3))
+    html = _open_dashboard(client)
+    assert 'id="dashFeeLine"' not in html
+
+
+@pytest.mark.parametrize('lang', ['de', 'en', 'fr', 'es', 'it', 'nl'])
+def test_settings_shows_what_has_been_counted(client, fees, lang):
+    import re
+    from calendar import monthrange
+    from models.database import AppConfig
+    AppConfig.set('app_language', lang)
+    today = date.today()
+    fees.add(OP, today.isoformat(), 11.99)
+    html = client.get('/settings').get_data(as_text=True)
+    card = html.split('id="sec-fees"')[1].split('id="sec-syncaudit"')[0]
+    dim = monthrange(today.year, today.month)[1]
+    month = card.split('fee-fig-month">')[1].split('</span>')[0]
+    since = card.split('fee-fig-since">')[1].split('</span>')[0]
+    cents = f'{round(11.99 / dim, 2):.2f}'
+    assert (cents.replace('.', ',') if lang != 'en' else cents) in month
+    assert re.search(rf'\b1\b.*\b{dim}\b', month)
+    assert (cents.replace('.', ',') if lang != 'en' else cents) in since
+    assert not re.search(r'fee\.fig_', card)
+
+
+def test_report_extras_tile_contains_the_base_fee(client, fees):
+    from services.report_range import build_report
+    first = date.today().replace(day=1)
+    last = _month_end(first)
+    _charge(first)
+    s0 = build_report(first, last)['summary']
+    assert s0['total_extras_eur'] == 0
+    fees.add(OP, first.isoformat(), 12.00)
+    fees.add(OP2, date.today().isoformat(), 6.00)
+    s = build_report(first, last)['summary']
+    fee = round(fees.total(first, last), 2)
+    assert fee > 0 and s['total_fees_eur'] == fee
+    assert s['total_extras_eur'] == fee                     # the tile adds up with its sub-line
+    assert s['total_cost'] == round(10.0 + fee, 2)
+    assert s['avg_eur_per_kwh'] == round((10.0 + fee) / 20, 4)

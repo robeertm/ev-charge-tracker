@@ -2720,6 +2720,8 @@
   "fee.err_missing": "Diesen Zeitraum gibt es nicht mehr.",
   "fee.err_end_before_start": "Die Gebühr muss mindestens einen Tag laufen, bevor sie endet.",
   "fee.dash_incl": "inkl. {amount} Grundgebühren",
+  "fee.fig_month": "diesen Monat anteilig {amount} ({n} von {m} Tagen)",
+  "fee.fig_since": "seit Beginn gesamt {amount}",
   "fee.report_label": "Grundgebühren",
   "fee.report_charges": "Nur Ladungen"
 }

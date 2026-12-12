@@ -2014,6 +2014,12 @@
                                 {% else %}<span class="badge bg-success">{{ t('fee.st_running') }}</span>{% endif %}
                                 {% if p.note %}<span class="text-muted ms-1">{{ p.note }}</span>{% endif %}
                             </div>
+                            {% if p.fig %}
+                            <div class="small text-muted d-flex flex-wrap column-gap-3 fee-fig">
+                                {% if p.fig.month_days %}<span class="text-nowrap fee-fig-month">{{ t('fee.fig_month', amount=money(p.fig.month_eur, 2), n=p.fig.month_days, m=p.fig.days_in_month) }}</span>{% endif %}
+                                <span class="text-nowrap fee-fig-since">{{ t('fee.fig_since', amount=money(p.fig.since_eur, 2)) }}</span>
+                            </div>
+                            {% endif %}
                         </div>
 
                         <details class="fee-act">

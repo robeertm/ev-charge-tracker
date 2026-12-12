@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- **A provider's base fee is now visible where you look for it.** The total-cost tile on the dashboard shows the fee line ("incl. 0.39 € base fees") whenever a fee counts, also next to the THG quota and the discount line (before, it was hidden behind them); amounts under 10 € are shown with cents. In Settings, every fee period says what it has cost so far: "this month pro rata 0.39 € (1 of 31 days)" and "total since the start 0.39 €", taken from the same calculation as all other figures. The report's "Additional costs" tile now includes the base fees that its sub-line names (it showed 0 € above "Base fees 0.39 €"). All 6 languages.
+
 ## v3.0.243 (2026-12-12)
 
 ### Fixed

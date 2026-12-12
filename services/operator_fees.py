@@ -423,6 +423,33 @@ def in_buckets(buckets, start, end, vehicle_id=None, today=None):
             for b0, b1 in buckets]
 
 
+def period_figures(operator, period, vehicle_id=None, today=None):
+    """What one period has cost so far, from the same ``rows`` (no second
+    calculation): the share of the current month and the total since its
+    start. Periods that do not count (waiting for review, not started yet)
+    return ``None``.
+
+    {'month_eur', 'month_days', 'days_in_month', 'since_eur'}; ``month_days``
+    is 0 when the period does not touch the current month.
+    """
+    today = today or date.today()
+    if period.get('check'):
+        return None
+    ab = date.fromisoformat(period['ab'])
+    if ab > today:
+        return None
+    one = {operator: [period]}
+    since = sum(r[3] for r in rows(ab, today, vehicle_id, today, data=one))
+    m_lo = today.replace(day=1)
+    dim = calendar.monthrange(today.year, today.month)[1]
+    month = sum(r[3] for r in rows(m_lo, today, vehicle_id, today, data=one))
+    p_to = date.fromisoformat(period['bis']) if period['bis'] else today
+    lo, hi = max(m_lo, ab), min(today, p_to)
+    days = (hi - lo).days + 1 if hi >= lo else 0
+    return {'month_eur': round(month, 2), 'month_days': days,
+            'days_in_month': dim, 'since_eur': round(since, 2)}
+
+
 def by_operator(start, end, vehicle_id=None, today=None):
     out = {}
     for op, _y, _m, eur in rows(start, end, vehicle_id, today):
