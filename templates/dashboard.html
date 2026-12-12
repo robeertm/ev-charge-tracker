@@ -1475,9 +1475,14 @@
                 {% set cref = chart_data.co2_reference %}
                 {% if ice_ref %}
                 <div class="small text-muted mt-1" id="co2CompareRef"{% if cref and cref.km_per_kwh %} title="{{ t('dash.co2_ref_basis_tip', v=nf(cref.km_per_kwh|dist, 2)) }}"{% endif %}>
-                    <i class="bi bi-fuel-pump" aria-hidden="true"></i>
-                    {{ t('ice.ref_prefix') }}
-                    {% for r in ice_ref %}{% if ice_ref|length > 1 %}{{ r.name }}: {% endif %}{% set gg = nf(r.g_km|per_dist(0), 0) %}{% if r.kind == 'catalog' %}{{ t('ice.ref_catalog', label=r.label, g=gg) }}{% elif r.kind == 'manual' %}{{ t('ice.ref_manual', g=gg) }}{% else %}{{ t('ice.ref_default', g=gg) }}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}
+                    {% for r in ice_ref %}
+                    <div class="d-flex flex-wrap align-items-center column-gap-2">
+                        <span><i class="bi bi-fuel-pump" aria-hidden="true"></i>
+                        {{ t('ice.ref_prefix') }}
+                        {% if ice_ref|length > 1 %}{{ r.name }}: {% endif %}{% set gg = nf(r.g_km|per_dist(0), 0) %}{% if r.kind == 'catalog' %}{{ t('ice.ref_catalog', label=r.label, g=gg) }}{% elif r.kind == 'auto' %}{{ t('ice.ref_auto', label=r.label, g=gg) }}{% elif r.kind == 'manual' %}{{ t('ice.ref_manual', g=gg) }}{% else %}{{ t('ice.ref_default', g=gg) }}{% endif %}</span>
+                        <button type="button" class="btn btn-link btn-sm p-0 px-2 ice-change-btn" style="min-height:44px" data-vid="{{ r.id }}" data-name="{{ r.name }}" data-kind="{{ r.kind }}">{{ t('ice.ref_change') }}</button>
+                    </div>
+                    {% endfor %}
                 </div>
                 {% endif %}
             </div>
@@ -1506,6 +1511,49 @@
         </div>
     </div>
 </div>
+
+{# Comparison car: reachable at any time from the CO2 card — suggestions for
+   this car, free search in the catalogue, back to the EU mean. #}
+<div class="modal fade" id="iceChangeModal" tabindex="-1" aria-hidden="true" aria-labelledby="iceChangeTitle">
+    <div class="modal-dialog modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-6" id="iceChangeTitle">{{ t('ice.modal_title') }} <span id="iceChangeName"></span></h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ t('ice.modal_close') }}"></button>
+            </div>
+            <div class="modal-body">
+                <div class="ice-pick" id="iceChangeBox"></div>
+                <button type="button" class="btn btn-outline-secondary w-100 mt-3" id="iceChangeReset" style="min-height:44px">{{ t('ice.modal_reset') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% include '_ice_pick.html' %}
+<script>
+(function () {
+    const btns = document.querySelectorAll('.ice-change-btn');
+    const modalEl = document.getElementById('iceChangeModal');
+    if (!btns.length || !modalEl) return;
+    let vid = null, picker = null;
+    const post = (url, body) => fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)}).then(r => r.json());
+    btns.forEach(b => b.addEventListener('click', () => {
+        vid = +b.dataset.vid;
+        document.getElementById('iceChangeName').textContent = btns.length > 1 ? b.dataset.name : '';
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        if (!picker && window.IcePick) {
+            picker = IcePick.mount(document.getElementById('iceChangeBox'), {
+                params: () => ({vehicle_id: vid}),
+                current: () => ({}),
+                onPick: c => post('/api/ice/choose', {vehicle_id: vid, co2_g_km: c.g_km, label: c.label})
+                    .then(d => { if (d.ok) location.reload(); })
+            });
+        } else if (picker) picker.refresh();
+    }));
+    document.getElementById('iceChangeReset').addEventListener('click', () => {
+        post('/api/ice/reset', {vehicle_id: vid}).then(d => { if (d.ok) location.reload(); });
+    });
+})();
+</script>
 {% endblock %}
 
 {% block scripts %}

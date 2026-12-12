@@ -306,7 +306,7 @@ def test_fallback_switched_off_and_both_down(IC, monkeypatch):
     assert IC.update(get_json=src)['result'] == 'failed' and src.fb_calls == []
     monkeypatch.delenv('EV_ICE_CATALOG_FALLBACK')
     res = IC.update(get_json=Down503(rows=_fb_rows(n_makes=3, per_make=4)))
-    assert res['result'] == 'failed' and 'fallback' in res['error'] and not IC.status()['available']
+    assert res['result'] == 'failed' and 'fallback' in res['error'] and IC.load_local() is None
 
 
 # ── suggestions ───────────────────────────────────────────────────────
@@ -450,6 +450,7 @@ def app(fresh_app_modules, monkeypatch):
     fresh_app_modules(('app', 'config', 'models', 'services'), EV_DATA_DIR=d,
                       SECRET_KEY=os.environ.get('SECRET_KEY') or 'ice-test')
     monkeypatch.delenv('EV_ICE_CATALOG', raising=False)
+    monkeypatch.setenv('EV_ICE_AUTO', 'off')      # the older tests look at the manual hint
     from app import create_app
     a = create_app()
     a.config['TESTING'] = True
@@ -559,7 +560,7 @@ def test_the_dialog_starts_the_first_fetch(app, monkeypatch, tmp_path):
     monkeypatch.setitem(W.KICK_UNDER_TESTS, 'on', True)
     c = app.test_client()
     d = c.get('/api/ice/suggest?power_kw=200').get_json()
-    assert calls == [1] and not d['catalog']['available'] and 'running' in d['catalog']
+    assert calls == [1] and d['catalog']['bundled'] and 'running' in d['catalog']
     # a fresh failed attempt is not repeated at once
     IC._write_state({'checked_at': datetime.now().isoformat(timespec='seconds'),
                      'last_result': 'failed'}, str(empty))
@@ -606,3 +607,170 @@ def test_every_language_has_every_key():
         keys = ice if keys is None else keys
         assert ice == keys, lang
         assert all(d[k].strip() for k in ice), lang
+
+
+# ── automatic choice, offline table, "change" on the CO2 card ─────────
+def _vehicle(vid=None):
+    from models.database import db, Vehicle
+    db.session.expire_all()
+    return db.session.get(Vehicle, vid) if vid else Vehicle.query.order_by(Vehicle.id.asc()).first()
+
+
+def test_auto_pick_takes_the_best_match_for_a_car_on_the_eu_mean(app, monkeypatch):
+    from services import ice_web as W
+    from services.vehicle_figures import fossil_g_per_km
+    v = _car()
+    before = fossil_g_per_km(v)
+    assert before == 164.0 and not v.fossil_ref_source
+    monkeypatch.setenv('EV_ICE_AUTO', 'on')
+    assert W.auto_pick_all() == 1
+    v = _vehicle(v.id)
+    best = W.suggestions_for(v)[1][0]
+    assert v.fossil_ref_source == 'auto' and v.fossil_ref_label == best['label']
+    assert v.fossil_co2_per_km == best['co2_g_km'] != 164
+    want, g = best['label'], best['co2_g_km']
+    # retroactive: every figure reads the car's value, nothing is stored per charge
+    from services import stats_service
+    assert fossil_g_per_km(v) == g and stats_service._fossil_g_of(v.id) == g
+    # nothing to do the second time
+    assert W.auto_pick_all() == 0
+    # the dashboard names it, says "automatically" and offers "change"
+    html = _client(app).get('/').get_data(as_text=True)
+    assert ('%s, %d\u00a0g/km (WLTP, automatisch gewählt)' % (want, g) in html
+            or '%s, %d\u00a0g/km (WLTP, chosen automatically)' % (want, g) in html)
+    assert 'class="btn btn-link btn-sm p-0 px-2 ice-change-btn"' in html and 'id="iceChangeModal"' in html
+    assert 'id="iceHint"' not in html
+
+
+def test_auto_pick_runs_on_the_first_dashboard_view_of_a_late_connected_car(app, monkeypatch):
+    monkeypatch.setenv('EV_ICE_AUTO', 'on')
+    v = _car(power_kw=None, brand='', model='')        # connected, but not known yet
+    c = _client(app)
+    c.get('/')
+    assert not _vehicle(v.id).fossil_ref_source
+    from models.database import db
+    v = _vehicle(v.id)
+    v.power_kw, v.brand, v.model = 358.0, 'Strom', 'Kreuzer'
+    db.session.commit()
+    c.get('/')
+    assert _vehicle(v.id).fossil_ref_source == 'auto'
+
+
+@pytest.mark.parametrize('prep', ['manual', 'catalog', 'no_thanks', 'reset', 'archived'])
+def test_auto_pick_leaves_a_decision_alone(app, monkeypatch, prep):
+    from models.database import db
+    from services import ice_web as W
+    monkeypatch.setenv('EV_ICE_AUTO', 'on')
+    kw = {'manual': dict(fossil_co2_per_km=190.0, fossil_ref_source='manual'),
+          'catalog': dict(fossil_co2_per_km=300.0, fossil_ref_label='Eigene Wahl', fossil_ref_source='catalog'),
+          'archived': dict(is_archived=True)}.get(prep, {})
+    v = _car(**kw)
+    c = app.test_client()
+    if prep == 'no_thanks':
+        assert c.post('/api/ice/hint', json={'vehicle_id': v.id}).get_json()['ok']
+    if prep == 'reset':
+        assert c.post('/api/ice/reset', json={'vehicle_id': v.id}).get_json()['ok']
+    assert W.auto_pick_all() == 0
+    v2 = _vehicle(v.id)
+    assert v2.fossil_ref_source == kw.get('fossil_ref_source')
+    assert v2.fossil_co2_per_km in (kw.get('fossil_co2_per_km'), 164.0, None) and (
+        kw.get('fossil_co2_per_km') is None or v2.fossil_co2_per_km == kw['fossil_co2_per_km'])
+
+
+def test_reset_goes_back_to_the_eu_mean_and_stays(app, monkeypatch):
+    from services import ice_web as W
+    monkeypatch.setenv('EV_ICE_AUTO', 'on')
+    v = _car()
+    W.auto_pick_all()
+    assert _vehicle(v.id).fossil_ref_source == 'auto'
+    c = app.test_client()
+    assert c.post('/api/ice/reset', json={'vehicle_id': v.id}).get_json()['ok']
+    v2 = _vehicle(v.id)
+    assert not v2.fossil_co2_per_km and not v2.fossil_ref_source
+    from services.vehicle_figures import fossil_g_per_km
+    assert fossil_g_per_km(v2) == 164.0
+    assert W.auto_pick_all() == 0 and not _vehicle(v.id).fossil_ref_source
+
+
+def test_auto_pick_needs_a_safe_match(app, monkeypatch):
+    from services import ice_web as W
+    monkeypatch.setenv('EV_ICE_AUTO', 'on')
+    v = _car(power_kw=5000.0, brand='', model='')      # nothing in the table is near
+    assert W.auto_pick_all() == 0
+    v = _car(power_kw=None, brand='', model='')        # power unknown
+    assert W.auto_pick_all() == 0 and not _vehicle(v.id).fossil_ref_source
+
+
+def test_a_form_save_keeps_the_auto_mark(app, monkeypatch):
+    from services import ice_web as W
+    monkeypatch.setenv('EV_ICE_AUTO', 'on')
+    v = _car()
+    W.auto_pick_all()
+    c = app.test_client()
+    c.post('/vehicles/save', data={'ajax': '1', 'vehicle_id': str(v.id), 'name': 'Testwagen',
+                                   'fossil_co2_per_km': '260', 'fossil_ref_present': '1',
+                                   'fossil_ref_source': 'auto',
+                                   'fossil_ref_label': 'Gleichwert Sportkombi GT'})
+    v2 = _vehicle(v.id)
+    assert v2.fossil_ref_source == 'auto' and v2.fossil_ref_label == 'Gleichwert Sportkombi GT'
+
+
+def test_the_shipped_table_works_without_any_download(tmp_path, monkeypatch):
+    from services import ice_catalog as IC
+    empty = tmp_path / 'leer'
+    empty.mkdir()
+    monkeypatch.setattr(IC, '_data_dir', lambda: str(empty))
+    assert IC.load_local() is None
+    rows = IC.rows()
+    assert len(rows) >= IC.FALLBACK_MIN_ROWS
+    st = IC.status()
+    assert st['available'] and st['bundled'] and st['source_id'] == 'fallback'
+    assert IC.search('golf') or IC.search('clio') or IC.search('208')
+    # a downloaded table takes over
+    IC.write_table(_cat(), {'tables': ['x'], 'years': [2024], 'built_at': '2026-12-12T10:00:00',
+                            'makes': 3}, str(empty))
+    assert not IC.status()['bundled'] and any(r['make'] == 'Gleichwert' for r in IC.rows())
+
+
+def test_kick_still_fetches_when_only_the_shipped_table_is_there(app, monkeypatch, tmp_path):
+    from services import ice_web as W, ice_catalog as IC
+    empty = tmp_path / 'leer'
+    empty.mkdir()
+    monkeypatch.setattr(IC, '_data_dir', lambda: str(empty))
+    calls = []
+    monkeypatch.setattr(W, 'run_update_async', lambda a: calls.append(1) or True)
+    monkeypatch.setitem(W.KICK_UNDER_TESTS, 'on', True)
+    d = app.test_client().get('/api/ice/suggest?power_kw=100').get_json()
+    assert calls == [1] and d['catalog']['available']      # offline suggestions + a fetch started
+
+
+def test_migration_old_db_eu_mean_becomes_auto_old_choice_stays(fresh_app_modules, monkeypatch):
+    """An existing install: one car on the EU mean, one with its own choice."""
+    d = tempfile.mkdtemp(prefix='evct-ice-mig-')
+    fresh_app_modules(('app', 'config', 'models', 'services'), EV_DATA_DIR=d,
+                      SECRET_KEY=os.environ.get('SECRET_KEY') or 'ice-test')
+    monkeypatch.delenv('EV_ICE_CATALOG', raising=False)
+    monkeypatch.setenv('EV_ICE_AUTO', 'off')
+    from app import create_app
+    a = create_app()
+    with a.app_context():
+        from models.database import db, Vehicle
+        from services import ice_catalog as IC, ice_web as W
+        IC.write_table(_cat() + [{'make': 'Fuell', 'model': 'Typ %d' % i, 'fuel': 'diesel',
+                                  'kw': 60 + i, 'kg': 1200, 'wb': 2550, 'co2': 120, 'n': 30,
+                                  'year': 2024} for i in range(400)],
+                       {'tables': ['t'], 'years': [2024], 'built_at': '2026-12-12T10:00:00', 'makes': 25})
+        v1 = Vehicle.query.order_by(Vehicle.id.asc()).first()
+        v1.name, v1.brand, v1.model, v1.power_kw = 'Alt', 'Strom', 'Kreuzer', 358.0
+        v2 = Vehicle(name='Eigen', brand='Strom', model='Kreuzer', power_kw=358.0,
+                     fossil_co2_per_km=222.0, fossil_ref_source='manual')
+        db.session.add(v2)
+        db.session.commit()
+        ids = (v1.id, v2.id)
+        monkeypatch.setenv('EV_ICE_AUTO', 'on')
+        W._auto_seen.clear()
+        assert W.auto_pick_all() == 1                 # what the start of the app runs
+        db.session.expire_all()
+        assert db.session.get(Vehicle, ids[0]).fossil_ref_source == 'auto'
+        o = db.session.get(Vehicle, ids[1])
+        assert o.fossil_co2_per_km == 222 and o.fossil_ref_source == 'manual'
