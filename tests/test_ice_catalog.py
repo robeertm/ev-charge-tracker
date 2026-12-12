@@ -336,7 +336,7 @@ def test_suggest_route_and_choose(app):
     assert v.fossil_co2_per_km == 260 and v.fossil_ref_source == 'catalog'
     html = c.get('/').get_data(as_text=True)
     assert 'id="iceHint"' not in html
-    assert 'id="co2CompareRef"' in html and 'Gleichwert Sportkombi GT, 260 g/km' in html
+    assert 'id="co2CompareRef"' in html and 'Gleichwert Sportkombi GT, 260\u00a0g/km' in html
 
 
 def test_no_thanks_keeps_the_value_and_hides_the_hint(app):

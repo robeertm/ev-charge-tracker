@@ -1128,15 +1128,15 @@
         </div>
         <button type="button" class="btn-close flex-shrink-0" id="iceHintClose" aria-label="{{ t('ice.hint_no') }}" style="min-width:44px;min-height:44px"></button>
     </div>
-    <div class="d-flex flex-wrap gap-2 mt-2">
+    <div class="d-flex flex-wrap align-items-stretch gap-2 mt-2">
         {% for c in ice_hint.suggestions %}
-        <button type="button" class="btn btn-outline-primary btn-sm ice-hint-take text-start" style="min-height:44px"
-                data-g="{{ c.co2_g_km }}" data-label="{{ c.label }}">
+        <button type="button" class="btn btn-outline-primary btn-sm ice-hint-take text-start d-flex flex-column align-items-start justify-content-center"
+                style="min-height:44px;flex:1 1 13rem" data-g="{{ c.co2_g_km }}" data-label="{{ c.label }}">
             <span class="fw-semibold">{{ c.label }}</span>
-            <span class="d-block small">{{ c.kw }} kW · {{ nf(c.co2_g_km|per_dist(0), 0) }} g{{ '/mi' if units_js().unit == 'mi' else '/km' }}</span>
+            <span class="small text-nowrap">{{ c.kw }} kW · {{ nf(c.co2_g_km|per_dist(0), 0) }}&nbsp;g{{ '/mi' if units_js().unit == 'mi' else '/km' }}</span>
         </button>
         {% endfor %}
-        <a href="/settings#sec-fleet" class="btn btn-link btn-sm align-self-center" style="min-height:44px;line-height:32px">{{ t('ice.hint_other') }}</a>
+        <a href="/settings#sec-fleet" class="btn btn-outline-secondary btn-sm d-flex align-items-center justify-content-center" style="min-height:44px;flex:1 1 13rem">{{ t('ice.hint_other') }}</a>
     </div>
 </div>
 <script>

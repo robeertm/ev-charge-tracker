@@ -27,7 +27,7 @@
   function gTxt(g) {
     var v = (window.U && U.r) ? U.r(g, 0) : g;
     var per = (window.U && U.mi) ? '/mi' : '/km';
-    return ((window.U && U.fmt) ? U.fmt(v, 0) : v) + ' g' + per;
+    return ((window.U && U.fmt) ? U.fmt(v, 0) : v) + '\u00a0g' + per;
   }
 
   function mount(box, opts) {
