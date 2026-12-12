@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/robeertm/ev-charge-tracker/blob/main/docs/charging-invoice.schema.json",
+  "title": "EV Charge Tracker — charging invoice import, version 1",
+  "description": "Body of POST /api/import/charging-invoice. One document = one invoice of one charging provider. Every amount is gross (what the provider billed, taxes included) in the currency given by invoice.currency. Times are ISO 8601; a time without an offset is read as local time of the tracker. See docs/charging-invoice-import.md for matching rules, answers and error codes.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "provider", "invoice", "items"],
+  "properties": {
+    "schema_version": {
+      "description": "Version of this schema. Only 1 is accepted; a later, incompatible version gets a new number.",
+      "const": 1
+    },
+    "provider": {
+      "description": "Name of the charging provider as it should appear in the tracker (free text). Compared case-insensitively with the providers already known to the tracker.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "dry_run": {
+      "description": "true = compute and return the answer, write nothing. Same as the query parameter ?dry_run=1.",
+      "type": "boolean",
+      "default": false
+    },
+    "vehicle_id": {
+      "description": "Tracker id of the car new charges belong to. Optional while the tracker has exactly one active car; required to CREATE charges when it has several (matching works without it).",
+      "type": "integer",
+      "minimum": 1
+    },
+    "invoice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["number_sha256", "period"],
+      "properties": {
+        "number_sha256": {
+          "description": "SHA-256 (lowercase hex) of the invoice number exactly as printed, surrounding whitespace removed. The number itself never leaves the sender. Together with the provider it identifies the invoice: the same invoice sent twice changes nothing.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "date": {
+          "description": "Invoice date (informational).",
+          "type": "string",
+          "format": "date"
+        },
+        "period": {
+          "description": "Billing period, both days included.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["from", "to"],
+          "properties": {
+            "from": {"type": "string", "format": "date"},
+            "to": {"type": "string", "format": "date"}
+          }
+        },
+        "currency": {
+          "description": "ISO 4217 code. Must equal the currency set in the tracker; the tracker does not convert.",
+          "type": "string",
+          "pattern": "^[A-Z]{3}$",
+          "default": "EUR"
+        },
+        "total": {
+          "description": "Invoice total, gross (informational, not used for any figure).",
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "items": {
+      "description": "One entry per charging session on the invoice. May be empty (an invoice with only a base fee).",
+      "type": "array",
+      "maxItems": 500,
+      "items": {"$ref": "#/$defs/item"}
+    },
+    "base_fee": {
+      "description": "Base (subscription) fee billed on this invoice for the range from..to (both days included). The tracker turns it into a monthly amount and offers it as a fee period of the provider for confirmation.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["amount", "from", "to"],
+      "properties": {
+        "amount": {"type": "number", "exclusiveMinimum": 0, "maximum": 100000},
+        "from": {"type": "string", "format": "date"},
+        "to": {"type": "string", "format": "date"}
+      }
+    },
+    "tolerance": {
+      "description": "How far an invoice item may differ from a charge in the tracker and still be the same charge. Defaults: 45 minutes, 15 percent, at least 1.5 kWh.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "minutes": {"type": "integer", "minimum": 1, "maximum": 240, "default": 45},
+        "kwh_percent": {"type": "number", "minimum": 0, "maximum": 50, "default": 15},
+        "kwh_min": {"type": "number", "minimum": 0, "maximum": 10, "default": 1.5}
+      }
+    }
+  },
+  "$defs": {
+    "item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "kwh", "price"],
+      "properties": {
+        "ref": {
+          "description": "The provider's own session or line reference (optional, shown in the tracker, never used to match).",
+          "type": "string",
+          "maxLength": 64
+        },
+        "start": {
+          "description": "Start of the session, ISO 8601 date-time.",
+          "type": "string",
+          "format": "date-time"
+        },
+        "end": {
+          "description": "End of the session, ISO 8601 date-time. Recommended: without it only the start is compared.",
+          "type": "string",
+          "format": "date-time"
+        },
+        "kwh": {
+          "description": "Billed energy in kWh.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1000
+        },
+        "price": {
+          "description": "Gross amount of this line, session and blocking fees included.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "unit_price": {
+          "description": "Price per kWh as printed (informational; the tracker derives its own from price, kWh and fees).",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "session_fee": {
+          "description": "Part of price that is a per-session fee.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "blocking_fee": {
+          "description": "Part of price that is a blocking / idle fee.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "charge_type": {
+          "description": "AC or DC when the invoice says so; otherwise the tracker infers it from kWh and duration.",
+          "enum": ["AC", "DC"]
+        },
+        "location": {
+          "description": "Place or address of the charging point as printed.",
+          "type": "string",
+          "maxLength": 200
+        },
+        "evse_id": {
+          "description": "Charging point id (EVSE id) as printed, e.g. DE*ABC*E1234*1.",
+          "type": "string",
+          "maxLength": 64
+        }
+      }
+    }
+  },
+  "examples": [
+    {
+      "schema_version": 1,
+      "provider": "Example Charge",
+      "invoice": {
+        "number_sha256": "403af1972c5119c695cb25aecd58b9db124f0a05a4b6cf414eceafb6975eb317",
+        "date": "2026-11-03",
+        "period": {"from": "2026-10-01", "to": "2026-10-31"},
+        "currency": "EUR",
+        "total": 25.15
+      },
+      "items": [
+        {
+          "ref": "S-0042",
+          "start": "2026-10-12T15:22:00+02:00",
+          "end": "2026-10-12T15:45:00+02:00",
+          "kwh": 36.0,
+          "price": 20.16,
+          "charge_type": "DC",
+          "location": "Example Street 1, Sample Town",
+          "evse_id": "DE*EXA*E0001*1"
+        }
+      ],
+      "base_fee": {"amount": 4.99, "from": "2026-10-01", "to": "2026-10-31"}
+    }
+  ]
+}
