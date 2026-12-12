@@ -2860,6 +2860,7 @@
   "tar.switch": "Fijar el precio automáticamente según la tarifa",
   "tar.price_kwh": "{amount}/kWh",
   "tar.amount": "Precio",
+  "tar.price_ph": "p. ej. 0,39",
   "tar.end": "Finalizar",
   "tar.end_from": "El precio ya no se aplica desde",
   "tar.end_do": "Finalizar período",

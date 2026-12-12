@@ -174,8 +174,8 @@ def test_tariff_card_and_tag_in_webkit(live, width, theme):
         assert card.is_visible()
         text = card.inner_text()
         assert 'tar.' not in text
-        assert '0,3900' in text and '0,5070' in text          # money formatter: comma in German
-        assert '.' not in text.split('0,3900')[0].split('/kWh')[-1][-3:]
+        assert '0,39' in text and '0,507' in text and '0,3900' not in text   # 2-4 decimals, trailing zeros trimmed
+        assert '.' not in text.split('0,39')[0].split('/kWh')[-1][-3:]
         if SHOTS:
             os.makedirs(SHOTS, exist_ok=True)
             card.screenshot(path=os.path.join(SHOTS, f'einstellungen-tarife-{width}-{theme}-karte.png'))

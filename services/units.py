@@ -296,7 +296,8 @@ def num(value, nd=1):
     return sign + txt
 
 
-def money(value, nd=2):
+def money(value, nd=2, min_nd=None):
+    """min_nd: trim trailing zeros down to that many decimals (0.3900 -> 0.39)."""
     v = _num(value)
     if v is None:
         return '–'
@@ -306,6 +307,10 @@ def money(value, nd=2):
     except Exception:
         lang = 'de'
     txt = ('{:,.%df}' % nd).format(abs(v))
+    if min_nd is not None and '.' in txt:
+        head, frac = txt.split('.')
+        frac = frac.rstrip('0').ljust(min_nd, '0')
+        txt = head + ('.' + frac if frac else '')
     if lang != 'en':
         txt = txt.replace(',', '#').replace('.', ',').replace('#', '.')
     sign = '\u2212' if v < 0 and round(abs(v), nd) else ''

@@ -30,6 +30,8 @@
     .settings-sidebar .nav-link{flex-shrink:0;white-space:nowrap;border-left:none;border-bottom:2px solid transparent;
         padding:.3rem .7rem;font-size:.82rem;border-radius:.25rem}
     .settings-sidebar .nav-link.active{border-left:none;border-bottom-color:var(--bs-primary)}
+    .settings-sidebar{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);
+        mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%)}
     .settings-main{max-width:none;width:100%}
     .settings-card{scroll-margin-top:140px}
 }
@@ -2007,8 +2009,8 @@
                                 <div class="col-12 col-sm-6">
                                     <label class="form-label small text-muted mb-1">{{ t('set.operators_col_price') }} ({{ cur() }}/kWh)</label>
                                     <input type="number" step="0.0001" min="0" name="op_price"
-                                           class="form-control form-control-sm" value="{{ '%.4f' % operator_prices[op] if op in operator_prices else '' }}"
-                                           placeholder="0.0000" inputmode="decimal">
+                                           class="form-control form-control-sm" value="{{ ('%.4f' % operator_prices[op]).rstrip('0').rstrip('.') if op in operator_prices else '' }}"
+                                           placeholder="{{ t('tar.price_ph') }}" inputmode="decimal">
                                 </div>
                             </div>
                         </div>
@@ -2027,8 +2029,8 @@
                                 <div class="col-12 col-sm-6">
                                     <label class="form-label small text-muted mb-1">{{ t('set.operators_col_price') }} ({{ cur() }}/kWh)</label>
                                     <input type="number" step="0.0001" min="0" name="op_price"
-                                           class="form-control form-control-sm" value="{{ '%.4f' % operator_prices[op] if op in operator_prices else '' }}"
-                                           placeholder="0.0000" inputmode="decimal">
+                                           class="form-control form-control-sm" value="{{ ('%.4f' % operator_prices[op]).rstrip('0').rstrip('.') if op in operator_prices else '' }}"
+                                           placeholder="{{ t('tar.price_ph') }}" inputmode="decimal">
                                 </div>
                             </div>
                         </div>
@@ -2090,7 +2092,7 @@
                         <div class="flex-grow-1" style="min-width:12rem">
                             <div class="d-flex flex-wrap column-gap-3">
                                 <span class="fw-semibold text-nowrap">{{ tar_date(p.ab) }} – {% if p.bis %}{{ tar_date(p.bis) }}{% else %}{{ t('fee.open_end') }}{% endif %}</span>
-                                <span class="text-nowrap">{{ t('tar.price_kwh', amount=money(p.eur_kwh, 4)) }}</span>
+                                <span class="text-nowrap">{{ t('tar.price_kwh', amount=money(p.eur_kwh, 4, 2)) }}</span>
                             </div>
                             <div class="small">
                                 {% if p.status == 'upcoming' %}<span class="badge bg-info text-dark">{{ t('fee.st_upcoming') }}</span>
@@ -2113,7 +2115,7 @@
                                     <div class="col-12 col-sm-6"><label class="form-label small mb-1">{{ t('fee.valid_to') }}</label>
                                         <input type="date" class="form-control form-control-sm" name="bis" value="{{ p.bis or '' }}"></div>
                                     <div class="col-12 col-sm-6"><label class="form-label small mb-1">{{ t('tar.amount') }} ({{ cur() }}/kWh)</label>
-                                        <input type="number" step="0.0001" min="0.0001" class="form-control form-control-sm" name="eur_kwh" value="{{ '%.4f' % p.eur_kwh }}" required inputmode="decimal"></div>
+                                        <input type="number" step="0.0001" min="0.0001" class="form-control form-control-sm" name="eur_kwh" value="{{ ('%.4f' % p.eur_kwh).rstrip('0').rstrip('.') }}" required inputmode="decimal"></div>
                                     <div class="col-12 col-sm-6"><label class="form-label small mb-1">{{ t('fee.note') }}</label>
                                         <input type="text" maxlength="120" class="form-control form-control-sm" name="note" value="{{ p.note }}"></div>
                                     <div class="col-12 d-flex gap-2">
@@ -2160,7 +2162,7 @@
                         </div>
                         <div class="col-12 col-sm-6">
                             <label class="form-label small text-muted mb-1">{{ t('tar.amount') }} ({{ cur() }}/kWh)</label>
-                            <input type="number" step="0.0001" min="0.0001" name="eur_kwh" class="form-control form-control-sm" placeholder="0.0000" inputmode="decimal" required>
+                            <input type="number" step="0.0001" min="0.0001" name="eur_kwh" class="form-control form-control-sm" placeholder="{{ t('tar.price_ph') }}" inputmode="decimal" required>
                         </div>
                         <div class="col-12 col-sm-6">
                             <label class="form-label small text-muted mb-1">{{ t('fee.valid_from') }}</label>
@@ -2379,7 +2381,7 @@
                     <div class="col-12 col-sm-6">
                         <label class="form-label small text-muted mb-1">{{ t('set.operators_col_price') }} ({{ cur() }}/kWh)</label>
                         <input type="number" step="0.0001" min="0" name="op_price"
-                               class="form-control form-control-sm" placeholder="0.0000" inputmode="decimal">
+                               class="form-control form-control-sm" placeholder="{{ t('tar.price_ph') }}" inputmode="decimal">
                     </div>
                 </div>
             </div>
@@ -4132,7 +4134,12 @@
         const active = linkById[id];
         if (active) {
             // Keep the active link visible inside the scrollable nav (mobile).
-            active.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: 'smooth'});
+            // Scroll only the tab strip (never the page) so the active tab
+            // is fully visible, not cut off at the edge.
+            if (nav.scrollWidth > nav.clientWidth) {
+                const target = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+                nav.scrollTo({left: Math.max(0, target), behavior: 'smooth'});
+            }
         }
     }
 

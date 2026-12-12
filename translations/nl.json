@@ -2860,6 +2860,7 @@
   "tar.switch": "Prijs automatisch uit het tarief instellen",
   "tar.price_kwh": "{amount}/kWh",
   "tar.amount": "Prijs",
+  "tar.price_ph": "bijv. 0,39",
   "tar.end": "Beëindigen",
   "tar.end_from": "De prijs geldt niet meer vanaf",
   "tar.end_do": "Periode beëindigen",

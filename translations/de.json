@@ -2860,6 +2860,7 @@
   "tar.switch": "Preis automatisch aus dem Tarif setzen",
   "tar.price_kwh": "{amount}/kWh",
   "tar.amount": "Preis",
+  "tar.price_ph": "z. B. 0,39",
   "tar.end": "Beenden",
   "tar.end_from": "Der Preis gilt nicht mehr ab",
   "tar.end_do": "Zeitraum beenden",

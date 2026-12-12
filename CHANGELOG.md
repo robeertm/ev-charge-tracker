@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Tariff card: price placeholder is now a localized example instead of `0.0000`, prices show 2–4 decimals without trailing zeros (0.39, not 0.3900), and the settings tab strip scrolls the active tab fully into view with soft edge fades instead of cutting words.
+
 ## v3.0.263 (2026-12-12)
 
 ### Fixed
