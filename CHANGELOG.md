@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## v3.0.257 (2026-12-12)
+
+- Invoice import card: kWh follow the language's decimal separator like the amounts; test for all languages
+
 ## v3.0.256 (2026-12-12)
 
 ### Added
