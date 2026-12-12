@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.247 (2026-12-12)
+
 ### Fixed
 - **A home charge waits for its wallbox reading instead of asking to be checked.** When a car bound to the wallbox ends a charge at the wallbox's place (home, or where earlier wallbox readings were filed), the charge is filed as "Wallbox reading pending" (blue hourglass, no red row) and the wallbox link is asked at once, then every two minutes while anything waits, instead of every 30 minutes. The reading (ready about 20 minutes after the charge ends, when the analyzer releases it) then fills in the measured kWh, cost and the meter's start and end time. Only when no reading has come 30 minutes after the charge ended (90 while the analyzer still reports a session settling) does the charge turn into "please check", with the reason "the wallbox delivered no reading for this charge"; a late reading still completes it. Measured on a real charge: it asked to be checked for 32 minutes before the reading was fetched.
 - **Flag and note always say the same.** Confirming an auto-detected charge in the edit form now replaces the app's own "please check" note with "confirmed" (a note somebody typed stays as it is); entries confirmed earlier are brought in line once. A charge the meter was adopted into from today on shows the meter's times instead of the poll times.
