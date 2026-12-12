@@ -112,6 +112,14 @@ DRIVING_STATUSES = frozenset({'active'})
 # How far back the stop consolidation looks on start-up.
 CONSOLIDATE_DAYS = 30
 
+# v3.0.242: a poll that shows a FRESH position away from the stop the car left
+# (and speed zero) dates the arrival at that position's own stamp. "Away" is
+# twice the radius of a named place (``NAMED_PLACE_M``): clearly another
+# place, not GPS jitter at the old one. The stamp may be at most this old —
+# an older one is a frozen reading, not an arrival.
+ARRIVAL_POSITION_AWAY_M = 300.0
+ARRIVAL_POSITION_MAX_AGE_MIN = 15.0
+
 
 def _odometer_changed_at(raw) -> Optional[datetime]:
     """When the source's odometer last changed value (naive local), if the
@@ -216,7 +224,8 @@ def _arrival_sync(evt):
         return None
     q = VehicleSync.query.filter(
         VehicleSync.timestamp >= evt.arrived_at - timedelta(seconds=1),
-        VehicleSync.timestamp <= evt.arrived_at + timedelta(minutes=10))
+        VehicleSync.timestamp <= evt.arrived_at + timedelta(
+            minutes=ARRIVAL_POSITION_MAX_AGE_MIN + 5))
     if evt.vehicle_id is not None:
         q = q.filter(VehicleSync.vehicle_id == evt.vehicle_id)
     if evt.odometer_arrived is not None:
@@ -467,7 +476,16 @@ def _drove_through(open_evt, sync) -> bool:
         # one failed poll in between must not make it one.
         if gap_min > ROLL_MAX_GAP_MOVING_MIN or not _arrived_moving(open_evt):
             return False
-    confirm = open_evt.arrived_at + timedelta(minutes=STAND_CONFIRM_MIN)
+    # v3.0.242: a stop opened by a poll that showed the car moving may be dated
+    # back to its position stamp (``_ankunft_position``). Standing is counted
+    # from the first time the car was SEEN there, the poll — a jam must not
+    # become a confirmed stop because its arrival was dated minutes earlier.
+    seen_from = open_evt.arrived_at
+    if _arrived_moving(open_evt):
+        first = _arrival_sync(open_evt)
+        if first is not None and first.timestamp is not None:
+            seen_from = max(seen_from, first.timestamp)
+    confirm = seen_from + timedelta(minutes=STAND_CONFIRM_MIN)
     if open_evt.last_seen_at is not None and open_evt.last_seen_at >= confirm:
         return False
     if (open_evt.odometer_departed is not None
@@ -501,6 +519,14 @@ def _roll_forward(open_evt, sync, lat=None, lon=None) -> ParkingEvent:
     position that predates the drive never names it.
     """
     _ab = sync.timestamp
+    # v3.0.242: the roll-forward is where a car reported 'Active' at its
+    # destination ends up (the stop opened at the poll before is carried to
+    # this one) — it dates the arrival at the position stamp like a new stop.
+    before = _stop_before(open_evt)
+    if before is not None and before.departed_at is not None:
+        _gp = _ankunft_position(before, sync, before.departed_at, sync.timestamp)
+        if _gp is not None:
+            _ab = _gp
     open_evt.arrived_at = _ab
     open_evt.last_seen_at = sync.timestamp
     open_evt.odometer_arrived = sync.odometer_km
@@ -849,6 +875,10 @@ def _ankunft_anker(geschlossen, sync):
     if ab is None:
         return abfrage
     if not isinstance(erfasst, datetime):
+        # v3.0.242: a fresh position away from the stop left, speed zero.
+        gepos = _ankunft_position(geschlossen, sync, ab, abfrage)
+        if gepos is not None:
+            return gepos
         # v3.0.238: a source that says when its odometer reached the new
         # reading (Home Assistant ``last_changed``) and reports the car
         # standing at this poll dates the arrival there: the drive ended with
@@ -862,6 +892,39 @@ def _ankunft_anker(geschlossen, sync):
     if ab < erfasst <= abfrage:
         return erfasst
     return abfrage
+
+
+def _ankunft_position(geschlossen, sync, ab, abfrage) -> Optional[datetime]:
+    """Arrival time from the position's own stamp, or None.
+
+    Measured 11.12.2026 on an XPENG via Home Assistant: the integration
+    reports ``Active`` for minutes after the car stopped (speed reads 0.0),
+    so the poll time dated three arrivals 5.7 to 9.9 minutes late — while the
+    position had changed to the destination 4.7 to 8.1 minutes before the
+    poll and never again. A position that changed AFTER the departure of the
+    stop just left, at least ``ARRIVAL_POSITION_AWAY_M`` away from it, with a
+    reported speed of zero, is where and when the car stood still. It only
+    dates a stop that is opened anyway (this function is called from the two
+    places that open one); whether a jam becomes a stop is decided elsewhere
+    (``_drove_through`` counts standing from the poll). No stamp, no speed, a
+    stale stamp or an unknown origin: None, the older rules apply.
+    """
+    stamp = _position_stamp(sync)
+    if stamp is None or ab is None or abfrage is None:
+        return None
+    if not (ab < stamp <= abfrage):
+        return None
+    if abfrage - stamp > timedelta(minutes=ARRIVAL_POSITION_MAX_AGE_MIN):
+        return None
+    speed = reported_speed(sync)
+    if speed is None or speed >= 1.0:
+        return None
+    lat, lon = getattr(sync, 'location_lat', None), getattr(sync, 'location_lon', None)
+    if lat is None or lon is None or not _valid_coord(geschlossen):
+        return None
+    if _haversine_m(geschlossen.lat, geschlossen.lon, lat, lon) < ARRIVAL_POSITION_AWAY_M:
+        return None
+    return stamp
 
 
 def _data_time(sync) -> Optional[datetime]:
