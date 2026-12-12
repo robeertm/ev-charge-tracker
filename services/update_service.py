@@ -249,10 +249,13 @@ def _record_rollback(marker: dict, reason: str, restored: int) -> None:
 def read_last_rollback() -> Optional[dict]:
     """Used by the settings UI to show a one-liner when the app was
     automatically rolled back on the last boot."""
-    p = _rollback_log_path()
-    if not p.exists():
-        return None
+    # Reading must never create the folder or fail on a read-only
+    # install: the dashboard polls this on every page load, and a 500
+    # here kept the page from ever going idle.
     try:
+        p = _rollback_log_path()
+        if not p.exists():
+            return None
         return json.loads(p.read_text(encoding='utf-8'))
     except (ValueError, OSError):
         return None
@@ -262,7 +265,7 @@ def clear_last_rollback() -> None:
     """Acknowledge the rollback banner (called from settings UI)."""
     try:
         _rollback_log_path().unlink()
-    except FileNotFoundError:
+    except OSError:
         pass
 
 
