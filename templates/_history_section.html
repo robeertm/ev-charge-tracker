@@ -194,7 +194,7 @@
                     </div>
                     {% endif %}
                 </td>
-                <td class="text-end">{{ "%.2f"|format(c.eur_per_kwh or 0) }}</td>
+                <td class="text-end text-nowrap">{{ "%.2f"|format(c.eur_per_kwh or 0) }}{% if c.price_source == 'tariff' %} <i class="bi bi-tags text-muted price-tariff" title="{{ t('tar.badge_hint') }}" aria-label="{{ t('tar.badge_hint') }}"></i>{% endif %}</td>
                 <td class="text-end fw-bold">{{ money(c.total_cost or 0, 2) }}{% if c.discount_eur %}<div class="small fw-normal text-success" title="{{ t('disc.edit_gross_net', gross=money(c.gross_total or 0, 2), eur=money(c.discount_eur, 2), net=money(c.total_cost or 0, 2)) }}"><i class="bi bi-ticket-perforated"></i> −{{ money(c.discount_eur, 2) }}</div>{% endif %}{% if c.invoice_mark %}<div class="small fw-normal text-body-secondary"><i class="bi bi-receipt"></i> {{ t('inv.mark_price') if c.invoice_mark == 'price' else t('inv.mark_new') }}</div>{% endif %}</td>
                 <td class="text-end d-none d-md-table-cell rowStop">
                     <span class="editable-km" data-id="{{ c.id }}" data-km="{{ c.odometer if c.odometer else '' }}" role="button" title="{{ t('hist.click_edit_km') }}"
@@ -346,6 +346,7 @@
               <label class="form-label small mb-0 fw-semibold">{{ t('input.eur_kwh') }}</label>
               <input type="number" class="form-control form-control-sm" name="eur_per_kwh" id="chgEditEur"
                      step="0.0001" min="0" max="2" inputmode="decimal">
+              <div class="form-text small d-none" id="chgEditEurTariff"><i class="bi bi-tags"></i> {{ t('tar.badge_hint') }}</div>
             </div>
           </div>
 
@@ -672,6 +673,8 @@
                 F.socTo.value   = d.soc_to   != null ? d.soc_to   : '';
                 F.kwh.value     = d.kwh_loaded != null ? d.kwh_loaded : '';
                 F.eur.value     = d.eur_per_kwh != null ? d.eur_per_kwh : '';
+                const tarHint = document.getElementById('chgEditEurTariff');
+                if (tarHint) tarHint.classList.toggle('d-none', d.price_source !== 'tariff');
                 F.locName.value = d.location_name || '';
                 F.lat.value     = d.location_lat != null ? Number(d.location_lat).toFixed(6) : '';
                 F.lon.value     = d.location_lon != null ? Number(d.location_lon).toFixed(6) : '';

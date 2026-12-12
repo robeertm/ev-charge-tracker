@@ -319,6 +319,11 @@ class Charge(db.Model):
     # (``dc_power:106,price_unknown`` …, ``ok`` = nothing in particular).
     # Written by services/charge_kind.py, shown translated in the history.
     review_reason = db.Column(db.String(120))
+    # v3.0.245: where the price per kWh came from. ``'tariff'`` = the
+    # provider's tariff for that day (services/operator_tariffs.py); NULL =
+    # typed in, read from the car or the old provider list. Cleared as soon as
+    # a person changes the price.
+    price_source = db.Column(db.String(16))
     # v3.0.232: discounts. ``total_cost`` is what the charge really cost
     # (net), so every figure built on it — cost per 100 km, €/kWh, monthly
     # cost, the report — is net without being touched. ``gross_cost`` is the
@@ -487,6 +492,7 @@ class Charge(db.Model):
             'start_fee_eur': self.start_fee_eur,
             'blocking_fee_eur': self.blocking_fee_eur,
             'invoice_mark': self.invoice_mark,
+            'price_source': self.price_source,
         }
 
 

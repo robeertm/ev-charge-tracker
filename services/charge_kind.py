@@ -372,7 +372,8 @@ def charge_place(vehicle_id, start: datetime, end: datetime, kind: str, *,
     from services.i18n import t
     from services.trips_service import _classify_location
     out = {'lat': None, 'lon': None, 'name': None, 'operator': None,
-           'eur': None, 'label': None, 'stop_id': None, 'reasons': []}
+           'eur': None, 'label': None, 'stop_id': None, 'reasons': [],
+           'price_src': None}
     stop = charging_stop(vehicle_id, start, end)
     label = fav = address = None
     lat = lon = None
@@ -413,6 +414,15 @@ def charge_place(vehicle_id, start: datetime, end: datetime, kind: str, *,
         out['eur'] = prices.get(out['operator'])
     elif lat is not None:
         out['operator'], out['eur'] = suggest_operator(lat, lon, kind, exclude_id)
+
+    # v3.0.245: the provider's tariff for the day of the charge wins over the
+    # flat list price and the price of an older charge (see operator_tariffs).
+    if out['operator'] and start is not None:
+        from services import operator_tariffs as _tar
+        tp = _tar.price_for(out['operator'], start)
+        if tp is not None:
+            out['eur'] = tp
+            out['price_src'] = _tar.SOURCE
 
     if lat is None:
         out['reasons'].append('place_unknown')
@@ -484,7 +494,7 @@ def apply(c, *, kind, place, reasons, battery_kwh, efficiency,
     anything changed."""
     before = (c.charge_type, c.kwh_loaded, c.location_lat, c.location_lon,
               c.location_name, c.operator, c.eur_per_kwh, c.total_cost,
-              c.review_reason, c.loss_kwh)
+              c.review_reason, c.loss_kwh, c.price_source)
     _wb = [r for r in (c.review_reason or '').split(',') if r in WALLBOX_REASONS]
     basis = c.loss_basis()
     if not keep_type and kind in ('AC', 'DC') and c.charge_type != 'PV':
@@ -505,6 +515,7 @@ def apply(c, *, kind, place, reasons, battery_kwh, efficiency,
     if c.operator:
         c.operator = c.operator[:64]
     c.eur_per_kwh = place.get('eur')
+    c.price_source = place.get('price_src') if c.eur_per_kwh is not None else None
     if c.eur_per_kwh is None and c.start_fee_eur is None and c.blocking_fee_eur is None:
         c.total_cost = None
     c.review_reason = reason_string(reasons, place.get('reasons'), _wb)
@@ -515,7 +526,7 @@ def apply(c, *, kind, place, reasons, battery_kwh, efficiency,
     c.calculate_fields(battery_kwh, efficiency)
     after = (c.charge_type, c.kwh_loaded, c.location_lat, c.location_lon,
              c.location_name, c.operator, c.eur_per_kwh, c.total_cost,
-             c.review_reason, c.loss_kwh)
+             c.review_reason, c.loss_kwh, c.price_source)
     if before != after:
         logger.debug("charge %s re-derived: %s", c.id,
                      [i for i, (x, y) in enumerate(zip(before, after)) if x != y])
@@ -648,6 +659,13 @@ def heal_auto_charges(vehicle_id=None, days: float = HEAL_DAYS, *,
         db.session.commit()
     else:
         db.session.rollback()
+    # v3.0.245: open charges whose place is fixed but that still have no price
+    # (the tariff came later, or the provider was set by hand) get it now.
+    try:
+        from services import operator_tariffs as _tar
+        out['tariff'] = _tar.fill_open_charges(battery_kwh_fn, efficiency_fn)
+    except Exception as exc:
+        logger.warning('tariff fill skipped: %s', exc)
     return out
 
 

@@ -259,6 +259,9 @@ def create_app(config_class=Config):
             db.session.execute(text('ALTER TABLE charges ADD COLUMN start_fee_eur REAL'))
         if 'blocking_fee_eur' not in columns:
             db.session.execute(text('ALTER TABLE charges ADD COLUMN blocking_fee_eur REAL'))
+        # v3.0.245: where the price per kWh came from ('tariff' = provider tariff).
+        if 'price_source' not in columns:
+            db.session.execute(text('ALTER TABLE charges ADD COLUMN price_source VARCHAR(16)'))
 
         # Migrate: needs_review flag (v3.0.18) — set on auto-detected
         # charges (car charged somewhere but the user forgot to start a
@@ -1792,6 +1795,25 @@ def _fee_periods_view():
     for op, rows in data.items():
         out[op] = [dict(r, status=_fees.status(r, today),
                         fig=_fees.period_figures(op, r, today=today),
+                        after=((date.fromisoformat(r['bis']) + timedelta(days=1)).isoformat()
+                               if r['bis'] else ''))
+                   for r in rows]
+    return out
+
+
+def _tariff_enabled():
+    from services import operator_tariffs as _tar
+    return _tar.enabled()
+
+
+def _tariff_periods_view():
+    """The price periods for the settings page: {operator: [period + status
+    + the first day after it]}."""
+    from services import operator_tariffs as _tar
+    today = date.today()
+    out = {}
+    for op, rows in _tar.load().items():
+        out[op] = [dict(r, status=_tar.status(r, today),
                         after=((date.fromisoformat(r['bis']) + timedelta(days=1)).isoformat()
                                if r['bis'] else ''))
                    for r in rows]
@@ -5378,6 +5400,7 @@ def register_routes(app):
                 # that was derived for the old type (see below).
                 _prev_type = charge.charge_type
                 _prev_loss = charge.loss_kwh
+                _prev_price = charge.eur_per_kwh
                 _before = charge.loss_basis()
                 charge.date = datetime.strptime(request.form['date'], '%Y-%m-%d').date()
                 charge.charge_hour = _int(request.form.get('charge_hour'))
@@ -5387,6 +5410,8 @@ def register_routes(app):
                 charge.odometer = _units.km_input(request.form.get('odometer'),
                                                   request.form.get('odometer__km'))
                 charge.eur_per_kwh = _float(request.form.get('eur_per_kwh'))
+                if charge.eur_per_kwh != _prev_price:
+                    charge.price_source = None   # a person set this price
                 charge.kwh_loaded = _float(request.form.get('kwh_loaded'))
                 charge.charge_type = request.form.get('charge_type', 'AC').upper()
                 charge.soc_from = _int(request.form.get('soc_from'))
@@ -5632,6 +5657,42 @@ def register_routes(app):
                 AppConfig.set('custom_operators', _json.dumps(custom_list))
                 AppConfig.set('operator_prices', _json.dumps(price_map))
                 flash(t('flash.operators_saved'), 'success')
+
+            elif action in ('tar_add', 'tar_edit', 'tar_end', 'tar_delete',
+                            'tar_switch'):
+                # v3.0.245: price per kWh of a provider, with periods.
+                from services import operator_tariffs as _tar
+                f = request.form
+                if f.get('do') == 'delete':
+                    action = 'tar_delete'
+                op = (f.get('operator') or '').strip()
+                pid = (f.get('period_id') or '').strip()
+                err = None
+                if action == 'tar_add':
+                    _, err = _tar.add(op, f.get('ab'), f.get('eur_kwh'),
+                                      bis=f.get('bis'), note=f.get('note', ''))
+                elif action == 'tar_edit':
+                    _, err = _tar.edit(op, pid, f.get('ab'), f.get('eur_kwh'),
+                                       bis=f.get('bis'), note=f.get('note', ''))
+                elif action == 'tar_end':
+                    _, err = _tar.end(op, pid, f.get('first_free_day'))
+                elif action == 'tar_delete':
+                    if not _tar.delete(op, pid):
+                        err = ('tar.err_missing', {})
+                elif action == 'tar_switch':
+                    _tar.set_enabled('1' in f.getlist('tariff_auto'))
+                if err:
+                    key, params = err
+                    params = {k: (_fee_date_text(v) if v else '…') for k, v in params.items()}
+                    flash(t(key, **params), 'danger')
+                else:
+                    n = 0
+                    if action in ('tar_add', 'tar_edit', 'tar_switch'):
+                        n = _tar.fill_open_charges(
+                            lambda vid: _get_battery_kwh(vehicle_id=vid),
+                            lambda vid: _get_charge_efficiency(vehicle_id=vid))
+                    flash(t('tar.saved') + (' ' + t('tar.filled', n=n) if n else ''),
+                          'success')
 
             elif action in ('fee_add', 'fee_edit', 'fee_end', 'fee_resume',
                             'fee_delete', 'fee_confirm'):
@@ -6180,6 +6241,8 @@ def register_routes(app):
                                operators_custom=_get_custom_operators(),
                                operator_prices=_get_operator_prices(),
                                fee_periods=_fee_periods_view(),
+                               tariff_periods=_tariff_periods_view(),
+                               tariff_auto=_tariff_enabled(),
                                fee_today=date.today().isoformat(),
                                _json_logical_field_labels=_json_logical_field_labels_for_ui(),
                                last_rollback=_get_last_rollback(),

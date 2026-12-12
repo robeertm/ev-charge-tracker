@@ -232,6 +232,9 @@ never mix with a real history.
 - **Smart sync mode** — runs cached by default but auto-upgrades to a force-refresh when GPS is older than 6 h and the car is not charging, so the Fahrtenbuch stays current without burning the daily API quota
 - **Backfill** — replays existing vehicle syncs through the parking hook to retroactively rebuild the driving log
 
+### Tariffs
+- **Price per kWh by period** — per provider a price with a first and an optional last day. A charge that waits for review, has a known provider and no price yet gets the price valid on its day, tagged "Price from tariff". Typed-in and confirmed prices are never changed, earlier charges are not re-priced; a switch in Settings turns it off.
+
 ### Base fees
 - **Monthly base fee per provider, with periods** — a start day, an optional last day, an amount per month; end or pause a fee when the plan is cancelled and resume it later. The fee counts in the cost total, price per kWh, cost per 100 km, the monthly and yearly figures, the report and the PDF (part months by days). A flat fee entered before is carried over once as "please check" and counts only after you confirm it
 
