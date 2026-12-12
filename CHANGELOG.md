@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Added
+- **Fuel-car catalogue: a fallback source while the EEA is down.** The EEA's data services have been answering every request with "temporarily unavailable" for days, so a fresh install had no catalogue and no suggestions. When the EEA fails and there is no table yet (or only a fallback one), the updater now takes the French environment agency's open "Car Labelling" table of new cars on offer (ADEME, Licence Ouverte / Open Licence, read through its open data API): same WLTP CO₂ type-approval figures, maximum power and mass in running order, plus the body style; no registration counts and no wheelbase. Plug-in hybrids and electric cars stay out, versions listed once per option are counted once. A fallback table never replaces an EEA table; while on the fallback the EEA is looked for weekly and wins as soon as it answers. Settings name the active source, its date and licence. `EV_ICE_CATALOG_FALLBACK=off` switches the fallback off, `EV_ICE_CATALOG_FALLBACK_URL` points it at a mirror.
+- **Suggestions match the body style.** When both sides know it (the bundled EV table and the fallback catalogue do), a fuel car of another body class (SUV / car / van) counts as further away, and a suggestion of the same class says so ("same body style"). A fuel car stronger than the electric car counts as further away than an equally distant weaker one, so the comparison does not flatter the saving.
+- **The dialog never looks empty.** With no catalogue yet, opening the vehicle step starts the first fetch at once (not after the background check's 10-minute start delay) and shows "the database is loading, your own value is possible any time" with a spinner until the suggestions arrive; without network it says so and keeps the own value open. All 6 languages.
+
+### Fixed
+- An unreachable source is no longer probed table by table: an HTTP error, a network error or a maintenance page ends the EEA attempt at once (it used to wait for the same error up to 40 times before giving up).
+- Settings > Vehicles: the "sync automatically" checkbox has a 44 px tap zone (the whole line), and "checking …" shows once instead of twice while the first catalogue loads.
+
 ## v3.0.248 (2026-12-12)
 
 ### Added

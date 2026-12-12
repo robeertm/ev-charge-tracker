@@ -2733,7 +2733,7 @@
   "ice.which_version": "Quelle version est-ce ?",
   "ice.pick_version": "— choisir —",
   "ice.need_power": "Indique la puissance (kW) et le tracker propose des voitures thermiques comparables.",
-  "ice.no_catalog": "La base de voitures thermiques n'est pas encore chargée ; elle est téléchargée automatiquement. En attendant : saisis ta propre valeur ou garde la moyenne UE.",
+  "ice.no_catalog": "La base des voitures thermiques n’est pas encore chargée (pas de réseau ?) ; le tracker réessaiera de lui-même. Vous pouvez saisir votre propre valeur à tout moment, sinon la moyenne UE s’applique.",
   "ice.none_found": "Aucune voiture thermique comparable trouvée. Cherche ci-dessous ou saisis ta propre valeur.",
   "ice.reason_power": "puissance proche ({ice} au lieu de {ev} kW)",
   "ice.reason_mass": "poids proche",
@@ -2772,5 +2772,11 @@
   "ice.cat_check": "Vérifier maintenant",
   "ice.cat_running": "Vérification … (peut prendre quelques minutes)",
   "ice.cat_restore": "Restaurer la version précédente",
-  "ice.cat_env_off": "Désactivée pour cette installation (EV_ICE_CATALOG=off)."
+  "ice.cat_env_off": "Désactivée pour cette installation (EV_ICE_CATALOG=off).",
+  "ice.reason_body": "même carrosserie",
+  "ice.loading": "La base des voitures thermiques est en cours de chargement … Vous pouvez saisir votre propre valeur à tout moment (champ « Valeur propre »).",
+  "ice.source_fallback": "Source : ADEME, agence française de la transition écologique (Car Labelling), voitures neuves avec CO₂ WLTP, Licence Ouverte. Les données de l’AEE sont momentanément indisponibles.",
+  "ice.stand_fallback": "état au {date}",
+  "ice.cat_status_fallback": "{rows} types de {makes} marques · offre au {src} · chargée le {date}",
+  "ice.cat_fallback": "L’AEE ne répond pas en ce moment. En attendant, le tracker utilise la table de l’ADEME et vérifie chaque semaine si l’AEE est de retour."
 }

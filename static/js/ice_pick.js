@@ -4,7 +4,9 @@
  *   - "which version?" when the spec table knows several powers for the car,
  *   - up to three suggestions with their reasons (tap = take it),
  *   - a search in the downloaded catalogue,
- *   - the source line (EEA, CC BY 4.0).
+ *   - the source line (EEA, CC BY 4.0; or the fallback source),
+ *   - while the database is still loading: a loading line that keeps
+ *     asking until the table is there (the own value is always possible).
  * Strings come from the server (``window.ICE_T`` from _ice_pick.html, or
  * ``data-t`` on the box), already translated.
  *
@@ -39,6 +41,8 @@
     var seq = 0;
     var timer = null;
     var lastQuery = '';
+    var waits = 0;
+    var waitTimer = null;
 
     box.innerHTML =
       '<div class="ice-head"><div class="fw-semibold small"><i class="bi bi-fuel-pump me-1" aria-hidden="true"></i>' + esc(T.title) + '</div>' +
@@ -60,9 +64,10 @@
     var src = box.querySelector('.ice-src');
 
     function reasonText(r) {
-      if (r.code === 'power') return fill(T.reason_power, {ice: r.ice_kw, ev: r.ev_kw});
+      if (r.code === 'power') return fill(T.reason_power, {ice: r.ice_kw, ev: r.ev_kw}).replace(/(\d) kW/g, '$1\u00a0kW');
       if (r.code === 'mass') return T.reason_mass;
       if (r.code === 'size') return T.reason_size;
+      if (r.code === 'body') return T.reason_body;
       return '';
     }
     function isCurrent(c) {
@@ -96,9 +101,17 @@
       });
       return b;
     }
-    function say(text) {
-      msg.textContent = text || '';
+    function say(text, loading) {
+      msg.classList.toggle('ice-loading', !!loading);
+      msg.innerHTML = loading
+        ? '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span>' + esc(text) + '</span>'
+        : esc(text || '');
       msg.hidden = !text;
+    }
+    function dateTxt(iso) {
+      if (!iso) return '';
+      var d = new Date(iso);
+      return isNaN(d) ? iso : d.toLocaleDateString(document.documentElement.lang || undefined);
     }
     function render(d) {
       var prof = d.profile || {};
@@ -116,14 +129,26 @@
       }
       list.innerHTML = '';
       var sugg = d.suggestions || [];
-      if (!cat.available) say(T.no_catalog);
+      clearTimeout(waitTimer);
+      if (!cat.available && cat.running && waits < 45) {
+        // the first table is being fetched right now: ask again shortly
+        say(T.loading || T.no_catalog, true);
+        waits++;
+        waitTimer = setTimeout(function () { lastQuery = ''; refresh(); }, 4000);
+      } else if (!cat.available) say(T.no_catalog);
       else if (!prof.power_kw) say(variants.length ? '' : T.need_power);
       else if (!sugg.length) say(T.none_found);
       else say('');
       sugg.forEach(function (c) { list.appendChild(row(c, true)); });
       search.disabled = !cat.available;
-      var bits = [T.source];
-      if (cat.years && cat.years.length) bits.push(fill(T.stand, {years: cat.years.join(', ')}));
+      var bits;
+      if (cat.source_id === 'fallback') {
+        bits = [T.source_fallback || T.source];
+        if (cat.source_date) bits.push(fill(T.stand_fallback, {date: dateTxt(cat.source_date)}));
+      } else {
+        bits = [T.source];
+        if (cat.years && cat.years.length) bits.push(fill(T.stand, {years: cat.years.join(', ')}));
+      }
       src.textContent = bits.join(' · ');
     }
     function refresh() {

@@ -2733,7 +2733,7 @@
   "ice.which_version": "Welke uitvoering is het?",
   "ice.pick_version": "— kies —",
   "ice.need_power": "Vul het vermogen (kW) in, dan stelt de tracker passende brandstofauto's voor.",
-  "ice.no_catalog": "De database met brandstofauto's is nog niet geladen; die wordt automatisch opgehaald. Tot dan: eigen waarde invullen of het EU-gemiddelde laten staan.",
+  "ice.no_catalog": "De database met brandstofauto’s is nog niet geladen (geen netwerk?); de tracker probeert het zelf opnieuw. Je kunt altijd een eigen waarde invullen, anders geldt het EU-gemiddelde.",
   "ice.none_found": "Geen passende brandstofauto gevonden. Zoek hieronder of vul een eigen waarde in.",
   "ice.reason_power": "vergelijkbaar vermogen ({ice} i.p.v. {ev} kW)",
   "ice.reason_mass": "vergelijkbaar gewicht",
@@ -2772,5 +2772,11 @@
   "ice.cat_check": "Nu controleren",
   "ice.cat_running": "Controleren … (kan enkele minuten duren)",
   "ice.cat_restore": "Vorige versie terugzetten",
-  "ice.cat_env_off": "Uitgeschakeld voor deze installatie (EV_ICE_CATALOG=off)."
+  "ice.cat_env_off": "Uitgeschakeld voor deze installatie (EV_ICE_CATALOG=off).",
+  "ice.reason_body": "zelfde carrosserie",
+  "ice.loading": "De database met brandstofauto’s wordt geladen … Je kunt altijd een eigen waarde invullen (veld „Eigen waarde”).",
+  "ice.source_fallback": "Bron: Franse milieuagentschap ADEME (Car Labelling), nieuwe auto’s met WLTP-CO₂, Licence Ouverte. De EEA-gegevens zijn op dit moment niet bereikbaar.",
+  "ice.stand_fallback": "stand {date}",
+  "ice.cat_status_fallback": "{rows} typen van {makes} merken · aanbod per {src} · geladen op {date}",
+  "ice.cat_fallback": "Het EEA reageert op dit moment niet. Tot die tijd gebruikt de tracker de ADEME-tabel en kijkt wekelijks of het EEA er weer is."
 }

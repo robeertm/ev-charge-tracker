@@ -2733,7 +2733,7 @@
   "ice.which_version": "¿Qué versión es?",
   "ice.pick_version": "— elegir —",
   "ice.need_power": "Introduce la potencia (kW) y el tracker sugerirá coches de combustión similares.",
-  "ice.no_catalog": "La base de coches de combustión aún no está cargada; se descarga automáticamente. Mientras tanto: introduce tu propio valor o deja la media de la UE.",
+  "ice.no_catalog": "La base de coches de combustión aún no está cargada (¿sin red?); el tracker lo volverá a intentar solo. Puedes introducir tu propio valor en cualquier momento; si no, se aplica la media de la UE.",
   "ice.none_found": "No se encontró ningún coche similar. Busca abajo o introduce tu propio valor.",
   "ice.reason_power": "potencia similar ({ice} frente a {ev} kW)",
   "ice.reason_mass": "peso similar",
@@ -2772,5 +2772,11 @@
   "ice.cat_check": "Comprobar ahora",
   "ice.cat_running": "Comprobando … (puede tardar unos minutos)",
   "ice.cat_restore": "Restaurar la versión anterior",
-  "ice.cat_env_off": "Desactivada en esta instalación (EV_ICE_CATALOG=off)."
+  "ice.cat_env_off": "Desactivada en esta instalación (EV_ICE_CATALOG=off).",
+  "ice.reason_body": "misma carrocería",
+  "ice.loading": "Se está cargando la base de coches de combustión … Puedes introducir tu propio valor en cualquier momento (campo «Valor propio»).",
+  "ice.source_fallback": "Fuente: agencia medioambiental francesa ADEME (Car Labelling), coches nuevos con CO₂ WLTP, Licence Ouverte. Los datos de la AEMA no están disponibles en este momento.",
+  "ice.stand_fallback": "a {date}",
+  "ice.cat_status_fallback": "{rows} tipos de {makes} marcas · oferta a {src} · cargada el {date}",
+  "ice.cat_fallback": "La AEMA no responde en este momento. Mientras tanto, el tracker usa la tabla de ADEME y comprueba cada semana si la AEMA ha vuelto."
 }

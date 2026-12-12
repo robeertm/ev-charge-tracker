@@ -2733,7 +2733,7 @@
   "ice.which_version": "Welche Ausführung ist es?",
   "ice.pick_version": "— bitte wählen —",
   "ice.need_power": "Trag die Leistung (kW) ein, dann schlägt der Tracker passende Verbrenner vor.",
-  "ice.no_catalog": "Die Verbrenner-Datenbank ist noch nicht geladen; sie kommt automatisch aus dem Netz. Bis dahin: eigenen Wert eintragen oder das EU-Mittel lassen.",
+  "ice.no_catalog": "Die Verbrenner-Datenbank ist noch nicht geladen (kein Netz?); der Tracker versucht es selbst wieder. Ein eigener Wert ist jederzeit möglich, ohne ihn gilt das EU-Mittel.",
   "ice.none_found": "Kein passender Verbrenner gefunden. Such unten selbst oder trag einen eigenen Wert ein.",
   "ice.reason_power": "ähnliche Leistung ({ice} statt {ev} kW)",
   "ice.reason_mass": "ähnliches Gewicht",
@@ -2772,5 +2772,11 @@
   "ice.cat_check": "Jetzt prüfen",
   "ice.cat_running": "Prüfe … (kann einige Minuten dauern)",
   "ice.cat_restore": "Vorherige Fassung zurückholen",
-  "ice.cat_env_off": "In dieser Installation abgeschaltet (EV_ICE_CATALOG=off)."
+  "ice.cat_env_off": "In dieser Installation abgeschaltet (EV_ICE_CATALOG=off).",
+  "ice.reason_body": "gleiche Bauform",
+  "ice.loading": "Die Verbrenner-Datenbank wird gerade geladen … Ein eigener Wert ist jederzeit möglich (Feld „Eigener Wert“).",
+  "ice.source_fallback": "Quelle: französische Umweltagentur ADEME (Car Labelling), Neuwagen mit WLTP-CO₂, Licence Ouverte. Die EEA-Daten sind gerade nicht erreichbar.",
+  "ice.stand_fallback": "Stand {date}",
+  "ice.cat_status_fallback": "{rows} Typen von {makes} Marken · Angebot Stand {src} · geladen am {date}",
+  "ice.cat_fallback": "Die EEA antwortet gerade nicht. Bis dahin nutzt der Tracker die ADEME-Tabelle und schaut wöchentlich, ob die EEA wieder da ist."
 }

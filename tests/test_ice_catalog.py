@@ -181,6 +181,121 @@ def test_plug_in_and_electric_rows_never_enter(IC):
     assert [(r['model'], r['fuel']) for r in rows] == [('D', 'hybrid_petrol')]
 
 
+# ── fallback source (EEA down) ────────────────────────────────────────
+def _fb_rows(n_makes=20, per_make=10, extra=()):
+    """Rows like the fallback's open data API (French field names)."""
+    rows = []
+    for m in range(n_makes):
+        for i in range(per_make):
+            kw = 60 + (m * 11 + i * 17) % 300
+            rows.append({'Marque': 'MARKE%02d' % m, 'Libellé_modèle': 'MODELL %d' % i,
+                         'Modèle': 'M%d' % i, 'Description_Commerciale': 'MODELL %d (%dch)' % (i, kw),
+                         'Energie': 'ESSENCE' if i % 3 else 'GAZOLE',
+                         'Carrosserie': 'TS TERRAINS/CHEMINS' if i % 2 else 'BERLINE',
+                         'Puissance_maximale': kw, 'Masse_OM_Min': 1100 + kw * 2,
+                         'Masse_OM_Max': 1150 + kw * 2, 'CO2_vitesse_mixte_Min': 90 + kw * 0.4,
+                         'CO2_vitesse_mixte_Max': 100 + kw * 0.4})
+    rows.extend(extra)
+    return rows
+
+
+class Down503:
+    """The EEA during an outage: every request ends in HTTP 503; the
+    fallback answers from ``rows``."""
+
+    def __init__(self, rows=None, date='2026-11-15', eea=None):
+        self.rows = rows if rows is not None else _fb_rows()
+        self.date = date
+        self.eea = eea                  # a FakeSource when the EEA is back
+        self.fb_calls = []
+        self.eea_calls = 0
+
+    def __call__(self, url, params, timeout=120):
+        if 'query' in params:
+            self.eea_calls += 1
+            if self.eea is not None:
+                return self.eea(url, params, timeout)
+            raise urllib.error.HTTPError(url, 503, 'Service Temporarily Unavailable', {}, None)
+        self.fb_calls.append(url)
+        if url.endswith('/lines'):
+            return {'total': len(self.rows), 'results': list(self.rows)}
+        return {'id': 'invented-dataset', 'count': len(self.rows), 'dataUpdatedAt': self.date + 'T00:00:00Z'}
+
+
+def test_fallback_when_the_eea_is_down_and_there_is_no_table(IC):
+    extra = [
+        # plug-in hybrid and electric stay out
+        {'Marque': 'MARKE01', 'Libellé_modèle': 'STECKER', 'Modèle': 'ST', 'Energie': 'ELEC+ESSENC HR',
+         'Carrosserie': 'BERLINE', 'Puissance_maximale': 200, 'Masse_OM_Min': 1900,
+         'CO2_vitesse_mixte_Min': 30, 'CO2_vitesse_mixte_Max': 35},
+        {'Marque': 'MARKE01', 'Libellé_modèle': 'AKKU', 'Modèle': 'AK', 'Energie': 'ELECTRIC',
+         'Carrosserie': 'BERLINE', 'Puissance_maximale': 200, 'Masse_OM_Min': 1900},
+        # dotted initials, a range label holding the make, mangled accents,
+        # the same version listed twice (one per option)
+        {'Marque': 'Q.R.S.', 'Libellé_modèle': 'Q.R.S.', 'Modèle': 'KOMBI', 'Energie': 'ESS+ELEC HNR',
+         'Description_Commerciale': 'KOMBI CompÃ©tition', 'Carrosserie': 'BREAK',
+         'Puissance_maximale': 150, 'Masse_OM_Min': 1600, 'Masse_OM_Max': 1640,
+         'CO2_vitesse_mixte_Min': 120, 'CO2_vitesse_mixte_Max': 130},
+        {'Marque': 'Q.R.S.', 'Libellé_modèle': 'Q.R.S.', 'Modèle': 'KOMBI', 'Energie': 'ESS+ELEC HNR',
+         'Description_Commerciale': 'KOMBI CompÃ©tition', 'Carrosserie': 'BREAK',
+         'Puissance_maximale': 150, 'Masse_OM_Min': 1600, 'Masse_OM_Max': 1640,
+         'CO2_vitesse_mixte_Min': 120, 'CO2_vitesse_mixte_Max': 130},
+        {'Marque': 'MARKE02', 'Libellé_modèle': 'REIHE 5', 'Modèle': '540', 'Energie': 'GAZOLE',
+         'Carrosserie': 'BREAK', 'Puissance_maximale': 250, 'Masse_OM_Min': 1900,
+         'CO2_vitesse_mixte_Min': 160, 'CO2_vitesse_mixte_Max': 170},
+    ]
+    src = Down503(_fb_rows(extra=extra))
+    now = datetime(2026, 12, 12, 10, 0)
+    res = IC.update(get_json=src, now=now)
+    assert res['result'] == 'updated' and res['via'] == 'fallback'
+    assert src.eea_calls == 1          # a source that does not answer is not probed
+    st = IC.status()
+    assert st['available'] and st['source_id'] == 'fallback' and st['source_date'] == '2026-11-15'
+    assert st['license'].startswith('Licence Ouverte') and '503' in st['primary_error']
+    assert st['rows'] >= 150 and st['years'] == [] and st['last_error'] is None
+    # while on the fallback, the EEA is looked for weekly
+    assert not IC.due(now=now + timedelta(days=6)) and IC.due(now=now + timedelta(days=8))
+    rows = IC.rows()
+    assert not [r for r in rows if r['model'] in ('STECKER', 'AKKU')]
+    qrs = [r for r in rows if r['make'] == 'QRS']
+    assert len(qrs) == 1 and qrs[0]['model'] == 'KOMBI' and qrs[0]['n'] == 1
+    assert qrs[0]['fuel'] == 'hybrid_petrol' and qrs[0]['co2'] == 125 and qrs[0]['kg'] == 1620
+    assert qrs[0]['body'] == 'car' and qrs[0]['wb'] is None
+    assert [r['model'] for r in rows if r['make'] == 'MARKE02' and r['fuel'] == 'diesel' and r['kw'] == 250] == ['540']
+    assert {r['body'] for r in rows} == {'suv', 'car'}
+    # same date at the fallback → nothing downloaded again
+    src2 = Down503(src.rows)
+    assert IC.update(get_json=src2, now=now)['result'] == 'up_to_date'
+    assert not [u for u in src2.fb_calls if u.endswith('/lines')]
+
+
+def test_the_fallback_never_replaces_an_eea_table(IC):
+    assert IC.update(get_json=FakeSource({'co2cars_2024Fv30': _invented_rows(2024)}))['result'] == 'updated'
+    src = Down503()
+    res = IC.update(get_json=src)
+    assert res['result'] == 'failed' and '503' in res['error']
+    assert src.fb_calls == [] and IC.status()['source_id'] == 'eea'
+
+
+def test_the_eea_back_replaces_the_fallback_table(IC):
+    assert IC.update(get_json=Down503())['via'] == 'fallback'
+    back = Down503(eea=FakeSource({'co2cars_2024Fv30': _invented_rows(2024)}))
+    res = IC.update(get_json=back)
+    assert res['result'] == 'updated' and 'via' not in res
+    st = IC.status()
+    assert st['source_id'] == 'eea' and st['years'] == [2024] and st['license'] == 'CC BY 4.0'
+    assert st['primary_error'] is None and back.fb_calls == []
+
+
+def test_fallback_switched_off_and_both_down(IC, monkeypatch):
+    monkeypatch.setenv('EV_ICE_CATALOG_FALLBACK', 'off')
+    src = Down503()
+    assert IC.update(get_json=src)['result'] == 'failed' and src.fb_calls == []
+    monkeypatch.delenv('EV_ICE_CATALOG_FALLBACK')
+    res = IC.update(get_json=Down503(rows=_fb_rows(n_makes=3, per_make=4)))
+    assert res['result'] == 'failed' and 'fallback' in res['error'] and not IC.status()['available']
+
+
 # ── suggestions ───────────────────────────────────────────────────────
 def _cat():
     """Invented fuel cars around a strong, heavy electric crossover."""
@@ -234,6 +349,29 @@ def test_no_power_no_suggestion():
     from services import ice_suggest as S
     assert S.suggest({'power_kw': None}, _cat()) == []
     assert S.suggest({'power_kw': 200}, []) == []
+
+
+def test_same_body_and_not_stronger_count():
+    from services import ice_suggest as S
+
+    def car(mk, kw, kg, body, co2):
+        return {'make': mk, 'model': 'X', 'fuel': 'petrol', 'kw': kw, 'kg': kg, 'wb': None,
+                'co2': co2, 'n': 1, 'year': 2026, 'body': body}
+    cat = [car('Flach', 360, 1900, 'car', 230), car('Hoch', 325, 2000, 'suv', 258),
+           car('Hoch2', 380, 2050, 'suv', 245), car('Hoch3', 390, 1950, 'suv', 270),
+           car('Kasten', 350, 1950, 'van', 240)]
+    prof = {'power_kw': 358, 'curb_kg': 2116, 'battery_kwh': 80.8, 'body': 'crossover'}
+    out = S.suggest(prof, cat)
+    assert [o['make'] for o in out] == ['Hoch', 'Hoch2', 'Hoch3']
+    assert 'body' in [r['code'] for r in out[0]['reasons']]
+    # without a body on the electric side the closest power wins again
+    out = S.suggest(dict(prof, body=None), cat)
+    assert out[0]['make'] == 'Flach'
+    # a stronger car counts as further away than an equally distant weaker one
+    two = [car('Weniger', 300, 1900, None, 200), car('Mehr', 300 * 1.2 * 1.2, 1900, None, 280)]
+    assert S.suggest({'power_kw': 360}, two)[0]['make'] == 'Weniger'
+    assert S.body_class('suv_coupe') == 'suv' and S.body_class('hatchback') == 'car'
+    assert S.body_class('pickup') is None
 
 
 def test_profile_asks_for_the_version_when_powers_differ(monkeypatch):
@@ -370,6 +508,37 @@ def test_a_save_without_the_comparison_fields_keeps_them(app):
     db.session.expire_all()
     v = db.session.get(Vehicle, v.id)
     assert v.fossil_co2_per_km == 250 and v.fossil_ref_source == 'manual' and not v.fossil_ref_label
+
+
+def test_the_dialog_starts_the_first_fetch(app, monkeypatch, tmp_path):
+    from services import ice_web as W, ice_catalog as IC
+    empty = tmp_path / 'leer'
+    empty.mkdir()
+    monkeypatch.setattr(IC, '_data_dir', lambda: str(empty))
+    calls = []
+    monkeypatch.setattr(W, 'run_update_async', lambda a: calls.append(1) or True)
+    monkeypatch.setitem(W.KICK_UNDER_TESTS, 'on', True)
+    c = app.test_client()
+    d = c.get('/api/ice/suggest?power_kw=200').get_json()
+    assert calls == [1] and not d['catalog']['available'] and 'running' in d['catalog']
+    # a fresh failed attempt is not repeated at once
+    IC._write_state({'checked_at': datetime.now().isoformat(timespec='seconds'),
+                     'last_result': 'failed'}, str(empty))
+    c.get('/api/ice/suggest?power_kw=200')
+    assert calls == [1]
+    # switched off → never
+    IC._write_state({}, str(empty))
+    monkeypatch.setenv('EV_ICE_CATALOG', 'off')
+    c.get('/api/ice/suggest?power_kw=200')
+    assert calls == [1]
+
+
+def test_the_picker_knows_the_loading_line():
+    js = open(os.path.join(ROOT, 'static', 'js', 'ice_pick.js'), encoding='utf-8').read()
+    assert 'T.loading' in js and 'cat.running' in js and "cat.source_id === 'fallback'" in js
+    tpl = open(os.path.join(ROOT, 'templates', '_ice_pick.html'), encoding='utf-8').read()
+    for k in ('ice.loading', 'ice.source_fallback', 'ice.reason_body'):
+        assert k in tpl, k
 
 
 def test_search_and_status_routes(app):

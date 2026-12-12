@@ -620,9 +620,12 @@
                             <div class="col-12">
                                 <div class="form-text small" id="vf_cred_note">{{ t('cred.pick_brand') }}</div>
                             </div>
-                            <div class="col-12 form-check ms-2 mt-2">
-                                <input class="form-check-input" type="checkbox" value="1" name="auto_sync" id="vf_auto_sync" checked>
-                                <label class="form-check-label small" for="vf_auto_sync">{{ t('set.fleet_field_auto_sync') }}</label>
+                            <div class="col-12 mt-1">
+                                {# the whole line is the tap zone (44 px), not just the box #}
+                                <label class="form-check d-flex align-items-center gap-2 mb-0 ps-0" style="min-height:44px">
+                                    <input class="form-check-input mt-0 ms-0 flex-shrink-0" type="checkbox" value="1" name="auto_sync" id="vf_auto_sync" checked>
+                                    <span class="form-check-label small">{{ t('set.fleet_field_auto_sync') }}</span>
+                                </label>
                             </div>
                             {# Token-Fetch hint: Kia/Hyundai need a refresh
                                token instead of a plain password. Anchor link
@@ -687,6 +690,7 @@
                     <div class="small mt-2" id="iceCatStatus">{{ t('ice.cat_none') }}</div>
                     <div class="small text-muted mt-1" id="iceCatChecked"></div>
                     <div class="small text-warning-emphasis mt-1" id="iceCatError" hidden></div>
+                    <div class="small text-muted mt-1" id="iceCatFallback" hidden>{{ t('ice.cat_fallback') }}</div>
                     <label class="form-check form-switch mt-2 mb-0 d-flex align-items-center gap-2" style="min-height:44px">
                         <input class="form-check-input mt-0" type="checkbox" role="switch" id="iceCatAuto">
                         <span class="form-check-label small">{{ t('ice.cat_auto') }}</span>
@@ -702,17 +706,25 @@
             const T = {
                 none: {{ t('ice.cat_none')|tojson }}, status: {{ t('ice.cat_status')|tojson }},
                 checked: {{ t('ice.cat_checked')|tojson }}, error: {{ t('ice.cat_error')|tojson }},
-                running: {{ t('ice.cat_running')|tojson }}, env_off: {{ t('ice.cat_env_off')|tojson }}
+                running: {{ t('ice.cat_running')|tojson }}, env_off: {{ t('ice.cat_env_off')|tojson }},
+                status_fb: {{ t('ice.cat_status_fallback')|tojson }},
+                source: {{ t('ice.source')|tojson }}, source_fb: {{ t('ice.source_fallback')|tojson }}
             };
             const $ = id => document.getElementById(id);
             const fill = (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => o[k] != null ? o[k] : m);
             const day = iso => { if (!iso) return '–'; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleDateString(document.documentElement.lang || undefined); };
             let poll = null;
             function show(st) {
+                const fb = st.source_id === 'fallback';
                 $('iceCatStatus').textContent = st.available
-                    ? fill(T.status, {rows: U.fmt(st.rows, 0), makes: st.makes || '–', years: (st.years || []).join(', '), date: day(st.built_at)})
+                    ? (fb ? fill(T.status_fb, {rows: U.fmt(st.rows, 0), makes: st.makes || '–', src: day(st.source_date), date: day(st.built_at)})
+                          : fill(T.status, {rows: U.fmt(st.rows, 0), makes: st.makes || '–', years: (st.years || []).join(', '), date: day(st.built_at)}))
                     : (st.running ? T.running : T.none);
-                $('iceCatChecked').textContent = st.running ? T.running : (st.checked_at ? fill(T.checked, {date: day(st.checked_at)}) : '');
+                $('iceCatFallback').hidden = !(st.available && fb);
+                $('iceCatSource').textContent = fb ? T.source_fb : T.source;
+                // "checking …" once: in the status line while there is no table yet
+                $('iceCatChecked').textContent = st.running ? (st.available ? T.running : '')
+                    : (st.checked_at ? fill(T.checked, {date: day(st.checked_at)}) : '');
                 $('iceCatError').hidden = !st.last_error || st.running;
                 $('iceCatError').textContent = st.last_error ? fill(T.error, {err: st.last_error}) : '';
                 $('iceCatAuto').checked = !!st.auto;

@@ -5,6 +5,8 @@
 .ice-pick .ice-row .ice-facts{opacity:.8}
 .ice-pick .ice-row .ice-name{overflow-wrap:anywhere}
 .ice-pick .ice-search{min-height:44px}
+.ice-pick .ice-msg.ice-loading{display:flex;align-items:flex-start;gap:.5rem}
+.ice-pick .ice-msg.ice-loading .spinner-border{flex:0 0 auto;margin-top:.15rem}
 </style>
 <script>
 window.ICE_T = {
@@ -18,6 +20,10 @@ window.ICE_T = {
   reason_power: {{ t('ice.reason_power')|tojson }},
   reason_mass: {{ t('ice.reason_mass')|tojson }},
   reason_size: {{ t('ice.reason_size')|tojson }},
+  reason_body: {{ t('ice.reason_body')|tojson }},
+  loading: {{ t('ice.loading')|tojson }},
+  source_fallback: {{ t('ice.source_fallback')|tojson }},
+  stand_fallback: {{ t('ice.stand_fallback')|tojson }},
   search_ph: {{ t('ice.search_ph')|tojson }},
   search_none: {{ t('ice.search_none')|tojson }},
   source: {{ t('ice.source')|tojson }},

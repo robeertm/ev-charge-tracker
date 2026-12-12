@@ -2733,7 +2733,7 @@
   "ice.which_version": "Which version is it?",
   "ice.pick_version": "— please choose —",
   "ice.need_power": "Enter the power (kW) and the tracker suggests matching fuel cars.",
-  "ice.no_catalog": "The fuel-car database is not loaded yet; it is fetched automatically. Until then, enter your own value or keep the EU mean.",
+  "ice.no_catalog": "The fuel-car database is not loaded yet (no network?); the tracker will try again by itself. You can enter your own value at any time, otherwise the EU average applies.",
   "ice.none_found": "No matching fuel car found. Search below or enter your own value.",
   "ice.reason_power": "similar power ({ice} vs. {ev} kW)",
   "ice.reason_mass": "similar weight",
@@ -2772,5 +2772,11 @@
   "ice.cat_check": "Check now",
   "ice.cat_running": "Checking … (may take a few minutes)",
   "ice.cat_restore": "Restore previous version",
-  "ice.cat_env_off": "Switched off for this installation (EV_ICE_CATALOG=off)."
+  "ice.cat_env_off": "Switched off for this installation (EV_ICE_CATALOG=off).",
+  "ice.reason_body": "same body style",
+  "ice.loading": "The fuel-car database is loading … You can enter your own value at any time (\"Own value\" field).",
+  "ice.source_fallback": "Source: French environment agency ADEME (Car Labelling), new cars with WLTP CO₂, Licence Ouverte. The EEA data is currently unavailable.",
+  "ice.stand_fallback": "as of {date}",
+  "ice.cat_status_fallback": "{rows} types from {makes} makes · offer as of {src} · loaded on {date}",
+  "ice.cat_fallback": "The EEA is not answering right now. Until it does, the tracker uses the ADEME table and checks weekly whether the EEA is back."
 }

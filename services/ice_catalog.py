@@ -14,6 +14,17 @@ published under CC BY 4.0 and queried through the EEA's public SQL endpoint
 ("Discodata"); the grouping happens on the server, so only one small row per
 make, name, fuel and power travels.
 
+Fallback source: when the EEA services are down (they were for days in
+December 2026, every host answering 503) and there is no table yet - or only
+a fallback table - the updater takes ADEME "Car Labelling" instead: the
+French environment agency's open table of new cars on offer in France, with
+make, model, fuel, body, maximum power (kW), mass in running order and WLTP
+CO2 per version (Licence Ouverte / Open Licence, read through its open data
+API). Same type-approval figures, no registration counts and no wheelbase,
+but a body style. A fallback table never replaces an EEA table; as soon as
+the EEA answers again, the next check (weekly while on the fallback) brings
+the EEA table back.
+
 Design:
   * Not part of the image. The table is fetched by the app itself and kept in
     the data folder (``ice_catalog.json.gz``); nothing about it is committed.
@@ -26,6 +37,8 @@ Design:
   * Switchable in Settings (``ice_catalog_auto``) and per environment
     (``EV_ICE_CATALOG=off``). Offline-proof: without network the last table
     stays, the next attempt comes a day later.
+  * ``EV_ICE_CATALOG_FALLBACK=off`` switches the fallback off,
+    ``EV_ICE_CATALOG_FALLBACK_URL`` points it at a mirror.
   * Make and model names only ever exist in the downloaded table and on the
     screen - never in this repository.
 """
@@ -68,6 +81,7 @@ CHECK_EVERY_DAYS = 30
 RETRY_AFTER_FAIL_H = 24
 LOOP_TICK_S = 6 * 3600
 FIRST_DELAY_S = 600
+FIRST_DELAY_EMPTY_S = 20
 
 # Validation before the swap (module constants so tests can size them).
 MIN_ROWS = 300
@@ -78,7 +92,33 @@ MIN_SHARE_OF_PREVIOUS = 0.4
 FILE_NAME = 'ice_catalog.json.gz'
 PREV_NAME = 'ice_catalog.prev.json.gz'
 STATE_NAME = 'ice_catalog.state.json'
-COLS = ('make', 'model', 'fuel', 'kw', 'kg', 'wb', 'co2', 'n', 'year')
+COLS = ('make', 'model', 'fuel', 'kw', 'kg', 'wb', 'co2', 'n', 'year', 'body')
+
+# Fallback source (see the module text).
+FALLBACK_URL = 'https://data.ademe.fr/data-fair/api/v1/datasets/ademe-car-labelling'
+FALLBACK_NAME = 'ADEME (French environment agency) - Car Labelling, new cars on offer with WLTP CO2'
+FALLBACK_LINK = 'https://data.ademe.fr/datasets/ademe-car-labelling'
+FALLBACK_LICENSE = 'Licence Ouverte / Open Licence (Etalab)'
+FALLBACK_TAG = 'ademe-car-labelling'
+FALLBACK_RECHECK_DAYS = 7     # while on the fallback, look for the EEA weekly
+FALLBACK_PAGE = 10000
+FALLBACK_MIN_ROWS = 150      # the offer list is smaller than the registrations (~300 types)
+_FB_FIELDS = ('Marque', 'Libellé_modèle', 'Modèle', 'Description_Commerciale', 'Energie',
+              'Carrosserie', 'Puissance_maximale', 'Masse_OM_Min', 'Masse_OM_Max',
+              'CO2_vitesse_mixte_Min', 'CO2_vitesse_mixte_Max')
+# fuel words of the fallback → our code; plug-in ("HR", rechargeable) and
+# electric rows are left out like in the EEA table
+_FB_FUELS = {
+    'essence': 'petrol', 'gazole': 'diesel', 'superethanol': 'petrol',
+    'ess+g.p.l.': 'lpg', 'ess+gnv': 'cng', 'gnv': 'cng',
+    'ess+elec hnr': 'hybrid_petrol', 'gaz+elec hnr': 'hybrid_diesel',
+}
+# body words of the fallback → a coarse body class
+_FB_BODIES = {
+    'ts terrains/chemins': 'suv', 'berline': 'car', 'break': 'car', 'coupe': 'car',
+    'cabriolet': 'car', 'combispace': 'van', 'minibus': 'van', 'monospace': 'van',
+    'monospace compact': 'van', 'minispace': 'van',
+}
 
 # Fuel words in the source → our short code. Plug-in hybrids (Fm 'P') and
 # electric cars are left out: a plug-in's WLTP figure assumes a charged
@@ -151,6 +191,19 @@ def source_url() -> str:
     return (os.environ.get('EV_ICE_CATALOG_URL') or SOURCE_URL).strip()
 
 
+def fallback_enabled() -> bool:
+    return (os.environ.get('EV_ICE_CATALOG_FALLBACK') or '').strip().lower() not in (
+        'off', '0', 'false', 'no')
+
+
+def fallback_url() -> str:
+    return (os.environ.get('EV_ICE_CATALOG_FALLBACK_URL') or FALLBACK_URL).strip().rstrip('/')
+
+
+def _meta_source(meta: dict) -> str:
+    return 'fallback' if (meta or {}).get('source_id') == 'fallback' else 'eea'
+
+
 # ── reading the local table ────────────────────────────────────────────
 def load(data_dir: Optional[str] = None) -> Optional[dict]:
     """The local table as ``{'meta': {...}, 'rows': [dict, ...]}`` or None.
@@ -209,7 +262,7 @@ def public_row(r: dict) -> dict:
         'make': r.get('make'), 'model': r.get('model'), 'fuel': r.get('fuel'),
         'kw': kw, 'ps': int(round(kw * 1.35962)) if kw else None,
         'kg': r.get('kg'), 'wb': r.get('wb'), 'co2_g_km': r.get('co2'),
-        'year': r.get('year'), 'n': r.get('n'),
+        'year': r.get('year'), 'n': r.get('n'), 'body': r.get('body'),
         'label': label_of(r),
     }
 
@@ -238,7 +291,12 @@ def status(data_dir: Optional[str] = None) -> dict:
         'auto': auto_enabled(),
         'env_disabled': env_disabled(),
         'has_backup': os.path.exists(paths(data_dir)['prev']),
-        'source': SOURCE_NAME, 'source_link': SOURCE_LINK, 'license': LICENSE,
+        'source_id': _meta_source(meta) if doc else None,
+        'source_date': meta.get('source_date'),
+        'primary_error': st.get('primary_error'),
+        'source': meta.get('source') or SOURCE_NAME,
+        'source_link': meta.get('source_link') or SOURCE_LINK,
+        'license': meta.get('license') or LICENSE,
     }
 
 
@@ -290,14 +348,16 @@ def _parse_table(name: str):
 def discover_tables(get_json: Callable, hint: tuple = ()) -> list:
     """Names of the per-year tables the source offers. First ask the
     source for its table list; when that is refused, probe names from the
-    known ones upwards (version and year)."""
+    known ones upwards (version and year). A source that does not answer
+    at all (network, HTTP error, maintenance page) is not probed: that
+    would only wait for the same error a few dozen times."""
     names = []
     try:
         res = _sql(get_json, "SELECT TABLE_NAME AS t FROM [%s].INFORMATION_SCHEMA.TABLES "
                              "WHERE TABLE_NAME LIKE 'co2cars[_]%%'" % DATABASE, hits=500)
         names = [str(r.get('t') or r.get('TABLE_NAME') or '') for r in res]
         names = [n for n in names if _parse_table(n)]
-    except Exception as exc:  # noqa: BLE001
+    except SourceError as exc:
         logger.info('fuel-car catalogue: table list refused (%s), probing', exc)
     if names:
         return sorted(set(names))
@@ -519,10 +579,122 @@ def aggregate(raw_by_year: dict) -> list:
     return out
 
 
-def validate(new_rows: list, previous: Optional[list] = None) -> Optional[str]:
+# ── fallback source ────────────────────────────────────────────────────
+def _unmangle(text) -> str:
+    """Undo UTF-8 read as Latin-1 ("Ã©" → "é"), seen in the fallback."""
+    t = _clean(text)
+    if '\u00c3' in t or '\u00c2' in t:
+        try:
+            return t.encode('latin-1').decode('utf-8')
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            return t
+    return t
+
+
+def _make_name(text) -> str:
+    t = _unmangle(text)
+    if re.fullmatch(r'(?:[A-Z]\.){2,}[A-Z]?\.?', t):      # dotted initials → plain
+        t = t.replace('.', '')
+    return t
+
+
+def _fallback_model(make: str, label, model) -> str:
+    """The fallback has a model label ("range 5", sometimes the make
+    again) and a model code ("540"); take the label when it already holds
+    the code, else the code."""
+    label, model = _unmangle(label), _unmangle(model)
+    if not label:
+        return model
+    if not model or _key(model) in _key(label) and _key(label) != _key(make):
+        return label
+    return model
+
+
+def fallback_info(get_json: Callable) -> dict:
+    """Metadata of the fallback dataset: rows and the date of its data."""
+    body = get_json(fallback_url(), {})
+    if not isinstance(body, dict) or not body.get('id'):
+        raise SourceError('fallback: unexpected answer')
+    return {'date': str(body.get('dataUpdatedAt') or body.get('updatedAt') or '')[:10],
+            'count': body.get('count')}
+
+
+def fetch_fallback(get_json: Callable) -> list:
+    """All rows of the fallback dataset (a few thousand), only the fields
+    needed, page by page."""
+    out = []
+    url = fallback_url() + '/lines'
+    params = {'size': FALLBACK_PAGE, 'select': ','.join(_FB_FIELDS)}
+    for _ in range(MAX_PAGES):
+        body = get_json(url, params)
+        if not isinstance(body, dict) or not isinstance(body.get('results'), list):
+            raise SourceError('fallback: answer without results')
+        out.extend(body['results'])
+        nxt = body.get('next')
+        if not nxt or not body['results']:
+            return out
+        url, params = nxt, {}
+    raise SourceError('fallback: more than %d pages' % MAX_PAGES)
+
+
+def aggregate_fallback(raw: list, year: Optional[int] = None) -> list:
+    """Fallback versions → one row per make, model, fuel and power. The
+    figures are the mean over the distinct versions; ``n`` counts versions
+    (the fallback has no registration numbers)."""
+    groups = {}
+    seen = set()
+    for r in raw:
+        make = _make_name(r.get('Marque'))
+        model = _fallback_model(make, r.get('Libellé_modèle'), r.get('Modèle'))
+        if not make or not model:
+            continue
+        if _key(model).startswith(_key(make) + ' '):
+            model = _clean(model[len(make):]) or model
+        fuel = _FB_FUELS.get(_clean(r.get('Energie')).lower())
+        kw = _num(r.get('Puissance_maximale'), 20, 1200)
+        co2s = [v for v in (_num(r.get('CO2_vitesse_mixte_Min'), 20, 700),
+                            _num(r.get('CO2_vitesse_mixte_Max'), 20, 700)) if v]
+        if fuel is None or kw is None or not co2s:
+            continue
+        co2 = sum(co2s) / len(co2s)
+        kgs = [v for v in (_num(r.get('Masse_OM_Min'), 500, 4500),
+                           _num(r.get('Masse_OM_Max'), 500, 4500)) if v]
+        kg = sum(kgs) / len(kgs) if kgs else None
+        body = _FB_BODIES.get(_clean(r.get('Carrosserie')).lower())
+        version = (_key(make), _key(model), fuel, round(kw), _key(r.get('Description_Commerciale')),
+                   round(co2, 1), round(kg or 0))
+        if version in seen:                    # the same version listed per option
+            continue
+        seen.add(version)
+        key = (_key(make), _key(model), fuel, int(round(kw)))
+        g = groups.setdefault(key, {'fuel': fuel, 'n': 0, 'co2': 0.0, 'kg': 0.0, 'kgn': 0, 'kw': kw,
+                                    'names': {}, 'bodies': {}})
+        g['n'] += 1
+        g['co2'] += co2
+        if kg:
+            g['kg'] += kg
+            g['kgn'] += 1
+        g['names'][(make, model)] = g['names'].get((make, model), 0) + 1
+        if body:
+            g['bodies'][body] = g['bodies'].get(body, 0) + 1
+    out = []
+    for g in groups.values():
+        make, model = max(g['names'].items(), key=lambda kv: kv[1])[0]
+        out.append({
+            'make': make, 'model': model, 'fuel': g['fuel'], 'kw': int(round(g['kw'])),
+            'kg': int(round(g['kg'] / g['kgn'])) if g['kgn'] else None, 'wb': None,
+            'co2': int(round(g['co2'] / g['n'])), 'n': g['n'], 'year': year,
+            'body': max(g['bodies'].items(), key=lambda kv: kv[1])[0] if g['bodies'] else None,
+        })
+    out.sort(key=lambda r: (_key(r['make']), _key(r['model']), r['fuel'], r['kw']))
+    return out
+
+
+def validate(new_rows: list, previous: Optional[list] = None,
+             min_rows: int = MIN_ROWS) -> Optional[str]:
     """None when the table may replace the old one, else the reason."""
-    if len(new_rows) < MIN_ROWS:
-        return 'only %d rows (need %d)' % (len(new_rows), MIN_ROWS)
+    if len(new_rows) < min_rows:
+        return 'only %d rows (need %d)' % (len(new_rows), min_rows)
     makes = {_key(r['make']) for r in new_rows}
     if len(makes) < MIN_MAKES:
         return 'only %d makes (need %d)' % (len(makes), MIN_MAKES)
@@ -572,12 +744,63 @@ def restore_backup(data_dir: Optional[str] = None) -> bool:
 
 
 # ── the update itself ──────────────────────────────────────────────────
+def _from_primary(get_json: Callable, current: Optional[dict], now: datetime) -> tuple:
+    """(result, rows, meta) from the EEA; rows is None when up to date."""
+    cur_meta = (current or {}).get('meta') or {}
+    cur_tables = list(cur_meta.get('tables') or []) if _meta_source(cur_meta) == 'eea' else []
+    names = discover_tables(get_json, hint=tuple(cur_tables))
+    chosen = choose_tables(names)
+    if not chosen:
+        raise SourceError('no dataset found at the source')
+    if current and current['rows'] and chosen == cur_tables:
+        return {'result': 'up_to_date', 'tables': chosen}, None, None
+    raw = {}
+    for name in chosen:
+        raw[_parse_table(name)[0]] = fetch_table(get_json, name)
+    new_rows = aggregate(raw)
+    prev = (current or {}).get('rows') if _meta_source(cur_meta) == 'eea' else None
+    reason = validate(new_rows, prev)
+    if reason:
+        raise SourceError('check before swap failed: ' + reason)
+    meta = {'tables': chosen, 'years': sorted(raw), 'source_id': 'eea',
+            'built_at': now.isoformat(timespec='seconds'),
+            'makes': len({_key(r['make']) for r in new_rows}),
+            'source': SOURCE_NAME, 'source_link': SOURCE_LINK, 'license': LICENSE}
+    return {'result': 'updated', 'tables': chosen, 'rows': len(new_rows)}, new_rows, meta
+
+
+def _from_fallback(get_json: Callable, current: Optional[dict], now: datetime) -> tuple:
+    """(result, rows, meta) from the fallback; rows is None when up to date."""
+    info = fallback_info(get_json)
+    tag = '%s@%s' % (FALLBACK_TAG, info['date'] or '?')
+    cur_meta = (current or {}).get('meta') or {}
+    if current and current['rows'] and cur_meta.get('tables') == [tag]:
+        return {'result': 'up_to_date', 'tables': [tag], 'via': 'fallback'}, None, None
+    raw = fetch_fallback(get_json)
+    year = int(info['date'][:4]) if info['date'][:4].isdigit() else None
+    new_rows = aggregate_fallback(raw, year)
+    prev = (current or {}).get('rows') if _meta_source(cur_meta) == 'fallback' else None
+    reason = validate(new_rows, prev, min_rows=FALLBACK_MIN_ROWS)
+    if reason:
+        raise SourceError('fallback check before swap failed: ' + reason)
+    meta = {'tables': [tag], 'years': [], 'source_id': 'fallback',
+            'source_date': info['date'] or None,
+            'built_at': now.isoformat(timespec='seconds'),
+            'makes': len({_key(r['make']) for r in new_rows}),
+            'source': FALLBACK_NAME, 'source_link': FALLBACK_LINK, 'license': FALLBACK_LICENSE}
+    return ({'result': 'updated', 'tables': [tag], 'rows': len(new_rows), 'via': 'fallback'},
+            new_rows, meta)
+
+
 def update(force: bool = False, get_json: Optional[Callable] = None,
            data_dir: Optional[str] = None, now: Optional[datetime] = None) -> dict:
     """Check the source and rebuild the table when it offers newer data.
 
-    Returns ``{'result': 'updated'|'up_to_date'|'failed'|'disabled', ...}``.
-    Never raises; a failure keeps the existing table.
+    The EEA first. Only when it fails and there is no table yet (or only a
+    fallback table) the fallback source is asked. Returns ``{'result':
+    'updated'|'up_to_date'|'failed'|'disabled', ...}`` (``'via':
+    'fallback'`` when the fallback answered). Never raises; a failure keeps
+    the existing table.
     """
     now = now or datetime.now()
     get_json = get_json or _http_get_json
@@ -585,39 +808,35 @@ def update(force: bool = False, get_json: Optional[Callable] = None,
     if env_disabled() and not force:
         return {'result': 'disabled'}
     current = load(data_dir)
-    cur_tables = list(((current or {}).get('meta') or {}).get('tables') or [])
+    on_fallback = bool(current and current['rows']
+                       and _meta_source(current.get('meta')) == 'fallback')
+    primary_error = None
     try:
-        names = discover_tables(get_json, hint=tuple(cur_tables))
-        chosen = choose_tables(names)
-        if not chosen:
-            raise SourceError('no dataset found at the source')
-        if current and current['rows'] and chosen == cur_tables:
-            result = {'result': 'up_to_date', 'tables': chosen}
-        else:
-            raw = {}
-            for name in chosen:
-                raw[_parse_table(name)[0]] = fetch_table(get_json, name)
-            new_rows = aggregate(raw)
-            reason = validate(new_rows, (current or {}).get('rows'))
-            if reason:
-                raise SourceError('check before swap failed: ' + reason)
-            meta = {'tables': chosen, 'years': sorted(raw),
-                    'built_at': now.isoformat(timespec='seconds'),
-                    'makes': len({_key(r['make']) for r in new_rows}),
-                    'source': SOURCE_NAME, 'source_link': SOURCE_LINK,
-                    'license': LICENSE}
+        try:
+            result, new_rows, meta = _from_primary(get_json, current, now)
+        except Exception as exc:  # noqa: BLE001 - EEA down, maintenance, bad data
+            primary_error = str(exc)[:300] or exc.__class__.__name__
+            if not fallback_enabled() or (current and current['rows'] and not on_fallback):
+                raise
+            try:
+                result, new_rows, meta = _from_fallback(get_json, current, now)
+            except Exception as fexc:  # noqa: BLE001
+                raise SourceError('%s; fallback: %s' % (
+                    primary_error, str(fexc)[:200] or fexc.__class__.__name__))
+        if new_rows is not None:
             write_table(new_rows, meta, data_dir)
-            result = {'result': 'updated', 'tables': chosen, 'rows': len(new_rows)}
+        wait = timedelta(days=FALLBACK_RECHECK_DAYS if result.get('via') else CHECK_EVERY_DAYS)
         st.update({'checked_at': now.isoformat(timespec='seconds'), 'last_error': None,
-                   'last_result': result['result'],
-                   'next_check': (now + timedelta(days=CHECK_EVERY_DAYS)).isoformat(timespec='seconds')})
+                   'last_result': result['result'], 'primary_error': primary_error,
+                   'next_check': (now + wait).isoformat(timespec='seconds')})
         _write_state(st, data_dir)
-        logger.info('fuel-car catalogue: %s %s', result['result'], result.get('tables'))
+        logger.info('fuel-car catalogue: %s %s%s', result['result'], result.get('tables'),
+                    ' (EEA unavailable: %s)' % primary_error if primary_error else '')
         return result
     except Exception as exc:  # noqa: BLE001 - offline, maintenance, bad data
         msg = str(exc)[:300] or exc.__class__.__name__
         st.update({'checked_at': now.isoformat(timespec='seconds'), 'last_error': msg,
-                   'last_result': 'failed',
+                   'last_result': 'failed', 'primary_error': primary_error,
                    'next_check': (now + timedelta(hours=RETRY_AFTER_FAIL_H)).isoformat(timespec='seconds')})
         try:
             _write_state(st, data_dir)
@@ -653,7 +872,8 @@ def start_loop(app) -> bool:
     _loop_started = True
 
     def _loop():
-        time.sleep(FIRST_DELAY_S)
+        # no table yet: fetch soon, the first-run dialog is waiting for it
+        time.sleep(FIRST_DELAY_S if load() else FIRST_DELAY_EMPTY_S)
         while True:
             try:
                 with app.app_context():

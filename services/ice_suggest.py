@@ -17,10 +17,14 @@ Two halves:
       with a fuel car about 3.5 kg per kWh of battery lighter (plus the 75 kg
       driver the source includes),
     - similar size via the wheelbase when both sides know it,
+    - the same body class (SUV / car / van) when both sides know it; the
+      EEA table has no body, the fallback table has one,
+    - a fuel car stronger than the electric car counts as further away than
+      an equally distant weaker one: a stronger comparison car would make
+      the saving look better than it is,
     - one row per make and model, different makes first.
-  Each suggestion says why (``reasons``). The source has no body style and
-  no drive type, so "class" is matched through mass and wheelbase, and an
-  all-wheel-drive electric car is matched on power and mass only.
+  Each suggestion says why (``reasons``). Neither source has the drive type,
+  so an all-wheel-drive electric car is matched on power, mass and body.
 """
 from __future__ import annotations
 
@@ -34,6 +38,20 @@ DEFAULT_BATTERY_KWH = 60.0
 W_POWER, W_MASS, W_SIZE, W_POPULAR = 1.0, 0.6, 0.4, 0.015
 REASON_MASS = 0.12             # within 12 % → "similar mass"
 REASON_SIZE = 0.05             # within 5 % → "similar size"
+W_BODY = 0.15                  # other body class (both known)
+STRONGER = 1.5                 # power distance factor for a stronger fuel car
+# body style of the spec table → coarse class shared with the catalogue
+_EV_BODY = {
+    'suv': 'suv', 'crossover': 'suv', 'suv_coupe': 'suv', 'mini_suv': 'suv',
+    'sedan': 'car', 'hatchback': 'car', 'fastback': 'car', 'coupe': 'car',
+    'convertible': 'car', 'shooting_brake': 'car', 'wagon': 'car', 'estate': 'car',
+    'van': 'van', 'mpv': 'van', 'minivan': 'van',
+}
+
+
+def body_class(body) -> Optional[str]:
+    b = str(body or '').strip().lower()
+    return _EV_BODY.get(b) or (b if b in ('suv', 'car', 'van') else None)
 
 
 def _f(v) -> Optional[float]:
@@ -134,6 +152,7 @@ def suggest(profile: dict, catalog_rows: list, n: int = 3) -> list:
         return []
     kg0 = target_mass(profile)
     wb0 = _f(profile.get('wheelbase_mm'))
+    body0 = body_class(profile.get('body'))
     best = {}
     for band in BANDS:
         best = {}
@@ -142,7 +161,13 @@ def suggest(profile: dict, catalog_rows: list, n: int = 3) -> list:
             kw = _f(r.get('kw'))
             if not kw or kw < lo or kw > hi or not _f(r.get('co2')):
                 continue
-            score = W_POWER * _dist(kw, kw0)
+            score = W_POWER * _dist(kw, kw0) * (STRONGER if kw > kw0 else 1.0)
+            body = body_class(r.get('body'))
+            same_body = None
+            if body0 and body:
+                same_body = body == body0
+                if not same_body:
+                    score += W_BODY
             dm = _dist(_f(r.get('kg')), kg0)
             if dm is not None:
                 score += W_MASS * dm
@@ -154,7 +179,7 @@ def suggest(profile: dict, catalog_rows: list, n: int = 3) -> list:
             score -= W_POPULAR * math.log10((r.get('n') or 0) + 1)
             key = (_k(r.get('make')), _k(r.get('model')))
             if key not in best or score < best[key][0]:
-                best[key] = (score, r, dm, ds)
+                best[key] = (score, r, dm, ds, same_body)
         if len(best) >= n:
             break
     ranked = sorted(best.values(), key=lambda t: t[0])
@@ -173,18 +198,20 @@ def suggest(profile: dict, catalog_rows: list, n: int = 3) -> list:
             picked.append(t)
     picked.sort(key=lambda t: t[0])
     out = []
-    for score, r, dm, ds in picked:
+    for score, r, dm, ds, same_body in picked:
         reasons = [{'code': 'power', 'ice_kw': int(round(r['kw'])), 'ev_kw': int(round(kw0))}]
         if dm is not None and dm <= REASON_MASS:
             reasons.append({'code': 'mass'})
         if ds is not None and ds <= REASON_SIZE:
             reasons.append({'code': 'size'})
+        if same_body:
+            reasons.append({'code': 'body', 'body': body0})
         kw = r.get('kw')
         out.append({
             'label': ('%s %s' % (r.get('make') or '', r.get('model') or '')).strip(),
             'make': r.get('make'), 'model': r.get('model'), 'fuel': r.get('fuel'),
             'kw': kw, 'ps': int(round(kw * 1.35962)) if kw else None,
-            'kg': r.get('kg'), 'wb': r.get('wb'),
+            'kg': r.get('kg'), 'wb': r.get('wb'), 'body': r.get('body'),
             'co2_g_km': int(round(r['co2'])), 'year': r.get('year'), 'n': r.get('n'),
             'reasons': reasons, 'score': round(score, 4),
         })

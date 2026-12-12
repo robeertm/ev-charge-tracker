@@ -2733,7 +2733,7 @@
   "ice.which_version": "Quale versione è?",
   "ice.pick_version": "— scegli —",
   "ice.need_power": "Inserisci la potenza (kW) e il tracker proporrà auto termiche simili.",
-  "ice.no_catalog": "Il database delle auto termiche non è ancora caricato; arriva automaticamente dalla rete. Nel frattempo: inserisci un valore tuo o lascia la media UE.",
+  "ice.no_catalog": "Il database delle auto a combustione non è ancora caricato (nessuna rete?); il tracker riproverà da solo. Puoi inserire un tuo valore in qualsiasi momento, altrimenti vale la media UE.",
   "ice.none_found": "Nessuna auto termica simile trovata. Cerca qui sotto o inserisci un valore tuo.",
   "ice.reason_power": "potenza simile ({ice} invece di {ev} kW)",
   "ice.reason_mass": "peso simile",
@@ -2772,5 +2772,11 @@
   "ice.cat_check": "Controlla ora",
   "ice.cat_running": "Controllo … (può richiedere alcuni minuti)",
   "ice.cat_restore": "Ripristina la versione precedente",
-  "ice.cat_env_off": "Disattivato in questa installazione (EV_ICE_CATALOG=off)."
+  "ice.cat_env_off": "Disattivato in questa installazione (EV_ICE_CATALOG=off).",
+  "ice.reason_body": "stessa carrozzeria",
+  "ice.loading": "Il database delle auto a combustione è in caricamento … Puoi inserire un tuo valore in qualsiasi momento (campo «Valore proprio»).",
+  "ice.source_fallback": "Fonte: agenzia ambientale francese ADEME (Car Labelling), auto nuove con CO₂ WLTP, Licence Ouverte. I dati dell’AEA non sono al momento disponibili.",
+  "ice.stand_fallback": "aggiornato al {date}",
+  "ice.cat_status_fallback": "{rows} tipi di {makes} marche · offerta al {src} · caricato il {date}",
+  "ice.cat_fallback": "L’AEA al momento non risponde. Nel frattempo il tracker usa la tabella ADEME e controlla ogni settimana se l’AEA è tornata."
 }

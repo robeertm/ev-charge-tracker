@@ -2,6 +2,7 @@
 """Routes and page helpers of the comparison fuel car.
 
 * ``GET  /api/ice/suggest``         profile of the electric car + 3 suggestions
+                                    (starts the first fetch when there is no table)
 * ``GET  /api/ice/search?q=``       free search in the downloaded catalogue
 * ``POST /api/ice/choose``          take a suggestion for a car (dashboard hint)
 * ``POST /api/ice/hint``            "no thanks" for the dashboard hint
@@ -56,6 +57,30 @@ def run_update_async(app) -> bool:
 
     threading.Thread(target=_run, daemon=True, name='ice-catalog-update').start()
     return True
+
+
+KICK_AFTER_S = 600   # a failed first fetch is retried from the dialog after 10 min
+KICK_UNDER_TESTS = {'on': False}
+
+
+def kick_if_empty(app) -> bool:
+    """No table yet (first run, the background loop still waiting): start
+    the first fetch now, so the dialog can show suggestions within seconds.
+    Not when switched off, not twice, not right after a failed attempt."""
+    import sys
+    from services import ice_catalog as IC
+    if 'pytest' in sys.modules and not KICK_UNDER_TESTS['on']:
+        return False                      # no network from the test runner
+    if _update_running['on'] or IC.rows() or not IC.auto_enabled():
+        return False
+    last = IC.status().get('checked_at')
+    if last:
+        try:
+            if (datetime.now() - datetime.fromisoformat(last)).total_seconds() < KICK_AFTER_S:
+                return False
+        except ValueError:
+            pass
+    return run_update_async(app)
 
 
 def suggestions_for(vehicle, **overrides):
@@ -157,8 +182,14 @@ def register(app):
         if veh is not None:
             cur = {'g_km': veh.fossil_co2_per_km, 'label': veh.fossil_ref_label,
                    'source': veh.fossil_ref_source}
+        try:
+            kick_if_empty(app)
+        except Exception as exc:  # noqa: BLE001
+            logger.debug('ice catalogue kick failed: %s', exc)
+        cat = IC.status()
+        cat['running'] = _update_running['on']
         return jsonify({'profile': prof, 'suggestions': sugg, 'current': cur,
-                        'catalog': IC.status()})
+                        'catalog': cat})
 
     @app.route('/api/ice/search')
     def api_ice_search():
