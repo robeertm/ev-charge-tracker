@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## v3.0.245 (2026-12-12)
+
+- Settings base fees: the monthly amount goes through the app's money formatter (locale and currency), like every other figure
+
 ## v3.0.244 (2026-12-12)
 
 ### Fixed
