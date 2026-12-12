@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.253 (2026-12-12)
+
 ### Fixed
 - **A car named with its model year finds its power again.** A vehicle named like "<model> 2026 <version>" only matched the newest model-year row of the bundled EV table, which carries no power yet, so the comparison fuel-car suggestions asked for the power or stayed empty. The lookup now tries the name without year numbers when the first hit knows no power and takes the same version of the other years (power, curb weight, body).
 
