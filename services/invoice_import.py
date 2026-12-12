@@ -522,7 +522,8 @@ def plan(doc, *, known_providers=None, vehicle_ids=None) -> dict:
 # ── writing ───────────────────────────────────────────────────────────
 _PREV_FIELDS = ('eur_per_kwh', 'kwh_loaded', 'total_cost', 'gross_cost',
                 'start_fee_eur', 'blocking_fee_eur', 'charge_type', 'operator',
-                'location_name', 'review_reason', 'loss_kwh', 'loss_pct')
+                'location_name', 'review_reason', 'loss_kwh', 'loss_pct',
+                'price_source')
 
 
 def _fees(it):
@@ -538,6 +539,7 @@ def _price_into(c, item, kwh, provider, battery_kwh_fn, efficiency_fn):
     if c.wallbox_charge_id is None:
         c.kwh_loaded = round(kwh, 3)
     c.eur_per_kwh = round(net / kwh, 4) if kwh else None
+    c.price_source = None            # the invoice is the truth, not a tariff guess
     c.start_fee_eur = sf or None
     c.blocking_fee_eur = bf or None
     if item.get('charge_type') in ('AC', 'DC'):

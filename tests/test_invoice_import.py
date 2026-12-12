@@ -593,6 +593,7 @@ def test_one_charge_that_day_takes_the_invoice_price(client):
     db.session.expire_all()
     c = db.session.get(Charge, c.id)
     assert c.total_cost == 9.07 and c.invoice_mark == 'price' and c.invoice_item_id == it.id
+    assert c.price_source is None
     assert db.session.get(InvoiceItem, it.id).status == 'auto'
     assert _settle()['auto'] == 0                                     # idempotent
 
@@ -687,7 +688,7 @@ def test_no_charge_near_says_so(client):
 
 def test_undo_restores_the_charge_and_is_not_settled_again(client):
     from models.database import Charge, InvoiceItem, db
-    c = _hand(date(2025, 3, 3), 18.5, 12.0)
+    c = _hand(date(2025, 3, 3), 18.5, 12.0, price_source='tariff')
     it = _line(date(2025, 3, 3), 18.5, 9.07)
     _settle()
     r = client.post('/api/invoice-import/items/%d/undo' % it.id, headers=XHR)
@@ -695,6 +696,7 @@ def test_undo_restores_the_charge_and_is_not_settled_again(client):
     db.session.expire_all()
     c = db.session.get(Charge, c.id)
     assert c.total_cost == 12.0 and c.invoice_mark is None and c.invoice_item_id is None
+    assert c.price_source == 'tariff'
     row = db.session.get(InvoiceItem, it.id)
     assert row.status == 'unmatched' and row.reason == 'undone'
     assert _settle()['auto'] == 0
