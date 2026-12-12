@@ -137,6 +137,15 @@ class Vehicle(db.Model):
     battery_co2_per_kwh = db.Column(db.Float)
     max_ac_kw = db.Column(db.Float)
     fossil_co2_per_km = db.Column(db.Float)
+    # Comparison fuel car: name as shown under the CO2 chart (from the
+    # downloaded catalogue, services/ice_catalog) and where the value came
+    # from: 'catalog' | 'manual' | NULL (never chosen → default/EU mean).
+    fossil_ref_label = db.Column(db.String(120))
+    fossil_ref_source = db.Column(db.String(16))
+    # The electric car's system power and curb weight - what the comparison
+    # suggestion matches on. NULL = taken from the spec table when needed.
+    power_kw = db.Column(db.Float)
+    curb_kg = db.Column(db.Float)
     recuperation_kwh_per_km = db.Column(db.Float)
 
     # API credentials — same shape as the legacy AppConfig.vehicle_api_*
@@ -211,6 +220,10 @@ class Vehicle(db.Model):
             'battery_co2_per_kwh': self.battery_co2_per_kwh,
             'max_ac_kw': self.max_ac_kw,
             'fossil_co2_per_km': self.fossil_co2_per_km,
+            'fossil_ref_label': self.fossil_ref_label,
+            'fossil_ref_source': self.fossil_ref_source,
+            'power_kw': self.power_kw,
+            'curb_kg': self.curb_kg,
             'recuperation_kwh_per_km': self.recuperation_kwh_per_km,
             'distance_source_unit': self.distance_source_unit,
             'history_unit_fixed_at': (self.history_unit_fixed_at.isoformat()

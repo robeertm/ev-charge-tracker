@@ -54,16 +54,40 @@
                 <label class="form-label small">{{ t('wiz.color_label') }}</label>
                 <input type="color" class="form-control form-control-color w-100" name="color" id="cw_color" value="#0d6efd">
               </div>
-              <div class="col-12 col-sm-8">
+              <div class="col-12 col-sm-6">
                 <label class="form-label small">{{ t('wiz.model_label') }}</label>
                 <input type="text" class="form-control" name="model" id="cw_model" list="cw_spec_list"
                        autocomplete="off" placeholder="{{ t('wiz.model_ph') }}">
                 <datalist id="cw_spec_list"></datalist>
                 <div class="form-text" id="cw_spec_hint"></div>
               </div>
-              <div class="col-6 col-sm-4">
+              <div class="col-6 col-sm-3">
                 <label class="form-label small">{{ t('wiz.battery_label') }}</label>
                 <input type="number" step="0.1" class="form-control" id="cw_battery_visible" placeholder="kWh">
+              </div>
+              <div class="col-6 col-sm-3">
+                <label class="form-label small" for="cw_power">{{ t('ice.kw_label') }}</label>
+                <input type="number" step="1" min="10" max="1500" class="form-control" name="power_kw" id="cw_power" placeholder="kW">
+              </div>
+              {# Comparison fuel car (CO2 savings). Its fields only travel
+                 when the person picked something here — re-running the
+                 wizard for a car must not overwrite a value set earlier. #}
+              <input type="hidden" name="brand" id="cw_brand" value="">
+              <input type="hidden" name="curb_kg" id="cw_curb" value="">
+              <input type="hidden" name="fossil_ref_present" value="1">
+              <input type="hidden" name="fossil_ref_label" id="cw_fossil_label" value="">
+              <input type="hidden" name="fossil_ref_source" id="cw_fossil_source" value="">
+              <input type="hidden" name="fossil_co2_per_km__km" id="cw_fossil_km" value="">
+              <div class="col-12">
+                <div class="ice-pick border rounded p-2" id="cw_ice"></div>
+              </div>
+              <div class="col-6 col-sm-4">
+                <label class="form-label small" for="cw_fossil">{{ t('ice.own') }}</label>
+                <input type="number" step="1" min="0" class="form-control" name="fossil_co2_per_km" id="cw_fossil"
+                       placeholder="{{ 164|per_dist(0) }}">
+              </div>
+              <div class="col-6 col-sm-8 d-flex align-items-end">
+                <div class="form-text mb-2" id="cw_fossil_note">{{ t('ice.own_hint') }}</div>
               </div>
             </div>
           </div>
@@ -393,7 +417,7 @@
   let cwByLabel = {}, cwSpecTimer = null;
   function cwLabelFor(r){
     let s = (r.make||'')+' '+(r.model||''); if(r.variant) s += ' · '+r.variant;
-    const bits=[]; if(r.net_kwh) bits.push(r.net_kwh+' kWh'); if(r.ac_kw) bits.push('AC '+r.ac_kw+' kW');
+    const bits=[]; if(r.net_kwh) bits.push(r.net_kwh+' kWh'); if(r.power_kw) bits.push(r.power_kw+' kW'); if(r.ac_kw) bits.push('AC '+r.ac_kw+' kW');
     return bits.length ? s+' — '+bits.join(', ') : s;
   }
   async function cwRefreshSpecs(){
@@ -408,10 +432,43 @@
     const row=cwByLabel[q('cw_model').value]; if(!row) return;
     if(row.net_kwh!=null){ q('cw_battery_kwh').value=row.net_kwh; q('cw_battery_visible').value=row.net_kwh; }
     if(row.ac_kw!=null){ q('cw_max_ac_kw').value=row.ac_kw; }
+    if(row.power_kw!=null){ q('cw_power').value=Math.round(row.power_kw); }
+    q('cw_curb').value = row.curb_kg!=null ? row.curb_kg : '';
+    if(row.make){ q('cw_brand').value=row.make; }
     // clean the model field down to the plain model name
     if(row.model){ q('cw_model').value=row.model; }
     q('cw_spec_hint').textContent=(T.wiz_spec_applied||'Fahrzeugdaten übernommen')+(row.net_kwh?(': '+row.net_kwh+' kWh'):'');
+    if(cwIce) cwIce.soft();
   }
+
+  // ── comparison fuel car ──
+  let cwIce = null, cwIceTouched = false;
+  function cwIceParams(){
+    return { vehicle_id: q('cw_vehicle_id').value || '', brand: q('cw_brand').value || '',
+             model: q('cw_model').value.trim(), power_kw: q('cw_power').value || '',
+             curb_kg: q('cw_curb').value || '', battery_kwh: q('cw_battery_kwh').value || '' };
+  }
+  function cwIceMount(){
+    if(cwIce || !window.IcePick) { if(cwIce) cwIce.soft(); return; }
+    cwIce = IcePick.mount(q('cw_ice'), {
+      params: cwIceParams,
+      current: ()=>({ g_km: q('cw_fossil_km').value, label: q('cw_fossil_label').value, source: q('cw_fossil_source').value }),
+      onPick: c=>{
+        cwIceTouched = true;
+        q('cw_fossil').value = (window.U && U.r) ? U.r(c.g_km, 0) : c.g_km;
+        q('cw_fossil_km').value = c.g_km;
+        q('cw_fossil_label').value = c.label; q('cw_fossil_source').value = 'catalog';
+      },
+      onProfile: p=>{ if(!q('cw_power').value && p.power_kw) q('cw_power').value = Math.round(p.power_kw);
+                      if(!q('cw_curb').value && p.curb_kg) q('cw_curb').value = p.curb_kg; }
+    });
+  }
+  q('cw_fossil').addEventListener('input', ()=>{
+    cwIceTouched = true; q('cw_fossil_km').value=''; q('cw_fossil_label').value=''; q('cw_fossil_source').value='manual';
+    document.querySelectorAll('#cw_ice .ice-row.active').forEach(x=>{ x.classList.remove('active'); x.setAttribute('aria-pressed','false'); });
+  });
+  ['cw_power','cw_battery_visible'].forEach(id=>q(id).addEventListener('input', ()=>{ if(cwIce) cwIce.soft(); }));
+  q('cw_model').addEventListener('change', ()=>{ if(cwIce) cwIce.soft(); });
   q('cw_model').addEventListener('input', ()=>{ clearTimeout(cwSpecTimer); cwSpecTimer=setTimeout(cwRefreshSpecs,200); cwApplySpec(); });
   q('cw_model').addEventListener('change', cwApplySpec);
   q('cw_battery_visible').addEventListener('input', ()=>{ q('cw_battery_kwh').value=q('cw_battery_visible').value; });
@@ -426,7 +483,7 @@
     nextBtn.style.display = n<5 ? '' : 'none';
     finishBtn.style.display = n===5 ? '' : 'none';
     if(n===1){ nextBtn.disabled = !(sel && INSTALLED.indexOf(sel.key)!==-1); }
-    else if(n===2){ const on=()=>{nextBtn.disabled=!q('cw_name').value.trim();}; q('cw_name').oninput=on; on(); }
+    else if(n===2){ const on=()=>{nextBtn.disabled=!q('cw_name').value.trim();}; q('cw_name').oninput=on; on(); cwIceMount(); }
     else { nextBtn.disabled=false; }
     // step 3 layout depends on brand
     if(n===3){
@@ -444,6 +501,10 @@
     // them to a single clean value from the brand's active pane, read directly
     // from the inputs so hidden-pane values (step 4+) are preserved, not wiped.
     ['api_username','api_password','api_pin','api_region','api_vin','api_key_valid_until'].forEach(k=>fd.delete(k));
+    // Comparison car and car data only travel when there is something to say:
+    // an empty box must not wipe what an earlier save stored.
+    if(!cwIceTouched){ ['fossil_ref_present','fossil_ref_label','fossil_ref_source','fossil_co2_per_km','fossil_co2_per_km__km'].forEach(k=>fd.delete(k)); }
+    ['brand','power_kw','curb_kg'].forEach(k=>{ if(!String(fd.get(k)||'').trim()) fd.delete(k); });
     const g = id => (q(id) ? (q(id).value||'') : '');
     if(sel && sel.token){
       fd.set('api_username', g('cw_username_token'));
@@ -641,6 +702,8 @@
     step=1; sel=null; savedId=null; angemeldet=false; trotzdemWeiter=false;
     q('cwSignStatus').innerHTML=''; q('cwCodeBox').style.display='none';
     form.reset(); q('cw_vehicle_id').value=''; q('cw_api_brand').value='';
+    ['cw_brand','cw_curb','cw_fossil_label','cw_fossil_source','cw_fossil_km'].forEach(id=>{ q(id).value=''; });
+    cwIceTouched=false; if(cwIce) cwIce.refresh();
     renderBrands(); showStep(1);
   });
 

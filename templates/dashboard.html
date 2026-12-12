@@ -1116,6 +1116,48 @@
 </div>
 {% endif %}
 
+{# One-time suggestion of a comparison fuel car for a car that never had
+   one picked. Nothing changes until "take"; "no thanks" hides it for good. #}
+{% if ice_hint %}
+<div class="alert alert-light border py-2 small mb-3" id="iceHint" data-vid="{{ ice_hint.vehicle_id }}">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+        <div>
+            <i class="bi bi-fuel-pump" aria-hidden="true"></i>
+            <strong>{{ t('ice.hint_title', name=ice_hint.vehicle_name) }}</strong>
+            <div class="mt-1">{{ t('ice.hint_text', g=nf(ice_hint.current_g_km|per_dist(0), 0)) }}</div>
+        </div>
+        <button type="button" class="btn-close flex-shrink-0" id="iceHintClose" aria-label="{{ t('ice.hint_no') }}" style="min-width:44px;min-height:44px"></button>
+    </div>
+    <div class="d-flex flex-wrap gap-2 mt-2">
+        {% for c in ice_hint.suggestions %}
+        <button type="button" class="btn btn-outline-primary btn-sm ice-hint-take text-start" style="min-height:44px"
+                data-g="{{ c.co2_g_km }}" data-label="{{ c.label }}">
+            <span class="fw-semibold">{{ c.label }}</span>
+            <span class="d-block small">{{ c.kw }} kW · {{ nf(c.co2_g_km|per_dist(0), 0) }} g{{ '/mi' if units_js().unit == 'mi' else '/km' }}</span>
+        </button>
+        {% endfor %}
+        <a href="/settings#sec-fleet" class="btn btn-link btn-sm align-self-center" style="min-height:44px;line-height:32px">{{ t('ice.hint_other') }}</a>
+    </div>
+</div>
+<script>
+(function () {
+    const box = document.getElementById('iceHint');
+    if (!box) return;
+    const vid = +box.dataset.vid;
+    const post = (url, body) => fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    document.getElementById('iceHintClose').addEventListener('click', () => {
+        box.remove(); post('/api/ice/hint', {vehicle_id: vid});
+    });
+    box.querySelectorAll('.ice-hint-take').forEach(b => b.addEventListener('click', () => {
+        b.disabled = true;
+        post('/api/ice/choose', {vehicle_id: vid, co2_g_km: +b.dataset.g, label: b.dataset.label})
+            .then(r => r.json()).then(d => { if (d.ok) location.reload(); else b.disabled = false; })
+            .catch(() => { b.disabled = false; });
+    }));
+})();
+</script>
+{% endif %}
+
 <!-- KPI Cards Row 1 -->
 <div class="row g-2 mb-3">
     <div class="col-6 col-lg-3">
@@ -1416,6 +1458,13 @@
                     <i class="bi bi-info-circle" aria-hidden="true"></i>
                     {% if be.reached %}{{ t('dash.co2_breakeven_done', kg=nf(be.battery_kg, 0)) }}
                     {% else %}{{ t('dash.co2_breakeven_left', kg=nf(be.battery_kg, 0), src=bsrc, left=nf(be.remaining_kg, 0)) }}{% if be.remaining_km %} · {{ t('dash.co2_breakeven_km', km=nf(((be.remaining_km|dist) / 100)|round * 100, 0)) }}{% elif be.saving_per_km_g <= 0 %} · {{ t('dash.co2_breakeven_none') }}{% endif %}{% endif %}
+                </div>
+                {% endif %}
+                {% if ice_ref %}
+                <div class="small text-muted mt-1" id="co2CompareRef">
+                    <i class="bi bi-fuel-pump" aria-hidden="true"></i>
+                    {{ t('ice.ref_prefix') }}
+                    {% for r in ice_ref %}{% if ice_ref|length > 1 %}{{ r.name }}: {% endif %}{% set gg = nf(r.g_km|per_dist(0), 0) %}{% if r.kind == 'catalog' %}{{ t('ice.ref_catalog', label=r.label, g=gg) }}{% elif r.kind == 'manual' %}{{ t('ice.ref_manual', g=gg) }}{% else %}{{ t('ice.ref_default', g=gg) }}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}
                 </div>
                 {% endif %}
             </div>

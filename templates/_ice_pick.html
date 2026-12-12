@@ -1,0 +1,33 @@
+{# Comparison fuel car picker: strings, style and script, included once per
+   page that mounts IcePick (car wizard, vehicle form). #}
+<style>
+.ice-pick .ice-row{min-height:44px;margin-bottom:.35rem;white-space:normal;padding:.45rem .65rem;line-height:1.3}
+.ice-pick .ice-row .ice-facts{opacity:.8}
+.ice-pick .ice-row .ice-name{overflow-wrap:anywhere}
+.ice-pick .ice-search{min-height:38px}
+</style>
+<script>
+window.ICE_T = {
+  title: {{ t('ice.title')|tojson }},
+  intro: {{ t('ice.intro')|tojson }},
+  which_version: {{ t('ice.which_version')|tojson }},
+  pick_version: {{ t('ice.pick_version')|tojson }},
+  need_power: {{ t('ice.need_power')|tojson }},
+  no_catalog: {{ t('ice.no_catalog')|tojson }},
+  none_found: {{ t('ice.none_found')|tojson }},
+  reason_power: {{ t('ice.reason_power')|tojson }},
+  reason_mass: {{ t('ice.reason_mass')|tojson }},
+  reason_size: {{ t('ice.reason_size')|tojson }},
+  search_ph: {{ t('ice.search_ph')|tojson }},
+  search_none: {{ t('ice.search_none')|tojson }},
+  source: {{ t('ice.source')|tojson }},
+  stand: {{ t('ice.stand')|tojson }},
+  fuel_petrol: {{ t('ice.fuel_petrol')|tojson }},
+  fuel_diesel: {{ t('ice.fuel_diesel')|tojson }},
+  fuel_hybrid_petrol: {{ t('ice.fuel_hybrid_petrol')|tojson }},
+  fuel_hybrid_diesel: {{ t('ice.fuel_hybrid_diesel')|tojson }},
+  fuel_lpg: {{ t('ice.fuel_lpg')|tojson }},
+  fuel_cng: {{ t('ice.fuel_cng')|tojson }}
+};
+</script>
+<script src="{{ url_for('static', filename='js/ice_pick.js') }}"></script>

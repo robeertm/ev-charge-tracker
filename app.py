@@ -308,6 +308,16 @@ def create_app(config_class=Config):
                 db.session.execute(text(
                     'ALTER TABLE vehicles ADD COLUMN wallbox_exclusive '
                     'BOOLEAN NOT NULL DEFAULT 0'))
+            # Comparison fuel car (services/ice_suggest): the electric car's
+            # power and curb weight, and the name/origin of the chosen fuel
+            # car. All NULL on existing installs - nothing changes until
+            # someone picks one.
+            for _col, _ddl in (('power_kw', 'FLOAT'), ('curb_kg', 'FLOAT'),
+                               ('fossil_ref_label', 'VARCHAR(120)'),
+                               ('fossil_ref_source', 'VARCHAR(16)')):
+                if _col not in veh_columns:
+                    db.session.execute(text(
+                        'ALTER TABLE vehicles ADD COLUMN %s %s' % (_col, _ddl)))
             # v3.0.129: the undo of an adopted measurement also has to put the
             # review flag and the charge type back.
             wb_columns = [c['name'] for c in inspector.get_columns('wallbox_charges')]
@@ -851,6 +861,16 @@ def create_app(config_class=Config):
                 logger.info("XPENG energy report: fetch loop started")
         except Exception as _e:
             logger.warning(f"XPENG energy report loop could not start: {_e}")
+
+        # ── Comparison fuel car: the catalogue is fetched by the app, not
+        # shipped in the image. Checked monthly, downloaded only when the
+        # source lists newer data; off in Settings or with EV_ICE_CATALOG=off.
+        try:
+            from services import ice_catalog as _ic
+            if _ic.start_loop(app):
+                logger.info("Fuel-car catalogue: monthly check started")
+        except Exception as _e:
+            logger.warning(f"Fuel-car catalogue loop could not start: {_e}")
 
         # Did we come up on a different version than last time? That is
         # the only honest moment to say 'update installed': a container
@@ -3952,7 +3972,10 @@ def register_routes(app):
                 return jsonify({'ok': False, 'error': t('flash.vehicle_name_required')}), 400
             flash(t('flash.vehicle_name_required'), 'danger')
             return redirect('/settings#sec-fleet')
-        v.brand = (request.form.get('brand', '') or '').strip() or None
+        # The car wizard only sends a make when it knows one (from the spec
+        # table); a form without the box must not wipe the stored make.
+        if 'brand' in request.form:
+            v.brand = (request.form.get('brand', '') or '').strip()[:32] or None
         v.model = (request.form.get('model', '') or '').strip() or None
         v.color = (request.form.get('color', '') or '').strip() or None
         v.battery_kwh = _float(request.form.get('battery_kwh'))
@@ -3969,9 +3992,32 @@ def register_routes(app):
         v.battery_soh_baseline = _float(request.form.get('battery_soh_baseline'))
         v.battery_co2_per_kwh = _float(request.form.get('battery_co2_per_kwh'))
         v.max_ac_kw = _float(request.form.get('max_ac_kw'))
-        # v3.0.155: typed per chosen unit (g/mi, kWh/mi), stored per km
-        v.fossil_co2_per_km = _units.rate_input(request.form.get('fossil_co2_per_km'),
-                                                request.form.get('fossil_co2_per_km__km'), nd=0)
+        # v3.0.155: typed per chosen unit (g/mi, kWh/mi), stored per km.
+        # Only read when the form carried the box: the car wizard saves
+        # through here as well, and a form without it must not wipe a
+        # comparison value chosen earlier.
+        if 'fossil_co2_per_km' in request.form:
+            v.fossil_co2_per_km = _units.rate_input(request.form.get('fossil_co2_per_km'),
+                                                    request.form.get('fossil_co2_per_km__km'), nd=0)
+        # Comparison fuel car: its name (shown under the CO2 chart) and where
+        # the value came from ('catalog' = picked from the suggestions or the
+        # search, 'manual' = typed). Power and curb weight of the electric
+        # car feed the suggestions.
+        if 'fossil_ref_present' in request.form:
+            _src = (request.form.get('fossil_ref_source', '') or '').strip().lower()
+            _lbl = (request.form.get('fossil_ref_label', '') or '').strip()[:120]
+            if v.fossil_co2_per_km and _src == 'catalog' and _lbl:
+                v.fossil_ref_label, v.fossil_ref_source = _lbl, 'catalog'
+            elif v.fossil_co2_per_km:
+                v.fossil_ref_label, v.fossil_ref_source = None, 'manual'
+            else:
+                v.fossil_ref_label, v.fossil_ref_source = None, None
+        if 'power_kw' in request.form:
+            _pk = _float(request.form.get('power_kw'))
+            v.power_kw = _pk if _pk and 10 <= _pk <= 1500 else None
+        if 'curb_kg' in request.form:
+            _ck = _float(request.form.get('curb_kg'))
+            v.curb_kg = _ck if _ck and 400 <= _ck <= 6000 else None
         v.recuperation_kwh_per_km = _units.rate_input(request.form.get('recuperation_kwh_per_km'),
                                                       request.form.get('recuperation_kwh_per_km__km'), nd=3)
         # Which wallbox at home this car charges on. Only read when the form
@@ -4874,7 +4920,27 @@ def register_routes(app):
         from services.vehicle.sync_service import (
             LOW_12V_THRESHOLD_PERCENT as _LOW12V,
         )
+        # Comparison fuel car: named under the CO2 chart, and suggested once
+        # for a car that never had one picked.
+        _ice_ref, _ice_hint = [], None
+        try:
+            from services import ice_web as _iw
+            from models.database import Vehicle as _IV
+            if isinstance(vid_filter, int):
+                _iv = db.session.get(_IV, vid_filter)
+                _ivs = [_iv] if _iv is not None else []
+            else:
+                _ivs = (_IV.query.filter_by(is_archived=False)
+                        .order_by(_IV.id.asc()).all())
+            _ice_ref = _iw.ref_lines(_ivs)
+            for _iv in _ivs:
+                _ice_hint = _iw.hint(_iv)
+                if _ice_hint:
+                    break
+        except Exception as _ie:
+            logger.debug(f"comparison car context failed: {_ie}")
         return render_template('dashboard.html',
+                               ice_ref=_ice_ref, ice_hint=_ice_hint,
                                low_12v_threshold=_LOW12V,
                                dash_remote=_dash_remote,
                                discount_expiring=_discounts_expiring(),
@@ -9274,6 +9340,10 @@ def register_routes(app):
     # Discounts (vouchers, credit, free kWh, points), v3.0.232
     from services import discounts_web as _discounts_web
     _discounts_web.register(app, active_vehicle_id=_active_vehicle_id, t=t)
+
+    # Comparison fuel car: suggestions, catalogue search and status
+    from services import ice_web as _ice_web
+    _ice_web.register(app)
 
     from services import data_act_web as _data_act_web
     _data_act_web.register(

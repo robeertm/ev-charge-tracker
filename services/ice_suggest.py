@@ -1,0 +1,195 @@
+"""Suggest comparable fuel cars for an electric car.
+
+Two halves:
+
+* ``ev_profile`` - what the tracker knows about the user's own car: power
+  (kW), curb weight, wheelbase, drive and body. It takes what the user typed
+  on the vehicle first, then the bundled open-ev-data table
+  (``services/vehicle/ev_specs_service``) for the car's make and model. When
+  that table lists several versions with different power, the profile says
+  so (``variants``) and the dialog asks which one it is.
+
+* ``suggest`` - the three closest fuel cars from the downloaded catalogue
+  (``services/ice_catalog``):
+    - power within a band around the electric car's power (+-20 %, widened
+      to 30 / 45 % when fewer than three models fit),
+    - similar mass: an electric car carries its battery, so it is compared
+      with a fuel car about 3.5 kg per kWh of battery lighter (plus the 75 kg
+      driver the source includes),
+    - similar size via the wheelbase when both sides know it,
+    - one row per make and model, different makes first.
+  Each suggestion says why (``reasons``). The source has no body style and
+  no drive type, so "class" is matched through mass and wheelbase, and an
+  all-wheel-drive electric car is matched on power and mass only.
+"""
+from __future__ import annotations
+
+import math
+from typing import Optional
+
+BANDS = (0.20, 0.30, 0.45)
+MASS_PER_BATTERY_KWH = 3.5     # kg an electric car is heavier per kWh of battery
+DRIVER_KG = 75.0               # the source's mass in running order includes a driver
+DEFAULT_BATTERY_KWH = 60.0
+W_POWER, W_MASS, W_SIZE, W_POPULAR = 1.0, 0.6, 0.4, 0.015
+REASON_MASS = 0.12             # within 12 % → "similar mass"
+REASON_SIZE = 0.05             # within 5 % → "similar size"
+
+
+def _f(v) -> Optional[float]:
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return None
+    return v if math.isfinite(v) and v > 0 else None
+
+
+def _spec_rows(brand: str, model: str) -> list:
+    try:
+        from services.vehicle.ev_specs_service import search
+    except Exception:  # pragma: no cover
+        return []
+    q = ' '.join(x for x in (brand or '', model or '') if x).strip()
+    if not q:
+        return []
+    hits = search(q, limit=60)
+    if not hits and model:
+        hits = search(model, limit=60)
+    return hits
+
+
+def ev_profile(vehicle=None, *, brand=None, model=None, variant=None,
+               power_kw=None, curb_kg=None, battery_kwh=None) -> dict:
+    """What we know about the electric car. Arguments override the vehicle."""
+    if vehicle is not None:
+        brand = brand if brand is not None else vehicle.brand
+        model = model if model is not None else vehicle.model
+        power_kw = power_kw if power_kw is not None else getattr(vehicle, 'power_kw', None)
+        curb_kg = curb_kg if curb_kg is not None else getattr(vehicle, 'curb_kg', None)
+        battery_kwh = battery_kwh if battery_kwh is not None else (
+            vehicle.battery_kwh_gross or vehicle.battery_kwh)
+    power_kw, curb_kg, battery_kwh = _f(power_kw), _f(curb_kg), _f(battery_kwh)
+    prof = {'brand': brand or '', 'model': model or '', 'power_kw': power_kw,
+            'curb_kg': curb_kg, 'battery_kwh': battery_kwh, 'wheelbase_mm': None,
+            'drive': None, 'body': None, 'source': 'input' if power_kw else None,
+            'variants': [], 'variant': None}
+    rows = [r for r in _spec_rows(brand, model) if r.get('power_kw')]
+    if variant:
+        picked = [r for r in rows if r.get('variant') == variant]
+        rows = picked or rows
+    if battery_kwh and len(rows) > 1:
+        near = [r for r in rows if r.get('net_kwh') and abs(r['net_kwh'] - battery_kwh) <= 1.5
+                or r.get('gross_kwh') and abs(r['gross_kwh'] - battery_kwh) <= 1.5]
+        rows = near or rows
+    if power_kw:
+        # the user's figure decides; the table only adds what is missing
+        close = [r for r in rows if abs(r['power_kw'] - power_kw) <= max(5.0, 0.05 * power_kw)]
+        rows = close
+    powers = sorted({r['power_kw'] for r in rows})
+    if rows and len(powers) == 1:
+        r = rows[0]
+        prof['power_kw'] = prof['power_kw'] or r['power_kw']
+        prof['curb_kg'] = prof['curb_kg'] or _f(r.get('curb_kg'))
+        prof['wheelbase_mm'] = _f(r.get('wheelbase_mm'))
+        prof['drive'] = r.get('drive')
+        prof['body'] = r.get('body')
+        prof['battery_kwh'] = prof['battery_kwh'] or _f(r.get('gross_kwh') or r.get('net_kwh'))
+        prof['variant'] = r.get('variant') if len(rows) == 1 or variant else None
+        prof['source'] = prof['source'] or 'spec'
+    elif len(powers) > 1:
+        seen = set()
+        # newest model year first, so each version is offered once with its
+        # latest figures
+        for r in sorted(rows, key=lambda r: r.get('variant') or '', reverse=True):
+            name = (r.get('variant') or '').split(' · ', 1)[-1]
+            k = (r['power_kw'], r.get('drive'), name)
+            if k in seen:
+                continue
+            seen.add(k)
+            prof['variants'].append({'variant': r.get('variant'), 'name': name,
+                                     'power_kw': r['power_kw'],
+                                     'drive': r.get('drive'), 'curb_kg': r.get('curb_kg'),
+                                     'net_kwh': r.get('net_kwh')})
+        prof['variants'].sort(key=lambda v: (v['power_kw'], v.get('variant') or ''))
+    return prof
+
+
+def target_mass(profile: dict) -> Optional[float]:
+    curb = _f(profile.get('curb_kg'))
+    if not curb:
+        return None
+    batt = _f(profile.get('battery_kwh')) or DEFAULT_BATTERY_KWH
+    return curb + DRIVER_KG - MASS_PER_BATTERY_KWH * batt
+
+
+def _dist(a, b):
+    return abs(math.log(a / b)) if a and b else None
+
+
+def suggest(profile: dict, catalog_rows: list, n: int = 3) -> list:
+    """Up to ``n`` comparable fuel cars, best first. Empty when the power of
+    the electric car is unknown or the catalogue is empty."""
+    kw0 = _f(profile.get('power_kw'))
+    if not kw0 or not catalog_rows:
+        return []
+    kg0 = target_mass(profile)
+    wb0 = _f(profile.get('wheelbase_mm'))
+    best = {}
+    for band in BANDS:
+        best = {}
+        lo, hi = kw0 * (1 - band), kw0 * (1 + band)
+        for r in catalog_rows:
+            kw = _f(r.get('kw'))
+            if not kw or kw < lo or kw > hi or not _f(r.get('co2')):
+                continue
+            score = W_POWER * _dist(kw, kw0)
+            dm = _dist(_f(r.get('kg')), kg0)
+            if dm is not None:
+                score += W_MASS * dm
+            elif kg0:
+                score += W_MASS * 0.15          # unknown mass: a mild penalty
+            ds = _dist(_f(r.get('wb')), wb0)
+            if ds is not None:
+                score += W_SIZE * ds
+            score -= W_POPULAR * math.log10((r.get('n') or 0) + 1)
+            key = (_k(r.get('make')), _k(r.get('model')))
+            if key not in best or score < best[key][0]:
+                best[key] = (score, r, dm, ds)
+        if len(best) >= n:
+            break
+    ranked = sorted(best.values(), key=lambda t: t[0])
+    picked, makes = [], set()
+    for t in ranked:                       # different makes first
+        if len(picked) >= n:
+            break
+        mk = _k(t[1].get('make'))
+        if mk not in makes:
+            picked.append(t)
+            makes.add(mk)
+    for t in ranked:                       # then fill up
+        if len(picked) >= n:
+            break
+        if t not in picked:
+            picked.append(t)
+    picked.sort(key=lambda t: t[0])
+    out = []
+    for score, r, dm, ds in picked:
+        reasons = [{'code': 'power', 'ice_kw': int(round(r['kw'])), 'ev_kw': int(round(kw0))}]
+        if dm is not None and dm <= REASON_MASS:
+            reasons.append({'code': 'mass'})
+        if ds is not None and ds <= REASON_SIZE:
+            reasons.append({'code': 'size'})
+        kw = r.get('kw')
+        out.append({
+            'label': ('%s %s' % (r.get('make') or '', r.get('model') or '')).strip(),
+            'make': r.get('make'), 'model': r.get('model'), 'fuel': r.get('fuel'),
+            'kw': kw, 'ps': int(round(kw * 1.35962)) if kw else None,
+            'kg': r.get('kg'), 'wb': r.get('wb'),
+            'co2_g_km': int(round(r['co2'])), 'year': r.get('year'), 'n': r.get('n'),
+            'reasons': reasons, 'score': round(score, 4),
+        })
+    return out
+
+
+def _k(text) -> str:
+    return ' '.join(str(text or '').lower().split())

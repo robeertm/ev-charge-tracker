@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+- **Comparison fuel car, suggested from a catalogue of real new cars.** The CO₂ saving used to be measured against the EU mean of 164 g/km unless someone typed a better value. The car wizard (vehicle step) and the vehicle form now suggest three fuel cars of similar power and size, each with its reasons and WLTP g/km, plus a search and the own-value box. The electric car's power, curb weight, drive and wheelbase come from the bundled EV spec table (now carrying these fields) or from two new fields (power kW, curb weight); when a model has versions with different power the dialog asks which one. Matching: power within ±20 % (widened to 30/45 % when fewer than three models fit), mass compared with a fuel car about 3.5 kg per battery kWh lighter, wheelbase, one row per model and different makes first. The line under the CO₂ chart names the comparison car (or "own value" / "EU mean"). Cars without a picked comparison get one dismissable suggestion on the dashboard; a value already set is kept until a suggestion is taken. All 6 languages.
+- **Fuel-car catalogue with its own updater.** Fetched by the app from the European Environment Agency's public data on new passenger cars (CC BY 4.0), grouped on the server; never part of the image or the repository. Monthly check, download only when the source lists newer registration years, check before the swap, previous table kept and restorable, offline-proof (last table stays, next try after 24 h). Status, monthly switch, "check now" and "restore" in Settings > Vehicles. `EV_ICE_CATALOG=off` switches it off, `EV_ICE_CATALOG_URL` points to a mirror.
+
+### Fixed
+- **Saving a car through the wizard no longer clears its make or its comparison value.** The vehicle save wrote an empty make and an empty fuel-car value whenever the submitting form did not carry those boxes (the wizard has none for them); both are now only written when the form sends them.
+
 ## v3.0.247 (2026-12-12)
 
 ### Fixed

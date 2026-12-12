@@ -1,0 +1,400 @@
+# -*- coding: utf-8 -*-
+"""Comparison fuel car: catalogue updater, suggestions, routes, dashboard.
+
+All makes and models are invented ("Marke07 Modell 3"). The source is a
+fake answering like the EEA SQL endpoint; nothing here touches the network.
+"""
+import json
+import os
+import re
+import sys
+import tempfile
+import urllib.error
+from datetime import datetime, timedelta
+
+import pytest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+LANGS = ('de', 'en', 'fr', 'es', 'it', 'nl')
+SAMPLE = {'ID': 1, 'Country': 'XX', 'Mk': 'X', 'Cn': 'Y', 'Ft': 'petrol', 'Fm': 'M',
+          'Ep (KW)': 100, 'M (kg)': 1400, 'Ewltp (g/km)': 140, 'W (mm)': 2600, 'r': 1,
+          'Year': 2024}
+
+
+def _invented_rows(year, n_makes=20, per_make=20, extra=()):
+    """Source rows as the grouped query returns them (one per make, name,
+    fuel and power)."""
+    rows = []
+    for m in range(n_makes):
+        for i in range(per_make):
+            kw = 60 + (m * 7 + i * 13) % 300
+            rows.append({'mk': 'MARKE%02d' % m, 'cn': 'MARKE%02d MODELL %d' % (m, i),
+                         'ft': 'Petrol' if i % 3 else 'diesel', 'fm': 'M', 'kw': kw,
+                         'n': 50 + i, 'co2': 90 + kw * 0.45, 'kg': 1100 + kw * 2.5,
+                         'wb': 2500 + kw})
+    rows.extend(extra)
+    return rows
+
+
+class FakeSource:
+    """Answers like the SQL endpoint: table list, a sample row, existence
+    probes and the grouped query (rows per table from ``data``)."""
+
+    def __init__(self, data, list_tables=True, fail=None):
+        self.data = data            # table name → list of grouped rows
+        self.list_tables = list_tables
+        self.fail = fail
+        self.calls = []
+
+    def __call__(self, url, params, timeout=120):
+        sql = params['query']
+        self.calls.append(sql)
+        if self.fail:
+            raise self.fail
+        if 'INFORMATION_SCHEMA' in sql:
+            if not self.list_tables:
+                return {'errors': ['permission denied']}
+            return {'results': [{'t': n} for n in self.data]}
+        m = re.search(r'\[latest\]\.\[([^\]]+)\]', sql)
+        table = m.group(1) if m else ''
+        if table not in self.data:
+            return {'errors': ['Invalid object name %s' % table]}
+        if 'TOP 1 *' in sql:
+            return {'results': [dict(SAMPLE)]}
+        if 'TOP 1 1' in sql:
+            return {'results': [{'x': 1}]}
+        return {'results': list(self.data[table]) if params.get('p', 1) == 1 else []}
+
+    def data_queries(self):
+        return [c for c in self.calls if 'GROUP BY' in c]
+
+
+@pytest.fixture
+def IC(tmp_path, monkeypatch):
+    from services import ice_catalog as IC
+    monkeypatch.delenv('EV_ICE_CATALOG', raising=False)
+    monkeypatch.setattr(IC, '_data_dir', lambda: str(tmp_path))
+    return IC
+
+
+# ── catalogue ─────────────────────────────────────────────────────────
+def test_query_groups_on_the_server_with_weighted_means(IC):
+    cols = IC.map_columns({'mk': 1, 'CN': 1, 'ft': 1, 'fm': 1, 'ep (kw)': 1,
+                           'm (kg)': 1, 'Mt': 1, 'ewltp (g/km)': 1, 'w (mm)': 1, 'r': 1})
+    assert cols['kg'] == 'm (kg)' and cols['co2'] == 'ewltp (g/km)'
+    sql = IC.build_query('co2cars_2024Fv30', cols)
+    assert 'GROUP BY' in sql and 'HAVING SUM(CAST([r] AS float)) >= 5' in sql
+    assert "[fm] IN ('M','H','B','F')" in sql       # no plug-in hybrids, no electric
+    assert 'NULLIF(SUM(CASE WHEN [ewltp (g/km)] IS NULL' in sql
+
+
+def test_a_missing_column_is_a_clear_error(IC):
+    with pytest.raises(IC.SourceError):
+        IC.map_columns({'Mk': 1, 'Cn': 1, 'Ft': 1})
+
+
+def test_choose_tables_prefers_final_and_newest_years(IC):
+    names = ['co2cars_2022Fv26', 'co2cars_2023Pv27', 'co2cars_2023Fv28',
+             'co2cars_2024Fv30', 'co2cars_2025Pv31', 'something_else']
+    assert IC.choose_tables(names) == ['co2cars_2023Fv28', 'co2cars_2024Fv30', 'co2cars_2025Pv31']
+
+
+def test_update_builds_checks_and_swaps(IC, tmp_path):
+    src = FakeSource({'co2cars_2024Fv30': _invented_rows(2024),
+                      'co2cars_2025Pv31': _invented_rows(2025, per_make=19)})
+    res = IC.update(get_json=src)
+    assert res['result'] == 'updated'
+    st = IC.status()
+    assert st['available'] and st['rows'] >= 400 and st['years'] == [2024, 2025]
+    # the make prefix is cut from the model name, the newest year wins
+    hit = [r for r in IC.search('marke03 modell', limit=50) if r['model'] == 'MODELL 2']
+    assert hit and hit[0]['make'] == 'MARKE03' and hit[0]['year'] == 2025
+    assert not os.path.exists(IC.paths()['prev'])
+    # same tables at the source → no download at all
+    src2 = FakeSource(src.data)
+    assert IC.update(get_json=src2)['result'] == 'up_to_date'
+    assert src2.data_queries() == []
+    # a new year appears → rebuilt, the old table kept as backup
+    src3 = FakeSource(dict(src.data, co2cars_2026Pv33=_invented_rows(2026)))
+    assert IC.update(get_json=src3)['result'] == 'updated'
+    assert IC.status()['years'] == [2024, 2025, 2026]
+    assert os.path.exists(IC.paths()['prev'])
+    assert IC.restore_backup() is True
+    assert IC.status()['years'] == [2024, 2025]
+
+
+def test_a_bad_answer_keeps_the_old_table(IC):
+    good = FakeSource({'co2cars_2024Fv30': _invented_rows(2024)})
+    assert IC.update(get_json=good)['result'] == 'updated'
+    before = IC.status()['rows']
+    tiny = FakeSource({'co2cars_2025Pv31': _invented_rows(2025, n_makes=3, per_make=5)})
+    now = datetime(2026, 12, 12, 10, 0)
+    res = IC.update(get_json=tiny, now=now)
+    assert res['result'] == 'failed' and 'check before swap' in res['error']
+    st = IC.status()
+    assert st['rows'] == before and st['last_error']
+    assert st['next_check'] == (now + timedelta(hours=24)).isoformat(timespec='seconds')
+
+
+def test_offline_keeps_the_table_and_retries_tomorrow(IC):
+    assert IC.update(get_json=FakeSource({'co2cars_2024Fv30': _invented_rows(2024)}))['result'] == 'updated'
+    off = FakeSource({}, fail=urllib.error.URLError('no route'))
+    now = datetime(2026, 12, 12, 10, 0)
+    assert IC.update(get_json=off, now=now)['result'] == 'failed'
+    assert IC.status()['available']
+    assert not IC.due(now=now + timedelta(hours=23))
+    assert IC.due(now=now + timedelta(hours=25))
+
+
+def test_success_waits_a_month(IC):
+    now = datetime(2026, 12, 12, 10, 0)
+    IC.update(get_json=FakeSource({'co2cars_2024Fv30': _invented_rows(2024)}), now=now)
+    assert not IC.due(now=now + timedelta(days=29))
+    assert IC.due(now=now + timedelta(days=31))
+
+
+def test_tables_are_probed_when_the_list_is_refused(IC):
+    src = FakeSource({'co2cars_2024Fv30': _invented_rows(2024),
+                      'co2cars_2025Pv31': _invented_rows(2025),
+                      'co2cars_2025Fv32': _invented_rows(2025)}, list_tables=False)
+    assert IC.update(get_json=src)['result'] == 'updated'
+    assert 'co2cars_2025Fv32' in IC.status()['tables']
+    assert 'co2cars_2025Pv31' not in IC.status()['tables']
+
+
+def test_switched_off_by_environment(IC, monkeypatch):
+    monkeypatch.setenv('EV_ICE_CATALOG', 'off')
+    src = FakeSource({'co2cars_2024Fv30': _invented_rows(2024)})
+    assert IC.update(get_json=src)['result'] == 'disabled'
+    assert src.calls == []
+    assert IC.tick() is None
+
+
+def test_plug_in_and_electric_rows_never_enter(IC):
+    rows = IC.aggregate({2024: [
+        {'mk': 'A', 'cn': 'B', 'ft': 'petrol/electric', 'fm': 'P', 'kw': 200, 'n': 10, 'co2': 30},
+        {'mk': 'A', 'cn': 'C', 'ft': 'electric', 'fm': 'E', 'kw': 200, 'n': 10, 'co2': 0},
+        {'mk': 'A', 'cn': 'D', 'ft': 'petrol/electric', 'fm': 'H', 'kw': 150, 'n': 10, 'co2': 120},
+    ]})
+    assert [(r['model'], r['fuel']) for r in rows] == [('D', 'hybrid_petrol')]
+
+
+# ── suggestions ───────────────────────────────────────────────────────
+def _cat():
+    """Invented fuel cars around a strong, heavy electric crossover."""
+    def car(mk, md, kw, kg, wb, co2, n=500):
+        return {'make': mk, 'model': md, 'fuel': 'petrol', 'kw': kw, 'kg': kg,
+                'wb': wb, 'co2': co2, 'n': n, 'year': 2024}
+    return [
+        car('Gleichwert', 'Sportkombi GT', 324, 1985, 2807, 260),   # the equivalent
+        car('Leichtbau', 'Coupe R', 330, 1520, 2450, 240),
+        car('Gleichwert', 'Sportkombi Basis', 195, 1850, 2807, 215),
+        car('Kraftwerk', 'Gelaende S', 349, 2150, 2895, 290),
+        car('Flott', 'Limousine M', 353, 1810, 2857, 230),
+        car('Klein', 'Stadt 1', 74, 1150, 2500, 120, n=90000),
+        car('Mittel', 'Kombi 2', 140, 1500, 2700, 150, n=50000),
+    ]
+
+
+def test_robert_like_case_finds_the_equivalent():
+    from services import ice_suggest as S
+    prof = {'power_kw': 358, 'curb_kg': 2116, 'battery_kwh': 80.8, 'wheelbase_mm': 2890}
+    out = S.suggest(prof, _cat())
+    labels = [o['label'] for o in out]
+    assert len(out) == 3
+    assert 'Gleichwert Sportkombi GT' in labels
+    assert 'Klein Stadt 1' not in labels and 'Gleichwert Sportkombi Basis' not in labels
+    gt = out[labels.index('Gleichwert Sportkombi GT')]
+    assert gt['co2_g_km'] == 260 and gt['ps'] == 441
+    codes = [r['code'] for r in gt['reasons']]
+    assert codes[0] == 'power' and 'mass' in codes
+    # the light coupe is less alike than the heavy equivalent
+    if 'Leichtbau Coupe R' in labels:
+        assert labels.index('Leichtbau Coupe R') > labels.index('Gleichwert Sportkombi GT')
+
+
+def test_one_row_per_model_and_different_makes_first():
+    from services import ice_suggest as S
+    cat = _cat() + [{'make': 'Gleichwert', 'model': 'Sportkombi GT', 'fuel': 'diesel',
+                     'kw': 330, 'kg': 1990, 'wb': 2807, 'co2': 250, 'n': 10, 'year': 2023}]
+    out = S.suggest({'power_kw': 358, 'curb_kg': 2116, 'battery_kwh': 80.8}, cat)
+    assert len({(o['make'], o['model']) for o in out}) == len(out)
+    assert len({o['make'] for o in out}) == len(out)
+
+
+def test_band_widens_when_too_few_fit():
+    from services import ice_suggest as S
+    out = S.suggest({'power_kw': 100}, _cat())
+    assert out and all(o['kw'] for o in out)
+
+
+def test_no_power_no_suggestion():
+    from services import ice_suggest as S
+    assert S.suggest({'power_kw': None}, _cat()) == []
+    assert S.suggest({'power_kw': 200}, []) == []
+
+
+def test_profile_asks_for_the_version_when_powers_differ(monkeypatch):
+    from services import ice_suggest as S
+    spec = [
+        {'make': 'Strom', 'model': 'Kreuzer', 'variant': '2025 · Basis', 'net_kwh': 66.0,
+         'power_kw': 190.0, 'curb_kg': 1995.0, 'drive': 'rwd', 'wheelbase_mm': 2890.0},
+        {'make': 'Strom', 'model': 'Kreuzer', 'variant': '2025 · Allrad', 'net_kwh': 80.0,
+         'power_kw': 358.0, 'curb_kg': 2116.0, 'drive': 'awd', 'wheelbase_mm': 2890.0},
+        {'make': 'Strom', 'model': 'Kreuzer', 'variant': '2025 · Weit', 'net_kwh': 80.0,
+         'power_kw': 218.0, 'curb_kg': 2050.0, 'drive': 'rwd', 'wheelbase_mm': 2890.0},
+    ]
+    monkeypatch.setattr(S, '_spec_rows', lambda b, m: [dict(r) for r in spec])
+    p = S.ev_profile(brand='Strom', model='Kreuzer')
+    assert p['power_kw'] is None and [v['power_kw'] for v in p['variants']] == [190.0, 218.0, 358.0]
+    p = S.ev_profile(brand='Strom', model='Kreuzer', battery_kwh=66)
+    assert p['power_kw'] == 190.0 and p['source'] == 'spec'
+    p = S.ev_profile(brand='Strom', model='Kreuzer', variant='2025 · Allrad')
+    assert p['power_kw'] == 358.0 and p['drive'] == 'awd' and p['curb_kg'] == 2116.0
+    # what the owner typed wins; the table only adds what is missing
+    p = S.ev_profile(brand='Strom', model='Kreuzer', power_kw=220)
+    assert p['power_kw'] == 220 and p['curb_kg'] == 2050.0 and p['source'] == 'input'
+
+
+def test_bundled_spec_table_carries_power_and_weight():
+    with open(os.path.join(ROOT, 'services', 'vehicle', 'ev_specs.json'), encoding='utf-8') as fh:
+        doc = json.load(fh)
+    rows = doc['vehicles']
+    assert sum(1 for r in rows if r.get('power_kw')) > 0.9 * len(rows)
+    assert sum(1 for r in rows if r.get('curb_kg')) > 0.7 * len(rows)
+
+
+# ── routes, form, dashboard ───────────────────────────────────────────
+@pytest.fixture
+def app(fresh_app_modules, monkeypatch):
+    d = tempfile.mkdtemp(prefix='evct-ice-')
+    fresh_app_modules(('app', 'config', 'models', 'services'), EV_DATA_DIR=d,
+                      SECRET_KEY=os.environ.get('SECRET_KEY') or 'ice-test')
+    monkeypatch.delenv('EV_ICE_CATALOG', raising=False)
+    from app import create_app
+    a = create_app()
+    a.config['TESTING'] = True
+    with a.app_context():
+        from services import ice_catalog as IC
+        flat = []
+        for c in _cat():
+            flat.append(c)
+        for m in range(20):                           # filler so the table is "real-sized"
+            for i in range(20):
+                flat.append({'make': 'Fuell%02d' % m, 'model': 'Typ %d' % i, 'fuel': 'diesel',
+                             'kw': 60 + i, 'kg': 1200, 'wb': 2550, 'co2': 120, 'n': 30,
+                             'year': 2024})
+        IC.write_table(flat, {'tables': ['co2cars_2024Fv30'], 'years': [2024],
+                              'built_at': '2026-12-12T10:00:00', 'makes': 25})
+        yield a
+
+
+def _car(**kw):
+    from models.database import db, Vehicle
+    v = Vehicle.query.order_by(Vehicle.id.asc()).first()
+    for k, val in dict(dict(name='Testwagen', brand='Strom', model='Kreuzer',
+                            battery_kwh=80.0, battery_kwh_gross=80.8, power_kw=358.0,
+                            curb_kg=2116.0), **kw).items():
+        setattr(v, k, val)
+    db.session.commit()
+    from models.database import Charge
+    from datetime import date
+    if not Charge.query.filter_by(vehicle_id=v.id).count():   # the CO2 part needs charges
+        ch = Charge(vehicle_id=v.id, date=date.today(), kwh_loaded=40.0, eur_per_kwh=0.30,
+                    charge_type='AC', co2_g_per_kwh=350)
+        ch.calculate_fields()
+        db.session.add(ch)
+        db.session.commit()
+    return v
+
+
+def _client(app):
+    """A client past the one-time "set up your car" redirect."""
+    c = app.test_client()
+    with c.session_transaction() as s:
+        s['cw_shown'] = True
+    return c
+
+
+def test_suggest_route_and_choose(app):
+    v = _car()
+    c = _client(app)
+    d = c.get('/api/ice/suggest?vehicle_id=%d' % v.id).get_json()
+    assert d['catalog']['available']
+    labels = [s['label'] for s in d['suggestions']]
+    assert 'Gleichwert Sportkombi GT' in labels
+    # the dashboard offers it once …
+    html = c.get('/').get_data(as_text=True)
+    assert 'id="iceHint"' in html and 'Gleichwert Sportkombi GT' in html
+    r = c.post('/api/ice/choose', json={'vehicle_id': v.id, 'co2_g_km': 260,
+                                         'label': 'Gleichwert Sportkombi GT'})
+    assert r.get_json()['ok']
+    from models.database import db, Vehicle
+    v = db.session.get(Vehicle, v.id)
+    assert v.fossil_co2_per_km == 260 and v.fossil_ref_source == 'catalog'
+    html = c.get('/').get_data(as_text=True)
+    assert 'id="iceHint"' not in html
+    assert 'id="co2CompareRef"' in html and 'Gleichwert Sportkombi GT, 260 g/km' in html
+
+
+def test_no_thanks_keeps_the_value_and_hides_the_hint(app):
+    v = _car(fossil_co2_per_km=260.0)
+    c = _client(app)
+    assert 'id="iceHint"' in c.get('/').get_data(as_text=True)
+    assert c.post('/api/ice/hint', json={'vehicle_id': v.id}).get_json()['ok']
+    html = c.get('/').get_data(as_text=True)
+    assert 'id="iceHint"' not in html
+    from models.database import db, Vehicle
+    assert db.session.get(Vehicle, v.id).fossil_co2_per_km == 260.0
+    assert 'own value' in html or 'eigener Wert' in html
+
+
+def test_a_save_without_the_comparison_fields_keeps_them(app):
+    v = _car(fossil_co2_per_km=260.0, fossil_ref_label='Gleichwert Sportkombi GT',
+             fossil_ref_source='catalog')
+    c = app.test_client()
+    r = c.post('/vehicles/save', data={'ajax': '1', 'vehicle_id': str(v.id), 'name': 'Testwagen',
+                                       'model': 'Kreuzer', 'api_brand': ''})
+    assert r.status_code == 200
+    from models.database import db, Vehicle
+    db.session.expire_all()
+    v = db.session.get(Vehicle, v.id)
+    assert v.fossil_co2_per_km == 260.0 and v.fossil_ref_label == 'Gleichwert Sportkombi GT'
+    assert v.brand == 'Strom' and v.power_kw == 358.0
+    # typed by hand → manual, the name goes
+    c.post('/vehicles/save', data={'ajax': '1', 'vehicle_id': str(v.id), 'name': 'Testwagen',
+                                   'fossil_co2_per_km': '250', 'fossil_ref_present': '1',
+                                   'fossil_ref_source': 'manual', 'fossil_ref_label': ''})
+    db.session.expire_all()
+    v = db.session.get(Vehicle, v.id)
+    assert v.fossil_co2_per_km == 250 and v.fossil_ref_source == 'manual' and not v.fossil_ref_label
+
+
+def test_search_and_status_routes(app):
+    c = app.test_client()
+    res = c.get('/api/ice/search?q=sportkombi').get_json()['results']
+    assert {r['model'] for r in res} == {'Sportkombi GT', 'Sportkombi Basis'}
+    st = c.get('/api/ice/catalog').get_json()
+    assert st['available'] and st['license'] == 'CC BY 4.0' and st['auto'] is True
+    assert c.post('/api/ice/catalog/auto', json={'on': False}).get_json()['auto'] is False
+
+
+def test_settings_and_wizard_carry_the_picker(app):
+    html = app.test_client().get('/settings').get_data(as_text=True)
+    for marker in ('id="iceCatalog"', 'id="vf_ice"', 'id="cw_ice"', 'js/ice_pick.js',
+                   'name="power_kw"', 'id="vf_fossil_ref_label"'):
+        assert marker in html, marker
+
+
+def test_every_language_has_every_key():
+    keys = None
+    for lang in LANGS:
+        with open(os.path.join(ROOT, 'translations', lang + '.json'), encoding='utf-8') as fh:
+            d = json.load(fh)
+        ice = {k for k in d if k.startswith('ice.')}
+        assert ice, lang
+        keys = ice if keys is None else keys
+        assert ice == keys, lang
+        assert all(d[k].strip() for k in ice), lang

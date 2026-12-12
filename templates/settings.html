@@ -528,6 +528,27 @@
                                 <div class="form-text small">{{ t('set.fleet_field_fossil_co2_hint') }}</div>
                             </div>
                         </div>
+                        {# Comparison fuel car: the electric car's power and
+                           weight, and suggestions from the downloaded
+                           catalogue. Picking one fills the value above. #}
+                        <input type="hidden" name="fossil_ref_present" value="1">
+                        <input type="hidden" name="fossil_ref_label" id="vf_fossil_ref_label">
+                        <input type="hidden" name="fossil_ref_source" id="vf_fossil_ref_source">
+                        <div class="row g-2 mt-1">
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small" for="vf_power_kw">{{ t('ice.kw_label') }}</label>
+                                <input type="number" step="1" min="10" max="1500" class="form-control form-control-sm" name="power_kw" id="vf_power_kw" placeholder="kW">
+                                <div class="form-text small">{{ t('ice.kw_hint') }}</div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small" for="vf_curb_kg">{{ t('ice.curb_label') }}</label>
+                                <input type="number" step="1" min="400" max="6000" class="form-control form-control-sm" name="curb_kg" id="vf_curb_kg" placeholder="kg">
+                                <div class="form-text small">{{ t('ice.curb_hint') }}</div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="ice-pick border rounded p-2" id="vf_ice"></div>
+                            </div>
+                        </div>
                         <hr class="my-3">
                         <h6 class="small text-muted">{{ t('set.fleet_section_api') }}</h6>
                         <div class="row g-2">
@@ -645,8 +666,78 @@
                         </div>
                     </form>
                 </div>
+
+                {# Fuel-car catalogue behind the comparison suggestions:
+                   fetched by the app, checked monthly, switchable. #}
+                <div class="border rounded p-3 mt-3" id="iceCatalog">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                        <div class="flex-grow-1" style="min-width:14rem">
+                            <div class="fw-semibold small"><i class="bi bi-database me-1" aria-hidden="true"></i>{{ t('ice.cat_title') }}</div>
+                            <div class="form-text mt-0">{{ t('ice.cat_desc') }}</div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-outline-primary btn-sm" id="iceCatCheck" style="min-height:44px">
+                                <i class="bi bi-arrow-repeat" aria-hidden="true"></i> {{ t('ice.cat_check') }}
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" id="iceCatRestore" style="min-height:44px" hidden>
+                                <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> {{ t('ice.cat_restore') }}
+                            </button>
+                        </div>
+                    </div>
+                    <div class="small mt-2" id="iceCatStatus">{{ t('ice.cat_none') }}</div>
+                    <div class="small text-muted mt-1" id="iceCatChecked"></div>
+                    <div class="small text-warning-emphasis mt-1" id="iceCatError" hidden></div>
+                    <label class="form-check form-switch mt-2 mb-0 d-flex align-items-center gap-2" style="min-height:44px">
+                        <input class="form-check-input mt-0" type="checkbox" role="switch" id="iceCatAuto">
+                        <span class="form-check-label small">{{ t('ice.cat_auto') }}</span>
+                    </label>
+                    <div class="form-text" id="iceCatSource">{{ t('ice.source') }}</div>
+                </div>
             </div>
         </div>
+        <script>
+        (function () {
+            const box = document.getElementById('iceCatalog');
+            if (!box) return;
+            const T = {
+                none: {{ t('ice.cat_none')|tojson }}, status: {{ t('ice.cat_status')|tojson }},
+                checked: {{ t('ice.cat_checked')|tojson }}, error: {{ t('ice.cat_error')|tojson }},
+                running: {{ t('ice.cat_running')|tojson }}, env_off: {{ t('ice.cat_env_off')|tojson }}
+            };
+            const $ = id => document.getElementById(id);
+            const fill = (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => o[k] != null ? o[k] : m);
+            const day = iso => { if (!iso) return '–'; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleDateString(document.documentElement.lang || undefined); };
+            let poll = null;
+            function show(st) {
+                $('iceCatStatus').textContent = st.available
+                    ? fill(T.status, {rows: U.fmt(st.rows, 0), makes: st.makes || '–', years: (st.years || []).join(', '), date: day(st.built_at)})
+                    : (st.running ? T.running : T.none);
+                $('iceCatChecked').textContent = st.running ? T.running : (st.checked_at ? fill(T.checked, {date: day(st.checked_at)}) : '');
+                $('iceCatError').hidden = !st.last_error || st.running;
+                $('iceCatError').textContent = st.last_error ? fill(T.error, {err: st.last_error}) : '';
+                $('iceCatAuto').checked = !!st.auto;
+                $('iceCatAuto').disabled = !!st.env_disabled;
+                if (st.env_disabled) $('iceCatChecked').textContent = T.env_off;
+                $('iceCatRestore').hidden = !st.has_backup;
+                $('iceCatCheck').disabled = !!st.running;
+                if (st.running && !poll) poll = setInterval(load, 4000);
+                if (!st.running && poll) { clearInterval(poll); poll = null; }
+            }
+            function load() { fetch('/api/ice/catalog').then(r => r.json()).then(show).catch(() => {}); }
+            $('iceCatCheck').addEventListener('click', () => {
+                $('iceCatCheck').disabled = true;
+                fetch('/api/ice/catalog/update', {method: 'POST'}).then(() => setTimeout(load, 500));
+            });
+            $('iceCatRestore').addEventListener('click', () => {
+                fetch('/api/ice/catalog/restore', {method: 'POST'}).then(load);
+            });
+            $('iceCatAuto').addEventListener('change', e => {
+                fetch('/api/ice/catalog/auto', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({on: e.target.checked})}).then(load);
+            });
+            load();
+        })();
+        </script>
 
         <!-- v3.0.221: manufacturer energy report (XPENG web sign-in) -->
         <div class="card mb-4 settings-card" id="sec-xpeng">
@@ -3329,6 +3420,9 @@
         battery_soh_baseline: 'vf_soh_baseline',
         battery_co2_per_kwh: 'vf_battery_co2_per_kwh',
         fossil_co2_per_km: 'vf_fossil_co2_per_km',
+        fossil_ref_label: 'vf_fossil_ref_label',
+        fossil_ref_source: 'vf_fossil_ref_source',
+        power_kw: 'vf_power_kw', curb_kg: 'vf_curb_kg',
         api_brand: 'vf_api_brand',
         api_username: 'vf_api_username',
         api_pin: 'vf_api_pin',
@@ -3505,6 +3599,7 @@
             updateTokenHint();
             updateCredFields();
             collapse.show();
+            if (window.vfIceRefresh) window.vfIceRefresh();
             form.scrollIntoView({behavior: 'smooth', block: 'center'});
         });
     });
@@ -3558,6 +3653,9 @@
             if (row.ac_kw != null) document.getElementById('vf_max_ac_kw').value = row.ac_kw;
             setIfEmpty('vf_brand', row.make);
             setIfEmpty('vf_model', row.model);
+            if (row.power_kw != null) document.getElementById('vf_power_kw').value = Math.round(row.power_kw);
+            if (row.curb_kg != null) document.getElementById('vf_curb_kg').value = row.curb_kg;
+            if (window.vfIceRefresh) window.vfIceRefresh();
         }
         box.addEventListener('input', () => {
             clearTimeout(timer);
@@ -3566,6 +3664,47 @@
         });
         box.addEventListener('change', apply);
     })();
+})();
+</script>
+<script>
+// ── Comparison fuel car in the vehicle form (suggestions + search) ──
+(function () {
+    const box = document.getElementById('vf_ice');
+    const coll = document.getElementById('vehicleForm');
+    if (!box || !coll) return;
+    const g = id => document.getElementById(id);
+    let ice = null;
+    function params() {
+        return { vehicle_id: g('vf_id').value || '', brand: g('vf_brand').value || '',
+                 model: g('vf_model').value || '', power_kw: g('vf_power_kw').value || '',
+                 curb_kg: g('vf_curb_kg').value || '',
+                 battery_kwh: g('vf_battery_kwh_gross').value || g('vf_battery_kwh').value || '' };
+    }
+    function mount() {
+        if (ice) { ice.refresh(); return; }
+        if (!window.IcePick) return;
+        ice = IcePick.mount(box, {
+            params: params,
+            current: () => ({ g_km: g('vf_fossil_co2_per_km_km').value || U.rateToKm(g('vf_fossil_co2_per_km').value, 0),
+                              label: g('vf_fossil_ref_label').value, source: g('vf_fossil_ref_source').value }),
+            onPick: c => {
+                g('vf_fossil_co2_per_km').value = U.r(c.g_km, 0);
+                g('vf_fossil_co2_per_km_km').value = c.g_km;
+                g('vf_fossil_ref_label').value = c.label;
+                g('vf_fossil_ref_source').value = 'catalog';
+            },
+            onProfile: p => { if (!g('vf_power_kw').value && p.power_kw) g('vf_power_kw').value = Math.round(p.power_kw); }
+        });
+    }
+    window.vfIceRefresh = function () { if (coll.classList.contains('show') || ice) mount(); };
+    coll.addEventListener('shown.bs.collapse', mount);
+    g('vf_fossil_co2_per_km').addEventListener('input', () => {
+        g('vf_fossil_ref_label').value = ''; g('vf_fossil_ref_source').value = 'manual';
+        box.querySelectorAll('.ice-row.active').forEach(x => { x.classList.remove('active'); x.setAttribute('aria-pressed', 'false'); });
+    });
+    ['vf_power_kw', 'vf_curb_kg', 'vf_battery_kwh', 'vf_battery_kwh_gross'].forEach(id =>
+        g(id).addEventListener('input', () => { if (ice) ice.soft(); }));
+    ['vf_brand', 'vf_model'].forEach(id => g(id).addEventListener('change', () => { if (ice) ice.soft(); }));
 })();
 </script>
 <script>
@@ -5260,5 +5399,6 @@
 })();
 </script>
 
+{% include '_ice_pick.html' %}
 {% include '_car_wizard.html' %}
 {% endblock %}

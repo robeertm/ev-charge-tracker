@@ -59,7 +59,9 @@ def main():
     # public rows never leak the internal search haystack
     check('no _hay leak', all('_hay' not in r for r in ioniq))
     check('only known keys', all(
-        set(r).issubset({'make', 'model', 'variant', 'net_kwh', 'ac_kw', 'dc_kw'})
+        set(r).issubset({'make', 'model', 'variant', 'net_kwh', 'gross_kwh', 'ac_kw',
+                        'dc_kw', 'power_kw', 'curb_kg', 'drive', 'body',
+                        'wheelbase_mm'})
         for r in ioniq))
 
     # nonsense query is empty, not an error

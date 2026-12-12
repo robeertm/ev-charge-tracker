@@ -70,7 +70,9 @@ def dataset_meta() -> dict:
 
 def _public(row: dict) -> dict:
     return {k: row[k] for k in ('make', 'model', 'variant', 'net_kwh',
-                                'gross_kwh', 'ac_kw', 'dc_kw') if k in row}
+                                'gross_kwh', 'ac_kw', 'dc_kw', 'power_kw',
+                                'curb_kg', 'drive', 'body', 'wheelbase_mm')
+            if k in row}
 
 
 def search(query: Optional[str], limit: int = 40) -> list[dict]:

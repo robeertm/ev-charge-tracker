@@ -4,9 +4,11 @@
 open-ev-data (https://github.com/open-ev-data/open-ev-data-dataset,
 CDLA-Permissive-2.0) publishes a fully-compiled ~3 MB JSON of every EV it
 tracks — dozens of fields per car (chemistry, dimensions, performance …).
-This app only needs four of them to help a user fill the vehicle form:
-usable battery kWh and the AC/DC charge-power caps. So instead of bundling
-the whole 3 MB release we extract a slim ~125 kB table here and commit that.
+This app needs a handful of them: usable battery kWh and the AC/DC
+charge-power caps to fill the vehicle form, and system power, curb weight,
+drive, body style and wheelbase to suggest a comparable fuel car. So instead
+of bundling the whole 3 MB release we extract a slim table here and commit
+that.
 
 Dev-time tool only — needs network, run it manually to refresh the bundle:
 
@@ -82,11 +84,27 @@ CORRECTIONS = [
 RETIRED = [('XPeng', 'G6', '2025 · Ultra Long Range')]
 
 
+# Fields the corrections leave alone: a corrected battery row keeps the
+# power, mass and size the upstream row of the same label carried.
+_KEEP_FROM_UPSTREAM = ('power_kw', 'curb_kg', 'drive', 'body', 'wheelbase_mm')
+
+
 def apply_corrections(rows: list) -> list:
     """Replace/insert the CORRECTIONS rows; idempotent."""
     drop = {(c['make'], c['model'], c['variant']) for c in CORRECTIONS} | set(RETIRED)
+    upstream = {}
+    for r in rows:
+        key = (r['make'], r['model'], r.get('variant', ''))
+        if key in drop:
+            upstream.setdefault(key, r)
     out = [r for r in rows if (r['make'], r['model'], r.get('variant', '')) not in drop]
-    out.extend(dict(c) for c in CORRECTIONS)
+    for c in CORRECTIONS:
+        row = dict(c)
+        old = upstream.get((c['make'], c['model'], c['variant'])) or {}
+        for k in _KEEP_FROM_UPSTREAM:
+            if k in old and k not in row:
+                row[k] = old[k]
+        out.append(row)
     out.sort(key=lambda r: (r['make'].lower(), r['model'].lower(), r.get('variant', '')))
     return out
 
@@ -130,6 +148,23 @@ def build(version: str | None = None) -> dict:
             row['ac_kw'] = ac
         if dc is not None:
             row['dc_kw'] = dc
+        # Power, mass, drive, body and wheelbase: what the comparison
+        # fuel-car suggestion (services/ice_suggest.py) matches on.
+        power = entry.get('powertrain') or {}
+        kw = _num(power.get('system_power_kw'))
+        if kw:
+            row['power_kw'] = kw
+        if power.get('drivetrain'):
+            row['drive'] = str(power['drivetrain'])[:8]
+        curb = _num((entry.get('weights') or {}).get('curb_weight_kg'))
+        if curb:
+            row['curb_kg'] = curb
+        body = (entry.get('body') or {}).get('style')
+        if body:
+            row['body'] = str(body)[:16]
+        wb = _num((entry.get('dimensions') or {}).get('wheelbase_mm'))
+        if wb:
+            row['wheelbase_mm'] = wb
         rows.append(row)
 
     rows = apply_corrections(rows)
@@ -138,9 +173,10 @@ def build(version: str | None = None) -> dict:
         'source_repo': 'https://github.com/open-ev-data/open-ev-data-dataset',
         'source_version': version,
         'license': 'CDLA-Permissive-2.0',
-        'note': ('Slim extract — only usable battery kWh + AC/DC charge power '
-                 'are kept. See docs/ev-data-sources-evaluation.md. '
-                 'Regenerate with services/vehicle/build_ev_specs.py.'),
+        'note': ('Slim extract — usable battery kWh, AC/DC charge power, '
+                 'system power, curb weight, drive, body style and wheelbase '
+                 'are kept. Regenerate with services/vehicle/build_ev_specs.py. '
+                 'Corrections from build_ev_specs.CORRECTIONS applied.'),
         'vehicle_count': len(rows),
         'vehicles': rows,
     }
