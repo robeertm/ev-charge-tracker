@@ -283,6 +283,19 @@ _MONEY_SIGN_AFTER = {'de', 'fr', 'es', 'it'}
 _MONEY_SIGN_BEFORE_SPACED = {'nl'}
 
 
+def num(value, nd=1):
+    """A plain number in the reader's language: decimal comma (and
+    thousands dot) everywhere but English. ``None`` gives a dash."""
+    v = _num(value)
+    if v is None:
+        return '\u2013'
+    txt = ('{:,.%df}' % nd).format(abs(v))
+    if _lang_or_de() != 'en':
+        txt = txt.replace(',', '#').replace('.', ',').replace('#', '.')
+    sign = '\u2212' if v < 0 and round(abs(v), nd) else ''
+    return sign + txt
+
+
 def money(value, nd=2):
     v = _num(value)
     if v is None:
@@ -424,3 +437,4 @@ def register_jinja(env):
     env.globals['cur_code'] = cur_code
     env.globals['currencies'] = CURRENCIES
     env.globals['money'] = money
+    env.globals['num'] = num

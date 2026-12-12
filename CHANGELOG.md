@@ -15,6 +15,7 @@
 
 ### Changed
 - **The list to confirm shows all open lines, 20 per page** (it was cut off at 100).
+- **Numbers in the invoice import card follow the language** (decimal comma except in English) instead of a raw point next to the amounts in money.
 - **"Last import" sums up the whole run:** all invoices that came in one after the other — invoices, taken over (of them by itself), to confirm, rejected, duplicates — instead of only the last invoice.
 
 ## v3.0.254 (2026-12-12)

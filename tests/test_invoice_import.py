@@ -765,3 +765,28 @@ def test_card_shows_run_pages_reasons_and_undo(client, lang):
     assert 'id="invAuto"' in card and 'inv.' not in card.replace('inv.title', '')
     page2 = client.get('/settings?inv_page=2').get_data(as_text=True)
     assert 'inv_page=1' in page2.split('id="sec-invoices"')[1]
+
+
+@pytest.mark.parametrize('lang,sep', [('de', ','), ('fr', ','), ('es', ','), ('it', ','),
+                                      ('nl', ','), ('en', '.')])
+def test_card_numbers_follow_the_language(client, lang, sep):
+    """kWh next to the money: decimal comma except English, in the open
+    line, its candidates and the self-settled list alike."""
+    import re
+    from models.database import AppConfig
+    AppConfig.set('app_language', lang)
+    # one line with two fitting charges that day -> open, with candidates
+    _hand(date(2024, 5, 9), 53.0, 26.5)
+    _hand(date(2024, 5, 9), 53.4, 26.0)
+    _line(date(2024, 5, 9), 54.3, 26.46)
+    # one clear match -> settles by itself
+    _hand(date(2024, 5, 15), 55.3, 30.0)
+    _line(date(2024, 5, 15), 55.3, 26.95)
+    _settle()
+    html = client.get('/settings').get_data(as_text=True)
+    card = html.split('id="sec-invoices"')[1].split('HTTPS / Sicherheit')[0]
+    kwh = re.findall(r'(\d+)([.,])(\d) kWh', card)
+    assert len(kwh) >= 4, card
+    assert {m[1] for m in kwh} == {sep}
+    if sep == ',':
+        assert not re.search(r'\d\.\d kWh', card)

@@ -3023,7 +3023,7 @@
                     <div class="d-flex flex-wrap column-gap-3 fw-semibold">
                         <span>{{ it.provider }}</span>
                         <span class="text-nowrap">{{ it.start.strftime('%d.%m.%Y %H:%M') }}{% if it.end %}–{{ it.end.strftime('%H:%M') }}{% endif %}</span>
-                        <span class="text-nowrap">{{ '%.1f'|format(it.kwh) }} kWh</span>
+                        <span class="text-nowrap">{{ num(it.kwh, 1) }} kWh</span>
                         <span class="text-nowrap">{{ money(it.price, 2) }}</span>
                     </div>
                     <div class="small text-muted">{{ t('inv.reason_' ~ (it.reason or 'energy_differs')) }}{% if it.location %} · {{ it.location }}{% endif %}{% if it.ref %} · {{ it.ref }}{% endif %}</div>
@@ -3033,7 +3033,7 @@
                         <label class="form-check mb-0">
                             <input class="form-check-input" type="radio" name="invCand{{ it.id }}" value="{{ c.id }}" {% if c.invoiced %}disabled{% elif loop.first %}checked{% endif %}>
                             <span>{{ c.date.strftime('%d.%m.%Y') }}{% if c.start %} {{ c.start }}{% if c.end %}–{{ c.end }}{% endif %}{% endif %}
-                                · {% if c.kwh is not none %}{{ '%.1f'|format(c.kwh) }} kWh{% else %}{{ t('inv.kwh_unknown') }}{% endif %}
+                                · {% if c.kwh is not none %}{{ num(c.kwh, 1) }} kWh{% else %}{{ t('inv.kwh_unknown') }}{% endif %}
                                 {% if c.total_cost is not none %}· {{ money(c.total_cost, 2) }}{% endif %}
                                 {% if c.vehicle %}· {{ c.vehicle }}{% endif %}
                                 {% if c.invoiced %}<span class="text-muted">· {{ t('inv.already_invoiced') }}</span>{% endif %}</span>
@@ -3070,7 +3070,7 @@
                     {% for it in inv.auto['items'] %}
                     <div class="border rounded p-2 mb-2 inv-item d-flex flex-wrap align-items-center column-gap-3 row-gap-1" data-item="{{ it.id }}">
                         <span class="text-nowrap">{{ it.start.strftime('%d.%m.%Y %H:%M') }}</span>
-                        <span class="text-nowrap">{{ '%.1f'|format(it.kwh) }} kWh</span>
+                        <span class="text-nowrap">{{ num(it.kwh, 1) }} kWh</span>
                         <span class="text-nowrap">{{ money(it.price, 2) }}</span>
                         <button type="button" class="btn btn-sm btn-outline-secondary inv-btn ms-auto" data-act="undo"><i class="bi bi-arrow-counterclockwise"></i> {{ t('inv.undo') }}</button>
                     </div>
