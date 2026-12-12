@@ -7704,7 +7704,8 @@ def register_routes(app):
         from services.i18n import t as _tr
         from services.charge_sheet import mask_formula as _mask_formula
         writer.writerow([_tr('trips.col_when'), _tr('trips.col_from'), _tr('trips.col_to'),
-                         _units.dist_label(), 'SoC %'])
+                         _units.dist_label(), 'SoC %',
+                         _tr('trips.col_duration_min'), _tr('trips.col_seen_between')])
         for t in trips:
             from_label = (t['from'].get('address')
                           or t['from'].get('name')
@@ -7724,6 +7725,9 @@ def register_routes(app):
                 (t['from']['departed_at'] or '')[:10],
                 _mask_formula(from_label), _mask_formula(to_label),
                 _units.dist(t['km'], mi_nd=1) or '', t['soc_used'] or '',
+                t.get('drive_min') or '',
+                (' – '.join(x[:16].replace('T', ' ') for x in t['seen_between'])
+                 if t.get('duration_unknown') else ''),
             ])
         from flask import Response
         return Response(out.getvalue(), mimetype='text/csv',

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- **Driving log: a drive from a thinly polled source no longer looks like a 0-minute drive.** When departure and arrival fall on the same second and the last sighting at the origin lies more than 30 minutes before, the list says "Duration unknown" with "between 07:12 and 08:40" underneath instead of nothing or an invented time; no speed, no per-hour figure. The CSV export leaves the duration empty and gets a column with the period. Other sources are unchanged. All 6 languages.
+
 ## v3.0.242 (2026-12-12)
 
 ### Fixed

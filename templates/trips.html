@@ -187,6 +187,8 @@
                             <div class="text-muted trip-arrival text-nowrap">→ {% if _arr[:10] == _dep[:10] %}{{ _arr[11:16] }}{% else %}{{ _arr[:16] | replace('T', ' ') }}{% endif %}{% if tr.drive_min %} · {{ tr.drive_min }} min{% endif %}</div>
                             {% elif tr.drive_min %}
                             <div class="text-muted trip-arrival text-nowrap">{{ tr.drive_min }} min</div>
+                            {% elif tr.duration_unknown %}
+                            <div class="text-muted trip-arrival">{{ t('trips.duration_unknown') }}<br><span class="small">{{ t('trips.seen_between', start=tr.seen_between[0][11:16], end=tr.seen_between[1][11:16]) }}</span></div>
                             {% endif %}
                         </td>
                         {% if active_vehicle_filter == 'all' %}

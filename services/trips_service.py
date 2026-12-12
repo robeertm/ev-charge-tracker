@@ -2200,6 +2200,25 @@ def _unknown_endpoint_dict(include_departed: bool = False,
     }
 
 
+def unknown_duration_window(prev, curr):
+    """(last sighting at the origin, first sighting at the destination) when
+    the trip's duration cannot be known, else None.
+
+    Unknown means: departure and arrival are the same second (a source that
+    is polled thinly dates both at the poll that saw the car moved) and the
+    last sighting at the origin lies more than the poll tolerance before it.
+    """
+    dep, arr = prev.departed_at, curr.arrived_at
+    if dep is None or arr is None or abs((arr - dep).total_seconds()) > 1:
+        return None
+    seen = prev.last_seen_at or prev.arrived_at
+    if seen is None or seen > arr:
+        return None
+    if (arr - seen).total_seconds() / 60.0 <= _SYNC_GAP_TOLERANCE_MIN:
+        return None
+    return seen, arr
+
+
 def _event_to_dict(evt, include_departed: bool = False,
                    time_override: Optional[datetime] = None):
     """Shape a ParkingEvent into the dict the trips UI expects.
@@ -2741,6 +2760,14 @@ def _get_trips_uncached(limit: Optional[int] = None,
             if sdk_regen_rate is not None and km:
                 trip['regen_kwh'] = round(km * float(sdk_regen_rate) / 100.0, 2)
                 trip['regen_estimated'] = True
+
+        # v3.0.243: arrival and departure on the same second with a long gap
+        # since the last sighting = a thin source, not a 0-minute drive.
+        if trip.get('drive_min') is None:
+            _win = unknown_duration_window(prev, curr)
+            if _win is not None:
+                trip['duration_unknown'] = True
+                trip['seen_between'] = [_win[0].isoformat(), _win[1].isoformat()]
 
         # Phantom filter: drop 0-km "trips" that no SDK trip confirms.
         # These are GPS-jitter artefacts (the car briefly appearing at a
