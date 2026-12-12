@@ -29,6 +29,7 @@ Two halves:
 from __future__ import annotations
 
 import math
+import re
 from typing import Optional
 
 BANDS = (0.20, 0.30, 0.45)
@@ -67,13 +68,26 @@ def _spec_rows(brand: str, model: str) -> list:
         from services.vehicle.ev_specs_service import search
     except Exception:  # pragma: no cover
         return []
-    q = ' '.join(x for x in (brand or '', model or '') if x).strip()
-    if not q:
+    brand, model = (brand or '').strip(), (model or '').strip()
+    if not brand and not model:
         return []
-    hits = search(q, limit=60)
-    if not hits and model:
-        hits = search(model, limit=60)
-    return hits
+    # A model typed with its year ("<model> 2026 <version>") may hit only a
+    # model-year row that carries no power yet; the same version of other
+    # years usually has it. So: the full name, then without year numbers,
+    # then the model alone - first set that knows a power wins.
+    no_year = ' '.join(w for w in model.split() if not re.fullmatch(r'(19|20)\d\d', w))
+    queries = []
+    for q in ('%s %s' % (brand, model), model, '%s %s' % (brand, no_year), no_year):
+        q = q.strip()
+        if q and q not in queries:
+            queries.append(q)
+    first = []
+    for q in queries:
+        hits = search(q, limit=60)
+        if any(r.get('power_kw') for r in hits):
+            return hits
+        first = first or hits
+    return first
 
 
 def ev_profile(vehicle=None, *, brand=None, model=None, variant=None,

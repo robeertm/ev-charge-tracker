@@ -409,6 +409,32 @@ def test_profile_asks_for_the_version_when_powers_differ(monkeypatch):
     assert p['power_kw'] == 220 and p['curb_kg'] == 2050.0 and p['source'] == 'input'
 
 
+def test_a_model_name_with_its_year_finds_the_power_of_other_years(monkeypatch):
+    """The newest model-year row of the spec table may carry no power yet;
+    a car named "<model> <year> <version>" then takes the same version of
+    the other years."""
+    from services import ice_suggest as S
+    from services.vehicle import ev_specs_service as E
+    spec = [
+        {'make': 'Strom', 'model': 'Kreuzer', 'variant': '2025 · Allrad Sport', 'net_kwh': 80.0,
+         'power_kw': 358.0, 'curb_kg': 2116.0, 'drive': 'awd', 'body': 'crossover'},
+        {'make': 'Strom', 'model': 'Kreuzer', 'variant': '2025 · Weit', 'net_kwh': 80.0,
+         'power_kw': 218.0, 'curb_kg': 2050.0, 'drive': 'rwd', 'body': 'crossover'},
+        {'make': 'Strom', 'model': 'Kreuzer', 'variant': '2026 · Allrad Sport', 'net_kwh': 80.0},
+    ]
+
+    def fake_search(q, limit=40):
+        toks = q.lower().split()
+        return [dict(r) for r in spec
+                if all(t in ('%s %s %s' % (r['make'], r['model'], r['variant'])).lower() for t in toks)]
+    monkeypatch.setattr(E, 'search', fake_search)
+    p = S.ev_profile(brand='Strom', model='Kreuzer 2026 Allrad Sport')
+    assert p['power_kw'] == 358.0 and p['curb_kg'] == 2116.0 and p['body'] == 'crossover'
+    # without a version the dialog still asks
+    p = S.ev_profile(brand='Strom', model='Kreuzer')
+    assert p['power_kw'] is None and len(p['variants']) == 2
+
+
 def test_bundled_spec_table_carries_power_and_weight():
     with open(os.path.join(ROOT, 'services', 'vehicle', 'ev_specs.json'), encoding='utf-8') as fh:
         doc = json.load(fh)
