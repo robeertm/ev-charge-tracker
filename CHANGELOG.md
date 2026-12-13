@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Dark mode: grey figure tiles (cycles, km from recuperation and every other `text-secondary` text) were about 3.6:1 against the card; they now use the shared muted text colour (at least 4.5:1).
+
 ## v3.0.267 (2026-12-13)
 
 ### Fixed

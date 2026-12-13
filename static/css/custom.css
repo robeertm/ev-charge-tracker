@@ -300,6 +300,7 @@ footer {
 .text-warning { color: var(--ev-text-warning) !important; }
 .text-info    { color: var(--ev-text-info) !important; }
 .text-danger  { color: var(--ev-text-danger) !important; }
+.text-secondary { color: var(--ev-text-muted) !important; }
 
 /* Filled buttons / badges: white text needs >= 4.5:1, yellow/cyan fills take dark text. */
 .btn-primary, .btn-outline-primary:hover, .btn-outline-primary.active {
@@ -315,6 +316,14 @@ footer {
 [data-bs-theme="dark"] .btn-outline-primary:hover, [data-bs-theme="dark"] .btn-outline-primary.active,
 [data-bs-theme="dark"] .btn-outline-primary:active { --bs-btn-hover-color: #000; --bs-btn-active-color: #000; }
 .btn-outline-secondary { --bs-btn-color: var(--ev-text-muted); --bs-btn-border-color: var(--ev-text-muted); }
+.btn-outline-success { --bs-btn-color: var(--ev-text-success); --bs-btn-border-color: var(--ev-text-success); }
+.btn-outline-success:hover, .btn-outline-success.active, .btn-outline-success:active {
+    --bs-btn-hover-bg: var(--ev-text-success); --bs-btn-active-bg: var(--ev-text-success);
+    --bs-btn-hover-border-color: var(--ev-text-success); --bs-btn-active-border-color: var(--ev-text-success);
+    --bs-btn-hover-color: #fff; --bs-btn-active-color: #fff;
+}
+[data-bs-theme="dark"] .btn-outline-success:hover, [data-bs-theme="dark"] .btn-outline-success.active,
+[data-bs-theme="dark"] .btn-outline-success:active { --bs-btn-hover-color: #000; --bs-btn-active-color: #000; }
 .btn-success, .badge.bg-success { --bs-btn-bg: #146c43; --bs-btn-border-color: #146c43;
     --bs-btn-hover-bg: #0f5132; --bs-btn-hover-border-color: #0f5132;
     --bs-btn-active-bg: #0f5132; --bs-btn-active-border-color: #0f5132; }
@@ -413,3 +422,11 @@ footer {
 .vh-mini .vh-ref { stroke-width: 1.4; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
 .vh-mini .vh-empty { grid-column: 1 / -1; grid-row: 1 / -1; display: flex; align-items: center; justify-content: center;
                      color: var(--bs-secondary-color); }
+
+/* Dark mode: Bootstrap's default blue/red link-ish colours are ~3.4-3.7:1 on the card; use the AA text colours. */
+[data-bs-theme="dark"] .btn-outline-danger { --bs-btn-color: var(--ev-text-danger); --bs-btn-border-color: var(--ev-text-danger); }
+[data-bs-theme="dark"] .btn-outline-danger:hover, [data-bs-theme="dark"] .btn-outline-danger:active {
+    --bs-btn-hover-bg: var(--ev-text-danger); --bs-btn-active-bg: var(--ev-text-danger);
+    --bs-btn-hover-border-color: var(--ev-text-danger); --bs-btn-active-border-color: var(--ev-text-danger);
+    --bs-btn-hover-color: #000; --bs-btn-active-color: #000;
+}
