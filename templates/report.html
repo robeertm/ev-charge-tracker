@@ -419,6 +419,9 @@
     }
     // axis/tooltip number in the page language, up to one decimal
     const nl = v => Number(v).toLocaleString(U.lang, {maximumFractionDigits: 1});
+    // v3.0.269: axis label with exactly as many decimals as the tick step needs
+    // (never two equal labels on one axis), see evAxisTick in chart-setup.js
+    const nlAxis = (v, d) => Number(v).toLocaleString(U.lang, {minimumFractionDigits: d, maximumFractionDigits: d});
     function fmtNum(n, d=0) {
         if (n == null) return '–';
         return U.fmt(n, d);   // v3.0.220: page language, not always German
@@ -514,9 +517,9 @@
         const labels = s.bucket_labels || [];
 
         makeBar('plotKwh',  labels, s.kwh,    C.blue,   v => v + ' kWh');
-        makeBar('plotCost', labels, s.cost,   C.red,    v => U.money(v, 0));
-        makeBar('plotKm',   labels, (s.km || []).map(v => v == null ? v : U.d(v, 1)), C.green, v => nl(v) + ' ' + U.dist);
-        makeBar('plotCo2',  labels, s.co2_kg, C.orange, v => nl(v) + ' kg');
+        makeBar('plotCost', labels, s.cost,   C.red,    evAxisTick((v, d) => U.money(v, d), 0));
+        makeBar('plotKm',   labels, (s.km || []).map(v => v == null ? v : U.d(v, 1)), C.green, evAxisTick((v, d) => nlAxis(v, d) + ' ' + U.dist));
+        makeBar('plotCo2',  labels, s.co2_kg, C.orange, evAxisTick((v, d) => nlAxis(v, d) + ' kg'));
 
         // Charge type pie (counts + kWh in tooltip)
         const ct = data.charge_type || {labels:[], counts:[], kwh:[]};
@@ -611,7 +614,7 @@
                     plugins: {legend: {display: false}},
                     scales: {
                         x: {ticks: {font: {size: 9}, maxTicksLimit: 12, autoSkip: true}},
-                        y: {ticks: {font: {size: 10}, callback: v => nl(v) + ' ' + T.eff_unit}}
+                        y: {ticks: {font: {size: 10}, callback: evAxisTick((v, d) => nlAxis(v, d) + ' ' + T.eff_unit)}}
                     }
                 }
             });
@@ -632,7 +635,7 @@
             options: {
                 plugins: {legend: {position: 'bottom', labels: {font: {size: 10}}}},
                 scales: {
-                    y:  {beginAtZero: true, position: 'left', ticks: {font:{size:10}, callback: v => nl(v) + ' kWh'}},
+                    y:  {beginAtZero: true, position: 'left', ticks: {font:{size:10}, callback: evAxisTick((v, d) => nlAxis(v, d) + ' kWh')}},
                     y2: {beginAtZero: true, position: 'right', ticks: {font:{size:10}}, grid: {drawOnChartArea: false}},
                 }
             }
@@ -778,7 +781,7 @@
                     plugins: {legend: {position: 'bottom', labels: {font: {size: 10}}}},
                     scales: {
                         x: {stacked: true, ticks: {font: {size: 9}, maxTicksLimit: 12, autoSkip: true}},
-                        y: {stacked: true, beginAtZero: true, ticks: {font: {size: 10}, callback: v => U.money(v, 0)}},
+                        y: {stacked: true, beginAtZero: true, ticks: {font: {size: 10}, callback: evAxisTick((v, d) => U.money(v, d), 0)}},
                     }
                 }
             });

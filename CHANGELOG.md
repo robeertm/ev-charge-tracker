@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Chart axes never repeat a label any more: on a small axis (for example -3 to 2 kg of CO2 savings) the tick labels were rounded to whole numbers and read "2 kg, 2 kg, 1 kg, 1 kg …". The number of decimals now follows the tick step (CO2, cost, kilometre, consumption and vehicle-history charts on the dashboard and the report page).
+- Charts follow the window: a chart drawn on a wide window and then shown narrow (phone turned upright, window resized) kept its wide canvas and desktop-sized labels, so it stuck out of its card. Charts now resize on window and orientation changes and pick the phone label sizes, point sizes and tick counts for the width they have at that moment.
+
 ## v3.0.268 (2026-12-13)
 
 ### Fixed
