@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Driving log: the "GPS … ago" hint never shows negative minutes when a position timestamp lies slightly in the future (clamped to 0).
+- Energy card: the "driving only" figure in the calculation line now carries its unit (kWh/100 km or the miles equivalent) in all six languages.
+
 ## v3.0.265 (2026-12-13)
 
 ### Fixed

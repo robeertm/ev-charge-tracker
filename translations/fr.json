@@ -2569,7 +2569,7 @@
   "energy.by_odometer": "au compteur",
   "energy.so_far": "Énergie à ce stade",
   "energy.follows": "à venir",
-  "energy.calc_line": "= {kwh} kWh ÷ {km} {u_dist} · roulage seul {drive}",
+  "energy.calc_line": "= {kwh} kWh ÷ {km} {u_dist} · roulage seul {drive} {u_cons}",
   "energy.provisional_note": "Provisoire : énergie jusqu’à {until}. Le reste de la journée arrive avec le prochain rapport XPENG (en général vers 22 h), puis la journée se recalcule d’elle-même.",
   "energy.window_note": "Énergie de {window}",
   "dash.energy_30d_note": "Moy. = kWh total ÷ {u_dist} (stationnement inclus) · roulage seul {drive} {u_cons} · jours {first}–{last}",

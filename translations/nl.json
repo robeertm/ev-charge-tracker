@@ -2569,7 +2569,7 @@
   "energy.by_odometer": "volgens teller",
   "energy.so_far": "Energie tot nu",
   "energy.follows": "volgt",
-  "energy.calc_line": "= {kwh} kWh ÷ {km} {u_dist} · alleen rijden {drive}",
+  "energy.calc_line": "= {kwh} kWh ÷ {km} {u_dist} · alleen rijden {drive} {u_cons}",
   "energy.provisional_note": "Voorlopig: energie tot {until} uur. De rest van de dag komt met het volgende XPENG-rapport (meestal rond 22 uur), daarna rekent de dag zichzelf opnieuw uit.",
   "energy.window_note": "Energie van {window}",
   "dash.energy_30d_note": "Gem. = kWh totaal ÷ {u_dist} (incl. geparkeerd) · alleen rijden {drive} {u_cons} · dagen {first}–{last}",

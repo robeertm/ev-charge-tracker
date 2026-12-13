@@ -2569,7 +2569,7 @@
   "energy.by_odometer": "by odometer",
   "energy.so_far": "Energy so far",
   "energy.follows": "to follow",
-  "energy.calc_line": "= {kwh} kWh ÷ {km} {u_dist} · driving only {drive}",
+  "energy.calc_line": "= {kwh} kWh ÷ {km} {u_dist} · driving only {drive} {u_cons}",
   "energy.provisional_note": "Provisional: energy up to {until}. The rest of the day comes with the next XPENG report (usually around 10 pm), then the day recalculates itself.",
   "energy.window_note": "Energy from {window}",
   "dash.energy_30d_note": "Avg. = total kWh ÷ {u_dist} (incl. parked) · driving only {drive} {u_cons} · days {first}–{last}",

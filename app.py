@@ -7949,7 +7949,7 @@ def register_routes(app):
         if last_with_gps:
             gps_freshness = {
                 'timestamp': last_with_gps.timestamp.isoformat(),
-                'minutes_ago': int((datetime.now() - last_with_gps.timestamp).total_seconds() / 60),
+                'minutes_ago': max(0, int((datetime.now() - last_with_gps.timestamp).total_seconds() / 60)),
             }
 
         _pos_age = None
