@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.265 (2026-12-13)
+
 ### Fixed
 
 - **CO2 card: the saved amount in the sentence under the chart is now the last point of the curve** (one source instead of two sums), so both always agree.
