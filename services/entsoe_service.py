@@ -1,9 +1,19 @@
 """ENTSO-E API service for fetching CO2 intensity data."""
 import logging
+import re
 from datetime import datetime, timedelta
 from typing import Optional
 
 logger = logging.getLogger(__name__)
+
+_TOKEN_IN_TEXT = re.compile(r'(securityToken=)[^&\s\'")]+', re.IGNORECASE)
+
+
+def scrub(text) -> str:
+    """The ENTSO-E API takes the token as a URL parameter, and the HTTP
+    client's error text repeats the whole URL. Anything that logs such an
+    error must go through here so the token never reaches a log."""
+    return _TOKEN_IN_TEXT.sub(r'\1***', str(text))
 
 # v3.0.115: "ENTSO-E has no data for that date" and "ENTSO-E could not be
 # reached at all" both used to leave this module as a bare None, so the
@@ -115,7 +125,7 @@ def get_co2_intensity(api_key: str, target_date: datetime, hour: int = None, cou
         return None
     except Exception as e:
         _mark_call(True)
-        logger.error(f"ENTSO-E API error: {e}")
+        logger.error(f"ENTSO-E API error: {scrub(e)}")
         return None
 
 
@@ -229,7 +239,7 @@ def get_co2_intensity_window(api_key: str, start_dt: datetime, end_dt: datetime,
         return None
     except Exception as e:
         _mark_call(True)
-        logger.error(f"ENTSO-E window query error: {e}")
+        logger.error(f"ENTSO-E window query error: {scrub(e)}")
         return None
 
 
@@ -245,5 +255,5 @@ def test_api_key(api_key: str) -> bool:
         result = client.query_generation('DE', start=yesterday, end=end)
         return result is not None and not result.empty
     except Exception as e:
-        logger.error(f"API key test failed: {e}")
+        logger.error(f"API key test failed: {scrub(e)}")
         return False

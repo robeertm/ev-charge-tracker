@@ -17,6 +17,8 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import and_, or_
 
+from services.entsoe_service import scrub
+
 logger = logging.getLogger(__name__)
 
 _backfill_thread = None
@@ -245,7 +247,7 @@ def backfill_co2(app):
                     logger.warning(f"CO2 backfill: rate limited, waiting {RETRY_INTERVAL}s")
                     time.sleep(RETRY_INTERVAL)
                 else:
-                    logger.error(f"CO2 backfill error for {charge.date}: {e}")
+                    logger.error(f"CO2 backfill error for {charge.date}: {scrub(e)}")
                     # Don't spin on a persistently-erroring row.
                     skip_ids.add(charge.id)
                     time.sleep(RETRY_INTERVAL)
@@ -265,7 +267,7 @@ def backfill_co2(app):
                     f"filled with a marked estimate for now"
                 )
         except Exception as e:
-            logger.warning(f"CO2 estimate fallback failed: {e}")
+            logger.warning(f"CO2 estimate fallback failed: {scrub(e)}")
 
     _backfill_running = False
     logger.info("CO2 backfill thread finished")

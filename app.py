@@ -29,6 +29,7 @@ from services.i18n import t
 from services import friendly_error as _fe
 from services import units as _units
 from services.co2_backfill import missing_co2_filter as _missing_co2_filter
+from services.entsoe_service import scrub as _entsoe_scrub
 
 def mirror_primary_vehicle_to_legacy_config(v) -> bool:
     """Copy the primary vehicle's settings into the legacy AppConfig keys.
@@ -2589,7 +2590,7 @@ def _detect_auto_charge(end_sync):
                 api_key, start_ts, end_sync.timestamp,
             )
         except Exception as e:
-            logger.warning(f"ENTSO-E window query failed: {e}")
+            logger.warning(f"ENTSO-E window query failed: {_entsoe_scrub(e)}")
 
     def _gross_for(span_from, span_to, ctype):
         n = (span_to - span_from) / 100.0 * bk
@@ -2955,7 +2956,7 @@ def _detect_auto_charge_from_soc_rise(end_sync, heal=False):
             from services.entsoe_service import get_co2_intensity_window
             return get_co2_intensity_window(api_key, a, b)
         except Exception as e:
-            logger.warning(f"ENTSO-E window query failed: {e}")
+            logger.warning(f"ENTSO-E window query failed: {_entsoe_scrub(e)}")
             return None
 
     if merge_target is not None:

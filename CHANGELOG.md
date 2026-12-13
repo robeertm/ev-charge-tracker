@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- The ENTSO-E API takes its token as a URL parameter, and the HTTP client repeats the full URL in its error text, so a failed grid-mix request wrote the token into the application log. All ENTSO-E log lines (key test, CO2 lookups, backfill) now mask the token.
+
 ## v3.0.266 (2026-12-13)
 
 ### Fixed
