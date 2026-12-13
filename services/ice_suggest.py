@@ -32,6 +32,8 @@ import math
 import re
 from typing import Optional
 
+from services.car_names import pretty
+
 BANDS = (0.20, 0.30, 0.45)
 MASS_PER_BATTERY_KWH = 3.5     # kg an electric car is heavier per kWh of battery
 DRIVER_KG = 75.0               # the source's mass in running order includes a driver
@@ -291,7 +293,7 @@ def suggest(profile: dict, catalog_rows: list, n: int = 3) -> list:
             reasons.append({'code': 'body', 'body': body0})
         kw = r.get('kw')
         out.append({
-            'label': ('%s %s' % (r.get('make') or '', r.get('model') or '')).strip(),
+            'label': ('%s %s' % (pretty(r.get('make') or ''), pretty(r.get('model') or ''))).strip(),
             'make': r.get('make'), 'model': r.get('model'), 'fuel': r.get('fuel'),
             'kw': kw, 'ps': int(round(kw * 1.35962)) if kw else None,
             'kg': r.get('kg'), 'wb': r.get('wb'), 'body': r.get('body'),

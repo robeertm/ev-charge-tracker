@@ -72,7 +72,7 @@
     }
     function isCurrent(c) {
       var cur = (opts.current && opts.current()) || {};
-      return (cur.source === 'catalog' || cur.source === 'auto') && cur.label === c.label &&
+      return (cur.source === 'catalog' || cur.source === 'auto') && String(cur.label || '').toLowerCase() === String(c.label || '').toLowerCase() &&
              Math.round(+cur.g_km || 0) === Math.round(+c.co2_g_km || 0);
     }
     function row(c, withReasons) {

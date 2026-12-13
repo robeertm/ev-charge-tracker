@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **CO2 card: the saved amount in the sentence under the chart is now the last point of the curve** (one source instead of two sums), so both always agree.
+- **CO2 curve: a stray early charge no longer stretches the axis over years of empty points.** One or two charge days followed by a gap of more than six months are left off the axis; they still count in the running sum.
+- **Comparison fuel car names from the catalogue show in normal spelling** ("Kia Picanto", "Alfa Romeo Giulia", "BMW X3") instead of capitals, in the CO2 card, the chart footer and the selection dialog. Known abbreviations (BMW, VW, DS, MG, GTS, GTI, AMG ...) stay capitals. Stored data is unchanged.
+- **The automatic comparison fuel car is also chosen for archived cars.** Their old charges are part of the CO2 saving, and the comparison car applies to the whole curve, back in time.
+
 ## v3.0.264 (2026-12-12)
 
 ### Fixed

@@ -656,14 +656,13 @@ def test_auto_pick_runs_on_the_first_dashboard_view_of_a_late_connected_car(app,
     assert _vehicle(v.id).fossil_ref_source == 'auto'
 
 
-@pytest.mark.parametrize('prep', ['manual', 'catalog', 'no_thanks', 'reset', 'archived'])
+@pytest.mark.parametrize('prep', ['manual', 'catalog', 'no_thanks', 'reset'])
 def test_auto_pick_leaves_a_decision_alone(app, monkeypatch, prep):
     from models.database import db
     from services import ice_web as W
     monkeypatch.setenv('EV_ICE_AUTO', 'on')
     kw = {'manual': dict(fossil_co2_per_km=190.0, fossil_ref_source='manual'),
-          'catalog': dict(fossil_co2_per_km=300.0, fossil_ref_label='Eigene Wahl', fossil_ref_source='catalog'),
-          'archived': dict(is_archived=True)}.get(prep, {})
+          'catalog': dict(fossil_co2_per_km=300.0, fossil_ref_label='Eigene Wahl', fossil_ref_source='catalog')}.get(prep, {})
     v = _car(**kw)
     c = app.test_client()
     if prep == 'no_thanks':
@@ -675,6 +674,17 @@ def test_auto_pick_leaves_a_decision_alone(app, monkeypatch, prep):
     assert v2.fossil_ref_source == kw.get('fossil_ref_source')
     assert v2.fossil_co2_per_km in (kw.get('fossil_co2_per_km'), 164.0, None) and (
         kw.get('fossil_co2_per_km') is None or v2.fossil_co2_per_km == kw['fossil_co2_per_km'])
+
+
+def test_auto_pick_chooses_for_an_archived_car_too(app, monkeypatch):
+    """Its old charges are part of the CO2 saving; the comparison car applies
+    to the whole curve, back in time."""
+    from services import ice_web as W
+    monkeypatch.setenv('EV_ICE_AUTO', 'on')
+    v = _car(is_archived=True)
+    assert W.auto_pick_all() == 1
+    v2 = _vehicle(v.id)
+    assert v2.fossil_ref_source == 'auto' and v2.fossil_ref_label
 
 
 def test_reset_goes_back_to_the_eu_mean_and_stays(app, monkeypatch):

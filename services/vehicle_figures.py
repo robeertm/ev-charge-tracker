@@ -142,7 +142,8 @@ def fossil_reference(vehicle) -> dict:
     setting) carries a value, else ``default`` (FOSSIL_DEFAULT_G_PER_KM)."""
     name = None
     if getattr(vehicle, 'fossil_ref_source', None) in ('catalog', 'auto'):
-        name = ((getattr(vehicle, 'fossil_ref_label', None) or '').strip() or None)
+        from services.car_names import pretty
+        name = pretty((getattr(vehicle, 'fossil_ref_label', None) or '').strip() or None)
     if vehicle is not None and vehicle.fossil_co2_per_km:
         try:
             return {'g': float(vehicle.fossil_co2_per_km), 'name': name, 'source': 'vehicle'}

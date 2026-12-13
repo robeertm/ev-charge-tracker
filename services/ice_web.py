@@ -103,11 +103,12 @@ def ref_lines(vehicles):
     kind: 'catalog' (a named fuel car), 'auto' (named, chosen by the app),
     'manual' (a typed value), 'default' (the EU mean)."""
     from services.vehicle_figures import fossil_g_per_km, FOSSIL_DEFAULT_G_PER_KM
+    from services.car_names import pretty
     out = []
     for v in vehicles:
         g = fossil_g_per_km(v)
         if v.fossil_ref_source in ('catalog', 'auto') and v.fossil_ref_label and v.fossil_co2_per_km:
-            kind, label = v.fossil_ref_source, v.fossil_ref_label
+            kind, label = v.fossil_ref_source, pretty(v.fossil_ref_label)
         elif v.fossil_ref_source == 'manual' or abs(g - FOSSIL_DEFAULT_G_PER_KM) > 0.5:
             kind, label = 'manual', None
         else:
@@ -154,7 +155,10 @@ def auto_pick(vehicle) -> bool:
     """Choose the comparison car for ``vehicle`` when it is still on the EU
     mean and nobody ever decided. True when a car was set (not committed).
 
-    Nothing happens when: the car is archived, has a value of its own (any
+    An archived car is chosen for as well: its old charges count in the CO2
+    saving, and the comparison car applies to the whole curve, back in time.
+
+    Nothing happens when: the car has a value of its own (any
     source), the owner pressed "no thanks" or went back to the EU mean (both
     set ``HINT_KEY``), the catalogue is empty, the car's power cannot be told
     (not entered, not in the spec table, not in the built-in table - a model
@@ -165,7 +169,7 @@ def auto_pick(vehicle) -> bool:
     counts as "never chosen"."""
     from models.database import AppConfig
     from services import ice_catalog as IC
-    if not auto_enabled() or vehicle is None or vehicle.is_archived or vehicle.id is None:
+    if not auto_enabled() or vehicle is None or vehicle.id is None:
         return False
     if vehicle.fossil_ref_source or not _on_eu_mean(vehicle):
         return False
@@ -233,11 +237,12 @@ def _mirror(vehicle):
 
 
 def auto_pick_all() -> int:
-    """``auto_pick`` for every active car; commits once. Returns how many."""
+    """``auto_pick`` for every car, archived ones included (their charges
+    are part of the CO2 saving); commits once. Returns how many."""
     from models.database import db, Vehicle
     n = 0
     try:
-        for v in Vehicle.query.filter_by(is_archived=False).order_by(Vehicle.id.asc()).all():
+        for v in Vehicle.query.order_by(Vehicle.id.asc()).all():
             if auto_pick(v):
                 n += 1
                 _mirror(v)

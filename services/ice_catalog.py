@@ -298,8 +298,9 @@ def public_row(r: dict) -> dict:
 
 
 def label_of(r: dict) -> str:
-    make = (r.get('make') or '').strip()
-    model = (r.get('model') or '').strip()
+    from services.car_names import pretty
+    make = pretty((r.get('make') or '').strip())
+    model = pretty((r.get('model') or '').strip())
     return ('%s %s' % (make, model)).strip()
 
 

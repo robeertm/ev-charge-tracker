@@ -162,3 +162,61 @@ def test_charts_format_numbers_in_the_page_language():
     assert 'Chart.defaults.locale = U.lang' in (root / 'static/js/chart-setup.js').read_text()
     dash = (root / 'templates/dashboard.html').read_text()
     assert "toLocaleString('de-DE'" not in dash and "v.toLocaleString() + ' kg'" not in dash
+
+
+def test_text_sum_is_the_last_point_of_the_curve(app):
+    """The sentence under the chart ("x of y kg") and the end of the line are
+    one number, not two sums that agree only by luck."""
+    v = _young_car()
+    c = S.get_chart_data(vehicle_id=v.id)
+    assert c['co2_breakeven']['saved_kg'] == round(c['co2_progress']['values'][-1], 0)
+
+
+def test_stray_early_charge_does_not_stretch_the_axis(app):
+    """One charge three years before the real use left 40 empty monthly
+    points; the axis starts after the gap, the early charge still counts."""
+    v = Vehicle(name='Late', api_brand='kia', battery_kwh=72.6)
+    db.session.add(v); db.session.commit()
+    _charge(v.id, date(2023, 1, 20), 28.9, 533, (20, 80), 18.0)
+    for i, d in enumerate((date(2026, 4, 17), date(2026, 4, 20), date(2026, 5, 3),
+                           date(2026, 6, 1), date(2026, 10, 12), date(2026, 11, 5))):
+        _charge(v.id, d, 40.0, 50527 + 250 * i, (30, 80), 9.0)
+    db.session.commit()
+    p = S._co2_progress(v.id, S.tracked_basis(v.id), today=date(2026, 12, 7))
+    assert p['starts'][0] >= '2026-04-13'
+    assert len(p['values']) < 60
+    full = S.get_chart_data(vehicle_id=v.id)
+    assert full['co2_breakeven']['saved_kg'] == round(p['values'][-1], 0)
+    # the early charge is in the sum: without it the total would be larger
+    assert p['values'][0] != 0
+
+
+def test_island_cut_needs_a_real_gap_and_few_days():
+    from datetime import date as D
+    assert S._leading_island_end([D(2023, 1, 20), D(2026, 4, 17), D(2026, 4, 20)]) == D(2026, 4, 17)
+    assert S._leading_island_end([D(2026, 1, 1), D(2026, 2, 1), D(2026, 3, 1)]) is None
+    assert S._leading_island_end([D(2023, 1, 1), D(2023, 1, 5)]) is None      # too little to judge
+    assert S._leading_island_end([D(2023, 1, 1), D(2023, 2, 1), D(2023, 3, 1), D(2026, 4, 1)]) is None
+
+
+def test_catalog_names_show_in_title_case():
+    from services.car_names import pretty
+    assert pretty('KIA PICANTO') == 'Kia Picanto'
+    assert pretty('ALFA ROMEO GIULIA') == 'Alfa Romeo Giulia'
+    assert pretty('BMW X3') == 'BMW X3'
+    assert pretty('VW GOLF GTI') == 'VW Golf GTI'
+    assert pretty('MG MG4') == 'MG MG4' and pretty('DS DS 3') == 'DS DS 3'
+    assert pretty('MERCEDES-BENZ GLC 300 AMG') == 'Mercedes-Benz GLC 300 AMG'
+    assert pretty('Opel Corsa-e') == 'Opel Corsa-e'          # typed: untouched
+    assert pretty(None) is None and pretty('') == ''
+
+
+def test_reference_name_is_shown_in_title_case_data_stays(app):
+    v = _young_car()
+    v.fossil_co2_per_km, v.fossil_ref_source, v.fossil_ref_label = 144.0, 'catalog', 'ALFA ROMEO GIULIA'
+    db.session.commit()
+    row = db.session.get(Vehicle, v.id)
+    assert F.fossil_reference(row)['name'] == 'Alfa Romeo Giulia'
+    assert row.fossil_ref_label == 'ALFA ROMEO GIULIA'           # stored data unchanged
+    from services import ice_web
+    assert ice_web.ref_lines([row])[0]['label'] == 'Alfa Romeo Giulia'

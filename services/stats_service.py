@@ -816,6 +816,23 @@ def _co2_reference(vehicle_id, basis) -> dict:
             'km_per_kwh_own': False}
 
 
+# A gap this long between two charge days ends the "early island"; an
+# island of at most ISLAND_MAX_DAYS charge days is left off the axis.
+ISLAND_GAP_DAYS = 180
+ISLAND_MAX_DAYS = 2
+
+
+def _leading_island_end(days):
+    """First charge day after the gap that follows one or two stray early
+    charge days (``days`` ascending, distinct), else None."""
+    if len(days) <= ISLAND_MAX_DAYS:
+        return None
+    for i in range(1, ISLAND_MAX_DAYS + 1):
+        if (days[i] - days[i - 1]).days > ISLAND_GAP_DAYS:
+            return days[i]
+    return None
+
+
 def _co2_progress(vehicle_id, basis, today=None) -> dict:
     """Cumulative CO2 saving against a fuel car in finer steps than the
     month grid: one point per week while the history is at most a year old
@@ -832,6 +849,13 @@ def _co2_progress(vehicle_id, basis, today=None) -> dict:
         return {'step': 'week', 'labels': [], 'starts': [], 'ends': [], 'values': []}
     first = min(r[0] for r in rows)
     last = max(max(r[0] for r in rows), today)
+    # A stray old charge (a test or delivery charge long before the real
+    # use) would stretch the axis over years of empty points. The axis
+    # starts at the first charge after such a gap; the early charge still
+    # counts in the running sum, so the last point stays the total.
+    cut = _leading_island_end(sorted({r[0] for r in rows}))
+    if cut is not None:
+        first = cut
     weekly = (last - first).days <= 366
 
     def bucket(d):
@@ -845,7 +869,7 @@ def _co2_progress(vehicle_id, basis, today=None) -> dict:
     per_bucket = {}
     for d, vid, kwh, co2 in rows:
         km = (kwh or 0) * _km_per_kwh_of(vid, basis['per_vehicle'].get(vid))
-        key = bucket(d)
+        key = bucket(d) if d >= first else bucket(first)
         per_bucket[key] = per_bucket.get(key, 0.0) + km * _fossil_g_of(vid) / 1000.0 - (co2 or 0)
     labels, starts, ends, values, cum = [], [], [], [], 0.0
     b, end = bucket(first), bucket(last)
@@ -935,7 +959,11 @@ def get_chart_data(vehicle_id=None):
 
     # Break-even, honestly: what is left to make up, and — at the car's
     # average saving per km so far — roughly how many km that takes.
-    saved = cumulative_co2_savings[-1] if cumulative_co2_savings else 0.0
+    # One source for the curve and the text: the saved CO2 of the sentence
+    # under the chart IS the last point of the curve.
+    progress = _co2_progress(vehicle_id, basis)
+    saved = (progress['values'][-1] if progress['values']
+             else (cumulative_co2_savings[-1] if cumulative_co2_savings else 0.0))
     remaining = max(battery_production_co2 - saved, 0.0)
     _fossil_kg, km_powered = _fossil_equivalent(vehicle_id, basis,
                                                 _filter_by_vehicle(Charge.query, Charge, vehicle_id).all())
@@ -954,7 +982,6 @@ def get_chart_data(vehicle_id=None):
         'progress_pct': (round(saved / battery_production_co2 * 100, 1)
                          if battery_production_co2 > 0 else None),
     }
-    progress = _co2_progress(vehicle_id, basis)
     top = max(progress['values'] or [0.0])
     breakeven['target_in_range'] = bool(
         battery_production_co2 > 0 and top > 0 and battery_production_co2 <= 4 * top)
