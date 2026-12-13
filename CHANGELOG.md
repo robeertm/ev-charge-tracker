@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.266 (2026-12-13)
+
 ### Fixed
 
 - Driving log: the "GPS … ago" hint never shows negative minutes when a position timestamp lies slightly in the future (clamped to 0).
