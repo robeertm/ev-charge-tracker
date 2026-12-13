@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.269 (2026-12-13)
+
 ### Fixed
 
 - Chart axes never repeat a label any more: on a small axis (for example -3 to 2 kg of CO2 savings) the tick labels were rounded to whole numbers and read "2 kg, 2 kg, 1 kg, 1 kg …". The number of decimals now follows the tick step (CO2, cost, kilometre, consumption and vehicle-history charts on the dashboard and the report page).
