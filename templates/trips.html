@@ -13,6 +13,8 @@
 .marker-cluster-small, .marker-cluster-medium, .marker-cluster-large { width:44px !important; height:44px !important; }
 .marker-cluster > div { width:34px; height:34px; margin:5px; }
 .marker-cluster > div > span { line-height:34px; }
+/* v3.0.269: the count on a cluster bubble took the page text colour — light on light green in dark mode (1.04:1). Fixed dark text on the pale bubble. */
+.marker-cluster > div > span { color:#111827; font-weight:600; }
 /* Mobile-friendly trip edit modal. v3.0.62: footer-reachability fix
    for iOS Safari portrait mode.
    - modal-dialog-scrollable: body scrolls inside the dialog, footer

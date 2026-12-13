@@ -190,3 +190,10 @@ def test_chart_shrinks_with_the_window_and_gets_phone_labels(demo_app):
     assert c['css'] <= c['box'] + 1 and c['css'] < wide['css'], (wide, c)
     assert r['overflow'] <= 1, r
     assert c['font'] <= 10, c
+
+
+def test_cluster_bubble_count_has_its_own_dark_text_colour():
+    # the bubble is pale in both themes; the count must not inherit the (light) dark-mode text colour
+    with open(os.path.join(TEMPLATES, 'trips.html'), encoding='utf-8') as fh:
+        html = fh.read()
+    assert re.search(r"\.marker-cluster > div > span \{[^}]*color:\s*#111827", html)

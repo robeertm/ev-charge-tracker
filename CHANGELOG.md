@@ -5,6 +5,7 @@
 ### Fixed
 
 - Chart axes never repeat a label any more: on a small axis (for example -3 to 2 kg of CO2 savings) the tick labels were rounded to whole numbers and read "2 kg, 2 kg, 1 kg, 1 kg …". The number of decimals now follows the tick step (CO2, cost, kilometre, consumption and vehicle-history charts on the dashboard and the report page).
+- Driving log map: the count on a cluster bubble ("4", "2", "20") inherited the page text colour and was light on a pale green bubble in dark mode (about 1:1). It now uses a fixed dark text colour on the bubble.
 - Charts follow the window: a chart drawn on a wide window and then shown narrow (phone turned upright, window resized) kept its wide canvas and desktop-sized labels, so it stuck out of its card. Charts now resize on window and orientation changes and pick the phone label sizes, point sizes and tick counts for the width they have at that moment.
 
 ## v3.0.268 (2026-12-13)
