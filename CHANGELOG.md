@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## v3.0.273 (2026-12-14)
+
+- Chart picture test: scroll the chart to the middle of the screen (the fixed navigation bar covered its top edge)
+
 ## v3.0.272 (2026-12-14)
 
 ### Fixed
