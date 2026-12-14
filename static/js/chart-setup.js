@@ -30,11 +30,63 @@
  *  - Axis labels never repeat (v3.0.269): evAxisTick() takes the number of
  *    decimals from the tick step, so a -3 … 2 kg axis reads -3, -2.5, -2 …
  *    instead of "2 kg, 2 kg, 1 kg, 1 kg".
- *  - No animation for people who asked for reduced motion.
+ *  - No animation at all (v3.0.272). Chart.js draws an animated chart only
+ *    inside requestAnimationFrame callbacks. Measured in WebKit at a phone's
+ *    pixel density (3), cold start, screenshots as ground truth: with the
+ *    animation 6 of 6 loads showed broken dashboard charts (giant axis
+ *    labels, no line, or an empty card because the frames never came), with
+ *    it switched off 0 of 6. Without animation every draw happens right
+ *    away in the calling task and is correct. Same rule for every page.
+ *  - Chart canvases are plain (CPU) canvases: their 2D context is created with
+ *    willReadFrequently before Chart.js asks for it. With the GPU-backed
+ *    canvas, WebKit at DPR 3 showed a chart redrawn from a timer or frame
+ *    callback (window resized, phone turned, dark theme) three times too big
+ *    with no line, in the turn test; with the plain canvas it did not, and
+ *    0 in the repeated stand (tests/test_chart_axis_and_resize.py).
+ *  - A page restored from the back/forward cache redraws its charts once.
  *  - A line in a bar chart (average, consumption, trips) is drawn on top of
  *    the bars, not half hidden behind them, and its legend entry is a line
  *    instead of a grey box.
  */
+(function () {
+    'use strict';
+    // Three-label axis (top, middle, bottom) for the small SVG tiles: round
+    // numbers only, the middle one included, and a percent axis never above
+    // `cap` (100 %) or below 0. No Chart.js needed.
+    //   evNiceAxis(32, 90, 100)  -> {lo: 0, hi: 100}      (no "103 %")
+    //   evNiceAxis(122, 376)     -> {lo: 120, hi: 420}    (120 / 270 / 420)
+    var STEPS = [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8];
+    function decimals(v) {
+        for (var d = 0; d < 4; d++) if (Math.abs(v * Math.pow(10, d) - Math.round(v * Math.pow(10, d))) < 1e-6) return d;
+        return 4;
+    }
+    function niceBelow(v) {                              // 1, 2 or 5 x 10^k, not above v
+        var m = Math.pow(10, Math.floor(Math.log10(v))), f = v / m;
+        return (f >= 5 ? 5 : f >= 2 ? 2 : 1) * m;
+    }
+    window.evNiceAxis = function (min, max, cap) {
+        if (!isFinite(min) || !isFinite(max)) return {lo: 0, hi: 1, dec: 0};
+        if (max - min < 1e-9) { var w = Math.max(Math.abs(max) * 0.02, 1); min -= w; max += w; }
+        if (cap != null) { min = Math.max(0, min); max = Math.min(cap, max); }
+        var half = (max - min) / 2, mag = Math.pow(10, Math.floor(Math.log10(half))), lo = min, hi = max, s = half;
+        outer:
+        for (var m = mag; m <= mag * 100; m *= 10) {
+            for (var i = 0; i < STEPS.length; i++) {
+                s = STEPS[i] * m;
+                if (s < half - 1e-9) continue;
+                var g = niceBelow(s / 5);                // the bottom label sits on a round grid
+                lo = Math.floor(min / g + 1e-9) * g;
+                if (min >= 0 && lo < 0) lo = 0;
+                hi = lo + 2 * s;
+                if (cap != null && hi > cap) { hi = cap; lo = Math.max(0, cap - 2 * s); }
+                if (hi >= max - 1e-9 && lo <= min + 1e-9) break outer;
+            }
+        }
+        lo = +lo.toFixed(6); hi = +hi.toFixed(6);
+        return {lo: lo, hi: hi, dec: Math.max(decimals(lo), decimals(hi), decimals((lo + hi) / 2))};
+    };
+})();
+
 (function () {
     'use strict';
     if (!window.Chart) return;
@@ -48,7 +100,22 @@
     Chart.defaults.maintainAspectRatio = false;
     Chart.defaults.resizeDelay = 150;
     if (narrow) Chart.defaults.font.size = 10;
-    if (mq('(prefers-reduced-motion: reduce)')) Chart.defaults.animation = false;
+    // v3.0.272: never animate (see top). Pages must not switch it back on.
+    Chart.defaults.animation = false;
+    // v3.0.272: plain canvas for every chart (see top). The first getContext
+    // call fixes the options; Chart.js' own call then gets this context.
+    if (Chart.DomPlatform && Chart.DomPlatform.prototype.acquireContext) {
+        var acquire = Chart.DomPlatform.prototype.acquireContext;
+        Chart.DomPlatform.prototype.acquireContext = function (canvas, opts) {
+            try {
+                if (canvas && canvas.getContext && !canvas.__evCtx) {
+                    canvas.getContext('2d', {willReadFrequently: true});
+                    canvas.__evCtx = true;
+                }
+            } catch (e) { /* older browsers: plain getContext below */ }
+            return acquire.call(this, canvas, opts);
+        };
+    }
 
     function capFont(f) {
         if (f && typeof f === 'object' && typeof f.size === 'number' && f.size > CAP) f.size = CAP;
@@ -152,10 +219,25 @@
     }
     window.addEventListener('resize', followWindow);
     window.addEventListener('orientationchange', followWindow);
+    // back/forward cache (iOS: back swipe, app switch): draw once, synchronously
+    window.addEventListener('pageshow', function (e) {
+        if (!e.persisted) return;
+        Object.keys(Chart.instances).forEach(function (k) {
+            var c = Chart.instances[k];
+            c.stop();
+            c.resize();
+            c.render();
+        });
+    });
 
     Chart.register({
         id: 'evChartSetup',
-        beforeInit: function (chart) { referenceLines(chart.config); capOptions(chart.config.options); },
+        beforeInit: function (chart) {
+            referenceLines(chart.config);
+            capOptions(chart.config.options);
+            // a page config that asks for an animation gets none (see top)
+            if (chart.config.options) chart.config.options.animation = false;
+        },
         afterInit: function (chart) { if (io && chart.canvas) io.observe(chart.canvas); },
         afterDestroy: function (chart) { if (io && chart.canvas) io.unobserve(chart.canvas); }
     });

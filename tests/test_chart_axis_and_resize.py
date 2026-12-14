@@ -197,3 +197,185 @@ def test_cluster_bubble_count_has_its_own_dark_text_colour():
     with open(os.path.join(TEMPLATES, 'trips.html'), encoding='utf-8') as fh:
         html = fh.read()
     assert re.search(r"\.marker-cluster > div > span \{[^}]*color:\s*#111827", html)
+
+
+# ── Charts are drawn without animation (#3267) ──────────────────────────
+# Chart.js draws an animated chart only inside requestAnimationFrame callbacks.
+# A loading or busy WebKit at a phone's pixel density either never delivered
+# those frames (empty card, seen on a full-page photo at 1440) or drew them at
+# the wrong scale (axis labels three times too big, no line): 6 of 6 cold loads
+# broken with the animation, 0 of 6 without. These tests look at the PICTURE,
+# not at the chart's internal state, because the internal state was healthy
+# (bitmap = CSS x DPR, font 9) while the screen was wrong.
+
+def test_charts_never_animate():
+    with open(SETUP, encoding='utf-8') as fh:
+        js = fh.read()
+    assert 'Chart.defaults.animation = false;' in js
+    assert "if (mq('(prefers-reduced-motion: reduce)')) Chart.defaults.animation = false;" not in js
+    assert 'chart.config.options.animation = false' in js          # a page config cannot switch it back on
+    assert "addEventListener('pageshow'" in js                       # back/forward cache: draw once, now
+    # plain (CPU) canvas for every chart: the GPU canvas drew timer/frame redraws at DPR x DPR
+    assert "canvas.getContext('2d', {willReadFrequently: true})" in js
+    assert 'Chart.DomPlatform.prototype.acquireContext = function' in js
+    for name in sorted(os.listdir(TEMPLATES)):
+        if name.endswith('.html'):
+            with open(os.path.join(TEMPLATES, name), encoding='utf-8') as fh:
+                assert not re.search(r"animation\s*:\s*(true|\{)", fh.read()), name
+
+
+NICE_PROBE = r"""
+global.window = {matchMedia: () => ({matches: false, addEventListener() {}}), addEventListener() {}};
+require(process.argv[1]);
+const cases = [[32, 90, 100], [61, 103, 100], [95, 100, 100], [122, 376, null], [465, 909, null],
+               [0.1, 0.4, null], [-3, 2, null], [5, 5, null], [18000, 18950, null]];
+console.log(JSON.stringify(cases.map(([a, b, c]) => ({a, b, c, ...window.evNiceAxis(a, b, c)}))));
+"""
+
+
+@pytest.mark.skipif(not shutil.which('node'), reason='node not installed')
+def test_small_tile_axes_are_round_and_percent_stops_at_100():
+    import json
+    out = subprocess.run(['node', '-e', NICE_PROBE, SETUP], check=True, capture_output=True, text=True).stdout
+    for r in json.loads(out):
+        lo, hi, mid = r['lo'], r['hi'], (r['lo'] + r['hi']) / 2
+        assert lo <= min(r['a'], r['c'] or r['a']) + 1e-9 and hi >= min(r['b'], r['c'] or r['b']) - 1e-9, r
+        if r['c'] is not None:
+            assert hi <= 100 and lo >= 0, r                          # SoC never reads 103 %
+        if r['a'] >= 0:
+            assert lo >= 0, r
+        for v in (lo, mid, hi):                                      # every label a round number
+            assert abs(v * 10 ** r['dec'] - round(v * 10 ** r['dec'])) < 1e-6, r
+    by = {(r['a'], r['b']): (r['lo'], r['hi']) for r in json.loads(out)}
+    assert by[(32, 90)] == (30, 90)
+    assert by[(61, 103)][1] == 100
+    assert by[(122, 376)] == (120, 420)
+    assert by[(465, 909)] == (450, 950)
+
+
+def test_small_tiles_use_the_round_axis():
+    with open(os.path.join(TEMPLATES, 'dashboard.html'), encoding='utf-8') as fh:
+        html = fh.read()
+    assert 'evNiceAxis(' in html and "def.suf === ' %' ? 100 : null" in html
+    assert 'const pad = (hi - lo) * 0.06' not in html                  # the padding that produced 103 %
+    assert 'if (sc.max > 100) sc.max = 100' in html                     # fullscreen chart of a percent series
+
+
+CHART_IDS = ['chartMonthlyCost', 'chartCumulative', 'chartMonthlyKwh', 'chartMonthlyCo2', 'chartCumulativeCo2']
+
+PTS_JS = r"""(id) => { const c = document.getElementById(id); const ch = c && Chart.getChart(c); if (!ch) return null;
+  const r = c.getBoundingClientRect(), pts = [];
+  ch.data.datasets.forEach((d, i) => { const m = ch.getDatasetMeta(i); if (m.hidden) return;
+    (m.data || []).forEach(p => { if (!isFinite(p.x) || !isFinite(p.y)) return;
+      const bar = typeof p.base === 'number' && Math.abs(p.base - p.y) > 6;
+      if (typeof p.base === 'number' && !bar) return;
+      pts.push([p.x, bar ? (p.y + p.base) / 2 : p.y]); }); });
+  const y = ch.scales.y;
+  return {css: [r.width, r.height], pts: pts, left: ch.chartArea.left, top: ch.chartArea.top,
+          bottom: ch.chartArea.bottom, font: y.options.ticks.font.size}; }"""
+
+
+STABLE_JS = """() => Object.values(Chart.instances).every(ch => { const c = ch.canvas, r = c.getBoundingClientRect(),
+   box = c.parentElement.getBoundingClientRect();
+   return r.width === 0 || (Math.abs(ch.width - box.width) <= 1 && Math.abs(c.width - Math.floor(ch.width * devicePixelRatio)) <= 1); })"""
+
+
+def picture_check(page, cid):
+    """Screenshot of the canvas: (share of data points with ink, tallest y-label glyph run / expected)."""
+    import io
+    from collections import Counter
+    from PIL import Image
+    loc = page.locator('#' + cid)
+    loc.scroll_into_view_if_needed()
+    try:                                                               # the window settled: chart = box, bitmap = CSS x DPR
+        page.wait_for_function(STABLE_JS, timeout=60000, polling=250)
+    except Exception:
+        pass
+    page.wait_for_timeout(2000)                                        # >= 2 s after the chart is on screen
+    info = page.evaluate(PTS_JS, cid)
+    if not info or not info['pts']:
+        return None
+    img = Image.open(io.BytesIO(loc.screenshot())).convert('RGB')
+    w, h = img.size
+    px = img.load()
+    bg = Counter(px[x, y] for y in range(min(h, 6)) for x in range(0, w, 3)).most_common(1)[0][0]
+    inked = lambda p: abs(p[0] - bg[0]) + abs(p[1] - bg[1]) + abs(p[2] - bg[2]) > 90
+    sx, sy = w / info['css'][0], h / info['css'][1]
+    hit = 0
+    for x, y in info['pts']:
+        X, Y = int(x * sx), int(y * sy)
+        hit += any(inked(px[min(w - 1, max(0, X + dx)), min(h - 1, max(0, Y + dy))])
+                   for dy in range(-6, 7, 2) for dx in range(-6, 7, 2))
+    # y labels: column left of the chart area; the tallest run of inked rows is one label's height
+    x1 = max(1, int(info['left'] * sx) - 4)
+    rows = [any(inked(px[x, y]) for x in range(0, x1, 2)) for y in range(int(info['top'] * sy), min(h, int(info['bottom'] * sy)))]
+    run = best = 0
+    for r in rows:
+        run = run + 1 if r else 0
+        best = max(best, run)
+    res = hit / len(info['pts']), best / (info['font'] * sy)
+    out = os.environ.get('EV_CHART_SHOTS')
+    if out and (res[0] < 0.8 or res[1] > 1.6):
+        os.makedirs(out, exist_ok=True)
+        img.save(os.path.join(out, f'{cid}-{time.time():.0f}.png'))
+    return res
+
+
+def _cold_dashboard(p, base, theme, width=390):
+    b = _launch(p)
+    c = b.new_context(locale='de-DE', viewport={'width': width, 'height': 844 if width < 800 else 900},
+                      device_scale_factor=3, is_mobile=width < 800, has_touch=True)
+    c.route('**://*.tile.openstreetmap.org/**', lambda route: route.abort())
+    c.add_init_script("try{localStorage.setItem('ev_theme','%s')}catch(e){}" % theme)
+    page = c.new_page()
+    page.set_default_timeout(120000)
+    page.goto(base + '/', wait_until='domcontentloaded')
+    page.goto(base + '/', wait_until='load')
+    page.wait_for_function("() => window.Chart && Chart.getChart(document.getElementById('chartCumulativeCo2'))")
+    return b, page
+
+
+def _assert_pictures(page, tag):
+    bad = {}
+    for cid in CHART_IDS:
+        r = picture_check(page, cid)
+        if r is None:
+            continue
+        curve, label = r
+        if curve < 0.8 or label > 1.6:
+            bad[cid] = (round(curve, 2), round(label, 2))
+    assert not bad, (tag, bad)
+
+
+def test_cold_phone_loads_draw_every_chart_on_screen(demo_app):
+    """Repeated cold starts (fresh browser each), WebKit 390 at DPR 3: line visible, labels phone-sized.
+    EV_CHART_REPEAT=20 for the full stand; the default keeps the suite short."""
+    runs = int(os.environ.get('EV_CHART_REPEAT', '2'))
+    with sync_api.sync_playwright() as p:
+        for i in range(runs):
+            for theme in ('light', 'dark'):
+                b, page = _cold_dashboard(p, demo_app, theme)
+                try:
+                    _assert_pictures(page, f'load {i} {theme}')
+                    page.reload(wait_until='load')
+                    _assert_pictures(page, f'reload {i} {theme}')
+                    page.evaluate("() => document.getElementById('btnTheme').click()")
+                    _assert_pictures(page, f'theme switch {i} {theme}')
+                finally:
+                    b.close()
+
+
+def test_turned_and_restored_page_draws_every_chart_on_screen(demo_app):
+    with sync_api.sync_playwright() as p:
+        b, page = _cold_dashboard(p, demo_app, 'dark')
+        try:
+            page.set_viewport_size({'width': 1440, 'height': 900})
+            _assert_pictures(page, 'turned wide')
+            page.set_viewport_size({'width': 390, 'height': 844})
+            _assert_pictures(page, 'turned back')
+            page.goto(demo_app + '/settings', wait_until='load')
+            page.go_back(wait_until='load')
+            page.wait_for_function("() => window.Chart && Chart.getChart(document.getElementById('chartCumulativeCo2'))")
+            _assert_pictures(page, 'back')
+        finally:
+            b.close()

@@ -710,7 +710,9 @@
                     // v3.0.220: 24-hour clock and day.month — no "8PM" in a German page
                     x: { type: 'time', time: { displayFormats: { minute: 'HH:mm', hour: 'HH:mm', day: 'dd.MM.', week: 'dd.MM.', month: 'MM/yyyy', quarter: 'MM/yyyy' } },
                          ticks: { font: { size: isFull ? 12 : 9 }, maxTicksLimit: isFull ? 12 : 5 }, grid: { display: isFull } },
-                    y: { ticks: { font: { size: isFull ? 12 : 9 }, callback: evAxisTick((v, d) => fmt ? fmt(v, d) : v) }, grid: { display: true } },
+                    y: { ticks: { font: { size: isFull ? 12 : 9 }, callback: evAxisTick((v, d) => fmt ? fmt(v, d) : v) }, grid: { display: true },
+                         // percent (SoC, 12 V, SoH) never reads above 100 %, nothing below 0
+                         ...(opts.pct ? { afterDataLimits: sc => { if (sc.max > 100) sc.max = 100; if (sc.min < 0) sc.min = 0; } } : {}) },
                 }
             }
         };
@@ -718,7 +720,7 @@
 
     function buildChartConfig(def, ts, values, opts) {
         opts = opts || {};
-        const cfg = baseOpts(def.color, def.fmt, opts);
+        const cfg = baseOpts(def.color, def.fmt, Object.assign({}, opts, { pct: def.suf === ' %' }));
         // v3.0.155: the series arrive in km — length or rate per length
         if (def.conv) values = values.map(v => (v === null || v === undefined) ? v : U[def.conv](v, def.conv === 'd' ? 0 : 2));
         const data = pairs(ts, values);
@@ -814,14 +816,14 @@
         if (def.threshold) extra.push(def.threshold.value);
         let avg = null;
         if (def.withAvg && data.length >= 3) { avg = data.reduce((s, q) => s + q.y, 0) / data.length; extra.push(avg); }
-        let lo = Math.min(...data.map(q => q.y), ...extra), hi = Math.max(...data.map(q => q.y), ...extra);
-        if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
-        const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+        const ax = evNiceAxis(Math.min(...data.map(q => q.y), ...extra), Math.max(...data.map(q => q.y), ...extra),
+                              def.suf === ' %' ? 100 : null);
+        const lo = ax.lo, hi = ax.hi;
         const t0 = data[0].x.getTime(), t1 = data[data.length - 1].x.getTime(), span = Math.max(1, t1 - t0);
         const X = t => data.length === 1 ? 50 : (t - t0) / span * 100;
         const Y = v => (hi - v) / (hi - lo) * 100;
         const r2 = v => Math.round(v * 100) / 100;
-        const dec = (hi - lo) >= 10 ? 0 : 1;
+        const dec = ax.dec;
         const lbl = v => U.fmt(v, dec) + (def.suf || '');
 
         const ylab = document.createElement('div');
