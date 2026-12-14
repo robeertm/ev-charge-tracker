@@ -10,6 +10,10 @@
 - **Sparse history** of tyre pressure, 12 V voltage, the service target and the software version (`vehicle_extra_points`): a point only when the value moved noticeably and a minimum time has passed, never one row per poll. `GET /api/vehicle/extras` returns the picture of a car. The new tables are created by the app's own migration at start; nothing existing is changed.
 - A car whose source reports a charge limit now also fills the charge-limit tile and the read-only API's target value.
 
+### Fixed
+
+- Dashboard vehicle card at phone width: when the car's data source reported an error, the message was written into the refresh button, which squeezed the sync chip, the message and the live button into one cramped row (message on four lines, the live button cut off at the edge). The message now has its own full-width line below the buttons; the chip and buttons wrap instead of overflowing.
+
 ## v3.0.269 (2026-12-13)
 
 ### Fixed

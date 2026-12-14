@@ -240,3 +240,12 @@ def test_reminder_when_soon_or_due_and_progress_restarts_after_a_service():
     assert r['banner_due'][0]
     assert not r['fleet_cards'] and r['fleet_banner'], 'the fleet view shows reminders, not cards'
     assert r['tyre_low'] and r['tyre_low_page']
+
+
+def test_vehicle_error_has_its_own_line():
+    """The car's error text must not be written into the refresh button: it
+    squeezed the sync chip, the hint and the live button into one row at
+    phone width."""
+    html = open(os.path.join(os.path.dirname(__file__), '..', 'templates', 'dashboard.html'), encoding='utf-8').read()
+    assert 'id="vehicleError"' in html and 'id="vehicleErrorText"' in html
+    assert "activeBtn.innerHTML = '<i class=\"bi bi-exclamation-triangle\"></i> ' + d.error" not in html
