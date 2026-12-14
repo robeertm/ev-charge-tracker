@@ -286,7 +286,8 @@ def picture_check(page, cid):
     from collections import Counter
     from PIL import Image
     loc = page.locator('#' + cid)
-    loc.scroll_into_view_if_needed()
+    # to the middle of the screen: at the top edge the fixed navigation bar covers the chart
+    page.evaluate('(id) => document.getElementById(id).scrollIntoView({block: "center"})', cid)
     try:                                                               # the window settled: chart = box, bitmap = CSS x DPR
         page.wait_for_function(STABLE_JS, timeout=60000, polling=250)
     except Exception:
