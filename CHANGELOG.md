@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.272 (2026-12-14)
+
 ### Fixed
 
 - Dashboard, report and energy charts on phones (WebKit, pixel density 3) sometimes showed axis labels three times too big and no line, or stayed empty until scrolled. Two causes, both measured with screenshots of the screen, not the chart's internal state (which looked healthy): (1) Chart.js draws an animated chart only inside animation-frame callbacks, which a loading or busy browser delivers late or at the wrong scale; (2) the GPU-backed canvas drew a chart redrawn from a timer or frame callback (window resized, phone turned) at pixel density x pixel density. Charts now draw without animation, on a plain canvas, and once more when the page comes back from the back/forward cache. Measured on a phone-sized WebKit, cold start, the same ways before and after (load, reload, theme switch both ways, turned to wide and back, tab hidden and shown, back navigation): before, most checks failed; after, none.
