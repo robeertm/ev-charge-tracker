@@ -120,7 +120,7 @@
     <div class="card-body p-2">
         <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
             <span class="fw-bold small"><i class="bi bi-car-front"></i> <span id="vName">{{ car_model }}</span></span>
-            <span class="d-flex align-items-center gap-2">
+            <span class="d-flex align-items-center gap-2 flex-wrap">
                 <span id="syncHealthChip" class="badge rounded-pill bg-secondary"
                       style="font-size:0.65rem; cursor:pointer;"
                       data-bs-toggle="tooltip" data-bs-placement="bottom"
@@ -135,6 +135,12 @@
                     <i class="bi bi-broadcast"></i> {{ t('dash.live') }}
                 </button>
             </span>
+        </div>
+        {# The car's error text gets its own full-width line. It used to be
+           written into the refresh button, which squeezed the button, the
+           sync chip and the live button into one cramped row at phone width. #}
+        <div id="vehicleError" class="alert alert-info small py-1 px-2 mb-2" style="display:none" role="status">
+            <i class="bi bi-exclamation-triangle"></i> <span id="vehicleErrorText"></span>
         </div>
         {# All dashboard tiles in a single wrapping row. Each tile is
            gated by the brand's feature matrix — tiles the connector
@@ -406,6 +412,8 @@
         const activeBtn = force ? btnForce : btn;
         const origHtml = activeBtn.innerHTML;
         activeBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+        const errBox = document.getElementById('vehicleError');
+        if (errBox) errBox.style.display = 'none';
         try {
             const qs = [];
             if (force) qs.push('force=1');
@@ -422,7 +430,12 @@
                 }
             }
             const d = await r.json();
-            if (d.error) { activeBtn.innerHTML = '<i class="bi bi-exclamation-triangle"></i> ' + d.error; btn.disabled = false; btnForce.disabled = false; return; }
+            if (d.error) {
+                activeBtn.innerHTML = origHtml;
+                const et = document.getElementById('vehicleErrorText');
+                if (et && errBox) { et.textContent = d.error; errBox.style.display = ''; }
+                btn.disabled = false; btnForce.disabled = false; return;
+            }
             // Merge with cached data so null values don't blank out fields
             const prev = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
             for (const key in prev) {
