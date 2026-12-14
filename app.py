@@ -1404,6 +1404,40 @@ def _credential_fields_for_ui():
     return out
 
 
+def _extras_context(only_service=False):
+    """v3.0.270: the car's extra readings for the page in view. A single car
+    gets its cards, the fleet view only the service reminders. Nothing is
+    rendered for a source that delivers none of it."""
+    from models.database import Vehicle
+    from services.vehicle import extras as _vx
+    from services.vehicle import capabilities as _caps
+    out = {'vx': None, 'vx_span': {}, 'vx_banners': [], 'vx_only': 'service' if only_service else ''}
+    try:
+        picker = _active_vehicle_id()
+        if isinstance(picker, int):
+            ids = [picker]
+            vw = _vx.view(picker)
+        else:
+            ids = [v.id for v in Vehicle.query.filter_by(is_archived=False).order_by(Vehicle.id.asc()).all()]
+            vw = None
+        out['vx_banners'] = _vx.banners(ids)
+        if vw and only_service and not vw.get('service'):
+            vw = None
+        if vw:
+            names = [n for n, on in (('service', vw['service']), ('tyres', vw['tyres']),
+                                     ('charge', vw['charge'] or vw['aux'] or vw['battery_temp'] is not None
+                                      or vw['parked_kwh'] is not None),
+                                     ('system', vw['software'] or vw['data'])) if on]
+            per_lg = 4 if len(names) == 4 else 3
+            lg = _caps.grid_classes([1] * len(names), per_lg)
+            md = _caps.grid_classes([1] * len(names), 2)
+            out['vx_span'] = {n: f'col-12 col-md-{b} col-lg-{a}' for n, a, b in zip(names, lg, md)}
+            out['vx'] = vw
+    except Exception as e:
+        logger.warning(f"vehicle extras context failed ({type(e).__name__}: {e})")
+    return out
+
+
 def _dashboard_cards(brand, dash_vid, vid_filter, vehicle_history, last_gps):
     """Card selection of the dashboard (v3.0.220), in one place.
 
@@ -2177,6 +2211,11 @@ def _save_vehicle_sync(status, battery_kwh, raw_json='', vehicle_id=None):
     # and no row was written — for the read-only API. Never raises.
     from services.readonly_api import note_poll
     note_poll(vehicle_id, status)
+
+    # v3.0.270: extra readings (next service, tyres, software ...), where the
+    # source delivers any. Never raises.
+    from services.vehicle import extras as _vx
+    _vx.record(vehicle_id, status)
 
     # Retroactive GPS backfill: when the sync we just saved carries a
     # GPS fix whose own timestamp (``location_last_updated_at``) is in
@@ -5066,6 +5105,7 @@ def register_routes(app):
         except Exception as _ie:
             logger.debug(f"comparison car context failed: {_ie}")
         return render_template('dashboard.html',
+                               **_extras_context(),
                                ice_ref=_ice_ref, ice_hint=_ice_hint,
                                low_12v_threshold=_LOW12V,
                                dash_remote=_dash_remote,
@@ -7379,6 +7419,21 @@ def register_routes(app):
         except Exception as e:
             return jsonify({'error': str(e)}), 500
 
+    @app.route('/api/vehicle/extras')
+    def api_vehicle_extras():
+        """The extra readings of one car (next service, tyres, charge, software).
+        ``?vehicle_id=`` or the picked car; 404-free: an empty object when the
+        source delivers none."""
+        from services.vehicle import extras as _vx
+        raw = request.args.get('vehicle_id')
+        try:
+            vid = int(raw) if raw else _active_vehicle_id()
+        except (TypeError, ValueError):
+            return jsonify({'error': 'invalid vehicle_id'}), 400
+        if not isinstance(vid, int):
+            return jsonify({'extras': None})
+        return jsonify({'vehicle_id': vid, 'extras': _vx.view(vid)})
+
     @app.route('/api/stats')
     def api_stats():
         """The dashboard's summary figures, in km (never in the display unit).
@@ -9055,6 +9110,7 @@ def register_routes(app):
             current_odo = last_sync.odometer_km
 
         return render_template('maintenance.html',
+                               **_extras_context(only_service=True),
                                entries=list_entries(vehicle_id=_vid),
                                due_items=get_due_items(current_odo, vehicle_id=_vid),
                                summary=get_summary(vehicle_id=_vid),

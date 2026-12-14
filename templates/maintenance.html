@@ -16,6 +16,8 @@
     </button>
 </div>
 
+{% if not vx %}{% include '_vehicle_banner.html' %}{% endif %}
+{% if vx %}{% include '_vehicle_extras.html' %}{% endif %}
 {% if due_items %}
 <div class="card mb-3 border-warning">
     <div class="card-header bg-warning bg-opacity-25 fw-bold">

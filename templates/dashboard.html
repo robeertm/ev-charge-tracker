@@ -113,6 +113,7 @@
    for the charge statistics now sits further down and only replaces the
    KPI/stats section, not the car. #}
 
+{% include '_vehicle_banner.html' %}
 <!-- Fahrzeug Live Status -->
 {% if vehicle_configured %}
 <div class="card mb-3 border-info" id="vehicleLiveCard">
@@ -536,6 +537,7 @@
 })();
 </script>
 {% endif %}
+{% if vx %}{% include '_vehicle_extras.html' %}{% endif %}
 
 {# v3.0.220: energy of the car as its vendor reports it (capability
    energy_daily). One card per car in view that has a report. #}

@@ -481,6 +481,66 @@ def _observe(mem: dict, now: float, *, soc, odo, cur, speed, plug, real_charging
     return out
 
 
+# ── extra readings (v3.0.270): the source's entities -> services/vehicle/extras keys ──
+# One table per source. Exact entity names (after the prefix) of the XPENG
+# integration first; the wheel and temperature readers also take the usual
+# synonyms so a differently named setup still lands in the same slot.
+_PRESSURE_TO_KPA = {'kpa': 1.0, 'hpa': 0.1, 'bar': 100.0, 'mbar': 0.1, 'psi': 6.894757, 'pa': 0.001}
+_WHEEL_SIDES = {'front_left': 'fl', 'front_right': 'fr', 'rear_left': 'rl', 'rear_right': 'rr',
+                'left_front': 'fl', 'right_front': 'fr', 'left_rear': 'rl', 'right_rear': 'rr',
+                'vorne_links': 'fl', 'vorne_rechts': 'fr', 'hinten_links': 'rl',
+                'hinten_rechts': 'rr', 'fl': 'fl', 'fr': 'fr', 'rl': 'rl', 'rr': 'rr'}
+_BATT_TEMP_WORDS = ('battery_temperature', 'battery_temp', 'hv_temp', 'pack_temp',
+                    'batterietemperatur', 'akkutemperatur', 'bms_temperature')
+_NOT_BATT_TEMP = ('cabin', 'outside', 'ambient', 'target', 'set', 'coolant', 'motor')
+
+
+def _wheel_key(rest: str):
+    """``fl``/``fr``/``rl``/``rr`` for a tyre-pressure entity name, else None."""
+    if not (_has(rest, ('tyre', 'tire', 'reifen', 'reifendruck')) and
+            _has(rest, ('pressure', 'druck', 'reifendruck', 'psi', 'kpa', 'bar'))):
+        return None
+    for words, key in _WHEEL_SIDES.items():
+        if _seq(rest, (words,)):
+            return key
+    return None
+
+
+def _kpa(value, unit) -> Optional[float]:
+    v = _num(value)
+    if v is None:
+        return None
+    f = _PRESSURE_TO_KPA.get(str(unit or 'kpa').strip().lower())
+    if f is None:
+        return None
+    return v * f
+
+
+def _parse_maintenance(st) -> dict:
+    """The XPENG integration's ``next_maintenance``: state "325 days", attributes
+    ``next_date``, ``days_remaining``, ``km_remaining``, ``range_distance`` (km)
+    and ``range_days`` (the car's own pre-warning thresholds)."""
+    a = (st or {}).get('attributes') or {}
+    out = {}
+    days = _num(a.get('days_remaining'))
+    if days is None:
+        m = re.match(r'\s*(-?\d+)\s*(day|days|tag|tage)?\s*$', str((st or {}).get('state') or ''), re.I)
+        days = float(m.group(1)) if m else None
+    if days is not None:
+        out['service_days'] = days
+    km = _num(a.get('km_remaining'))
+    if km is not None:
+        out['service_km'] = km
+    nd = str(a.get('next_date') or '').strip()
+    if re.match(r'\d{4}-\d{2}-\d{2}', nd):
+        out['service_date'] = nd[:10]
+    if _num(a.get('range_distance')) is not None:
+        out['service_warn_km'] = _num(a.get('range_distance'))
+    if _num(a.get('range_days')) is not None:
+        out['service_warn_days'] = _num(a.get('range_days'))
+    return out
+
+
 class HomeAssistantConnector(VehicleConnector):
 
     # ── plumbing ──────────────────────────────────────────────────────
@@ -689,6 +749,72 @@ class HomeAssistantConnector(VehicleConnector):
                 take('lon', st)
         return roles
 
+    def map_extras(self, states: list, roles: dict) -> dict:
+        """Extra readings for ``services/vehicle/extras`` (see there for the keys).
+
+        Only what this car's entities actually say: a car without tyre sensors
+        yields no tyre keys, and the page shows no tyre card.
+        """
+        prefix = self._prefix()
+        v, u = self._val, self._unit
+        out: dict = {}
+        for st in states:
+            eid = st['entity_id']
+            domain, _, obj = eid.partition('.')
+            if domain != 'sensor':
+                continue
+            rest = obj[len(prefix):].strip('_') or obj
+            attrs = st.get('attributes') or {}
+            unit = u(st)
+            if rest == 'next_maintenance':
+                out.update(_parse_maintenance(st))
+                continue
+            val = v(st)
+            if val is None:
+                continue
+            wheel = _wheel_key(rest)
+            if wheel:
+                kpa = _kpa(val, unit)
+                if kpa is not None:
+                    out[f'tyre_{wheel}_kpa'] = kpa
+            elif rest in ('max_charge', 'charge_limit', 'target_soc') and str(unit or '%') == '%':
+                out['charge_limit_pct'] = _num(val)
+            elif rest in ('charge_time_remaining', 'time_to_full', 'remaining_charge_time'):
+                n = _num(val)
+                if n is not None:
+                    out['charge_remaining_min'] = n * 60 if str(unit or '').lower() in ('h', 'hr') else n
+            elif rest in ('charge_current_limit',) and str(unit or 'A').upper() == 'A':
+                out['charge_current_limit_a'] = _num(val)
+            elif rest == 'ota_update':
+                if attrs.get('current_version'):
+                    out['ota_version'] = attrs['current_version']
+                out['ota_status'] = val
+                au = str(attrs.get('auto_upgrade') or '').strip().lower()
+                if au in ('enabled', 'disabled', 'on', 'off'):
+                    out['ota_auto'] = au in ('enabled', 'on')
+            elif rest == 'ota_status' and 'ota_status' not in out:
+                out['ota_status'] = val
+            elif rest == 'xos_version' and 'ota_version' not in out:
+                out['ota_version'] = re.sub(r'^\s*xos\s+', '', str(val), flags=re.I)
+            elif rest == 'parked_consumption' and str(unit or 'kWh').lower() == 'kwh':
+                out['parked_kwh_today'] = _num(val)
+            elif str(unit or '') in ('°C', '°F') and _has(rest, _BATT_TEMP_WORDS) \
+                    and not _has(rest, _NOT_BATT_TEMP):
+                t = _num(val)
+                if t is not None:
+                    out['battery_temp_c'] = round((t - 32) * 5 / 9, 1) if unit == '°F' else t
+        aux = roles.get('aux_v')
+        if aux is not None and v(aux) is not None and str(u(aux) or '').lower() == 'v':
+            out['aux_v'] = _num(v(aux))
+        if roles.get('data_time'):
+            iso = _utc_iso(v(roles['data_time']))
+            if iso:
+                out['data_at'] = iso
+        creds = _is_on(v(roles.get('credentials_valid')))
+        if creds is not None:
+            out['credentials_valid'] = creds
+        return {k: x for k, x in out.items() if x is not None}
+
     def describe(self, roles: dict) -> str:
         names = [('soc', 'ha.role_soc'), ('odometer', 'ha.role_odometer'),
                  ('range', 'ha.role_range'), ('charging', 'ha.role_charging'),
@@ -732,7 +858,15 @@ class HomeAssistantConnector(VehicleConnector):
         roles = self.map_entities(states)
         if not roles.get('soc') and not roles.get('odometer'):
             raise HomeAssistantError('nothing', _t('ha.err_nothing_found', prefix=self._prefix()))
-        return self._to_status(roles)
+        status = self._to_status(roles)
+        try:
+            status.extras = self.map_extras(states, roles)
+            # the car's own charge limit also fills the tile that waits for it
+            if status.charge_limit_ac is None and status.extras.get('charge_limit_pct'):
+                status.charge_limit_ac = int(status.extras['charge_limit_pct'])
+        except Exception as e:                       # extras never break a poll
+            logger.warning(f"Home Assistant extras skipped: {type(e).__name__}: {e}")
+        return status
 
     # ── mapping ───────────────────────────────────────────────────────
     @staticmethod

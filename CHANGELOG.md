@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- **Car data beyond charge and range: next service, tyres, charge limit, software.** A data source can now deliver extra readings per car (`VehicleStatus.extras`, keys and units fixed in `services/vehicle/extras.py`). The Home Assistant connector maps the XPENG integration's entities onto them: the next service (days, kilometres, date, the car's own pre-warning of 60 days / 3000 km), the four tyre pressures (kPa, bar or psi), charge limit, remaining charge time and charge-current limit, software version and update state, parked consumption, and, where a setup has them, 12 V voltage and battery temperature. The mapping is one table per source: a car without such entities gets no card and no empty tile.
+- **Next service on the dashboard and the maintenance page**: "in N days · date", "N km to go · at X km", a progress bar and the state (on schedule / due soon / due). When a service is due or close there is a reminder at the top of the dashboard (also in the fleet view, per car) — inside the app only, nothing is sent. The progress restarts from the odometer at the moment the car moves its service target; until then it is counted from 0 km and from twelve months before the due date. The sparse history of service targets is listed once there is more than one.
+- **Cards for tyre pressure per wheel** (flagged below 2.0 bar or when the wheels differ by more than 35 kPa), **charge and battery** (charge limit, end of charge, current limit, 12 V, battery temperature, parked consumption) and **software and data** (version and since when, update state, age of the data, whether the source's sign-in is valid, the car's odometer against the last one entered by hand). All six languages, light and dark, 390 and 1440 px.
+- **Sparse history** of tyre pressure, 12 V voltage, the service target and the software version (`vehicle_extra_points`): a point only when the value moved noticeably and a minimum time has passed, never one row per poll. `GET /api/vehicle/extras` returns the picture of a car. The new tables are created by the app's own migration at start; nothing existing is changed.
+- A car whose source reports a charge limit now also fills the charge-limit tile and the read-only API's target value.
+
 ## v3.0.269 (2026-12-13)
 
 ### Fixed

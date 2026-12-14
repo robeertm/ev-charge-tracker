@@ -134,6 +134,11 @@ class VehicleStatus:
     # (aware or naive datetime, or an ISO string). None when the cloud does
     # not say. The parking hook's freshness gate reads it.
     location_last_updated_at: Optional[object] = None
+    # v3.0.270: extra readings beyond the core fields (next service, tyre
+    # pressures, 12 V voltage, software ...) as a flat dict of normalised
+    # values - the keys and units are fixed in ``services/vehicle/extras.KEYS``.
+    # A connector that has nothing of the kind leaves it empty.
+    extras: dict = field(default_factory=dict)
     timestamp: datetime = field(default_factory=datetime.utcnow)
     raw_data: dict = field(default_factory=dict)
 

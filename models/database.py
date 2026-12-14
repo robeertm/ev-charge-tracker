@@ -841,6 +841,35 @@ class VehicleSync(db.Model):
         return False
 
 
+class VehicleExtras(db.Model):
+    """The latest extra readings of one car (v3.0.270): next service, tyre
+    pressures, 12 V voltage, charge limit, software version ... — whatever the
+    car's data source delivers beyond the core sync fields. One row per car,
+    one JSON object; an unknown key is simply not shown. Written by
+    ``services/vehicle/extras.py``."""
+    __tablename__ = 'vehicle_extras'
+
+    id = db.Column(db.Integer, primary_key=True)
+    vehicle_id = db.Column(db.Integer, db.ForeignKey('vehicles.id'), unique=True, index=True)
+    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    data_json = db.Column(db.Text)
+
+
+class VehicleExtraPoint(db.Model):
+    """A sparse history point of one extra reading (tyre pressure, 12 V,
+    service target, software version). Only written when the value moved
+    noticeably and a minimum time has passed — never one row per poll."""
+    __tablename__ = 'vehicle_extra_points'
+
+    id = db.Column(db.Integer, primary_key=True)
+    vehicle_id = db.Column(db.Integer, db.ForeignKey('vehicles.id'), index=True, nullable=False)
+    key = db.Column(db.String(32), nullable=False, index=True)
+    timestamp = db.Column(db.DateTime, nullable=False, default=datetime.now, index=True)
+    value = db.Column(db.Float)
+    text = db.Column(db.String(80))
+    odometer_km = db.Column(db.Integer)
+
+
 class ThgQuota(db.Model):
     __tablename__ = 'thg_quotas'
 

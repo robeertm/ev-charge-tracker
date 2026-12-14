@@ -1,0 +1,10 @@
+{# v3.0.270: service reminder inside the app - no message goes out. #}
+{% for b in vx_banners or [] %}
+<div class="alert {% if b.state == 'due' %}alert-danger{% else %}alert-warning{% endif %} py-2 small d-flex align-items-start gap-2 vx-banner" role="status">
+  <i class="bi bi-tools mt-1"></i>
+  <span><strong>{{ b.name }}</strong> · {{ t('vx.banner_due' if b.state == 'due' else 'vx.banner_soon') }}
+    {%- if b.days is not none and b.days > 0 %} · {{ t('vx.days_left_one') if b.days == 1 else t('vx.days_left_other', days=b.days) }}{% endif %}
+    {%- if b.km is not none and b.km > 0 %} · {{ t('vx.km_left', km=num(b.km|dist(0), 0)) }}{% endif %}
+    · <a href="{{ url_for('maintenance_page') }}" class="alert-link">{{ t('vx.banner_link') }}</a></span>
+</div>
+{% endfor %}

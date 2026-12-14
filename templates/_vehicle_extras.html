@@ -1,0 +1,110 @@
+{# v3.0.270: extra readings of the car (next service, tyres, charge, software, data).
+   Rendered only for sections the car's data source delivers - never an empty card.
+   Context: vx (services.vehicle.extras.view), vx_span (section -> column classes),
+   optional vx_only ('service') to show just one section (maintenance page). #}
+{% macro vx_days(d) -%}
+{%- if d is none -%}{%- elif d < 0 -%}{{ t('vx.days_over_one') if d == -1 else t('vx.days_over_other', days=-d) }}
+{%- elif d == 0 -%}{{ t('vx.days_today') }}
+{%- else -%}{{ t('vx.days_left_one') if d == 1 else t('vx.days_left_other', days=d) }}{%- endif -%}
+{%- endmacro %}
+{% macro vx_ago(m) -%}
+{%- if m is none -%}{%- elif m < 90 -%}{{ t('vx.ago_min', n=m) }}
+{%- elif m < 2880 -%}{{ t('vx.ago_h', n=(m // 60)) }}
+{%- else -%}{{ t('vx.ago_d', n=(m // 1440)) }}{%- endif -%}
+{%- endmacro %}
+{% set _sv = vx.service %}
+{% set _show = vx_only or '' %}
+<div class="row g-3 mb-3 vx-row" id="vehicleExtras">
+{% if _sv and (not _show or _show == 'service') %}
+<div class="{{ vx_span.service if vx_span and not _show else 'col-12' }}" id="vxService">
+  <div class="card h-100 {% if _sv.state == 'due' %}border-danger{% elif _sv.state == 'soon' %}border-warning{% endif %}">
+    <div class="card-body p-3">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <h6 class="mb-0"><i class="bi bi-tools"></i> {{ t('vx.service_title') }}</h6>
+        <span class="badge {% if _sv.state == 'due' %}bg-danger{% elif _sv.state == 'soon' %}bg-warning text-dark{% else %}bg-success{% endif %}">{{ t('vx.state_' + _sv.state) }}</span>
+      </div>
+      <div class="{% if _show %}row g-3 align-items-center{% endif %}">
+      <div class="{% if _show %}col-12 col-md-4{% endif %}">
+      {% if _sv.days is not none %}<div class="fs-5 fw-bold">{{ vx_days(_sv.days) }}</div>{% endif %}
+      {% if _sv.due_date %}<div class="small text-muted">{{ t('vx.due_on', date=_sv.due_date) }}</div>{% endif %}
+      {% if _sv.km is not none %}
+      <div class="mt-2 fw-semibold">{% if _sv.km < 0 %}{{ t('vx.km_over', km=num((-_sv.km)|dist(0), 0)) }}{% else %}{{ t('vx.km_left', km=num(_sv.km|dist(0), 0)) }}{% endif %}</div>
+      {% if _sv.due_km is not none %}<div class="small text-muted">{{ t('vx.due_at_km', km=num(_sv.due_km|dist(0), 0)) }}</div>{% endif %}
+      {% endif %}
+      </div>
+      <div class="{% if _show %}col-12 col-md-8{% endif %}">
+      {% if _sv.percent is not none %}
+      <div class="progress {% if not _show %}mt-3{% endif %}" style="height:8px" role="progressbar" aria-valuenow="{{ _sv.percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="{{ t('vx.service_title') }}">
+        <div class="progress-bar {% if _sv.state == 'due' %}bg-danger{% elif _sv.state == 'soon' %}bg-warning{% else %}bg-success{% endif %}" style="width:{{ _sv.percent }}%"></div>
+      </div>
+      <div class="small text-muted mt-1">{{ t('vx.interval_used', pct=_sv.percent) }}</div>
+      {% endif %}
+      </div>
+      </div>
+      {% if _sv.history %}
+      <div class="small mt-3 pt-2 border-top">
+        <div class="fw-semibold mb-1">{{ t('vx.history_title') }}</div>
+        {% for h in _sv.history[:4] %}
+        <div class="d-flex justify-content-between gap-2"><span>{{ t('vx.history_row', km=num(h.target_km|dist(0), 0)) }}</span><span class="text-muted">{{ h.at }}</span></div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
+{% if not _show %}
+{% if vx.tyres %}
+<div class="{{ vx_span.tyres }}" id="vxTyres">
+  <div class="card h-100 {% if vx.tyres.any_low %}border-danger{% elif vx.tyres.uneven %}border-warning{% endif %}">
+    <div class="card-body p-3">
+      <h6 class="mb-2"><i class="bi bi-circle"></i> {{ t('vx.tyres_title') }}</h6>
+      <div class="row row-cols-2 g-2 text-center">
+        {% for w in ('fl', 'fr', 'rl', 'rr') %}{% set x = vx.tyres.wheels[w] %}
+        <div class="col"><div class="border rounded p-2 h-100 {% if x and x.low %}border-danger{% elif x and x.off %}border-warning{% endif %}">
+          <div class="small text-muted">{{ t('vx.wheel_' + w) }}</div>
+          <div class="fw-bold fs-5">{% if x %}{{ num(x.bar, 2) }}<span class="small fw-normal"> bar</span>{% else %}–{% endif %}</div>
+        </div></div>
+        {% endfor %}
+      </div>
+      <div class="small mt-2 {% if vx.tyres.any_low %}text-danger{% elif vx.tyres.uneven %}text-warning-emphasis{% else %}text-muted{% endif %}">
+        {% if vx.tyres.any_low %}<i class="bi bi-exclamation-triangle"></i> {{ t('vx.tyre_low') }}{% elif vx.tyres.uneven %}<i class="bi bi-exclamation-circle"></i> {{ t('vx.tyre_uneven') }}{% else %}<i class="bi bi-check-circle"></i> {{ t('vx.tyres_ok') }}{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% if vx.charge or vx.aux or vx.battery_temp is not none or vx.parked_kwh is not none %}
+<div class="{{ vx_span.charge }}" id="vxCharge">
+  <div class="card h-100"><div class="card-body p-3">
+    <h6 class="mb-2"><i class="bi bi-battery-charging"></i> {{ t('vx.charge_title') }}</h6>
+    <dl class="row mb-0 small vx-dl">
+      {% if vx.charge and vx.charge.limit_pct %}<dt class="col-7 fw-normal text-muted">{{ t('vx.charge_limit') }}</dt><dd class="col-5 text-end fw-semibold mb-1">{{ vx.charge.limit_pct }} %</dd>{% endif %}
+      {% if vx.charge and vx.charge.end %}<dt class="col-7 fw-normal text-muted">{{ t('vx.charge_end') }}</dt><dd class="col-5 text-end fw-semibold mb-1">{{ vx.charge.end }}</dd>{% endif %}
+      {% if vx.charge and vx.charge.current_limit_a %}<dt class="col-7 fw-normal text-muted">{{ t('vx.charge_current') }}</dt><dd class="col-5 text-end fw-semibold mb-1">{{ vx.charge.current_limit_a }} A</dd>{% endif %}
+      {% if vx.aux %}<dt class="col-7 fw-normal text-muted">{{ t('vx.aux') }}</dt><dd class="col-5 text-end fw-semibold mb-1 {% if vx.aux.low %}text-danger{% endif %}">{{ num(vx.aux.volts, 1) }} V</dd>{% endif %}
+      {% if vx.battery_temp is not none %}<dt class="col-7 fw-normal text-muted">{{ t('vx.batt_temp') }}</dt><dd class="col-5 text-end fw-semibold mb-1">{{ num(vx.battery_temp, 1) }} °C</dd>{% endif %}
+      {% if vx.parked_kwh is not none %}<dt class="col-7 fw-normal text-muted">{{ t('vx.parked') }}</dt><dd class="col-5 text-end fw-semibold mb-1">{{ num(vx.parked_kwh, 1) }} kWh</dd>{% endif %}
+    </dl>
+  </div></div>
+</div>
+{% endif %}
+{% if vx.software or vx.data %}
+<div class="{{ vx_span.system }}" id="vxSystem">
+  <div class="card h-100"><div class="card-body p-3">
+    <h6 class="mb-2"><i class="bi bi-cpu"></i> {{ t('vx.system_title') }}</h6>
+    <dl class="row mb-0 small vx-dl">
+      {% if vx.software and vx.software.version %}<dt class="col-7 fw-normal text-muted">{{ t('vx.sw_version') }}</dt><dd class="col-5 text-end fw-semibold mb-1">{{ vx.software.version }}</dd>{% endif %}
+      {% if vx.software and vx.software.since %}<dt class="col-7 fw-normal text-muted">{{ t('vx.sw_since') }}</dt><dd class="col-5 text-end mb-1">{{ vx.software.since }}</dd>{% endif %}
+      {% if vx.software and vx.software.status_key %}<dt class="col-7 fw-normal text-muted">{{ t('vx.sw_status') }}</dt><dd class="col-5 text-end mb-1">{{ t(vx.software.status_key) }}</dd>{% endif %}
+      {% if vx.software and vx.software.auto is not none %}<dt class="col-7 fw-normal text-muted">{{ t('vx.sw_auto') }}</dt><dd class="col-5 text-end mb-1">{{ t('vx.on') if vx.software.auto else t('vx.off') }}</dd>{% endif %}
+      {% if vx.data and vx.data.age_min is not none %}<dt class="col-7 fw-normal text-muted">{{ t('vx.data_age') }}</dt><dd class="col-5 text-end mb-1 {% if vx.data.stale %}text-danger{% endif %}">{{ vx_ago(vx.data.age_min) }}</dd>{% endif %}
+      {% if vx.data and vx.data.creds_ok is not none %}<dt class="col-7 fw-normal text-muted">{{ t('vx.creds') }}</dt><dd class="col-5 text-end mb-1 {% if not vx.data.creds_ok %}text-danger{% endif %}">{{ t('vx.creds_ok') if vx.data.creds_ok else t('vx.creds_bad') }}</dd>{% endif %}
+      {% if vx.data and vx.data.odometer is not none %}<dt class="col-7 fw-normal text-muted">{{ t('vx.odo_title') }}</dt><dd class="col-5 text-end fw-semibold mb-1">{{ num(vx.data.odometer|dist(0), 0) }} {{ dist_unit() }}</dd>{% endif %}
+      {% if vx.data and vx.data.entered %}<dt class="col-12 fw-normal text-muted">{{ t('vx.odo_entered', km=num(vx.data.entered.km|dist(0), 0), date=vx.data.entered.date) }}{% if vx.data.entered.diff %} · {{ t('vx.odo_diff', km=num(vx.data.entered.diff|dist(0), 0)) }}{% endif %}</dt>{% endif %}
+    </dl>
+  </div></div>
+</div>
+{% endif %}
+{% endif %}
+</div>

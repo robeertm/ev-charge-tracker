@@ -107,6 +107,10 @@ with the period before, a month-by-month table, the daily log and CSV export.*
 ![Maintenance](docs/screenshots/maintenance.png)
 *Inspections, tyres, parts — with cost and a reminder by date or by odometer.*
 
+### Car data: next service, tyres, software
+![Next service, tyre pressure, charge limit and software of the car](docs/screenshots/vehicle-extras.png)
+*For cars whose data source delivers more than charge and range (for example a car read through Home Assistant): when the next service is due, in days and kilometres with a progress bar; tyre pressure per wheel; charge limit, estimated end of charge, 12 V voltage and battery temperature where the car reports them; software version and update state; how fresh the data is and whether it matches the last odometer entered by hand. The cards appear only for the readings a car actually delivers, a reminder shows in the app when a service is due or close (nothing is sent anywhere), and tyre pressure, 12 V voltage, the service target and the software version are kept as a sparse history.*
+
 ### Discounts
 ![Discounts](docs/screenshots/discounts.png)
 *Vouchers, credit, free kWh, percentage coupons and points of your charging
@@ -246,6 +250,7 @@ never mix with a real history.
 
 ### Maintenance log / Wartungs-Logbuch
 - **`/maintenance` page** — track inspections, tires, brakes, wipers, 12V battery, cabin filter, MOT/TUEV with date, odometer, cost and notes
+- **The car's own service date** — when the car's data source reports when the next service is due (days, kilometres, the car's own pre-warning), the maintenance page and the dashboard show it with a progress bar and a reminder in the app; the sparse history of the service target tells when a service was done
 - **Smart reminders** — entries can have a `next_due_km` and/or `next_due_date`; due-soon / overdue banner with sensible defaults per item type (e.g. inspection = 12 months / 30 000 km)
 
 ### Analytics
