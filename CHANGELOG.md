@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.270 (2026-12-14)
+
 ### Added
 
 - **Car data beyond charge and range: next service, tyres, charge limit, software.** A data source can now deliver extra readings per car (`VehicleStatus.extras`, keys and units fixed in `services/vehicle/extras.py`). The Home Assistant connector maps the XPENG integration's entities onto them: the next service (days, kilometres, date, the car's own pre-warning of 60 days / 3000 km), the four tyre pressures (kPa, bar or psi), charge limit, remaining charge time and charge-current limit, software version and update state, parked consumption, and, where a setup has them, 12 V voltage and battery temperature. The mapping is one table per source: a car without such entities gets no card and no empty tile.
