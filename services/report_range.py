@@ -540,6 +540,7 @@ def build_report(start: date, end: date, lang: str = 'de',
         all_trips = []
     range_start_dt = datetime.combine(start, datetime.min.time())
     range_end_dt = datetime.combine(end, datetime.max.time())
+    feed_in_range = []     # trip-log rows inside the window (used when VehicleTrip is empty)
     for tr in all_trips:
         from_obj = tr.get('from') or {}
         ts_s = from_obj.get('departed_at')
@@ -554,10 +555,18 @@ def build_report(start: date, end: date, lang: str = 'de',
         idx = _bucket_index(ts.date())
         if idx < 0:
             continue
+        feed_in_range.append((tr, ts, idx))
         kwh = tr.get('regen_kwh') or 0
         if kwh > 0:
             buck_regen[idx] += kwh
     total_regen = sum(buck_regen)
+    # Cars whose trips live only in the driving log (no VehicleTrip rows, e.g. a
+    # connector without its own trip feed) used to show "0 trips" here while
+    # the driving log listed them: count the log rows instead.
+    if not trips and feed_in_range:
+        count_trips = len(feed_in_range)
+        for _tr, _ts, _i in feed_in_range:
+            buck_trips[_i] += 1
 
     # ── Price development (per-charge avg EUR/kWh over time) ───────
     # v2.28.65: include zero-priced charges (PV self-consumption) so
@@ -586,7 +595,13 @@ def build_report(start: date, end: date, lang: str = 'de',
 
     # ── Biggest / fastest / longest (highlights for the window) ────
     def _longest_trip():
-        if not trips: return None
+        if not trips:
+            with_km = [(tr, ts) for tr, ts, _i in feed_in_range if tr.get('km')]
+            if not with_km:
+                return None
+            tr, ts = max(with_km, key=lambda x: _safe(x[0].get('km')))
+            return {'date': ts.date().isoformat(), 'km': round(_safe(tr.get('km')), 1),
+                    'drive_min': None, 'max_speed': None}
         t = max(trips, key=lambda x: _safe(x.distance_km))
         return {'date': t.trip_date.isoformat(), 'km': round(_safe(t.distance_km), 1),
                 'drive_min': t.drive_minutes, 'max_speed': t.max_speed_kmh}

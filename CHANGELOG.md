@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- Report: a car whose trips exist only in the driving log no longer shows "0 trips" and no longest trip; the report counts the driving-log rows in the selected period
 - Dark theme: chart axis and tick text on the report and dashboard use a lighter grey (the Chart.js default was about 2.9:1 on the dark cards)
 - Maintenance log: "70 d overdue" no longer breaks between the number and its unit on narrow screens (non-breaking space in the due/overdue day texts, all six languages)
 
