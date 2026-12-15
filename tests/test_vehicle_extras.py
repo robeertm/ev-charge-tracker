@@ -172,7 +172,7 @@ def pages(vid):
 
 dash, maint = pages(aid)
 res['dash_cards'] = [i for i in ('vxService', 'vxTyres', 'vxCharge', 'vxSystem') if 'id="%%s"' %% i in dash]
-res['dash_has_dates'] = '04.11.' in dash and 'bar' in dash
+res['dash_has_dates'] = (today + timedelta(days=325)).strftime('%%d.%%m.') in dash and 'bar' in dash
 res['maint_service_only'] = ['id="vxService"' in maint, 'id="vxTyres"' in maint]
 res['dash_banner'] = 'vx-banner' in dash
 d2, m2 = pages(bid)
