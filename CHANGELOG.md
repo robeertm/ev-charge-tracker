@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.275 (2026-12-15)
+
 - Vehicle extras page test: the expected service date follows today's date instead of a fixed day (it failed from the day after it was written)
 
 ## v3.0.274 (2026-12-15)
