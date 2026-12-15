@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Dark theme: chart axis and tick text on the report and dashboard use a lighter grey (the Chart.js default was about 2.9:1 on the dark cards)
+- Maintenance log: "70 d overdue" no longer breaks between the number and its unit on narrow screens (non-breaking space in the due/overdue day texts, all six languages)
+
 ## v3.0.273 (2026-12-14)
 
 - Chart picture test: scroll the chart to the middle of the screen (the fixed navigation bar covered its top edge)

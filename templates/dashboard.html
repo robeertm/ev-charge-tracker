@@ -1612,6 +1612,9 @@ const mobileLegend = { display: true, position: 'bottom', labels: { font: { size
 Chart.defaults.maintainAspectRatio = false;
 Chart.defaults.responsive = true;
 
+// axis and tick text on the dark theme (Chart.js default #666 is ~2.9:1 on the dark card)
+if (document.documentElement.getAttribute('data-bs-theme') === 'dark') Chart.defaults.color = '#adb5bd';
+
 // ── Expandable-chart helpers ────────────────────────────────────────────
 // Each non-vehicle chart on this page is clickable to open a fullscreen
 // modal. We stash a deep-clone of the original config so we can spin up
