@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.274 (2026-12-15)
+
 ### Fixed
 
 - Report: a car whose trips exist only in the driving log no longer shows "0 trips" and no longest trip; the report counts the driving-log rows in the selected period
