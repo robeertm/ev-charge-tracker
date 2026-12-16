@@ -85,6 +85,52 @@ def since_for(last_ts, info=None):
     if settle_min < 0:
         settle_min = DEFAULT_SETTLE_MIN
     return max(0, int(last_ts) - settle_min * 60 - SINCE_OVERLAP_GRACE_S)
+
+
+#: For this many days a reading that is still open — and a home charge that
+#: never got one — keeps being asked about on every routine poll.
+NACHFRAGE_TAGE = 3
+
+
+def nachfrage_seit(now_ts=None):
+    """How far back a routine poll must reach so that nothing unsettled of
+    the last ``NACHFRAGE_TAGE`` days drops out of its window — or None.
+
+    🔴 16.12.2026. ``since_for`` only reaches an hour and a bit behind the last
+    poll. A reading refused as incomplete (``conflict``) or still unmatched
+    was therefore never asked about again once its end slid out of that
+    window: the analyzer later had the complete answer and nobody asked for
+    it ("new 0, updated 0" all day long — the same quiet as on 15.09.). Two
+    kinds of unsettled thing count:
+
+    * an open reading (anything not matched) that ended in the window;
+    * an AC charge of a car bound to the wallbox, without a reading, from the
+      window — its reading may come late (the analyzer withholds a charge
+      whose start it does not have yet) and must not be lost then.
+    """
+    from models.database import Charge, WallboxCharge
+    now_ts = int(now_ts or time.time())
+    grenze = now_ts - NACHFRAGE_TAGE * 86400
+    starts = []
+    for wc in (WallboxCharge.query
+               .filter(WallboxCharge.match_state != 'matched',
+                       WallboxCharge.end_ts >= grenze).all()):
+        starts.append(int(wc.start_ts or wc.end_ts))
+    vids = [v.id for v in linked_vehicles()]
+    if vids:
+        ab = datetime.fromtimestamp(grenze).date()
+        for c in (Charge.query
+                  .filter(Charge.vehicle_id.in_(vids),
+                          Charge.wallbox_charge_id.is_(None),
+                          Charge.date >= ab).all()):
+            if (c.charge_type or 'AC').upper() == 'DC':
+                continue
+            cs, _ = charge_window(c)
+            if cs is not None:
+                starts.append(max(grenze, int(cs.timestamp())))
+    if not starts:
+        return None
+    return max(0, min(starts) - SINCE_OVERLAP_GRACE_S)
 # What the analyzer's link will hand out in one request.
 MAX_DAYS = 400
 
@@ -299,6 +345,32 @@ def store_charges(payload):
                 # orphaned. Counted once, below.
                 row = zwilling
                 row.source_id = sid
+        if row is None and ende > 0 and anfang > 0:
+            # 🔴 16.12.2026: the same charge with a DIFFERENT start. The
+            # analyzer answered about one charge first without its head
+            # (19:57:21–23:38:27, 25.3 kWh — the first two hours were in
+            # neither its database nor its live buffer yet) and a day later
+            # completely (18:10:00–23:38:00, 35.98 kWh). Start 107 min apart,
+            # end 27 s apart: no twin by either rule above, so the complete
+            # answer would have become a second row beside the refused one.
+            art, alt = _umfasst(dev, anfang, ende, _f(c.get('energy_kwh')))
+            if art == 'ersetzen':
+                logger.info('Wallbox link: reading %s (%s kWh, %s) is the same '
+                            'charge told completely (%.3f kWh) — taken over',
+                            alt.id, alt.energy_kwh, alt.match_state,
+                            float(c.get('energy_kwh') or 0))
+                row = alt
+                row.source_id = sid
+                # Re-decided from scratch on this pass: the refusal was about
+                # the numbers that are being replaced.
+                row.match_state = 'unmatched'
+                row.match_note = None
+            elif art == 'gebucht':
+                # A charge is filed on this one already, and this answer adds
+                # nothing to it — the same charge said again, not a new one.
+                alt.fetched_at = datetime.now()
+                upd += 1
+                continue
         if row is None:
             row = WallboxCharge(device_key=dev, source_id=sid,
                                 match_state='unmatched')
@@ -361,6 +433,48 @@ def _zwillinge(device_key, start_ts, end_ts):
         WallboxCharge.end_ts == end_ts,
         and_(WallboxCharge.start_ts.between(start_ts - g, start_ts + g),
              WallboxCharge.end_ts.between(end_ts - g, end_ts + g))))
+
+
+def _umfasst(device_key, start_ts, end_ts, energy_kwh):
+    """Is a new answer one charge we already hold, with other bounds?
+
+    Returns ``(art, row)``:
+
+    * ``('ersetzen', row)`` — exactly one reading of this device meets the new
+      window, it is still open (unmatched, ambiguous or refused as
+      incomplete), one of the two windows lies inside the other, and the new
+      answer carries MORE energy. The fuller answer takes the row over.
+    * ``('gebucht', row)`` — the one reading it meets is matched, lies
+      inside/around it the same way, and the new answer brings no more
+      energy: nothing to file.
+    * ``(None, None)`` — anything else, decided as before.
+
+    🔴 "Exactly one" is what keeps two real charges two. A reading that
+    spans several sessions (one reading over three charges, 64 kWh, has
+    happened) overlaps more than one row and never replaces a single one;
+    and two charges a few minutes apart do not lie inside each other.
+    """
+    treffer = _ueberlappend(device_key, start_ts, end_ts).all()
+    if len(treffer) != 1:
+        return None, None
+    alt = treffer[0]
+    if not alt.start_ts or not alt.end_ts:
+        return None, None
+
+    class _W:
+        pass
+    neu = _W()
+    neu.start_ts, neu.end_ts = start_ts, end_ts
+    if not (_liegt_in(alt, neu) or _liegt_in(neu, alt)):
+        return None, None
+    e_neu = float(energy_kwh or 0)
+    e_alt = float(alt.energy_kwh or 0)
+    if alt.match_state == 'matched':
+        return (('gebucht', alt) if energy_kwh is None or e_neu <= e_alt
+                else (None, None))
+    if energy_kwh is not None and e_neu > e_alt:
+        return 'ersetzen', alt
+    return None, None
 
 
 def _gleiche_grenzen(a, b):
@@ -502,7 +616,10 @@ def _ist_verworfen(device_key, source_id, end_ts):
     q = DiscardedReading.query.filter(DiscardedReading.device_key == device_key)
     if q.filter(DiscardedReading.source_id == source_id).first() is not None:
         return True
-    if end_ts and q.filter(DiscardedReading.end_ts == end_ts).first() is not None:
+    # 16.12.2026: to the second is not enough — the same end comes back from
+    # the analyzer's minute data rounded (23:38:27 → 23:38:00).
+    if end_ts and q.filter(DiscardedReading.end_ts.between(
+            int(end_ts) - TEIL_RAND_S, int(end_ts) + TEIL_RAND_S)).first() is not None:
         return True
     return False
 
@@ -1903,6 +2020,23 @@ def aus_der_messung_anlegen(wc, vehicles, cfg, specs=None):
     return _ladung_aus_messung_bauen(wc, v, energie, beleg, danach), beleg
 
 
+#: Match note of a reading that arrived after its entry was confirmed by hand.
+BESTAETIGT_NOTIZ = ('arrived after the entry was confirmed by hand — linked, '
+                    'figures not taken over')
+
+
+def von_hand_bestaetigt(charge):
+    """Did a person confirm this auto-detected entry in the edit form?
+
+    Saving the form turns the app's "please check" note into the confirmed
+    one and clears the flag (app.py, edit route). Whatever the entry holds
+    after that is the person's word — a late reading must not overwrite it
+    unasked."""
+    from services.charge_kind import CONFIRMED_NOTE
+    return (not charge.needs_review
+            and (charge.notes or '').strip() == CONFIRMED_NOTE)
+
+
 def match_all(cfg=None, device_key='', specs=None, pv_co2=None):
     """Re-decide every reading that is not settled yet. Returns a tally.
 
@@ -1963,7 +2097,17 @@ def match_all(cfg=None, device_key='', specs=None, pv_co2=None):
             wc.match_delta_s = int(abs((cs - datetime.fromtimestamp(wc.start_ts))
                                        .total_seconds()))
             charge.wallbox_charge_id = wc.id
-            if _apply_wanted(cfg['apply_mode'], charge):
+            if wc.applied_at is None and von_hand_bestaetigt(charge):
+                # 🔴 16.12.2026: the reading came after a person had already
+                # confirmed (and possibly corrected) the entry. Linked — the
+                # curve and the measured figures are there to see — but the
+                # entry keeps what the person saved. Recorded like an undo,
+                # so the catch-up below does not take it over either; one
+                # POST to /api/wallbox/charge/<id>/apply does.
+                wc.undone_at = datetime.now()
+                wc.match_note = BESTAETIGT_NOTIZ
+                tally['held'] = tally.get('held', 0) + 1
+            elif _apply_wanted(cfg['apply_mode'], charge):
                 apply_measurement(wc, charge, bk, eff, pv_co2)
                 tally['applied'] += 1
         else:
@@ -2008,7 +2152,11 @@ def sync(app, days=None, full=False, specs=None, pv_co2=None):
                 if full or not last_ts or (time.time() - last_ts) > cfg['backfill_days'] * 86400:
                     payload = fetch_charges(cfg, days=cfg['backfill_days'])
                 else:
-                    payload = fetch_charges(cfg, since_ts=since_for(last_ts, info))
+                    seit = since_for(last_ts, info)
+                    offen = nachfrage_seit()
+                    if offen is not None and offen < seit:
+                        seit = offen
+                    payload = fetch_charges(cfg, since_ts=seit)
             else:
                 payload = fetch_charges(cfg, days=int(days))
             neu, upd = store_charges(payload)
@@ -2025,7 +2173,7 @@ def sync(app, days=None, full=False, specs=None, pv_co2=None):
             res.update({k: tally.get(k, 0)
                         for k in ('matched', 'ambiguous', 'unmatched',
                                   'conflict', 'applied', 'retyped', 'co2',
-                                  'created')})
+                                  'created', 'held')})
             # 🔴 A charge this link filed itself has no grid intensity yet.
             # The car-side detector fetches one for its own window; the
             # self-healing backfill otherwise only runs at boot — so a

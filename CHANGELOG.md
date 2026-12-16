@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Wallbox link: a reading refused as incomplete (the meter reported less energy than the battery gained) was never asked about again, so the complete reading the analyzer had later never arrived. The routine poll now reaches back to every reading that is still open and to every home charge without a reading from the last three days.
+- Wallbox link: the complete reading of a charge whose first reading lacked its start (different start, end a few seconds apart) replaces the open reading instead of becoming a second one. Only when exactly one reading overlaps and one window lies inside the other, so two real charges in a row stay two, and a matched reading is never rewritten by a thinner answer. A discarded reading also stays discarded when its end comes back rounded to the minute.
+- Wallbox link: a reading that arrives after the charge was confirmed by hand is linked (curve and measured figures visible) but no longer overwrites what was saved.
+
 ## v3.0.275 (2026-12-15)
 
 - Vehicle extras page test: the expected service date follows today's date instead of a fixed day (it failed from the day after it was written)
