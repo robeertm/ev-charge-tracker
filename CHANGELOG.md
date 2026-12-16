@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.276 (2026-12-16)
+
 ### Fixed
 
 - Wallbox link: a reading refused as incomplete (the meter reported less energy than the battery gained) was never asked about again, so the complete reading the analyzer had later never arrived. The routine poll now reaches back to every reading that is still open and to every home charge without a reading from the last three days.
