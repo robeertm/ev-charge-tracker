@@ -430,3 +430,30 @@ footer {
     --bs-btn-hover-border-color: var(--ev-text-danger); --bs-btn-active-border-color: var(--ev-text-danger);
     --bs-btn-hover-color: #000; --bs-btn-active-color: #000;
 }
+
+/* ── Installed app (PWA) ──────────────────────────────────────
+   viewport-fit=cover + translucent status bar put the page under the notch
+   and the home bar when it runs from the home screen; the safe-area insets
+   are 0 in a normal browser tab, so nothing changes there. */
+.navbar {
+    padding-top: calc(var(--bs-navbar-padding-y, .5rem) + env(safe-area-inset-top, 0px));
+    padding-left: env(safe-area-inset-left, 0px);
+    padding-right: env(safe-area-inset-right, 0px);
+}
+main.container-fluid {
+    margin-left: env(safe-area-inset-left, 0px);
+    margin-right: env(safe-area-inset-right, 0px);
+}
+body > footer {
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px)) !important;
+}
+.pwa-install { display: inline-flex; align-items: center; gap: .25rem; }
+.pwa-install-link { display: inline-flex; align-items: center; gap: .3rem; min-height: 44px; text-decoration: none; }
+.pwa-install-hide { width: 44px; height: 44px; padding: 0; background-size: .7rem; opacity: .5; }
+.pwa-steps li { display: flex; align-items: center; gap: .85rem; padding: .5rem 0; }
+.pwa-step-pic {
+    flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+    width: 44px; height: 44px; border-radius: 12px; font-size: 1.4rem;
+    background: var(--bs-tertiary-bg); color: var(--electric-blue, #2196F3);
+}
+.pwa-ios-icon { border-radius: 13px; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }

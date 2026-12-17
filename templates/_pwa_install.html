@@ -1,0 +1,6 @@
+{# "Install as app" link for the footer. Hidden until static/js/pwa_install.js decides it applies. #}
+<span id="pwaInstallWrap" class="pwa-install d-none">
+    <span class="text-muted px-1" aria-hidden="true">&middot;</span>
+    <a href="#" id="pwaInstallBtn" class="pwa-install-link"><i class="bi bi-download"></i> {{ t('pwa.install_btn') }}</a>
+    <button type="button" id="pwaInstallHide" class="btn-close pwa-install-hide" aria-label="{{ t('pwa.hide') }}" title="{{ t('pwa.hide') }}"></button>
+</span>

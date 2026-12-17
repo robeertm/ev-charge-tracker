@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#244b75"/>
+      <stop offset="1" stop-color="#132a43"/>
+    </linearGradient>
+    <linearGradient id="bolt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7dffb0"/>
+      <stop offset="1" stop-color="#2ecc71"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- charge ring: 3/4 filled, everything inside the central 80 % safe zone -->
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#ffffff" stroke-opacity="0.16" stroke-width="30"/>
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#2ecc71" stroke-width="30" stroke-linecap="round"
+          stroke-dasharray="792 264" transform="rotate(-90 256 256)"/>
+  <!-- lightning bolt -->
+  <path d="M290 112 L190 276 H250 L224 400 L330 228 H270 Z" fill="url(#bolt)" stroke="#ffffff" stroke-width="10" stroke-linejoin="round"/>
+</svg>

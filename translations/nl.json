@@ -2932,5 +2932,15 @@
   "vx.creds_bad": "verlopen",
   "vx.odo_title": "Kilometerstand",
   "vx.odo_entered": "Laatst ingevoerd: {km} {u_dist} ({date})",
-  "vx.odo_diff": "verschil {km} {u_dist}"
+  "vx.odo_diff": "verschil {km} {u_dist}",
+  "pwa.install_btn": "Installeren als app",
+  "pwa.hide": "Verbergen",
+  "pwa.ios_title": "Als app op het beginscherm zetten",
+  "pwa.ios_intro": "Zo opent EV Tracker als een app, zonder browserbalken:",
+  "pwa.ios_step1": "Tik onderaan op ‘Deel’",
+  "pwa.ios_step1_ipad": "Tik bovenaan op ‘Deel’",
+  "pwa.ios_step2": "Kies ‘Zet op beginscherm’",
+  "pwa.ios_step3": "Tik rechtsboven op ‘Voeg toe’",
+  "pwa.ios_done": "Het icoon staat daarna op je beginscherm.",
+  "pwa.ios_close": "Begrepen"
 }

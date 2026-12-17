@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Installable as an app on iPhone, iPad and Android: web app manifest, app icon (charge ring with a bolt; PNG 180/192/512, maskable 512, favicon 16/32 and .ico, source SVG in `static/icons/`), and a service worker that caches nothing. The footer shows "Install as app" (one tap where the browser supports it, a short three-step guide on iPhone/iPad), only when the page does not already run as an app, and it can be dismissed. Safe-area insets keep the navigation clear of the notch and home bar in full screen. All six languages. Manifest, service worker and icons are reachable without signing in; the sign-in works in the installed app like in a browser tab.
+
 ## v3.0.276 (2026-12-16)
 
 ### Fixed

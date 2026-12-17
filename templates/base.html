@@ -6,7 +6,8 @@
 </script>
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    {% include '_pwa_head.html' %}
     <title>{% block title %}EV Charge Tracker{% endblock %}</title>
     <link href="{{ url_for('static', filename='vendor/bootstrap-5.3.3/bootstrap.min.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css') }}" rel="stylesheet">
@@ -208,6 +209,7 @@
 
     <footer class="text-center text-muted small py-3 border-top mt-4">
         &copy; Robert Manuwald 2021-{{ current_year }} &middot; EV Charge Tracker v{{ app_version }}
+        {% include '_pwa_install.html' %}
     </footer>
 
     <script src="{{ url_for('static', filename='vendor/bootstrap-5.3.3/bootstrap.bundle.min.js') }}"></script>
@@ -243,6 +245,8 @@
         });
     })();
     </script>
+    {% include '_pwa_ios_modal.html' %}
+    <script src="{{ url_for('static', filename='js/pwa_install.js') }}"></script>
     {% if discounts_exist %}<script src="{{ url_for('static', filename='js/discount_block.js') }}"></script>{% endif %}
     {% block scripts %}{% endblock %}
 </body>

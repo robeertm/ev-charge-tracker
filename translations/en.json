@@ -2932,5 +2932,15 @@
   "vx.creds_bad": "expired",
   "vx.odo_title": "Odometer",
   "vx.odo_entered": "Last entered: {km} {u_dist} ({date})",
-  "vx.odo_diff": "difference {km} {u_dist}"
+  "vx.odo_diff": "difference {km} {u_dist}",
+  "pwa.install_btn": "Install as app",
+  "pwa.hide": "Hide",
+  "pwa.ios_title": "Add to your home screen as an app",
+  "pwa.ios_intro": "This way EV Tracker opens like an app, without browser bars:",
+  "pwa.ios_step1": "Tap “Share” at the bottom",
+  "pwa.ios_step1_ipad": "Tap “Share” at the top",
+  "pwa.ios_step2": "Choose “Add to Home Screen”",
+  "pwa.ios_step3": "Tap “Add” at the top right",
+  "pwa.ios_done": "The icon will then sit on your home screen.",
+  "pwa.ios_close": "Got it"
 }

@@ -2932,5 +2932,15 @@
   "vx.creds_bad": "scaduto",
   "vx.odo_title": "Contachilometri",
   "vx.odo_entered": "Ultimo inserito: {km} {u_dist} ({date})",
-  "vx.odo_diff": "differenza {km} {u_dist}"
+  "vx.odo_diff": "differenza {km} {u_dist}",
+  "pwa.install_btn": "Installa come app",
+  "pwa.hide": "Nascondi",
+  "pwa.ios_title": "Aggiungi alla schermata Home come app",
+  "pwa.ios_intro": "Così EV Tracker si apre come un’app, senza barre del browser:",
+  "pwa.ios_step1": "Tocca «Condividi» in basso",
+  "pwa.ios_step1_ipad": "Tocca «Condividi» in alto",
+  "pwa.ios_step2": "Scegli «Aggiungi alla schermata Home»",
+  "pwa.ios_step3": "Tocca «Aggiungi» in alto a destra",
+  "pwa.ios_done": "L’icona sarà poi nella schermata Home.",
+  "pwa.ios_close": "Ho capito"
 }

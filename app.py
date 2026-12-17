@@ -9,7 +9,7 @@ import sys
 import logging
 from datetime import datetime, date, timedelta
 from pathlib import Path
-from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, send_file, session
+from flask import Flask, render_template, request, redirect, url_for, flash, jsonify, send_file, session, make_response, send_from_directory
 
 # Make stdout/stderr tolerant of Unicode (Windows cmd with legacy code pages
 # would otherwise UnicodeEncodeError on our startup banner and emoji-heavy
@@ -3144,7 +3144,8 @@ def register_routes(app):
     # The hook below redirects non-setup requests to the /setup wizard until
     # the end user has changed the temporary LUKS passphrase — so they never
     # have to SSH in and run cryptsetup manually.
-    _SETUP_ALLOWED_PREFIXES = ('/setup', '/api/setup/', '/static/', '/api/health')
+    _SETUP_ALLOWED_PREFIXES = ('/setup', '/api/setup/', '/static/', '/api/health',
+                               '/manifest.webmanifest', '/sw.js', '/favicon.ico')
 
     @app.before_request
     def _setup_guard():
@@ -3638,9 +3639,15 @@ def register_routes(app):
     # v3.0.176: paths that check their OWN credential and therefore skip the
     # web login. Compared for equality, never as a prefix — a prefix entry
     # would also open every future route that happens to start the same way.
+    # The install files are fetched by the browser without the
+    # session cookie (manifest) or before a page exists (service worker), so
+    # they stay open; they hold no data, only the app name, colours and icons.
     _AUTH_ALLOWED_EXACT = frozenset({'/api/readonly/vehicle',
                                      '/api/energy-days/import',
-                                     '/api/import/charging-invoice'})
+                                     '/api/import/charging-invoice',
+                                     '/manifest.webmanifest',
+                                     '/sw.js',
+                                     '/favicon.ico'})
 
     @app.before_request
     def _auth_guard():
@@ -3683,6 +3690,55 @@ def register_routes(app):
             error=error,
             next_url=request.args.get('next', '/'),
         )
+
+    # ── INSTALLABLE APP (PWA) ─────────────────────────────────
+    # Manifest + service worker so the tracker can sit on the home
+    # screen like an app (Android: install prompt, iPhone: add to home
+    # screen). The worker only has a fetch handler that goes to the network;
+    # nothing is cached, live data never comes from a cache.
+    @app.route('/manifest.webmanifest')
+    def web_app_manifest():
+        icons = '/static/icons/'
+        data = {
+            'name': 'EV Charge Tracker',
+            'short_name': 'EV Tracker',
+            'id': '/',
+            'start_url': '/',
+            'scope': '/',
+            'display': 'standalone',
+            'orientation': 'any',
+            'background_color': '#132a43',
+            'theme_color': '#1B3A5C',
+            'icons': [
+                {'src': icons + 'icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
+                {'src': icons + 'icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
+                {'src': icons + 'icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
+            ],
+        }
+        resp = make_response(json.dumps(data))
+        resp.headers['Content-Type'] = 'application/manifest+json'
+        resp.headers['Cache-Control'] = 'no-cache'
+        return resp
+
+    @app.route('/sw.js')
+    def web_app_service_worker():
+        body = (
+            "// EV Tracker service worker: makes the app installable, caches nothing.\n"
+            "self.addEventListener('install', function () { self.skipWaiting(); });\n"
+            "self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim()); });\n"
+            "// Not calling respondWith() leaves every request to the browser: always live.\n"
+            "self.addEventListener('fetch', function () {});\n"
+        )
+        resp = make_response(body)
+        resp.headers['Content-Type'] = 'application/javascript; charset=utf-8'
+        resp.headers['Cache-Control'] = 'no-cache'
+        resp.headers['Service-Worker-Allowed'] = '/'
+        return resp
+
+    @app.route('/favicon.ico')
+    def web_app_favicon():
+        return send_from_directory(os.path.join(app.static_folder, 'icons'),
+                                   'favicon.ico', max_age=86400)
 
     @app.route('/logout', methods=['GET', 'POST'])
     def logout_page():

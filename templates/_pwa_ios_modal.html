@@ -1,0 +1,29 @@
+{# iPhone/iPad how-to dialog; included at the end of <body> by base.html, opened by static/js/pwa_install.js #}
+<div class="modal fade" id="pwaIosModal" tabindex="-1" aria-labelledby="pwaIosTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="pwaIosTitle">{{ t('pwa.ios_title') }}</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ t('pwa.ios_close') }}"></button>
+            </div>
+            <div class="modal-body">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <img src="{{ url_for('static', filename='icons/icon-192.png') }}" alt="" width="56" height="56" class="pwa-ios-icon">
+                    <p class="mb-0">{{ t('pwa.ios_intro') }}</p>
+                </div>
+                <ol class="pwa-steps list-unstyled mb-3">
+                    <li><span class="pwa-step-pic"><i class="bi bi-box-arrow-up"></i></span>
+                        <span class="pwa-step-text"><span class="pwa-ios-phone">{{ t('pwa.ios_step1') }}</span><span class="pwa-ios-pad d-none">{{ t('pwa.ios_step1_ipad') }}</span></span></li>
+                    <li><span class="pwa-step-pic"><i class="bi bi-plus-square"></i></span>
+                        <span class="pwa-step-text">{{ t('pwa.ios_step2') }}</span></li>
+                    <li><span class="pwa-step-pic"><i class="bi bi-check2-circle"></i></span>
+                        <span class="pwa-step-text">{{ t('pwa.ios_step3') }}</span></li>
+                </ol>
+                <p class="text-muted small mb-0">{{ t('pwa.ios_done') }}</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">{{ t('pwa.ios_close') }}</button>
+            </div>
+        </div>
+    </div>
+</div>

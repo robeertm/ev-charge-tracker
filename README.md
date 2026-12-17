@@ -159,6 +159,13 @@ config file to edit.*
 The layout is not a shrunken desktop: cards stack, the table becomes a list,
 and the charts keep their labels.
 
+It also installs as an app. On Android (Chrome, Edge, Samsung Internet) and on
+desktop Chromium the footer shows "Install as app", one tap. On iPhone and iPad
+Apple offers no install call, so the same link opens a three-step guide (Share,
+Add to Home Screen, Add). The link stays hidden once the page runs as an app, and
+can be dismissed. The service worker caches nothing: live data always comes from
+the server.
+
 <table>
 <tr><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/dashboard.png" width="150" alt="Dashboard on a phone"><br><sub><b>Dashboard</b></sub></td><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/dashboard-dark.png" width="150" alt="Dark mode on a phone"><br><sub><b>Dark mode</b></sub></td></tr>
 <tr><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/input.png" width="150" alt="New charge on a phone"><br><sub><b>New charge</b></sub></td><td width="50%" align="center" valign="top"><img src="docs/screenshots/mobile/history.png" width="150" alt="History on a phone"><br><sub><b>History</b></sub></td></tr>

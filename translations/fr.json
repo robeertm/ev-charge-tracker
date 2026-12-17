@@ -2932,5 +2932,15 @@
   "vx.creds_bad": "expiré",
   "vx.odo_title": "Compteur",
   "vx.odo_entered": "Dernière saisie : {km} {u_dist} ({date})",
-  "vx.odo_diff": "écart {km} {u_dist}"
+  "vx.odo_diff": "écart {km} {u_dist}",
+  "pwa.install_btn": "Installer comme application",
+  "pwa.hide": "Masquer",
+  "pwa.ios_title": "Ajouter à l’écran d’accueil comme application",
+  "pwa.ios_intro": "EV Tracker s’ouvre ainsi comme une application, sans barre de navigateur :",
+  "pwa.ios_step1": "Touchez « Partager » en bas",
+  "pwa.ios_step1_ipad": "Touchez « Partager » en haut",
+  "pwa.ios_step2": "Choisissez « Sur l’écran d’accueil »",
+  "pwa.ios_step3": "Touchez « Ajouter » en haut à droite",
+  "pwa.ios_done": "L’icône apparaît ensuite sur l’écran d’accueil.",
+  "pwa.ios_close": "Compris"
 }
