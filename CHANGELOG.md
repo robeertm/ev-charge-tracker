@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Wallbox link: a reading that tells an already filed charge more completely (same end, an earlier start, more energy) no longer becomes a second, loose reading. It hangs on the charge of the older reading as a proposal, "fuller reading available", with its own badge and a "Take over" button in the open readings list (all six languages). Nothing of a taken-over or hand-confirmed charge is overwritten: only on that click the older reading takes the fuller numbers, a charge a person had saved keeps its figures until they apply them, and "Discard" keeps the proposal gone. A reading spanning several filed charges and a thinner one are never proposals. Loose readings of this kind from before are filed the same way on the next pass.
+- Taking over a measurement that brings a price now clears the stale "price unknown" review reason on the charge; entries taken over earlier are cleaned on the next pass.
+
 ## v3.0.277 (2026-12-17)
 
 ### Added

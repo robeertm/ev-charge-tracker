@@ -1108,7 +1108,7 @@
                         <span>{{ t('wb.n_new') }}: <strong>{{ wallbox.last.new }}</strong></span>
                         <span>{{ t('wb.n_matched') }}: <strong>{{ wallbox.counts.matched or 0 }}</strong></span>
                         <span>{{ t('wb.n_open') }}:
-                              <strong>{{ (wallbox.counts.unmatched or 0) + (wallbox.counts.ambiguous or 0) + (wallbox.counts.conflict or 0) }}</strong></span>
+                              <strong>{{ (wallbox.counts.unmatched or 0) + (wallbox.counts.ambiguous or 0) + (wallbox.counts.conflict or 0) + (wallbox.counts.fuller or 0) }}</strong></span>
                     </div>
                     {% endif %}
                 </div>
@@ -1135,11 +1135,20 @@
                                 <span class="badge {{ 'bg-danger' if o.match_state == 'conflict' else ('bg-warning text-dark' if o.match_state == 'ambiguous' else 'bg-secondary') }}">
                                     {{ t('wb.state_' ~ o.match_state) }}
                                 </span>
+                                {% if o.match_state == 'fuller' %}
+                                <span class="text-muted small d-block">{{ t('wb.fuller_note', new="%.2f"|format(o.energy_kwh or 0), old="%.2f"|format(o.fuller_than_kwh or 0)) }}</span>
+                                {% else %}
                                 <span class="text-muted small d-block">{{ o.match_note or '' }}</span>
+                                {% endif %}
                             </td>
                             <td class="text-end">
+                                {% if o.match_state == 'fuller' %}
+                                <button type="button" class="btn btn-outline-success btn-sm wbFuller"
+                                        data-reading="{{ o.id }}">{{ t('wb.fuller_take') }}</button>
+                                {% else %}
                                 <button type="button" class="btn btn-outline-primary btn-sm wbAssign"
                                         data-reading="{{ o.id }}">{{ t('wb.assign') }}</button>
+                                {% endif %}
                                 <button type="button" class="btn btn-outline-secondary btn-sm wbDiscard"
                                         data-reading="{{ o.id }}">{{ t('wb.discard') }}</button>
                             </td>
@@ -5627,6 +5636,7 @@
         none:      {{ t('wb.assign_none')|tojson }},
         detach:    {{ t('wb.detach')|tojson }},
         drop_ask:  {{ t('wb.discard_ask')|tojson }},
+        fuller_ask: {{ t('wb.fuller_ask')|tojson }},
         drop_no:   {{ t('wb.discard_refused')|tojson }},
         notcfg:    {{ t('wb.not_configured')|tojson }},
         file_for:  {{ t('wb.file_for_car')|tojson }}
@@ -5755,6 +5765,25 @@
            server answers with a reason; it belongs in front of the owner. */
         var d2 = await r.json().catch(function () { return {ok: false}; });
         if (!d2.ok) { box(esc(d2.error || ''), 'danger'); return; }
+        location.reload();
+    });
+
+    /* A fuller reading of a charge that is filed already. The older reading
+       takes its numbers over — on this click only, never by itself. */
+    document.addEventListener('click', async function (e) {
+        var b = e.target.closest ? e.target.closest('.wbFuller') : null;
+        if (!b) return;
+        if (!window.confirm(T.fuller_ask)) return;
+        try {
+            var r = await fetch('/api/wallbox/fuller/' + b.dataset.reading + '/accept', {
+                method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'
+            });
+            var d = await r.json();
+            if (!d.ok) { box(esc(d.error || ''), 'warning'); return; }
+        } catch (err) {
+            box(esc(evFriendly(err)), 'danger');
+            return;
+        }
         location.reload();
     });
 

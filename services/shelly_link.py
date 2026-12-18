@@ -574,6 +574,92 @@ def merge_twins(specs=None, pv_co2=None):
     return weg
 
 
+#: A reading that tells a charge already filed on another reading MORE
+#: completely. Not a state of its own matching — a proposal: it hangs on the
+#: charge the older reading belongs to (``charge_id``), the charge keeps the
+#: figures it has, and a person decides.
+FULLER = 'fuller'
+
+
+def vollere_fassung_zu(wc):
+    """The matched reading this open one tells more completely — or None.
+
+    v3.0.278. Measured on a real installation: a charge was filed on the
+    reading 19:03–22:29 (23.86 kWh) and the analyzer later answered the same
+    evening completely, 16:31–22:29 (39.47 kWh). Same end, a start 2.5 hours
+    earlier: no twin, so the fuller answer became a second, loose row beside
+    the filed one — and match_one never offered it to the charge, because a
+    charge holds one reading only.
+
+    Exactly one reading of the device overlaps this one, it is matched, it
+    lies inside this one and carries less energy. "Exactly one" keeps real
+    charges apart: a reading spanning several sessions overlaps several rows
+    and is never taken for the fuller version of one of them.
+    """
+    from models.database import WallboxCharge
+    if not wc.start_ts or not wc.end_ts or not wc.energy_kwh:
+        return None
+    treffer = (_ueberlappend(wc.device_key, int(wc.start_ts), int(wc.end_ts))
+               .filter(WallboxCharge.id != wc.id).all())
+    if len(treffer) != 1:
+        return None
+    alt = treffer[0]
+    if (alt.match_state != 'matched' or not alt.charge_id
+            or not alt.start_ts or not alt.end_ts):
+        return None
+    if not _liegt_in(alt, wc):
+        return None
+    if float(wc.energy_kwh) <= float(alt.energy_kwh or 0):
+        return None
+    return alt
+
+
+def als_vollere_fassung_ablegen(wc, alt):
+    """File ``wc`` as the proposal it is, on the charge ``alt`` belongs to."""
+    wc.match_state = FULLER
+    wc.match_note = ('fuller reading of a charge already filed: %.2f kWh vs '
+                     '%.2f kWh' % (float(wc.energy_kwh or 0),
+                                   float(alt.energy_kwh or 0)))[:200]
+    wc.charge_id = alt.charge_id
+    wc.vehicle_id = alt.vehicle_id
+    wc.matched_at = datetime.now()
+
+
+def vollere_uebernehmen(wc, specs=None, pv_co2=None):
+    """A person accepted the fuller reading: its numbers replace the older one's.
+
+    Returns ``(older_reading, None)`` or ``(None, reason)``. The fuller row is
+    folded into the older one the way ``merge_twins`` does it, so everything
+    that points at the older reading — the charge, the curve, the undo values —
+    stays valid. A charge the reading was taken over into gets the new figures
+    taken over again; one a person had kept (confirmed by hand, undone) keeps
+    what it has, and the new numbers wait on the reading until somebody applies
+    them.
+    """
+    from models.database import db, Charge, WallboxCharge
+    if wc.match_state != FULLER or not wc.charge_id:
+        return None, 'not a fuller reading'
+    alt = (WallboxCharge.query
+           .filter(WallboxCharge.id != wc.id,
+                   WallboxCharge.charge_id == wc.charge_id,
+                   WallboxCharge.match_state == 'matched').first())
+    if alt is None:
+        return None, 'the reading it belongs to is gone'
+    werte = {k: getattr(wc, k) for k in _MESSWERTE}
+    sid = wc.source_id
+    db.session.delete(wc)
+    db.session.flush()
+    for k, v in werte.items():
+        setattr(alt, k, v)
+    alt.source_id = sid
+    alt.fetched_at = datetime.now()
+    charge = db.session.get(Charge, alt.charge_id)
+    if charge is not None and alt.applied_at is not None and alt.undone_at is None:
+        bk, eff = (specs or _default_specs)(charge.vehicle_id)
+        apply_measurement(alt, charge, bk, eff, pv_co2)
+    return alt, None
+
+
 def messung_im_fenster(vehicle_id, start, end, slack_min=5):
     """The one reading of a box this car is linked to that lies inside the
     window [start, end] — or None.
@@ -1072,6 +1158,7 @@ def apply_measurement(wc, charge, battery_kwh=None, efficiency=None, pv_co2=None
     # v3.0.245: the reading is here — "waiting for" / "missing" no longer
     # describe this charge, and flag, note and reasons say the same again.
     _ohne_wallbox_gruende(charge)
+    _preis_bekannt(wc, charge)
 
     # The app has had a PV category since long before the meter existed; what
     # was missing was somebody to tick it. Only a MEASURED split may do so —
@@ -1110,7 +1197,7 @@ def hole_versaeumtes_nach(mode, specs=None, pv_co2=None):
                     WallboxCharge.charge_id.isnot(None),
                     WallboxCharge.undone_at.is_(None))
             .all())
-    tally = {'applied': 0, 'retyped': 0, 'co2': 0}
+    tally = {'applied': 0, 'retyped': 0, 'co2': 0, 'price': 0}
     _pv_g = pv_co2() if callable(pv_co2) else pv_co2
     for wc in rows:
         charge = db.session.get(Charge, wc.charge_id)
@@ -1134,6 +1221,11 @@ def hole_versaeumtes_nach(mode, specs=None, pv_co2=None):
                 bk, eff = (specs or _default_specs)(charge.vehicle_id)
                 charge.calculate_fields(bk, eff)
                 tally['co2'] += 1
+
+        # Taken over before v3.0.278, when the stale "no price" reason was
+        # left standing beside a measured price.
+        if _preis_bekannt(wc, charge):
+            tally['price'] += 1
 
         if wc.prev_needs_review is None:
             # Filed before the typing rule existed: record what we found (the
@@ -1234,6 +1326,25 @@ def _ohne_wallbox_gruende(charge):
     rest = [r for r in charge.review_reason.split(',')
             if r and r not in WALLBOX_REASONS]
     charge.review_reason = ','.join(rest) or 'ok'
+
+
+def _preis_bekannt(wc, charge):
+    """Drop ``price_unknown`` once the meter has brought a price.
+
+    The reason says "no price could be found for this charge". A reading with
+    a cost and the energy it was measured over IS a price (the effective one
+    ``apply_measurement`` writes into the entry), so the reason is stale from
+    then on — and an entry that is measured and priced kept asking for one.
+    Returns True when something changed.
+    """
+    if wc.cost_eur is None or not wc.energy_kwh or charge.eur_per_kwh is None:
+        return False
+    teile = [r for r in (charge.review_reason or '').split(',') if r]
+    if 'price_unknown' not in teile:
+        return False
+    rest = [r for r in teile if r != 'price_unknown']
+    charge.review_reason = ','.join(rest) or 'ok'
+    return True
 
 
 def _am_wallbox_ort(charge):
@@ -2049,12 +2160,20 @@ def match_all(cfg=None, device_key='', specs=None, pv_co2=None):
     cfg = cfg or settings()
     vehicles = linked_vehicles(device_key)
     tally = {'matched': 0, 'ambiguous': 0, 'unmatched': 0, 'applied': 0,
-             'conflict': 0, 'created': 0}
+             'conflict': 0, 'created': 0, FULLER: 0}
     open_rows = (WallboxCharge.query
                  .filter(WallboxCharge.match_state != 'matched')
                  .order_by(WallboxCharge.start_ts.asc())
                  .all())
     for wc in open_rows:
+        # 🔴 v3.0.278: a fuller telling of a charge that is filed already is
+        # not a candidate for another charge and not a reading to file anew —
+        # it is a proposal on the charge it completes.
+        alt = vollere_fassung_zu(wc)
+        if alt is not None:
+            als_vollere_fassung_ablegen(wc, alt)
+            tally[FULLER] = tally.get(FULLER, 0) + 1
+            continue
         state, charge, note = match_one(wc, vehicles, cfg['tolerance_min'])
         # Nobody claimed it. Before it is written off as open, the meter gets
         # to file the charge itself — see aus_der_messung_anlegen. Bound to
@@ -2173,7 +2292,7 @@ def sync(app, days=None, full=False, specs=None, pv_co2=None):
             res.update({k: tally.get(k, 0)
                         for k in ('matched', 'ambiguous', 'unmatched',
                                   'conflict', 'applied', 'retyped', 'co2',
-                                  'created', 'held')})
+                                  'created', 'held', FULLER)})
             # 🔴 A charge this link filed itself has no grid intensity yet.
             # The car-side detector fetches one for its own window; the
             # self-healing backfill otherwise only runs at boot — so a

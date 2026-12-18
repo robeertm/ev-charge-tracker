@@ -1613,6 +1613,20 @@ def _wallbox_specs(vehicle_id):
         vehicle_id=vehicle_id)
 
 
+def _wallbox_open_dict(o):
+    """An open reading for the settings page. A fuller reading also carries
+    the energy of the one it would replace, so the page can say by how much."""
+    d = o.to_dict()
+    if o.match_state == 'fuller' and o.charge_id:
+        from models.database import WallboxCharge
+        alt = (WallboxCharge.query
+               .filter(WallboxCharge.id != o.id,
+                       WallboxCharge.charge_id == o.charge_id,
+                       WallboxCharge.match_state == 'matched').first())
+        d['fuller_than_kwh'] = alt.energy_kwh if alt is not None else None
+    return d
+
+
 def _wallbox_settings_ctx():
     """Everything the Settings page needs about the link. Never raises.
 
@@ -1633,7 +1647,8 @@ def _wallbox_settings_ctx():
                  .order_by(WallboxCharge.start_ts.desc())
                  .limit(25).all())
         counts = {st: WallboxCharge.query.filter_by(match_state=st).count()
-                  for st in ('matched', 'unmatched', 'ambiguous', 'conflict')}
+                  for st in ('matched', 'unmatched', 'ambiguous', 'conflict',
+                             'fuller')}
         bound = [{'id': v.id, 'name': v.name,
                   'device_key': v.wallbox_device_key or '',
                   'linked': bool(v.wallbox_link_enabled)}
@@ -1654,7 +1669,7 @@ def _wallbox_settings_ctx():
         'running': wl.is_running(),
         'last': wl.last_result(),
         'counts': counts,
-        'open': [o.to_dict() for o in offen],
+        'open': [_wallbox_open_dict(o) for o in offen],
         'vehicles': bound,
     }
 
@@ -6498,10 +6513,31 @@ def register_routes(app):
         """The meter's reading for one of our charges, if there is one."""
         from models.database import Charge, WallboxCharge
         c = db.get_or_404(Charge, charge_id)
+        # A more complete reading of the same charge, waiting for a decision.
+        fuller = (WallboxCharge.query.filter_by(charge_id=c.id,
+                                                match_state='fuller').first())
         if not c.wallbox_charge_id:
-            return jsonify({'ok': True, 'reading': None})
+            return jsonify({'ok': True, 'reading': None,
+                            'fuller': fuller.to_dict() if fuller else None})
         wc = db.session.get(WallboxCharge, c.wallbox_charge_id)
-        return jsonify({'ok': True, 'reading': wc.to_dict() if wc else None})
+        return jsonify({'ok': True, 'reading': wc.to_dict() if wc else None,
+                        'fuller': fuller.to_dict() if fuller else None})
+
+    @app.route('/api/wallbox/fuller/<int:reading_id>/accept', methods=['POST'])
+    def api_wallbox_fuller_accept(reading_id):
+        """Take a fuller reading over into the reading its charge is built on.
+
+        Only ever on a person's word: the older reading may be the one that
+        was confirmed by hand, and the fuller one may be the odd one out.
+        """
+        from models.database import db, WallboxCharge
+        from services import shelly_link as wl
+        wc = db.get_or_404(WallboxCharge, reading_id)
+        alt, grund = wl.vollere_uebernehmen(wc, _wallbox_specs, _get_pv_co2)
+        if alt is None:
+            return jsonify({'ok': False, 'error': grund}), 200
+        db.session.commit()
+        return jsonify({'ok': True, 'reading': alt.to_dict()})
 
     @app.route('/api/wallbox/charge/<int:charge_id>/curve')
     def api_wallbox_curve(charge_id):
