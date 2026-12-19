@@ -1084,7 +1084,7 @@
   "set.operators_custom_ph": "e.g.\nLocal utility XY\nHotel Munich\nCity parking garage",
   "set.operators_custom_ph_inline": "Custom operator…",
   "set.operators_desc": "Charging station operators with default prices. When you pick an operator on the charge-entry form, the matching price is filled in automatically.",
-  "set.operators_price_hint": "Leave the price empty if it varies. It'll auto-fill the charge-entry form when you pick this operator (only while the price field is still empty).",
+  "set.operators_price_hint": "Leave the price empty if it varies. Picking this operator in the charge forms fills the price in (replacing what is in the field): the tariff valid on the charge day, otherwise this flat price.",
   "set.operators_remove": "Remove",
   "set.operators_save": "Save operators",
   "set.operators_title": "Charging station operators",
@@ -2775,7 +2775,7 @@
   "ice.hint_text": "So far the tracker uses {g} g{u_per}. These fuel cars are about as powerful and as big as yours. Tap one to use its value.",
   "ice.hint_other": "Choose another …",
   "ice.hint_no": "No thanks",
-  "ice.ref_auto": "{label}, {g}\u00a0g{u_per} (WLTP, chosen automatically)",
+  "ice.ref_auto": "{label}, {g} g{u_per} (WLTP, chosen automatically)",
   "ice.ref_change": "change",
   "ice.modal_title": "Choose the comparison car",
   "ice.modal_close": "Close",
@@ -2946,5 +2946,8 @@
   "pwa.ios_step2": "Choose “Add to Home Screen”",
   "pwa.ios_step3": "Tap “Add” at the top right",
   "pwa.ios_done": "The icon will then sit on your home screen.",
-  "pwa.ios_close": "Got it"
+  "pwa.ios_close": "Got it",
+  "opp.unit": "€/kWh",
+  "opp.tariff_since": "Tariff valid since {date}",
+  "opp.flat": "Flat price from the settings"
 }

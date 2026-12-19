@@ -1097,7 +1097,7 @@
   "set.operators_custom_ph": "es.\nAzienda municipale XY\nHotel Monaco\nParcheggio City",
   "set.operators_custom_ph_inline": "Fornitore personalizzato…",
   "set.operators_desc": "Operatori delle colonnine di ricarica con i prezzi predefiniti salvati. Durante la registrazione di una ricarica, il prezzo corrispondente viene inserito automaticamente non appena si seleziona il fornitore.",
-  "set.operators_price_hint": "Lascia il prezzo vuoto se varia. Viene applicato automaticamente quando lo selezioni nel modulo di registrazione della ricarica (solo se il campo prezzo è ancora vuoto).",
+  "set.operators_price_hint": "Lascia il prezzo vuoto se varia. Scegliendo questo operatore nei moduli di ricarica il prezzo viene inserito (sostituisce quello nel campo): la tariffa valida nel giorno della ricarica, altrimenti questo prezzo forfettario.",
   "set.operators_remove": "Rimuovi",
   "set.operators_save": "Salva fornitori",
   "set.operators_title": "Operatori delle colonnine di ricarica",
@@ -2775,7 +2775,7 @@
   "ice.hint_text": "Finora il tracker usa {g} g{u_per}. Queste auto termiche hanno potenza e dimensioni simili alla tua. Toccane una per usarne il valore.",
   "ice.hint_other": "Altra scelta …",
   "ice.hint_no": "No, grazie",
-  "ice.ref_auto": "{label}, {g}\u00a0g{u_per} (WLTP, scelta automaticamente)",
+  "ice.ref_auto": "{label}, {g} g{u_per} (WLTP, scelta automaticamente)",
   "ice.ref_change": "cambia",
   "ice.modal_title": "Scegli l'auto di confronto",
   "ice.modal_close": "Chiudi",
@@ -2946,5 +2946,8 @@
   "pwa.ios_step2": "Scegli «Aggiungi alla schermata Home»",
   "pwa.ios_step3": "Tocca «Aggiungi» in alto a destra",
   "pwa.ios_done": "L’icona sarà poi nella schermata Home.",
-  "pwa.ios_close": "Ho capito"
+  "pwa.ios_close": "Ho capito",
+  "opp.unit": "€/kWh",
+  "opp.tariff_since": "Tariffa valida dal {date}",
+  "opp.flat": "Prezzo forfettario dalle impostazioni"
 }

@@ -198,6 +198,7 @@
                                    name="eur_per_kwh" step="0.0001" min="0" max="2"
                                    placeholder="0.30" inputmode="decimal"
                                    value="{{ pre_charge.eur_per_kwh if pre_charge and pre_charge.eur_per_kwh is not none else (auto_loc.eur_per_kwh if auto_loc and auto_loc.eur_per_kwh is not none else '') }}">
+                            <div class="form-text small d-none" id="eurPriceSource"></div>
                         </div>
                         <div class="col-6">
                             <label for="kwh_loaded" class="form-label fw-bold">
@@ -732,26 +733,27 @@ document.getElementById('btnFetchCo2').addEventListener('click', async () => {
     // field, even if it already shows something — that's what the user
     // expects when consciously switching operators. Passive paths keep
     // the "don't clobber what the user typed" guard.
+    const dateIn = document.getElementById('date');
+    const hint = document.getElementById('eurPriceSource');
     function tryAutoFillPrice(name, opts) {
         const force = !!(opts && opts.force);
-        if (!priceIn || !prices) return;
-        if (!name) return;
-        let p = prices[name];
-        if (p === undefined) {
-            const lower = name.toLowerCase();
-            for (const k in prices) {
-                if (k.toLowerCase() === lower) { p = prices[k]; break; }
+        if (!priceIn || !name || !window.EVOperatorPrice) return;
+        window.EVOperatorPrice.lookup(name, dateIn ? dateIn.value : '').then(res => {
+            if (!res) { window.EVOperatorPrice.show(hint, null); return; }
+            if (!force) {
+                const current = (priceIn.value || '').trim();
+                if (current && current !== lastAutoFilled) return;
             }
-        }
-        if (p === undefined) return;
-        if (!force) {
-            const current = (priceIn.value || '').trim();
-            if (current && current !== lastAutoFilled) return;
-        }
-        priceIn.value = p.toFixed(4).replace(/\.?0+$/, '');
-        lastAutoFilled = priceIn.value;
-        if (typeof updateCalcPrice === 'function') updateCalcPrice();
+            priceIn.value = Number(res.eur_kwh).toFixed(4).replace(/\.?0+$/, '');
+            lastAutoFilled = priceIn.value;
+            window.EVOperatorPrice.show(hint, res);
+            if (typeof updateCalcPrice === 'function') updateCalcPrice();
+        });
     }
+    // The tariff is per day: a new date asks again for the chosen operator.
+    if (dateIn) dateIn.addEventListener('change', () => {
+        if (hidden.value) tryAutoFillPrice(hidden.value, {force: true});
+    });
 
     function commit(value, opts) {
         hidden.value = value || '';

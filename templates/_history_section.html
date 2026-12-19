@@ -346,6 +346,7 @@
               <label class="form-label small mb-0 fw-semibold">{{ t('input.eur_kwh') }}</label>
               <input type="number" class="form-control form-control-sm" name="eur_per_kwh" id="chgEditEur"
                      step="0.0001" min="0" max="2" inputmode="decimal">
+              <div class="form-text small d-none" id="chgEditEurSource"></div>
               <div class="form-text small d-none" id="chgEditEurTariff"><i class="bi bi-tags"></i> {{ t('tar.badge_hint') }}</div>
             </div>
           </div>
@@ -438,6 +439,7 @@
   </div>
 </div>
 
+{% include "_operator_price_i18n.html" %}
 <script>
 (function () {
     // Translations exposed on window so both /input and /history can
@@ -592,24 +594,19 @@
         // an operator that has a configured price — the row we're editing
         // already shows the old price, so without ``force`` the auto-fill
         // would always bail on the "value already present" guard.
-        const OPERATOR_PRICES = {{ operator_prices|tojson }};
+        const eurHint = document.getElementById('chgEditEurSource');
         function tryAutoFillEditPrice(name, opts) {
-            const force = !!(opts && opts.force);
-            if (!F.eur || !OPERATOR_PRICES || !name) return;
-            let p = OPERATOR_PRICES[name];
-            if (p === undefined) {
-                const lower = name.toLowerCase();
-                for (const k in OPERATOR_PRICES) {
-                    if (k.toLowerCase() === lower) { p = OPERATOR_PRICES[k]; break; }
-                }
-            }
-            if (p === undefined) return;
-            if (!force) {
-                const current = (F.eur.value || '').trim();
-                if (current) return;
-            }
-            F.eur.value = p.toFixed(4).replace(/\.?0+$/, '');
+            if (!F.eur || !name || !window.EVOperatorPrice) return;
+            window.EVOperatorPrice.lookup(name, F.date ? F.date.value : '').then(res => {
+                if (!res) { window.EVOperatorPrice.show(eurHint, null); return; }
+                F.eur.value = Number(res.eur_kwh).toFixed(4).replace(/\.?0+$/, '');
+                window.EVOperatorPrice.show(eurHint, res);
+            });
         }
+        // The tariff is per day: a new date asks again for the chosen operator.
+        if (F.date) F.date.addEventListener('change', () => {
+            if (opHidden.value) tryAutoFillEditPrice(opHidden.value, {force: true});
+        });
         function commitOperator(value, opts) {
             opHidden.value = (value || '').trim();
             tryAutoFillEditPrice(opHidden.value, opts);

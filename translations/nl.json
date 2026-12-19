@@ -1097,7 +1097,7 @@
   "set.operators_custom_ph": "bijv.\nLokaal energiebedrijf XY\nHotel München\nParkeergarage City",
   "set.operators_custom_ph_inline": "Eigen aanbieder…",
   "set.operators_desc": "Exploitanten van laadpalen inclusief opgeslagen standaardprijzen. Bij het vastleggen van een laadbeurt wordt de bijbehorende prijs automatisch ingevuld zodra de aanbieder is gekozen.",
-  "set.operators_price_hint": "Laat de prijs leeg als die varieert. Bij selectie in het laadinvoerformulier wordt die automatisch overgenomen (alleen als het prijsveld nog leeg is).",
+  "set.operators_price_hint": "Laat de prijs leeg als die varieert. Kiezen van deze aanbieder in de laadformulieren vult de prijs in (vervangt wat in het veld staat): het tarief dat op de laaddag geldt, anders deze vaste prijs.",
   "set.operators_remove": "Verwijderen",
   "set.operators_save": "Aanbieders opslaan",
   "set.operators_title": "Laadpaalaanbieders",
@@ -2775,7 +2775,7 @@
   "ice.hint_text": "Tot nu toe rekent de tracker met {g} g{u_per}. Deze brandstofauto's zijn ongeveer even sterk en groot als de jouwe. Tik er een aan om de waarde over te nemen.",
   "ice.hint_other": "Andere keuze …",
   "ice.hint_no": "Nee, bedankt",
-  "ice.ref_auto": "{label}, {g}\u00a0g{u_per} (WLTP, automatisch gekozen)",
+  "ice.ref_auto": "{label}, {g} g{u_per} (WLTP, automatisch gekozen)",
   "ice.ref_change": "wijzigen",
   "ice.modal_title": "Vergelijkingsauto kiezen",
   "ice.modal_close": "Sluiten",
@@ -2946,5 +2946,8 @@
   "pwa.ios_step2": "Kies ‘Zet op beginscherm’",
   "pwa.ios_step3": "Tik rechtsboven op ‘Voeg toe’",
   "pwa.ios_done": "Het icoon staat daarna op je beginscherm.",
-  "pwa.ios_close": "Begrepen"
+  "pwa.ios_close": "Begrepen",
+  "opp.unit": "€/kWh",
+  "opp.tariff_since": "Tarief geldig sinds {date}",
+  "opp.flat": "Vaste prijs uit de instellingen"
 }

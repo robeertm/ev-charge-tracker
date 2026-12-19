@@ -83,6 +83,7 @@
                             <label class="form-label">{{ t('edit.eur_kwh') }}</label>
                             <input type="number" class="form-control" name="eur_per_kwh"
                                    value="{{ charge.eur_per_kwh }}" step="0.0001">
+                            <div class="form-text small d-none" id="eurPriceSource"></div>
                         </div>
                         <div class="col-6">
                             <label class="form-label">{{ t('edit.kwh_loaded') }}</label>
@@ -225,6 +226,7 @@
 {% endblock %}
 
 {% block scripts %}
+{% include "_operator_price_i18n.html" %}
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/leaflet-1.9.4/leaflet.css') }}" />
 <script src="{{ url_for('static', filename='vendor/leaflet-1.9.4/leaflet.js') }}"></script>
 <script src="{{ url_for('static', filename='js/leaflet_i18n.js') }}"></script>
@@ -348,24 +350,20 @@
     // pre-filled with the existing charge's price, so without ``force``
     // the guard below would always bail — switching operator would
     // silently leave the old price in place.
+    const dateIn = document.getElementById('date');
+    const hint = document.getElementById('eurPriceSource');
     function tryAutoFillPrice(name, opts) {
-        const force = !!(opts && opts.force);
-        if (!priceIn || !prices || !name) return;
-        let p = prices[name];
-        if (p === undefined) {
-            const lower = name.toLowerCase();
-            for (const k in prices) {
-                if (k.toLowerCase() === lower) { p = prices[k]; break; }
-            }
-        }
-        if (p === undefined) return;
-        if (!force) {
-            const current = (priceIn.value || '').trim();
-            if (current && current !== lastAutoFilled) return;
-        }
-        priceIn.value = p.toFixed(4).replace(/\.?0+$/, '');
-        lastAutoFilled = priceIn.value;
+        if (!priceIn || !name || !window.EVOperatorPrice) return;
+        window.EVOperatorPrice.lookup(name, dateIn ? dateIn.value : '').then(res => {
+            if (!res) { window.EVOperatorPrice.show(hint, null); return; }
+            priceIn.value = Number(res.eur_kwh).toFixed(4).replace(/\.?0+$/, '');
+            window.EVOperatorPrice.show(hint, res);
+        });
     }
+    // The tariff is per day: a new date asks again for the chosen operator.
+    if (dateIn) dateIn.addEventListener('change', () => {
+        if (hidden.value) tryAutoFillPrice(hidden.value, {force: true});
+    });
 
     function commit(value, opts) {
         hidden.value = value || '';

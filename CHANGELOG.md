@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Charge forms (add, edit, history edit window): picking an operator no longer fills the flat price from the settings over a tariff. The price comes from the new `/api/operator-price` (tariff valid on the charge day, otherwise the flat price) and is asked again when the operator or the date changes. A line under the field says where the figure comes from ("Tariff valid since ..." or "Flat price from the settings"). The settings hint now describes this correctly. All six languages.
+
 ## v3.0.278 (2026-12-18)
 
 ### Fixed

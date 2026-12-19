@@ -1097,7 +1097,7 @@
   "set.operators_custom_ph": "p.ej.\nEmpresa municipal XY\nHotel Múnich\nAparcamiento City",
   "set.operators_custom_ph_inline": "Proveedor personalizado…",
   "set.operators_desc": "Operadores de puntos de carga con sus precios predeterminados guardados. Al registrar una carga, el precio correspondiente se rellena automáticamente en cuanto se selecciona el proveedor.",
-  "set.operators_price_hint": "Deja el precio vacío si varía. Se aplica automáticamente al seleccionarlo en el formulario de registro de carga (solo si el campo de precio aún está vacío).",
+  "set.operators_price_hint": "Deja el precio vacío si varía. Al elegir este proveedor en los formularios de carga se rellena el precio (sustituye el del campo): la tarifa vigente el día de la carga, si no, este precio fijo.",
   "set.operators_remove": "Quitar",
   "set.operators_save": "Guardar proveedores",
   "set.operators_title": "Operadores de puntos de carga",
@@ -2775,7 +2775,7 @@
   "ice.hint_text": "Hasta ahora el tracker usa {g} g{u_per}. Estos coches de combustión tienen una potencia y un tamaño similares al tuyo. Pulsa uno para usar su valor.",
   "ice.hint_other": "Otra opción …",
   "ice.hint_no": "No, gracias",
-  "ice.ref_auto": "{label}, {g}\u00a0g{u_per} (WLTP, elegido automáticamente)",
+  "ice.ref_auto": "{label}, {g} g{u_per} (WLTP, elegido automáticamente)",
   "ice.ref_change": "cambiar",
   "ice.modal_title": "Elegir el coche de comparación",
   "ice.modal_close": "Cerrar",
@@ -2946,5 +2946,8 @@
   "pwa.ios_step2": "Elige «Añadir a pantalla de inicio»",
   "pwa.ios_step3": "Toca «Añadir» arriba a la derecha",
   "pwa.ios_done": "Después el icono estará en la pantalla de inicio.",
-  "pwa.ios_close": "Entendido"
+  "pwa.ios_close": "Entendido",
+  "opp.unit": "€/kWh",
+  "opp.tariff_since": "Tarifa vigente desde {date}",
+  "opp.flat": "Precio fijo de los ajustes"
 }

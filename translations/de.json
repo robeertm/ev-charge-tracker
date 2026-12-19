@@ -1097,7 +1097,7 @@
   "set.operators_custom_ph": "z.B.\nLokale Stadtwerke XY\nHotel München\nParkhaus City",
   "set.operators_custom_ph_inline": "Eigener Anbieter…",
   "set.operators_desc": "Ladesäulen-Betreiber inkl. gespeicherter Standardpreise. Bei der Ladungserfassung wird der passende Preis automatisch eingetragen, sobald der Anbieter ausgewählt ist.",
-  "set.operators_price_hint": "Preis leer lassen, wenn er variiert. Bei Auswahl im Ladung-Erfassen-Formular wird er automatisch übernommen (nur wenn das Preisfeld noch leer ist).",
+  "set.operators_price_hint": "Preis leer lassen, wenn er variiert. Bei Auswahl eines Anbieters im Ladung-Erfassen-Formular wird der Preis automatisch eingetragen (ersetzt den Preis im Feld): der Tarif, der am Ladetag gilt, sonst dieser Pauschalpreis.",
   "set.operators_remove": "Entfernen",
   "set.operators_save": "Anbieter speichern",
   "set.operators_title": "Ladesäulen-Anbieter",
@@ -2775,7 +2775,7 @@
   "ice.hint_text": "Bisher rechnet der Tracker mit {g} g{u_per}. Ähnlich stark und groß wie dein Auto sind zum Beispiel diese Verbrenner. Antippen übernimmt den Wert.",
   "ice.hint_other": "Andere Wahl …",
   "ice.hint_no": "Nein danke",
-  "ice.ref_auto": "{label}, {g}\u00a0g{u_per} (WLTP, automatisch gewählt)",
+  "ice.ref_auto": "{label}, {g} g{u_per} (WLTP, automatisch gewählt)",
   "ice.ref_change": "ändern",
   "ice.modal_title": "Vergleichsauto wählen",
   "ice.modal_close": "Schließen",
@@ -2946,5 +2946,8 @@
   "pwa.ios_step2": "Wähle „Zum Home-Bildschirm“",
   "pwa.ios_step3": "Tippe oben rechts auf „Hinzufügen“",
   "pwa.ios_done": "Das Symbol liegt danach auf dem Home-Bildschirm.",
-  "pwa.ios_close": "Verstanden"
+  "pwa.ios_close": "Verstanden",
+  "opp.unit": "€/kWh",
+  "opp.tariff_since": "Tarif gültig seit {date}",
+  "opp.flat": "Pauschalpreis aus den Einstellungen"
 }

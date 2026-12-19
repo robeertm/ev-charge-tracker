@@ -6508,6 +6508,33 @@ def register_routes(app):
                         'last': wl.last_result(),
                         'state': _wallbox_settings_ctx()})
 
+    @app.route('/api/operator-price')
+    def api_operator_price():
+        """Price per kWh of an operator on a day for the charge forms: the
+        tariff valid that day, else the flat price from the settings."""
+        from services import operator_tariffs as _tar
+        op = (request.args.get('operator') or '').strip()
+        day = _tar.parse_date(request.args.get('date')) or date.today()
+        if not op:
+            return jsonify({'ok': True, 'eur_kwh': None, 'source': None, 'ab': ''})
+        price = _tar.price_for(op, day)
+        if price is not None:
+            ab = ''
+            for name, rows in _tar.load().items():
+                if _tar._same(name, op):
+                    for r in rows:
+                        r_to = date.fromisoformat(r['bis']) if r['bis'] else date.max
+                        if date.fromisoformat(r['ab']) <= day <= r_to:
+                            ab = r['ab']
+            return jsonify({'ok': True, 'eur_kwh': price, 'source': 'tariff', 'ab': ab})
+        flat = _get_operator_prices()
+        val = flat.get(op)
+        if val is None:
+            low = op.lower()
+            val = next((v for k, v in flat.items() if k.lower() == low), None)
+        return jsonify({'ok': True, 'eur_kwh': val,
+                        'source': 'flat' if val is not None else None, 'ab': ''})
+
     @app.route('/api/wallbox/charge/<int:charge_id>')
     def api_wallbox_charge(charge_id):
         """The meter's reading for one of our charges, if there is one."""

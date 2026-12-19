@@ -1097,7 +1097,7 @@
   "set.operators_custom_ph": "p.ex.\nRégie locale XY\nHôtel Munich\nParking City",
   "set.operators_custom_ph_inline": "Fournisseur personnalisé…",
   "set.operators_desc": "Opérateurs de bornes de recharge avec leurs prix par défaut enregistrés. Lors de la saisie d'une charge, le prix correspondant est renseigné automatiquement dès que le fournisseur est sélectionné.",
-  "set.operators_price_hint": "Laissez le prix vide s'il varie. Il est repris automatiquement lors de la sélection dans le formulaire de saisie d'une charge (uniquement si le champ prix est encore vide).",
+  "set.operators_price_hint": "Laissez le prix vide s'il varie. Choisir ce fournisseur dans les formulaires de charge remplit le prix (remplace celui du champ) : le tarif valable le jour de la charge, sinon ce prix forfaitaire.",
   "set.operators_remove": "Supprimer",
   "set.operators_save": "Enregistrer les fournisseurs",
   "set.operators_title": "Opérateurs de bornes de recharge",
@@ -2775,7 +2775,7 @@
   "ice.hint_text": "Jusqu'ici le tracker utilise {g} g{u_per}. Ces voitures thermiques ont une puissance et une taille proches de la tienne. Touche-en une pour reprendre sa valeur.",
   "ice.hint_other": "Autre choix …",
   "ice.hint_no": "Non merci",
-  "ice.ref_auto": "{label}, {g}\u00a0g{u_per} (WLTP, choisie automatiquement)",
+  "ice.ref_auto": "{label}, {g} g{u_per} (WLTP, choisie automatiquement)",
   "ice.ref_change": "modifier",
   "ice.modal_title": "Choisir la voiture de comparaison",
   "ice.modal_close": "Fermer",
@@ -2946,5 +2946,8 @@
   "pwa.ios_step2": "Choisissez « Sur l’écran d’accueil »",
   "pwa.ios_step3": "Touchez « Ajouter » en haut à droite",
   "pwa.ios_done": "L’icône apparaît ensuite sur l’écran d’accueil.",
-  "pwa.ios_close": "Compris"
+  "pwa.ios_close": "Compris",
+  "opp.unit": "€/kWh",
+  "opp.tariff_since": "Tarif valable depuis le {date}",
+  "opp.flat": "Prix forfaitaire des réglages"
 }
