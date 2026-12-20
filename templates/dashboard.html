@@ -114,8 +114,46 @@
    KPI/stats section, not the car. #}
 
 {% include '_vehicle_banner.html' %}
+{% if active_archive %}
+{# v3.0.280: an archived car is history — no sync chip, no refresh
+   buttons, no vendor call, no warnings. Its last stored readings,
+   with the date they are from. #}
+<div class="card mb-3 border-secondary-subtle" id="vehicleArchivedCard">
+    <div class="card-body p-2">
+        <div class="d-flex align-items-center justify-content-between mb-1 flex-wrap gap-2">
+            <span class="fw-bold small"><i class="bi bi-car-front"></i> {{ active_vehicle.model or active_vehicle.name }}</span>
+            <span class="badge rounded-pill text-bg-secondary"><i class="bi bi-archive"></i> {{ t('arch.badge') }}</span>
+        </div>
+        <div class="small text-muted mb-2" id="vehicleArchivedLine">
+            {%- if active_archive.since_text %}{{ t('arch.since', day=active_archive.since_text) }}{% else %}{{ t('arch.badge') }}{% endif -%}
+            {%- if active_archive.last_text %} · {{ t('arch.last_data', when=active_archive.last_text) }}{% endif -%}
+        </div>
+        {% if archived_values %}
+        <div class="live-tiles text-center">
+            {% if archived_values.soc is defined %}
+            <div class="live-tile">
+                <div class="small text-muted">{{ t('dash.battery') }}</div>
+                <div class="fw-bold">{{ archived_values.soc }} %</div>
+            </div>
+            {% endif %}
+            {% if archived_values.range_km is defined %}
+            <div class="live-tile">
+                <div class="small text-muted">{{ t('dash.range') }}</div>
+                <div class="fw-bold">{{ num(archived_values.range_km|dist(0), 0) }} {{ dist_unit() }}</div>
+            </div>
+            {% endif %}
+            {% if archived_values.odometer_km is defined %}
+            <div class="live-tile">
+                <div class="small text-muted">{{ t('dash.odometer') }}</div>
+                <div class="fw-bold">{{ num(archived_values.odometer_km|dist(0), 0) }} {{ dist_unit() }}</div>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% elif vehicle_configured %}
 <!-- Fahrzeug Live Status -->
-{% if vehicle_configured %}
 <div class="card mb-3 border-info" id="vehicleLiveCard">
     <div class="card-body p-2">
         <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
@@ -621,7 +659,9 @@
                 <div class="card h-100 shadow-sm">
                     <div class="card-header py-1 px-2 bg-white small">
                         <span class="fw-semibold"><i class="bi bi-geo-alt"></i> {{ t('dash.location') }}</span>
-                        {% if vehicle_history_last_gps.stale %}
+                        {% if (active_archive or vehicle_history_last_gps.stale) and vehicle_history_last_gps.at_text %}
+                        <span class="text-muted small" id="vhMapWhen">· {{ t('arch.position_from', when=vehicle_history_last_gps.at_text) }}</span>
+                        {% elif vehicle_history_last_gps.stale %}
                         <span class="text-muted small">· {{ t('dash.location_last_known') }}</span>
                         {% endif %}
                     </div>
@@ -668,7 +708,7 @@
         { id: 'vhRange', field: 'range_km',        color: 'rgba(33, 150, 243, 1)', suf: ' ' + U.dist, fmt: v => v + ' ' + U.dist,    label: {{ t('dash.range')|tojson }} + ' (' + U.dist + ')', conv: 'd' },
         { id: 'vhOdo',   field: 'odometer_km',     color: 'rgba(96, 125, 139, 1)', suf: '', fmt: (v, d) => U.fmt(v, d || 0), label: {{ t('dash.odometer')|tojson }} + ' (' + U.dist + ')', conv: 'd' },
         { id: 'vh12v',   field: 'battery_12v',     color: 'rgba(255, 193, 7, 1)',  suf: ' %', fmt: v => v + '%',             label: {{ t('dash.v12')|tojson }} + ' (%)', threshold: { value: {{ low_12v_threshold|default(60) }}, color: 'rgba(220, 53, 69, 0.9)', label: {{ t('dash.low_12v_threshold_label', pct=low_12v_threshold|default(60))|tojson }} } },
-        { id: 'vhSoh',   field: 'soh',             color: 'rgba(244, 67, 54, 1)',  suf: ' %', fmt: v => v + '%',             label: {{ t('dash.soh')|tojson }} + ' (%)', withAvg: true },
+        { id: 'vhSoh',   field: 'soh',             color: 'rgba(244, 67, 54, 1)',  suf: ' %', fmt: v => v + '%',             label: {{ t('dash.soh')|tojson }} + ' (%)', withAvg: true, noCap: true },
         { id: 'vhRegen', field: 'regen_kwh',       color: 'rgba(0, 188, 212, 1)',  suf: '', fmt: (v, d) => U.fmt(v, d || 0),        label: {{ t('dash.regenerated')|tojson }} },
         { id: 'vhCons',  field: 'consumption_30d', color: 'rgba(255, 152, 0, 1)',  suf: '', fmt: (v, d) => U.fmt(v, Math.max(1, d || 0)),        label: {{ t('dash.avg_30d')|tojson }} + ' (' + U.cons + ')', conv: 'r' },
     ];
@@ -720,7 +760,7 @@
 
     function buildChartConfig(def, ts, values, opts) {
         opts = opts || {};
-        const cfg = baseOpts(def.color, def.fmt, Object.assign({}, opts, { pct: def.suf === ' %' }));
+        const cfg = baseOpts(def.color, def.fmt, Object.assign({}, opts, { pct: def.suf === ' %' && !def.noCap }));
         // v3.0.155: the series arrive in km — length or rate per length
         if (def.conv) values = values.map(v => (v === null || v === undefined) ? v : U[def.conv](v, def.conv === 'd' ? 0 : 2));
         const data = pairs(ts, values);
@@ -817,11 +857,14 @@
         let avg = null;
         if (def.withAvg && data.length >= 3) { avg = data.reduce((s, q) => s + q.y, 0) / data.length; extra.push(avg); }
         const ax = evNiceAxis(Math.min(...data.map(q => q.y), ...extra), Math.max(...data.map(q => q.y), ...extra),
-                              def.suf === ' %' ? 100 : null);
+                              (def.suf === ' %' && !def.noCap) ? 100 : null);
         const lo = ax.lo, hi = ax.hi;
         const t0 = data[0].x.getTime(), t1 = data[data.length - 1].x.getTime(), span = Math.max(1, t1 - t0);
         const X = t => data.length === 1 ? 50 : (t - t0) / span * 100;
-        const Y = v => (hi - v) / (hi - lo) * 100;
+        // v3.0.280: a value outside the axis stays inside its own tile.
+        // SoH above 100 % used to be drawn into the tile above it, where it
+        // looked like a second (red) range curve.
+        const Y = v => Math.min(100, Math.max(0, (hi - v) / (hi - lo) * 100));
         const r2 = v => Math.round(v * 100) / 100;
         const dec = ax.dec;
         const lbl = v => U.fmt(v, dec) + (def.suf || '');

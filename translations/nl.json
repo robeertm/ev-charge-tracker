@@ -2949,5 +2949,17 @@
   "pwa.ios_close": "Begrepen",
   "opp.unit": "€/kWh",
   "opp.tariff_since": "Tarief geldig sinds {date}",
-  "opp.flat": "Vaste prijs uit de instellingen"
+  "opp.flat": "Vaste prijs uit de instellingen",
+  "arch.badge": "Gearchiveerd",
+  "arch.since": "Gearchiveerd sinds {day}",
+  "arch.last_data": "laatste gegevens van {when}",
+  "arch.position_from": "positie van {when}",
+  "arch.logs_title": "Geen live-gegevens – voertuig gearchiveerd",
+  "arch.logs_hint": "{name} is gearchiveerd en wordt niet meer opgevraagd.",
+  "arch.logs_last": "Laatste live-gegevens",
+  "arch.logs_none": "Voor dit voertuig zijn geen live-gegevens opgeslagen.",
+  "arch.logs_own_lines": "Logregels over dit voertuig",
+  "arch.logs_show_all": "App-log toch tonen",
+  "arch.col_time": "Tijdstip",
+  "arch.no_fetch": "Gearchiveerd voertuig – het wordt niet meer bij de fabrikant opgevraagd."
 }

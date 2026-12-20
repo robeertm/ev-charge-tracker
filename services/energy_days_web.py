@@ -62,8 +62,15 @@ def register(app, *, active_vehicle_id, t):
         from models.database import Vehicle, db
         with_days = ed.vehicles_with_days()
         picked = active_vehicle_id()
-        vid = picked if isinstance(picked, int) and picked in with_days else (
-            with_days[0] if with_days else (picked if isinstance(picked, int) else None))
+        # v3.0.280: one car picked → that car, even without a report (empty
+        # page). Picking the archived car used to show the active car's days
+        # under the report tab. Only the fleet view falls to a car with days.
+        from flask import session
+        chosen = session.get('vehicle_filter') not in (None, 'all')
+        if isinstance(picked, int) and (picked in with_days or chosen):
+            vid = picked
+        else:
+            vid = with_days[0] if with_days else (picked if isinstance(picked, int) else None)
         return vid, (db.session.get(Vehicle, vid) if vid else None)
 
     def _range():
@@ -92,7 +99,9 @@ def register(app, *, active_vehicle_id, t):
             if RANGES[rng] else None
         delta = ed.compare(summary, previous, RANGES[rng]) if previous else None
         trend = ed.temperature_trend(rows)
-        state = ed.report_state(vid) if vid else None
+        # an archived car's report is history — no "sign in again" or
+        # "stale" warning for it
+        state = ed.report_state(vid) if (vid and not (vehicle and vehicle.is_archived)) else None
         last_import = max((r.imported_at for r in days if r.imported_at), default=None)
         chart = {
             'labels': [r.day.isoformat() for r in rows],

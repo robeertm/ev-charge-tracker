@@ -1941,8 +1941,13 @@ def _previous_labelled_pe(evt: ParkingEvent) -> Optional[ParkingEvent]:
 
 
 def get_parking_events(limit: Optional[int] = None,
-                       since: Optional[datetime] = None):
+                       since: Optional[datetime] = None,
+                       vehicle_id: Optional[int] = None):
     q = ParkingEvent.query.order_by(ParkingEvent.arrived_at.desc())
+    if vehicle_id is not None:
+        # v3.0.280: filter before the limit — the newest 200 of the whole
+        # fleet left an archived car's stops out of its own page
+        q = q.filter(ParkingEvent.vehicle_id == vehicle_id)
     if since:
         q = q.filter(ParkingEvent.arrived_at >= since)
     if limit:

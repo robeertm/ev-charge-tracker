@@ -2949,5 +2949,17 @@
   "pwa.ios_close": "Got it",
   "opp.unit": "€/kWh",
   "opp.tariff_since": "Tariff valid since {date}",
-  "opp.flat": "Flat price from the settings"
+  "opp.flat": "Flat price from the settings",
+  "arch.badge": "Archived",
+  "arch.since": "Archived since {day}",
+  "arch.last_data": "last data from {when}",
+  "arch.position_from": "position from {when}",
+  "arch.logs_title": "No live data – vehicle archived",
+  "arch.logs_hint": "{name} is archived and is no longer queried.",
+  "arch.logs_last": "Last live data",
+  "arch.logs_none": "No live data is stored for this vehicle.",
+  "arch.logs_own_lines": "Log lines about this vehicle",
+  "arch.logs_show_all": "Show the app log anyway",
+  "arch.col_time": "Time",
+  "arch.no_fetch": "Archived vehicle – it is no longer queried from the manufacturer."
 }

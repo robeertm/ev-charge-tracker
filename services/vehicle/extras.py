@@ -399,7 +399,7 @@ def view(vehicle_id, now: Optional[datetime] = None) -> Optional[dict]:
 def banners(vehicle_ids) -> list:
     """Service reminders to show in the app: cars whose service is due or close.
     Only in the app - no message goes out."""
-    from models.database import Vehicle
+    from models.database import Vehicle, db
     out = []
     for vid in vehicle_ids:
         try:
@@ -407,7 +407,7 @@ def banners(vehicle_ids) -> list:
             sv = (vw or {}).get('service')
             if not sv or sv['state'] == 'ok':
                 continue
-            car = Vehicle.query.get(vid)
+            car = db.session.get(Vehicle, vid)
             out.append({'vehicle_id': vid, 'name': car.name if car else '', 'state': sv['state'],
                         'days': sv['days'], 'km': sv['km'], 'due_date': sv['due_date']})
         except Exception as e:                          # pragma: no cover
