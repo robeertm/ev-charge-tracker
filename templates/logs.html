@@ -3,6 +3,69 @@
 {% block content %}
 <h4 class="mb-3"><i class="bi bi-terminal"></i> {{ t('logs.title') }}</h4>
 
+{% if log_archive %}
+{# v3.0.280: an archived car is not polled — there is no live log for it.
+   Say so, and show what it last reported. #}
+<div class="alert alert-secondary d-flex align-items-start gap-2" id="logsArchived" role="status">
+    <i class="bi bi-archive fs-4"></i>
+    <div class="flex-grow-1">
+        <div class="fw-bold">{{ t('arch.logs_title') }}</div>
+        <div class="small">
+            {{ t('arch.logs_hint', name=log_archive.name) }}
+            {%- if log_archive.since_text %} {{ t('arch.since', day=log_archive.since_text) }}.{% endif %}
+        </div>
+    </div>
+</div>
+<div class="card mb-3" id="logsLastData">
+    <div class="card-header bg-white fw-bold small"><i class="bi bi-clock-history"></i> {{ t('arch.logs_last') }}</div>
+    {% if last_syncs %}
+    <div class="table-responsive">
+        <table class="table table-sm mb-0 small align-middle">
+            <thead><tr>
+                <th>{{ t('arch.col_time') }}</th>
+                <th class="text-end">{{ t('dash.battery') }}</th>
+                <th class="text-end">{{ t('dash.range') }}</th>
+                <th class="text-end">{{ t('dash.odometer') }}</th>
+            </tr></thead>
+            <tbody>
+            {% for r in last_syncs %}
+            <tr>
+                <td class="text-nowrap">{{ r.at }}{% if r.charging %} <i class="bi bi-lightning-charge-fill text-success" title="{{ t('dash.charging') }}"></i>{% endif %}</td>
+                <td class="text-end text-nowrap">{% if r.soc is not none %}{{ r.soc }} %{% else %}—{% endif %}</td>
+                <td class="text-end text-nowrap">{% if r.range_km is not none %}{{ num(r.range_km|dist(0), 0) }} {{ dist_unit() }}{% else %}—{% endif %}</td>
+                <td class="text-end text-nowrap">{% if r.odometer_km is not none %}{{ num(r.odometer_km|dist(0), 0) }} {{ dist_unit() }}{% else %}—{% endif %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="card-body small text-muted">{{ t('arch.logs_none') }}</div>
+    {% endif %}
+</div>
+<div class="card mb-3 d-none" id="logsOwnLines">
+    <div class="card-header bg-white fw-bold small"><i class="bi bi-terminal"></i> {{ t('arch.logs_own_lines') }}</div>
+    <div class="card-body p-0"><pre id="logOwnView" class="mb-0 small" style="max-height:40vh; overflow:auto; padding:0.75rem 1rem; font-size:12px;"></pre></div>
+</div>
+<a href="/logs?scope=all" class="btn btn-sm btn-outline-secondary" id="logsShowAll"><i class="bi bi-terminal"></i> {{ t('arch.logs_show_all') }}</a>
+<script>
+(function() {
+    // this car's own lines, if anything ran for it since the app started
+    fetch('/api/logs?limit=200', { cache: 'no-store' }).then(r => r.json()).then(d => {
+        const es = d.entries || [];
+        if (!es.length) return;
+        const pre = document.getElementById('logOwnView');
+        const pad = n => String(n).padStart(2, '0');
+        pre.textContent = es.map(e => {
+            const t = new Date(e.ts * 1000);
+            return pad(t.getDate()) + '.' + pad(t.getMonth() + 1) + '. ' + pad(t.getHours()) + ':' + pad(t.getMinutes())
+                + ' [' + e.level + '] ' + e.message;
+        }).join('\n');
+        document.getElementById('logsOwnLines').classList.remove('d-none');
+    }).catch(() => {});
+})();
+</script>
+{% else %}
 <div class="card mb-3">
     <div class="card-body py-2">
         <div class="d-flex flex-wrap gap-2 align-items-center">
@@ -128,6 +191,7 @@
                 include_requests: chkReq.checked ? '1' : '0',
                 limit: '500',
             });
+            {% if log_scope_all %}params.set('scope', 'all');{% endif %}
             const r = await fetch('/api/logs?' + params);
             const data = await r.json();
             const entries = data.entries || [];
@@ -184,4 +248,5 @@
     poll();
 })();
 </script>
+{% endif %}
 {% endblock %}

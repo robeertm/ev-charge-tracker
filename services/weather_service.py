@@ -127,15 +127,30 @@ def fetch_range(start: date, end: date, lat: float, lon: float) -> dict:
     return out
 
 
-def get_consumption_temperature_correlation(months: int = 12):
-    """Group charges by month, return points {month, kwh, temp_avg}."""
+def get_consumption_temperature_correlation(months: int = 12, vehicle_id=None):
+    """Group charges by month, return points {month, kwh, temp_avg}.
+
+    ``vehicle_id``: one car's charges only (None = whole fleet). For an
+    archived car the window ends at its last charge, not today.
+    """
     home = _get_home_coords()
     if not home:
         return None
     lat, lon = home
 
-    cutoff = date.today().replace(day=1) - timedelta(days=months * 31)
-    charges = (Charge.query
+    anchor = date.today()
+    base = Charge.query
+    if isinstance(vehicle_id, int):
+        base = base.filter(Charge.vehicle_id == vehicle_id)
+        from services.vehicle_archive import is_archived
+        if is_archived(vehicle_id):
+            from models.database import db as _db
+            last = (_db.session.query(_db.func.max(Charge.date))
+                    .filter(Charge.vehicle_id == vehicle_id).scalar())
+            if last is not None:
+                anchor = last
+    cutoff = anchor.replace(day=1) - timedelta(days=months * 31)
+    charges = (base
                .filter(Charge.date >= cutoff)
                .order_by(Charge.date.asc()).all())
     if not charges:

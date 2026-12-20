@@ -793,6 +793,24 @@ def create_app(config_class=Config):
             db.session.rollback()
             logger.warning(f"unknown-stop self-heal failed: {_e}")
 
+        # ── v3.0.280: data that provably belongs elsewhere ─────────────────
+        # Rows of an archived car after its retirement date (moved to its
+        # successor only with odometer proof) and the "SoH" that was a
+        # three-month energy counter. Without a done-flag: idempotent and a
+        # no-op on a clean database. Protocol + undo: table data_heal_log.
+        try:
+            from services import vehicle_data_heal as _vdh
+            def _vdh_backup():
+                from import_gsheet import _backup_db_before_replace
+                return _backup_db_before_replace()
+            _vdh_r = _vdh.run(backup_fn=_vdh_backup)
+            if (_vdh_r['after_retirement']['moved'] or _vdh_r['derived_soh']['cleared']
+                    or _vdh_r['after_retirement']['unclear']):
+                logger.info("v3.0.280 data heal: %s" % _vdh_r)
+        except Exception as _e:
+            db.session.rollback()
+            logger.warning(f"v3.0.280 data heal failed: {_e}")
+
         # ── Charging invoices: lines that are clear settle themselves ──────
         # Open lines whose charge is unambiguous (one free charge that day,
         # energy fits) take the invoice price; the rest gets its reason. A
@@ -1836,6 +1854,55 @@ def _active_vehicle_id():
     return fallback.id if fallback else None
 
 
+def _archive_info_cached(vehicle_id):
+    """``services.vehicle_archive.info`` once per request."""
+    from flask import g, has_request_context
+    if not isinstance(vehicle_id, int):
+        return None
+    from services import vehicle_archive as _va
+    if not has_request_context():
+        return _va.info(vehicle_id)
+    cache = g.setdefault('_archive_info', {})
+    if vehicle_id not in cache:
+        cache[vehicle_id] = _va.info(vehicle_id)
+    return cache[vehicle_id]
+
+
+def _picked_int():
+    """The picked car's id, or ``None`` in fleet view / nothing set."""
+    p = _active_vehicle_id()
+    return p if isinstance(p, int) else None
+
+
+def _picked_archive():
+    """Archive info of the car picked in the navbar, or ``None`` (active
+    car, fleet view, nothing configured)."""
+    return _archive_info_cached(_active_vehicle_id())
+
+
+def _archived_status_payload(vehicle):
+    """What ``/api/vehicle/status`` answers for an archived car: the last
+    stored readings, flagged ``archived`` — no vendor call, no counter."""
+    from services import vehicle_archive as _va
+    vals = _va.last_values(vehicle.id)
+    info = _va.info(vehicle.id) or {}
+    return {
+        'archived': True,
+        'archived_since': info.get('since'),
+        'last_data_at': info.get('last_data_at'),
+        'soc': vals.get('soc'),
+        'range_km': vals.get('range_km'),
+        'odometer': vals.get('odometer_km'),
+        'battery_12v': vals.get('battery_12v'),
+        'battery_soh': vals.get('soh'),
+        'location_lat': vals.get('lat'),
+        'location_lon': vals.get('lon'),
+        'last_updated': vals.get('synced_at'),
+        'vehicle_name': vehicle.name,
+        'vehicle_model': vehicle.model,
+    }
+
+
 def _resolved_vehicle_filter():
     """Returns (vehicle_id_or_None_for_all, vehicle_or_None).
 
@@ -1971,18 +2038,17 @@ def _get_operator_list(selected=None):
 
 
 def _calc_soh_percent(status, battery_kwh):
-    """Compute SoH%. Prefer native value from API; otherwise derive from total
-    consumed energy via the agreed formula: (consumed/10) / 1000 / battery_kwh * 100."""
+    """The car's own SoH, or None.
+
+    v3.0.280: no longer derived from ``total_power_consumed`` when the
+    vendor sends none. That counter is a rolling three-month energy sum;
+    divided by the battery it read 80 → 131 % on a Kia Niro with the
+    seasons — a throughput, not a state of health. Rows stored that way are
+    cleared by services/vehicle_data_heal.clear_derived_soh."""
     if status.battery_soh_percent is not None:
         try:
             return round(float(status.battery_soh_percent), 1)
         except (ValueError, TypeError):
-            pass
-    if status.total_power_consumed_kwh is not None and battery_kwh:
-        try:
-            consumed = float(status.total_power_consumed_kwh) / 10.0
-            return round(consumed / 1000.0 / float(battery_kwh) * 100.0, 1)
-        except (ValueError, TypeError, ZeroDivisionError):
             pass
     return None
 
@@ -3424,8 +3490,11 @@ def register_routes(app):
             _vh = (_Vh.query.filter_by(is_archived=False)
                    .order_by(_Vh.id.asc()).first())
             _vid_h = _vh.id if _vh else None
-        battery_12v = _latest_12v_percent(_vid_h) if _vid_h else None
-        low_12v_lockout = bool(_vid_h and is_12v_low(_vid_h))
+        # v3.0.280: an archived car has no live state to warn about — its
+        # last GPS fix is old by definition and its 12 V reading is history.
+        _arch_h = _archive_info_cached(_vid_h) if _vid_h else None
+        battery_12v = _latest_12v_percent(_vid_h) if (_vid_h and not _arch_h) else None
+        low_12v_lockout = bool(_vid_h and not _arch_h and is_12v_low(_vid_h))
         # Neuester GPS-Fix: nimmt die juengste Sync-Zeile MIT Koordinaten.
         # Bewusst nicht der AppConfig-Anker allein — der wird nur bei einem
         # erfolgreichen Force-Refresh gesetzt und fehlt genau dann, wenn die
@@ -3434,6 +3503,8 @@ def register_routes(app):
         try:
             from models.database import VehicleSync as _VSg
             _q = _VSg.query.filter(_VSg.location_lat.isnot(None))
+            if _arch_h:
+                raise LookupError('archived')
             if _vid_h:
                 _q = _q.filter(_VSg.vehicle_id == _vid_h)
             _g = _q.order_by(_VSg.timestamp.desc()).first()
@@ -3482,9 +3553,12 @@ def register_routes(app):
             status = 'yellow'
             reason = f'low_12v_lockout_{battery_12v}pct'
 
+        if _arch_h:
+            status, reason = 'archived', 'vehicle_archived'
         return jsonify({
             'status': status,
             'reason': reason,
+            'archived': _arch_h,
             'bg_loop': {
                 'running': bg.get('running'),
                 'last_tick_at': last_tick.isoformat() if last_tick else None,
@@ -4172,6 +4246,9 @@ def register_routes(app):
             'fleet_vehicles': all_vehicles,
             'active_vehicle_filter': active_vid,  # 'all' or int or None
             'active_vehicle': active_vehicle,
+            # v3.0.280: one answer for every page — the picked car is
+            # archived (no live data, no warnings, "last data from …").
+            'active_archive': _archive_info_cached(active_vid),
             'has_energy_days': _has_energy_days(),
             'discounts_exist': _discounts_exist(),
         }
@@ -4476,6 +4553,13 @@ def register_routes(app):
         active = None
         if sel:
             active = db.session.get(Vehicle, sel)
+        if active is None:
+            # v3.0.280: the car picked in the navbar first — picking the
+            # archived car and opening OBD showed the active car's readings
+            # and certificate.
+            _p = _active_vehicle_id()
+            if isinstance(_p, int):
+                active = next((v for v in vehicles if v.id == _p), None)
         if active is None:
             active = next((v for v in vehicles if not v.is_archived), None) or \
                 (vehicles[0] if vehicles else None)
@@ -4969,6 +5053,10 @@ def register_routes(app):
         background loop's _sync_one_vehicle, just on demand."""
         from models.database import Vehicle
         v = db.get_or_404(Vehicle, vid)
+        if v.is_archived:
+            # v3.0.280: an archived car is never asked again
+            flash(t('arch.no_fetch'), 'info')
+            return redirect('/settings#sec-fleet')
         from services.vehicle.catalog import credentials_of, credentials_present
         if not credentials_present(v.api_brand, v.api_username,
                                    v.api_password, v.api_vin):
@@ -5108,6 +5196,11 @@ def register_routes(app):
                     'stale': last_idx < len(lats) - 1,
                     'at': stamps[last_idx] if last_idx < len(stamps) else None,
                 }
+                try:
+                    last_gps['at_text'] = datetime.fromisoformat(
+                        last_gps['at']).strftime('%d.%m.%Y %H:%M')
+                except (TypeError, ValueError):
+                    last_gps['at_text'] = None
         # Feature-matrix-aware tile gating: hide dashboard widgets for
         # fields the brand connector doesn't populate, instead of
         # showing a permanent "—" placeholder.
@@ -5128,8 +5221,12 @@ def register_routes(app):
             from services.vehicle import get_connector
             from services.vehicle.base import remote_commands_of
             from services.vehicle.catalog import credentials_of, credentials_present
-            for _rv in (_DrV.query.filter_by(is_archived=False,
-                                             remote_control_enabled=True).all()):
+            _rq = _DrV.query.filter_by(is_archived=False,
+                                       remote_control_enabled=True)
+            if isinstance(vid_filter, int):
+                # one car on screen → only its own remote controls
+                _rq = _rq.filter(_DrV.id == vid_filter)
+            for _rv in _rq.all():
                 _rb = (_rv.api_brand or '').lower()
                 if not credentials_present(_rb, _rv.api_username,
                                            _rv.api_password, _rv.api_vin):
@@ -5175,6 +5272,10 @@ def register_routes(app):
                     break
         except Exception as _ie:
             logger.debug(f"comparison car context failed: {_ie}")
+        _archived_vals = None
+        if _archive_info_cached(vid_filter):
+            from services import vehicle_archive as _va
+            _archived_vals = _va.last_values(vid_filter)
         return render_template('dashboard.html',
                                **_extras_context(),
                                ice_ref=_ice_ref, ice_hint=_ice_hint,
@@ -5189,6 +5290,7 @@ def register_routes(app):
                                vehicle_history_days=default_days,
                                vehicle_history_last_gps=last_gps,
                                battery_kwh=_get_battery_kwh(vid_filter if isinstance(vid_filter, int) else None),
+                               archived_values=_archived_vals,
                                **dash_ctx)
 
     # ── EINGABE ────────────────────────────────────────────────
@@ -5372,7 +5474,13 @@ def register_routes(app):
                 flash(t('flash.save_error', error=_fe.describe(e, context='generic')), 'danger')
 
         # Pre-fill date with today
-        last_charge = Charge.query.order_by(Charge.date.desc()).first()
+        # v3.0.280: the picked car's last charge (the odometer hint came
+        # from whichever car charged last)
+        _lc_p = _active_vehicle_id()
+        _lc_q = Charge.query
+        if isinstance(_lc_p, int):
+            _lc_q = _lc_q.filter(Charge.vehicle_id == _lc_p)
+        last_charge = _lc_q.order_by(Charge.date.desc()).first()
         # Manual retroactive entry only — no more saved_id / active_session
         # / Start-Stop intermediate-save round-trip. Auto-detection now owns
         # the live path; this form is purely for "Ladung nachtragen".
@@ -5441,8 +5549,9 @@ def register_routes(app):
                                auto_loc=auto_loc,
                                pv_co2=_get_pv_co2(),
                                pv_price=AppConfig.get('pv_price_eur_per_kwh', '0.00'),
-                               max_ac_kw=AppConfig.get('max_ac_kw', '11'),
-                               battery_kwh=_get_battery_kwh(),
+                               max_ac_kw=_vehicle_attr(_picked_int(), 'max_ac_kw',
+                                                       AppConfig.get('max_ac_kw', '11')),
+                               battery_kwh=_get_battery_kwh(_picked_int()),
                                home_lat=AppConfig.get('home_lat', ''),
                                home_lon=AppConfig.get('home_lon', ''),
                                home_label=AppConfig.get('home_label', ''),
@@ -5590,7 +5699,7 @@ def register_routes(app):
                                operators=_get_operator_list(),
                                operator_prices=_get_operator_prices(),
                                wallbox_readings=_wallbox_readings_for(charges),
-                               battery_kwh=_get_battery_kwh())
+                               battery_kwh=_get_battery_kwh(_picked_int()))
 
     # ── EDIT / DELETE ──────────────────────────────────────────
     @app.route('/edit/<int:charge_id>', methods=['GET', 'POST'])
@@ -6286,7 +6395,11 @@ def register_routes(app):
                 pass
 
         # Last vehicle sync
-        last_sync = VehicleSync.query.order_by(VehicleSync.timestamp.desc()).first()
+        # v3.0.280: the picked car's (was: whichever car synced last)
+        _ls_q = VehicleSync.query
+        if _picked_int() is not None:
+            _ls_q = _ls_q.filter(VehicleSync.vehicle_id == _picked_int())
+        last_sync = _ls_q.order_by(VehicleSync.timestamp.desc()).first()
 
         # Measured recup rate (from last 90 days of vehicle syncs)
         from services.stats_service import get_recup_rate_kwh_per_km
@@ -7408,6 +7521,13 @@ def register_routes(app):
         asked and the car that is credited are the same one.
         """
         brand, _creds, _picked_vid, _picked_v = _active_vehicle_api()
+        # v3.0.280: an archived car is never asked again — not even on a
+        # dashboard load. It answers with its last stored readings and says
+        # so; before, the Kia retired in favour of a new car was looked up
+        # in the vendor account on every visit ("no vehicle in the account")
+        # and a successful answer would have been written into its history.
+        if _picked_v is not None and _picked_v.is_archived:
+            return jsonify(_archived_status_payload(_picked_v))
         if not brand:
             return jsonify({'error': 'not_configured'}), 400
 
@@ -8104,9 +8224,7 @@ def register_routes(app):
         _picker = _active_vehicle_id()
         _vid = _picker if isinstance(_picker, int) else None
         trips = get_trips(limit=200, vehicle_id=_vid)
-        events = get_parking_events(limit=200)
-        if _vid is not None:
-            events = [e for e in events if e.vehicle_id == _vid]
+        events = get_parking_events(limit=200, vehicle_id=_vid)
         summary = get_trip_summary(vehicle_id=_vid)
         locations = _load_locations()
         trip_rows = _trip_rows_with_gaps(trips, _vid)
@@ -8157,7 +8275,7 @@ def register_routes(app):
     def trips_export_csv():
         from services.trips_service import get_trips
         import csv, io as _io
-        trips = get_trips()
+        trips = get_trips(vehicle_id=_picked_int())   # v3.0.280: picked car
         out = _io.StringIO()
         writer = csv.writer(out, delimiter=';')
         # v3.0.155: column names in the page's language, distance in the
@@ -8200,7 +8318,7 @@ def register_routes(app):
     @app.route('/api/trips/export.gpx')
     def trips_export_gpx():
         from services.trips_service import get_parking_events
-        events = [e for e in reversed(get_parking_events())
+        events = [e for e in reversed(get_parking_events(vehicle_id=_picked_int()))
                   if e.label != 'unknown']  # chronological, drop sentinel 0,0
         from flask import Response
         from xml.sax.saxutils import escape
@@ -8904,6 +9022,8 @@ def register_routes(app):
         # taken a vehicle_id since multi-vehicle support landed; nobody
         # passed it.
         brand, _c_bf, _vid_bf, _v_bf = _active_vehicle_api()
+        if _v_bf is not None and _v_bf.is_archived:
+            return jsonify({'error': 'archived', 'message': t('arch.no_fetch')}), 409
         if brand not in ('kia', 'hyundai'):
             return jsonify({'error': 'brand_not_supported',
                             'hint': 'SDK trip log only for Kia/Hyundai'}), 400
@@ -8930,6 +9050,9 @@ def register_routes(app):
         gets asked, and the one the row is stamped with.
         """
         brand, _creds_t, _vid_t, _v_t = _active_vehicle_api()
+        if _v_t is not None and _v_t.is_archived:
+            # v3.0.280: no vendor call for an archived car
+            return jsonify({'error': 'archived', 'message': t('arch.no_fetch')}), 409
         if not brand:
             return jsonify({'error': 'no_brand'}), 400
 
@@ -9136,7 +9259,29 @@ def register_routes(app):
     @app.route('/logs')
     def logs_page():
         req_log_enabled = AppConfig.get('log_show_requests', 'false') == 'true'
-        return render_template('logs.html', req_log_enabled=req_log_enabled)
+        # v3.0.280: the log follows the picked car. An archived car has no
+        # live log — the page says so and lists its last stored readings
+        # instead of streaming the active car's lines under its name.
+        scope_all = request.args.get('scope') == 'all'
+        _p = _active_vehicle_id()
+        log_archive = None if scope_all else _archive_info_cached(_p)
+        last_syncs = []
+        if log_archive:
+            from models.database import VehicleSync as _VSl
+            from services.vehicle.base import plausible_percent as _pp
+            for r in (_VSl.query.filter(_VSl.vehicle_id == _p)
+                      .order_by(_VSl.timestamp.desc()).limit(10).all()):
+                last_syncs.append({
+                    'at': r.timestamp.strftime('%d.%m.%Y %H:%M'),
+                    'soc': r.soc_percent,
+                    'range_km': r.estimated_range_km,
+                    'odometer_km': r.odometer_km,
+                    'v12': _pp(r.battery_12v_percent),
+                    'charging': bool(r.is_charging),
+                })
+        return render_template('logs.html', req_log_enabled=req_log_enabled,
+                               log_archive=log_archive, last_syncs=last_syncs,
+                               log_scope_all=scope_all)
 
     @app.route('/api/logs')
     def api_logs():
@@ -9151,9 +9296,20 @@ def register_routes(app):
             limit = int(request.args.get('limit', '500'))
         except (TypeError, ValueError):
             limit = 500
+        # v3.0.280: one car picked → lines about another car are left out;
+        # an archived car → only its own lines (it has no live ones).
+        _vid_l, _only = None, False
+        archived = None
+        if request.args.get('scope') != 'all':
+            _p = _active_vehicle_id()
+            if isinstance(_p, int):
+                _vid_l = _p
+                archived = _archive_info_cached(_p)
+                _only = archived is not None
         entries = get_entries(after_id=after, level=level,
-                              include_requests=include_req, limit=limit)
-        return jsonify({'entries': entries})
+                              include_requests=include_req, limit=limit,
+                              vehicle_id=_vid_l, only_vehicle=_only)
+        return jsonify({'entries': entries, 'archived': archived})
 
     @app.route('/api/logs/clear', methods=['POST'])
     def api_logs_clear():
@@ -9372,7 +9528,10 @@ def register_routes(app):
     @app.route('/api/weather/correlation')
     def api_weather_correlation():
         from services.weather_service import get_consumption_temperature_correlation
-        data = get_consumption_temperature_correlation(months=12)
+        # v3.0.280: the picked car's charges only (was every car's)
+        _p = _active_vehicle_id()
+        data = get_consumption_temperature_correlation(
+            months=12, vehicle_id=_p if isinstance(_p, int) else None)
         if not data:
             return jsonify({'error': 'no_data'}), 404
         return jsonify({'months': data})

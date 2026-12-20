@@ -89,13 +89,15 @@
 <div class="card mb-3">
     <div class="card-body py-2">
         <div class="d-flex flex-wrap gap-1 align-items-center">
+            {% if not active_archive %}
             <button type="button" class="btn btn-sm btn-primary" id="btnSyncNow">
                 <i class="bi bi-broadcast"></i> {{ t('trips.sync_now') }}
             </button>
+            {% endif %}
             <button type="button" class="btn btn-sm btn-outline-secondary" id="btnBackfill" title="{{ t('trips.backfill_title') }}">
                 <i class="bi bi-arrow-counterclockwise"></i> {{ t('trips.backfill') }}
             </button>
-            {% if vehicle_brand in ('kia', 'hyundai') %}
+            {% if vehicle_brand in ('kia', 'hyundai') and not active_archive %}
             <button type="button" class="btn btn-sm btn-outline-info" id="btnSdkBackfill"
                     title="{{ t('trips.sdk_backfill_title') }}">
                 <i class="bi bi-cloud-download"></i> {{ t('trips.sdk_backfill') }}
@@ -103,12 +105,18 @@
             {% endif %}
             <a href="/api/trips/export.csv" class="btn btn-sm btn-outline-secondary"><i class="bi bi-filetype-csv"></i> CSV</a>
             <a href="/api/trips/export.gpx" class="btn btn-sm btn-outline-secondary"><i class="bi bi-geo"></i> GPX</a>
-            {% if position_age_min %}
+            {% if active_archive %}
+            {# v3.0.280: an archived car is not polled — no freshness, only its date #}
+            <span class="ms-auto small text-muted" id="tripsArchived"><i class="bi bi-archive"></i>
+                {% if active_archive.since_text %}{{ t('arch.since', day=active_archive.since_text) }}{% else %}{{ t('arch.badge') }}{% endif %}
+                {%- if active_archive.last_text %} · {{ t('arch.last_data', when=active_archive.last_text) }}{% endif %}
+            </span>
+            {% elif position_age_min %}
             <span class="ms-auto small text-muted" id="positionAge"><i class="bi bi-clock-history"></i>
                 {% if position_age_min < 60 %}{{ t('trips.position_age_min', minutes=position_age_min) }}{% else %}{{ t('trips.position_age_hr', hours=(position_age_min // 60)) }}{% endif %}
             </span>
             {% endif %}
-            {% if gps_freshness %}
+            {% if gps_freshness and not active_archive %}
             <span class="{{ '' if position_age_min else 'ms-auto ' }}small text-muted">
                 <i class="bi bi-geo-alt-fill"></i>
                 {% if gps_freshness.minutes_ago < 60 %}
@@ -1053,7 +1061,8 @@
     const status = document.getElementById('toolbarStatus');
     function setStatus(msg) { status.textContent = msg; }
 
-    document.getElementById('btnSyncNow').addEventListener('click', async () => {
+    // v3.0.280: no sync button for an archived car
+    (document.getElementById('btnSyncNow') || document.createElement('button')).addEventListener('click', async () => {
         const btn = document.getElementById('btnSyncNow');
         btn.disabled = true;
         const orig = btn.innerHTML;

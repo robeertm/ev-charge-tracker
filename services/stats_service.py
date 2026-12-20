@@ -723,7 +723,18 @@ def get_vehicle_history(days=None, vehicle_id=None):
     """
     q = VehicleSync.query.order_by(VehicleSync.timestamp.asc())
     if days:
-        cutoff = datetime.now() - timedelta(days=days)
+        # v3.0.280: "the last 30 days" of an archived car are the last 30
+        # days it was on the road, not the 30 days since — those are empty
+        # by definition and hid its whole history card.
+        anchor = datetime.now()
+        if isinstance(vehicle_id, int):
+            from services.vehicle_archive import is_archived
+            if is_archived(vehicle_id):
+                newest = (db.session.query(db.func.max(VehicleSync.timestamp))
+                          .filter(VehicleSync.vehicle_id == vehicle_id).scalar())
+                if newest is not None:
+                    anchor = newest
+        cutoff = anchor - timedelta(days=days)
         q = q.filter(VehicleSync.timestamp >= cutoff)
     q = _filter_by_vehicle(q, VehicleSync, vehicle_id)
     rows = q.all()

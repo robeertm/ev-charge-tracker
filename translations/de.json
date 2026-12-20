@@ -2949,5 +2949,17 @@
   "pwa.ios_close": "Verstanden",
   "opp.unit": "{u_cur}/kWh",
   "opp.tariff_since": "Tarif gültig seit {date}",
-  "opp.flat": "Pauschalpreis aus den Einstellungen"
+  "opp.flat": "Pauschalpreis aus den Einstellungen",
+  "arch.badge": "Archiviert",
+  "arch.since": "Archiviert seit {day}",
+  "arch.last_data": "letzte Daten vom {when}",
+  "arch.position_from": "Position vom {when}",
+  "arch.logs_title": "Keine Live-Daten – Fahrzeug archiviert",
+  "arch.logs_hint": "{name} ist archiviert und wird nicht mehr abgerufen.",
+  "arch.logs_last": "Letzte Live-Daten",
+  "arch.logs_none": "Für dieses Fahrzeug sind keine Live-Daten gespeichert.",
+  "arch.logs_own_lines": "Protokollzeilen zu diesem Fahrzeug",
+  "arch.logs_show_all": "App-Protokoll trotzdem anzeigen",
+  "arch.col_time": "Zeitpunkt",
+  "arch.no_fetch": "Archiviertes Fahrzeug – es wird nicht mehr beim Hersteller abgerufen."
 }

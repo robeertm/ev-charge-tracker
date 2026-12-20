@@ -128,7 +128,7 @@ def test_01_vollere_fassung_haengt_an_der_zuordnung():
     pruefe("charge still points at the older reading",
            db.session.get(Charge, c.id).wallbox_charge_id, alt.id)
     c = db.session.get(Charge, c.id)
-    pruefe("NOTHING was overwritten", (c.kwh_loaded, WallboxCharge.query.get(alt.id).energy_kwh),
+    pruefe("NOTHING was overwritten", (c.kwh_loaded, db.session.get(WallboxCharge, alt.id).energy_kwh),
            (23.86, 23.86))
 
     print("== Again, and a whole sync's worth of merging: unchanged ==")

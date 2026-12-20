@@ -328,6 +328,13 @@ def counter_keys(vehicle_id):
 
 
 def _sync_one_vehicle(app, vehicle):
+    """``_sync_one_vehicle_tagged`` with this car's log tag (v3.0.280)."""
+    from services.log_service import vehicle_context
+    with vehicle_context(getattr(vehicle, 'id', None)):
+        return _sync_one_vehicle_tagged(app, vehicle)
+
+
+def _sync_one_vehicle_tagged(app, vehicle):
     """Sync a single Vehicle row. Returns the persisted VehicleSync or None.
 
     Each vehicle carries its own credentials + API counter (legacy
@@ -583,52 +590,55 @@ def _do_sync(app):
         from . import login_state, pleos_key
         from services import poll_gaps
         results = []
+        from services.log_service import vehicle_context
         for v in targets:
-            # After a rejected credential no automatic sign-in until the
-            # pause ends: no SDK call, no daily-counter tick (login_state).
-            if login_state.skip_paused(v.id, v.name):
-                continue
-            brand = v.api_brand        # read before a rollback expires the row
-            try:
-                with login_state.background_sync():
-                    r = _sync_one_vehicle(app, v)
-                if r is not None:
-                    results.append(r)
-                    if brand != 'homeassistant':
-                        poll_gaps.note_cloud_ok(v.id)
-                    _note_vendor_block(v.id, None)
-                    login_state.note_ok(v.id, brand)
-                if pleos_key.is_pleos(brand):
-                    # Starts the 90-day estimate on the first token this
-                    # key ever got; only acts after a real token call.
-                    pleos_key.note_success(v)
-                    login_state.set_key_expires(v.id, pleos_key.expiry(v))
-            except Exception as e:
-                logger.error(f"Vehicle sync [{v.name}] error: {e}")
-                if brand != 'homeassistant':      # Home Assistant keeps its own log
-                    poll_gaps.note_cloud_failed(
-                        v.id, getattr(e, 'kind', '') or type(e).__name__)
-                # v3.0.112: shared session across the fleet loop — clear any
-                # half-applied write so the next vehicle doesn't inherit a
-                # PendingRollbackError from this one's failure.
+            # v3.0.280: every line of this car's sync carries its id (log page)
+            with vehicle_context(v.id):
+                # After a rejected credential no automatic sign-in until the
+                # pause ends: no SDK call, no daily-counter tick (login_state).
+                if login_state.skip_paused(v.id, v.name):
+                    continue
+                brand = v.api_brand        # read before a rollback expires the row
                 try:
-                    from models.database import db
-                    db.session.rollback()
-                except Exception:
-                    pass
-                if getattr(e, 'kind', '') == 'vendor_block':
-                    _note_vendor_block(v.id, e)
-                if pleos_key.is_pleos(brand):
-                    # A refused Pleos key at (or past) its end date is
-                    # "expired", not "wrong" — a watcher must tell them apart.
-                    e = pleos_key.refine_failure(v, e)
-                login_state.note_failure(v.id, brand, e)
-                if pleos_key.is_pleos(brand):
-                    login_state.set_key_expires(v.id, pleos_key.expiry(v))
-                # v3.0.176: the read-only API reports the failed attempt
-                # and keeps the last good values. Never raises.
-                from services.readonly_api import note_poll_failed
-                note_poll_failed(v.id)
+                    with login_state.background_sync():
+                        r = _sync_one_vehicle(app, v)
+                    if r is not None:
+                        results.append(r)
+                        if brand != 'homeassistant':
+                            poll_gaps.note_cloud_ok(v.id)
+                        _note_vendor_block(v.id, None)
+                        login_state.note_ok(v.id, brand)
+                    if pleos_key.is_pleos(brand):
+                        # Starts the 90-day estimate on the first token this
+                        # key ever got; only acts after a real token call.
+                        pleos_key.note_success(v)
+                        login_state.set_key_expires(v.id, pleos_key.expiry(v))
+                except Exception as e:
+                    logger.error(f"Vehicle sync [{v.name}] error: {e}")
+                    if brand != 'homeassistant':      # Home Assistant keeps its own log
+                        poll_gaps.note_cloud_failed(
+                            v.id, getattr(e, 'kind', '') or type(e).__name__)
+                    # v3.0.112: shared session across the fleet loop — clear any
+                    # half-applied write so the next vehicle doesn't inherit a
+                    # PendingRollbackError from this one's failure.
+                    try:
+                        from models.database import db
+                        db.session.rollback()
+                    except Exception:
+                        pass
+                    if getattr(e, 'kind', '') == 'vendor_block':
+                        _note_vendor_block(v.id, e)
+                    if pleos_key.is_pleos(brand):
+                        # A refused Pleos key at (or past) its end date is
+                        # "expired", not "wrong" — a watcher must tell them apart.
+                        e = pleos_key.refine_failure(v, e)
+                    login_state.note_failure(v.id, brand, e)
+                    if pleos_key.is_pleos(brand):
+                        login_state.set_key_expires(v.id, pleos_key.expiry(v))
+                    # v3.0.176: the read-only API reports the failed attempt
+                    # and keeps the last good values. Never raises.
+                    from services.readonly_api import note_poll_failed
+                    note_poll_failed(v.id)
         return results
 
 
@@ -676,6 +686,13 @@ def _skoda_mark_daily_run(vehicle_id: int) -> None:
 
 
 def _run_trip_backfill_for_vehicle(v, days: int) -> dict:
+    """``_trip_backfill_dispatch`` with this car's log tag (v3.0.280)."""
+    from services.log_service import vehicle_context
+    with vehicle_context(v.id):
+        return _trip_backfill_dispatch(v, days)
+
+
+def _trip_backfill_dispatch(v, days: int) -> dict:
     """Dispatch to the correct brand-specific trip backfill. Returns a
     dict shaped like the trip_log_fetch.backfill result (with ``results``
     list of per-day summaries), so callers can read ``added`` /

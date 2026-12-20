@@ -584,9 +584,9 @@ def generate_report(vehicle_id=None, car_name=None):
         pdf.add_table(headers, rows, cw)
 
     # === Maintenance log ===
-    maint = list_maintenance()
+    maint = list_maintenance(vehicle_id=vehicle_id)   # v3.0.280: this car only
     if maint:
-        m_summary = get_maint_summary()
+        m_summary = get_maint_summary(vehicle_id=vehicle_id)
         pdf.add_page()
         pdf.section_title(_t('maint.title'))
         pdf.set_font('Helvetica', 'I', 8)

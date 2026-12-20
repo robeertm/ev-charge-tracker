@@ -2949,5 +2949,17 @@
   "pwa.ios_close": "Compris",
   "opp.unit": "{u_cur}/kWh",
   "opp.tariff_since": "Tarif valable depuis le {date}",
-  "opp.flat": "Prix forfaitaire des réglages"
+  "opp.flat": "Prix forfaitaire des réglages",
+  "arch.badge": "Archivé",
+  "arch.since": "Archivé depuis le {day}",
+  "arch.last_data": "dernières données du {when}",
+  "arch.position_from": "position du {when}",
+  "arch.logs_title": "Pas de données en direct – véhicule archivé",
+  "arch.logs_hint": "{name} est archivé et n'est plus interrogé.",
+  "arch.logs_last": "Dernières données en direct",
+  "arch.logs_none": "Aucune donnée en direct n'est enregistrée pour ce véhicule.",
+  "arch.logs_own_lines": "Lignes de journal sur ce véhicule",
+  "arch.logs_show_all": "Afficher quand même le journal de l'app",
+  "arch.col_time": "Moment",
+  "arch.no_fetch": "Véhicule archivé – il n'est plus interrogé auprès du constructeur."
 }

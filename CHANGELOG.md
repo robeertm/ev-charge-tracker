@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Fixed
+- An archived vehicle is a single, central state ("archived since <date>, last data from <date>"): picking it no longer asks the manufacturer account on every dashboard load (that produced "no vehicle found in the account" and could have written a new reading into the old car's history), shows no sync chip, no cached/live buttons, no 12 V or "position and trip log stalled" banner and no sync button in the trip log. The dashboard shows a calm card with the car's last stored state of charge, range and odometer; the map says from when the last position is; "the last 30 days" of an archived car are the last 30 days it had data. Manual vendor calls (trip log sync, server trip backfill, the fleet sync button) are refused for an archived car. All six languages.
+- Log page: log lines now carry the vehicle they are about. With one car picked the page leaves out lines about other cars; with an archived car it says "No live data – vehicle archived" and lists the car's last stored live readings (and its own log lines, if any), with a link to the full app log.
+- Data of one car only, also when an archived car is picked: consumption vs. temperature chart (was every car's charges), operator/odometer hint and battery size on the charge form and history, OBD page (followed the first active car), daily energy report (showed the active car's days), "last vehicle sync" in the settings, trip log CSV/GPX export, maintenance log in the PDF report, and the trip log's stops (were cut to the newest 200 of the whole fleet before filtering). Remote controls on the dashboard belong to the car on screen.
+- State of health: a Kia/Hyundai sync without a native SoH stored a three-month energy counter divided by the battery size as "SoH" (80-158 % that moved with the seasons). No longer stored; existing values are cleared by a self-heal only when the stored raw answer proves it (vendor SoH empty, counter present, counter/value equals the battery size the install had configured). Every cleared value is kept in the new table `data_heal_log` (old value, row) and a database copy is taken before the first change. The SoH chart no longer caps at 100 % and no chart tile can draw outside its own frame (an out-of-axis SoH line used to land in the range tile above it).
+- Self-heal for rows of an archived car dated after its retirement: moved to the car that replaced it only with proof (exactly one active car that day and an odometer below the archived car's last reading); everything else stays and is counted. Idempotent, logged in `data_heal_log`.
+- Two leftover legacy `Query.get()` calls replaced (service banners, a wallbox test).
+
 ## v3.0.280 (2026-12-20)
 
 ### Fixed
