@@ -256,7 +256,12 @@ def test_small_tile_axes_are_round_and_percent_stops_at_100():
 def test_small_tiles_use_the_round_axis():
     with open(os.path.join(TEMPLATES, 'dashboard.html'), encoding='utf-8') as fh:
         html = fh.read()
-    assert 'evNiceAxis(' in html and "def.suf === ' %' ? 100 : null" in html
+    # percent tiles stop at 100 %, except a series that opts out (SoH can read above 100 %)
+    assert 'evNiceAxis(' in html and "(def.suf === ' %' && !def.noCap) ? 100 : null" in html
+    soh_def = next(l for l in html.splitlines() if "id: 'vhSoh'" in l)
+    assert 'noCap: true' in soh_def
+    soc_def = next(l for l in html.splitlines() if "field: 'soc'" in l and 'suf' in l)
+    assert 'noCap' not in soc_def                                       # SoC keeps the 100 % cap
     assert 'const pad = (hi - lo) * 0.06' not in html                  # the padding that produced 103 %
     assert 'if (sc.max > 100) sc.max = 100' in html                     # fullscreen chart of a percent series
 
