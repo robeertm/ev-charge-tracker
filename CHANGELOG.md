@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.280 (2026-12-20)
+
 ### Fixed
 - Operator price unit label follows the chosen currency instead of a fixed euro sign.
 
