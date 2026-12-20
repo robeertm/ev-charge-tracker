@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.281 (2026-12-20)
+
 ### Fixed
 - An archived vehicle is a single, central state ("archived since <date>, last data from <date>"): picking it no longer asks the manufacturer account on every dashboard load (that produced "no vehicle found in the account" and could have written a new reading into the old car's history), shows no sync chip, no cached/live buttons, no 12 V or "position and trip log stalled" banner and no sync button in the trip log. The dashboard shows a calm card with the car's last stored state of charge, range and odometer; the map says from when the last position is; "the last 30 days" of an archived car are the last 30 days it had data. Manual vendor calls (trip log sync, server trip backfill, the fleet sync button) are refused for an archived car. All six languages.
 - Log page: log lines now carry the vehicle they are about. With one car picked the page leaves out lines about other cars; with an archived car it says "No live data – vehicle archived" and lists the car's last stored live readings (and its own log lines, if any), with a link to the full app log.
