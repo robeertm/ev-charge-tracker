@@ -20,7 +20,7 @@
     <div class="card-header bg-white fw-bold small"><i class="bi bi-clock-history"></i> {{ t('arch.logs_last') }}</div>
     {% if last_syncs %}
     <div class="table-responsive">
-        <table class="table table-sm mb-0 small align-middle">
+        <table class="table table-sm mb-0 small align-middle" id="logsLastTable">
             <thead><tr>
                 <th>{{ t('arch.col_time') }}</th>
                 <th class="text-end">{{ t('dash.battery') }}</th>
@@ -30,7 +30,7 @@
             <tbody>
             {% for r in last_syncs %}
             <tr>
-                <td class="text-nowrap">{{ r.at }}{% if r.charging %} <i class="bi bi-lightning-charge-fill text-success" title="{{ t('dash.charging') }}"></i>{% endif %}</td>
+                <td>{{ r.day }}<br class="d-md-none"> {{ r.time }}{% if r.charging %} <i class="bi bi-lightning-charge-fill text-success" title="{{ t('dash.charging') }}"></i>{% endif %}</td>
                 <td class="text-end text-nowrap">{% if r.soc is not none %}{{ r.soc }} %{% else %}—{% endif %}</td>
                 <td class="text-end text-nowrap">{% if r.range_km is not none %}{{ num(r.range_km|dist(0), 0) }} {{ dist_unit() }}{% else %}—{% endif %}</td>
                 <td class="text-end text-nowrap">{% if r.odometer_km is not none %}{{ num(r.odometer_km|dist(0), 0) }} {{ dist_unit() }}{% else %}—{% endif %}</td>

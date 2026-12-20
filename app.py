@@ -9272,7 +9272,8 @@ def register_routes(app):
             for r in (_VSl.query.filter(_VSl.vehicle_id == _p)
                       .order_by(_VSl.timestamp.desc()).limit(10).all()):
                 last_syncs.append({
-                    'at': r.timestamp.strftime('%d.%m.%Y %H:%M'),
+                    'day': r.timestamp.strftime('%d.%m.%Y'),
+                    'time': r.timestamp.strftime('%H:%M'),
                     'soc': r.soc_percent,
                     'range_km': r.estimated_range_km,
                     'odometer_km': r.odometer_km,
