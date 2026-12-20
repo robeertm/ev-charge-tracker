@@ -2947,7 +2947,7 @@
   "pwa.ios_step3": "Tocca «Aggiungi» in alto a destra",
   "pwa.ios_done": "L’icona sarà poi nella schermata Home.",
   "pwa.ios_close": "Ho capito",
-  "opp.unit": "€/kWh",
+  "opp.unit": "{u_cur}/kWh",
   "opp.tariff_since": "Tariffa valida dal {date}",
   "opp.flat": "Prezzo forfettario dalle impostazioni"
 }

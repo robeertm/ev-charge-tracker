@@ -2947,7 +2947,7 @@
   "pwa.ios_step3": "Tik rechtsboven op ‘Voeg toe’",
   "pwa.ios_done": "Het icoon staat daarna op je beginscherm.",
   "pwa.ios_close": "Begrepen",
-  "opp.unit": "€/kWh",
+  "opp.unit": "{u_cur}/kWh",
   "opp.tariff_since": "Tarief geldig sinds {date}",
   "opp.flat": "Vaste prijs uit de instellingen"
 }

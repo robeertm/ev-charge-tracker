@@ -2947,7 +2947,7 @@
   "pwa.ios_step3": "Toca «Añadir» arriba a la derecha",
   "pwa.ios_done": "Después el icono estará en la pantalla de inicio.",
   "pwa.ios_close": "Entendido",
-  "opp.unit": "€/kWh",
+  "opp.unit": "{u_cur}/kWh",
   "opp.tariff_since": "Tarifa vigente desde {date}",
   "opp.flat": "Precio fijo de los ajustes"
 }

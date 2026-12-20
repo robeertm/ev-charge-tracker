@@ -2947,7 +2947,7 @@
   "pwa.ios_step3": "Tap “Add” at the top right",
   "pwa.ios_done": "The icon will then sit on your home screen.",
   "pwa.ios_close": "Got it",
-  "opp.unit": "€/kWh",
+  "opp.unit": "{u_cur}/kWh",
   "opp.tariff_since": "Tariff valid since {date}",
   "opp.flat": "Flat price from the settings"
 }

@@ -2947,7 +2947,7 @@
   "pwa.ios_step3": "Tippe oben rechts auf „Hinzufügen“",
   "pwa.ios_done": "Das Symbol liegt danach auf dem Home-Bildschirm.",
   "pwa.ios_close": "Verstanden",
-  "opp.unit": "€/kWh",
+  "opp.unit": "{u_cur}/kWh",
   "opp.tariff_since": "Tarif gültig seit {date}",
   "opp.flat": "Pauschalpreis aus den Einstellungen"
 }
