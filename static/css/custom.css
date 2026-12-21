@@ -399,6 +399,8 @@ footer {
     .energy-card .ec-day .ec-grid > div { display: flex; flex-direction: column; justify-content: center; }
 }
 .report-tabs .nav-link { min-height: 44px; display: inline-flex; align-items: center; gap: .35rem; }
+/* AA: Bootstrap blue on the tinted page background is 4.27:1; darker blue in light mode */
+[data-bs-theme=light] .report-tabs .nav-link:not(.active) { color: #0a58ca; }
 
 /* v3.0.220: the "Map" link of the live tile is a 44 px tap target */
 .map-link { display: inline-flex; align-items: center; gap: .25rem; min-height: 44px; }
