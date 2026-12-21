@@ -38,7 +38,7 @@ def test_text_contrast_aa_light_and_dark(phone_app):
         except Exception:
             pytest.skip('no Chromium available')
         ctx = browser.new_context(viewport={'width': 1280, 'height': 900})
-        ctx.route('**://*.tile.openstreetmap.org/**', lambda route: route.abort())
+        ctx.route('**/tiles/**', lambda route: route.abort())
         page = ctx.new_page()
         page.goto(base + '/', wait_until='load')
         for theme in ('light', 'dark'):

@@ -606,7 +606,7 @@
         if (map) return;
         map = L.map('tripSplitMap').setView([51.1, 13.7], 13);
         map.attributionControl.setPrefix(false);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        L.tileLayer('/tiles/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenStreetMap', maxZoom: 19,
         }).addTo(map);
         // v3.0.37: tap anywhere on the map (not just on a sync circle
@@ -1000,7 +1000,7 @@
 
     const map = L.map('tripsMap');
     map.attributionControl.setPrefix(false);   // OpenStreetMap credit stays; the library link is not required
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer('/tiles/{z}/{x}/{y}.png', {
         attribution: '&copy; OpenStreetMap',
         maxZoom: 19,
     }).addTo(map);
@@ -1355,7 +1355,7 @@
         if (map) return;
         map = L.map('tripEditMap').setView([51.1, 13.7], 13);
         map.attributionControl.setPrefix(false);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        L.tileLayer('/tiles/{z}/{x}/{y}.png', {
             attribution: '&copy; OpenStreetMap',
             maxZoom: 19,
         }).addTo(map);

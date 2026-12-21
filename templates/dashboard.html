@@ -1031,7 +1031,7 @@
         const lon = {{ vehicle_history_last_gps.lon }};
         try {
             const map = L.map('vhMap', { zoomControl: true, scrollWheelZoom: false }).setView([lat, lon], 14);
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            L.tileLayer('/tiles/{z}/{x}/{y}.png', {
                 attribution: '&copy; OpenStreetMap',
                 maxZoom: 19,
             }).addTo(map);

@@ -157,7 +157,7 @@ def test_tariff_card_and_tag_in_webkit(live, width, theme):
             pytest.skip('no WebKit available')
         kw = dict(p.devices['iPhone 13']) if width == 390 else {'viewport': {'width': 1440, 'height': 900}}
         ctx = browser.new_context(color_scheme=theme, reduced_motion='reduce', **kw)
-        ctx.route('**://*.tile.openstreetmap.org/**', lambda route: route.abort())
+        ctx.route('**/tiles/**', lambda route: route.abort())
         page = ctx.new_page()
         page.goto(base + '/', wait_until='load')
         if theme == 'dark':

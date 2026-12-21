@@ -119,7 +119,7 @@ def test_phone_layout_in_every_language(phone_app):
         ctx = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True)
         # Map tiles are exempt from the audit; not fetching them from the CDN
         # takes the slowest part out of every /trips load.
-        ctx.route('**://*.tile.openstreetmap.org/**', lambda route: route.abort())
+        ctx.route('**/tiles/**', lambda route: route.abort())
         page = ctx.new_page()
         page.goto(base + '/', wait_until='load')      # first visit redirects to the wizard once
         for lang in LANGS:
@@ -148,7 +148,7 @@ def test_trips_map_fits_frame_and_markers_are_tappable(phone_app):
         except Exception:
             pytest.skip('no Chromium available')
         ctx = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True)
-        ctx.route('**://*.tile.openstreetmap.org/**', lambda route: route.abort())
+        ctx.route('**/tiles/**', lambda route: route.abort())
         page = ctx.new_page()
         page.goto(base + '/trips', wait_until='load', timeout=60000)
         page.wait_for_selector('#tripsMap .leaflet-marker-icon', timeout=20000)

@@ -3829,6 +3829,31 @@ def register_routes(app):
         return send_from_directory(os.path.join(app.static_folder, 'icons'),
                                    'favicon.ico', max_age=86400)
 
+    # ── MAP TILE PROXY ────────────────────────────────────────
+    # The maps ask this route instead of the OpenStreetMap tile servers:
+    # the browser sends no referer to a foreign host (Referrer-Policy:
+    # same-origin), and the tile servers block such requests. The server
+    # fetches with an identifying User-Agent and keeps a disk cache.
+    # Behind the web login like every page; z/x/y are validated integers
+    # inside the tile grid and the upstream host is fixed.
+    @app.route('/tiles/<int:z>/<int:x>/<int:y>.png')
+    def map_tile(z, x, y):
+        from services import tile_proxy
+        if not tile_proxy.valid_tile(z, x, y):
+            return ('', 404)
+        data, source = tile_proxy.get_tile(
+            os.path.join(DATA_DIR, 'tile_cache'), z, x, y,
+            Config.APP_VERSION)
+        resp = make_response(data)
+        resp.headers['Content-Type'] = 'image/png'
+        if source == 'placeholder':
+            # Do not let the browser keep the stand-in for long.
+            resp.headers['Cache-Control'] = 'private, max-age=30'
+        else:
+            resp.headers['Cache-Control'] = 'private, max-age=86400'
+        resp.headers['X-Tile-Source'] = source
+        return resp
+
     @app.route('/logout', methods=['GET', 'POST'])
     def logout_page():
         from services.auth_service import logout_user

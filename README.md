@@ -793,7 +793,7 @@ The pages, scripts, styles, fonts and icons of the web interface are served by t
 
 | Connection | From | When | What is sent |
 |---|---|---|---|
-| Map tiles from the OpenStreetMap tile servers (`tile.openstreetmap.org`) | **your browser** | whenever a map is shown (trip map, charge location, dashboard location, home location in Settings) | the tile coordinates and the usual web request data of your browser (IP address, user agent); the tile provider can see which area you look at |
+| Map tiles from the OpenStreetMap tile servers (`tile.openstreetmap.org`) | **the tracker server** (your browser only talks to the tracker, `/tiles/…`) | the first time an area is shown; tiles are cached on the server for 7–30 days | the tile coordinates, the server's IP address and the app name/version as user agent; your browser's address never reaches the tile provider, but the provider can see which area is looked at |
 | Reverse geocoding with Nominatim | the server | for the coordinates of charge and parking locations, to fill in street addresses (results cached permanently, at most one request per second) | the coordinates (5 decimals) and the interface language |
 | Weather history from Open-Meteo | the server | for the weather correlation and range calculator, when home coordinates are known (cached) | the home coordinates (4 decimals) and the date range |
 | Grid CO₂ from ENTSO-E | the server | only after you enter an API token | the token and the bidding zone |

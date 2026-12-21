@@ -135,7 +135,7 @@ def demo_app():
 
 def _open(browser, base, **ctx):
     c = browser.new_context(locale='de-DE', **ctx)
-    c.route('**://*.tile.openstreetmap.org/**', lambda route: route.abort())
+    c.route('**/tiles/**', lambda route: route.abort())
     page = c.new_page()
     page.set_default_timeout(90000)
     page.goto(base + '/', wait_until='domcontentloaded')        # first visit goes to the wizard once
@@ -331,7 +331,7 @@ def _cold_dashboard(p, base, theme, width=390):
     b = _launch(p)
     c = b.new_context(locale='de-DE', viewport={'width': width, 'height': 844 if width < 800 else 900},
                       device_scale_factor=3, is_mobile=width < 800, has_touch=True)
-    c.route('**://*.tile.openstreetmap.org/**', lambda route: route.abort())
+    c.route('**/tiles/**', lambda route: route.abort())
     c.add_init_script("try{localStorage.setItem('ev_theme','%s')}catch(e){}" % theme)
     page = c.new_page()
     page.set_default_timeout(120000)

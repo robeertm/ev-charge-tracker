@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- All maps (trip log, trip edit, charge location, dashboard position, home/work location in Settings) showed "Access blocked – app is not following the tile usage policy" instead of the map. The public tile servers refuse requests without a referer, and the app deliberately sends `Referrer-Policy: same-origin`. Tiles now come through a small proxy in the app (`/tiles/{z}/{x}/{y}.png`, behind the web login): the server fetches them from the tile server with an identifying user agent (app name, version, project page) and keeps them in a disk cache (7–30 days following the server's cache headers, 200 MB cap, least recently used removed first, stale copy served if a refresh fails). After a refusal (403, 429, 5xx, timeout) the proxy pauses upstream requests for 1 minute, doubling up to 15 minutes, and shows a "Map tile unavailable" tile meanwhile. Only integer z/x/y inside the tile grid are accepted and the upstream host is fixed. The OpenStreetMap credit stays on every map. The privacy table in the README is updated (the browser no longer contacts the tile servers). No new texts.
+
 ## v3.0.282 (2026-12-21)
 
 ### Fixed
