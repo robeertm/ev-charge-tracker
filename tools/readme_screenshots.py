@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Renew the README screenshots from a demo instance (v3.0.283).
+
+    EV_DATA_DIR=/tmp/ev-demo python tools/seed_demo.py
+    EV_DATA_DIR=/tmp/ev-demo python tools/readme_screenshots.py [--out docs/screenshots]
+
+Starts the app on a free local port against EV_DATA_DIR (seeded demo data,
+never a real database), opens every view in a headless browser and writes
+docs/screenshots/<name>.png (1920 x 1080) and docs/screenshots/mobile/<name>.png
+(390 x 844 at 2x). Map tiles are not loaded: a screenshot in a public
+repository shows no real place names. Needs Playwright with WebKit or Chromium.
+"""
+import argparse
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+DESKTOP = [
+    ('dashboard', '/', 'light'), ('dashboard-dark', '/', 'dark'),
+    ('vehicle', '/vehicle/raw', 'light'), ('vehicle-dark', '/vehicle/raw', 'dark'),
+    ('trips', '/trips', 'light'), ('input', '/input', 'light'), ('history', '/history', 'light'),
+    ('report', '/report', 'light'), ('report-energy', '/report/energy', 'light'),
+    ('maintenance', '/maintenance', 'light'), ('discounts', '/discounts', 'light'),
+    ('obd', '/obd', 'light'), ('logs', '/logs', 'light'), ('settings', '/settings', 'light'),
+]
+MOBILE = [
+    ('dashboard', '/', 'light'), ('dashboard-dark', '/', 'dark'), ('input', '/input', 'light'),
+    ('history', '/history', 'light'), ('trips', '/trips', 'light'), ('vehicle', '/vehicle/raw', 'light'),
+    ('vehicle-dark', '/vehicle/raw', 'dark'), ('report', '/report', 'light'),
+    ('report-energy', '/report/energy', 'light'), ('maintenance', '/maintenance', 'light'),
+    ('settings', '/settings', 'light'), ('obd', '/obd', 'light'), ('logs', '/logs', 'light'),
+    ('discounts', '/discounts', 'light'),
+]
+CLEAN_JS = """() => {
+  document.querySelectorAll('.modal.show').forEach(m => { m.classList.remove('show'); m.style.display = 'none'; });
+  document.querySelectorAll('.modal-backdrop').forEach(b => b.remove());
+  document.body.classList.remove('modal-open'); document.body.style.overflow = '';
+}"""
+NO_TILES_CSS = ('.leaflet-container { background: var(--ev-surface-2, #eef1f4) !important; }'
+                '.leaflet-tile-pane { display: none !important; }'
+                '#updateBanner { display: none !important; }')  # the check asks the live release feed
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--out', default=os.path.join(ROOT, 'docs', 'screenshots'))
+    ap.add_argument('--lang', default='en')
+    a = ap.parse_args()
+    data = os.environ.get('EV_DATA_DIR')
+    if not data:
+        sys.exit('EV_DATA_DIR must point at a seeded demo data folder')
+    from playwright.sync_api import sync_playwright
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        port = s.getsockname()[1]
+    env = dict(os.environ, APP_HOST='127.0.0.1', APP_PORT=str(port),
+               SECRET_KEY=os.environ.get('SECRET_KEY', 'screenshots-only'))
+    proc = subprocess.Popen([sys.executable, 'app.py'], cwd=ROOT, env=env,
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    base = f'http://127.0.0.1:{port}'
+    try:
+        for _ in range(240):
+            try:
+                urllib.request.urlopen(base + '/api/health', timeout=2).read()
+                break
+            except Exception:
+                time.sleep(0.5)
+        os.makedirs(os.path.join(a.out, 'mobile'), exist_ok=True)
+        with sync_playwright() as p:
+            browser = None
+            for kind in ('webkit', 'chromium'):
+                try:
+                    browser = getattr(p, kind).launch()
+                    break
+                except Exception:
+                    continue
+            if browser is None:
+                sys.exit('no browser for Playwright')
+            for shots, size, scale, sub in ((DESKTOP, (1920, 1080), 1, ''), (MOBILE, (390, 844), 2, 'mobile')):
+                for theme in ('light', 'dark'):
+                    todo = [s for s in shots if s[2] == theme]
+                    if not todo:
+                        continue
+                    ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]},
+                                              device_scale_factor=scale, has_touch=size[0] < 600,
+                                              locale='en-IE', service_workers='block')
+                    ctx.add_init_script(f"try{{localStorage.setItem('ev_theme','{theme}')}}catch(e){{}}")
+                    ctx.route(re.compile(r'tile\.openstreetmap\.org'), lambda r: r.abort())
+                    page = ctx.new_page()
+                    page.goto(base + '/', wait_until='load', timeout=90000)
+                    for name, url, _ in todo:
+                        page.goto(base + url, wait_until='load', timeout=90000)
+                        page.wait_for_timeout(1500)
+                        page.evaluate(CLEAN_JS)
+                        page.add_style_tag(content=NO_TILES_CSS)
+                        page.wait_for_timeout(300)
+                        fn = os.path.join(a.out, sub, name + '.png')
+                        page.screenshot(path=fn)
+                        print(fn, flush=True)
+                    ctx.close()
+            browser.close()
+    finally:
+        proc.terminate()
+        try:
+            proc.wait(timeout=15)
+        except Exception:
+            proc.kill()
+
+
+if __name__ == '__main__':
+    main()

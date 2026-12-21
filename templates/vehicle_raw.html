@@ -90,7 +90,7 @@
     <div class="text-muted text-center small">
         {{ t('raw.showing', count=syncs|length) }}
         {% if syncs|length == limit %}
-        <a href="?limit={{ limit * 2 }}">{{ t('raw.show_more') }}</a>
+        <a href="?limit={{ limit * 2 }}" class="ev-more-link">{{ t('raw.show_more') }}</a>
         {% endif %}
     </div>
     {% endif %}

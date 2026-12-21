@@ -15,3 +15,12 @@ Drop your screenshots into this folder with these filenames so they appear in th
 - `report.png` — first page of the generated PDF report
 
 Recommended size: 1200-1600 px wide. PNG or JPG.
+
+To renew the screenshots of the main views from the demo data set (no real
+data, map tiles left out so no real place names show):
+
+    EV_DATA_DIR=/tmp/ev-demo python tools/seed_demo.py
+    EV_DATA_DIR=/tmp/ev-demo python tools/readme_screenshots.py
+
+The views that need a special state (data-export preview, export/import
+preview, XPENG assistant, Leapmotor Mate step, vehicle extras) are taken by hand.

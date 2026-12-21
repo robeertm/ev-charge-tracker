@@ -212,7 +212,7 @@
           </span>
           {% endif %}
         </h6>
-        <div class="d-flex gap-2 {% if not cert_available %}d-none{% endif %}" id="obdCertActions">
+        <div class="d-flex flex-wrap gap-2 {% if not cert_available %}d-none{% endif %}" id="obdCertActions">
           <a href="/vehicles/{{ active.id }}/certificate.pdf?inline=1" target="_blank"
              rel="noopener" class="btn btn-sm btn-outline-secondary" id="obdCertNewtab">
             <i class="bi bi-box-arrow-up-right"></i>

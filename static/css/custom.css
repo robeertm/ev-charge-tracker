@@ -707,9 +707,19 @@ tr.table-danger > :first-child  { border-left: 3px solid #dc3545; }
     body > footer { margin-bottom: 0; }
 }
 
-/* Running text keeps a readable line length on very wide screens. */
-.ev-page .card-body > p:not(.text-center):not(.mb-0.d-flex),
-.ev-page .form-text { max-width: 90ch; }
+/* Running text keeps a readable line length (at most ~90 characters) on
+   wide screens; list rows, menus and centred notes are not running text. */
+.ev-page :is(p, .form-text):not(.text-center),
+.ev-page :is(ol, ul):not(.list-group):not(.nav):not(.navbar-nav):not(.pagination):not(.dropdown-menu) > li:not(.list-group-item):not(.nav-item):not(.page-item) { max-width: 38em; }
+.ev-page :is(p.small, .small > p, .form-text):not(.text-center):not(.ev-x) { max-width: 35em; }
+.ev-page .text-center > p, .ev-page .text-center > .form-text { margin-inline: auto; }
+
+/* Page head: title left, actions right; on a phone the actions move under
+   the title instead of squeezing it word by word. A button in a wrapping
+   row keeps its label on one line. */
+.ev-page > .d-flex.justify-content-between:has(> .ev-page-title) { flex-wrap: wrap; gap: var(--ev-s2) var(--ev-s3); }
+.d-flex.flex-wrap > .btn, .ev-page > .d-flex.justify-content-between > .btn { white-space: nowrap; }
+.ev-more-link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 .25rem; }
 
 /* Footer: quiet, on the page background. */
 .ev-footer { border-top-color: var(--ev-border) !important; }
@@ -775,3 +785,7 @@ tr.table-danger > :first-child  { border-left: 3px solid #dc3545; }
     .wn-body { padding-bottom: calc(1.1rem + env(safe-area-inset-bottom, 0px)); }
 }
 @media (prefers-reduced-motion: reduce) { .wn-card { transition: none; } }
+
+/* Cards side by side end on the same line: a card that is the only content
+   of its grid column fills the column (the row is as tall as its tallest card). */
+.row > [class*="col"] > .card:only-child { height: 100%; }
