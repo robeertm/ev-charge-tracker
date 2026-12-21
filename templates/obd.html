@@ -3,7 +3,7 @@
 {% block title %}{{ t('obd.title', default='OBD Batterie-Auslesen') }} — EV Charge Tracker{% endblock %}
 
 {% block content %}
-<div class="container py-3" id="obdApp"
+<div id="obdApp"
      data-vid="{{ active.id if active else '' }}">
   <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
     <h4 class="mb-0">

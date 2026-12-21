@@ -5,7 +5,6 @@
 <script src="{{ url_for('static', filename='vendor/chartjs-4.4.6/chart.umd.js') }}"></script>
 <script src="{{ url_for('static', filename='js/chart-setup.js') }}"></script>
 <style>
-.en-wrap { max-width: 1100px; margin: 0 auto; }
 .en-kpis .kpi-card { height: 100%; }
 .en-kpis .kpi-value { font-size: 1.3rem; }
 .en-kpis .kpi-sub { font-size: .72rem; color: var(--bs-secondary-color); }
@@ -92,7 +91,7 @@
     <div class="col-6 col-md-3"><div class="card kpi-card border-info"><div class="card-body text-center p-2">
         <div class="kpi-label">{{ t('energy.k_km') }}</div>
         <div class="kpi-value text-info">{{ n(summary.km|dist) }}</div>
-        <div class="kpi-sub"><span class="text-nowrap">{{ dist_unit() }} · {{ t('energy.days_n', n=summary.days) }}</span></div></div></div></div>
+        <div class="kpi-sub"><span class="text-nowrap">{{ dist_unit() }}</span> · <span class="text-nowrap">{{ t('energy.days_n', n=summary.days) }}</span></div></div></div></div>
     <div class="col-6 col-md-3"><div class="card kpi-card border-success"><div class="card-body text-center p-2">
         <div class="kpi-label">{{ t('energy.k_total') }}</div>
         <div class="kpi-value text-success">{{ n(summary.kwh_total) }}</div>

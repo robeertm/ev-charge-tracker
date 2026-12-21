@@ -2,8 +2,10 @@
 {% block title %}{{ t('renault.code_title') }} — EV Charge Tracker{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-  <div class="col-md-7 col-lg-5">
+{# Full page width like every tab (v3.0.283); the code field keeps a
+   comfortable width inside the card. #}
+<div>
+  <div>
     <div class="card shadow-sm">
       <div class="card-body">
         <h4 class="mb-2"><i class="bi bi-envelope-check"></i> {{ t('renault.code_title') }}</h4>
@@ -13,7 +15,7 @@
         <div class="alert alert-danger py-2" id="codeError">{{ error }}</div>
         {% endif %}
 
-        <form method="POST" action="/vehicles/{{ v.id }}/code" id="codeForm">
+        <form method="POST" action="/vehicles/{{ v.id }}/code" id="codeForm" class="ev-form-narrow">
           <label for="code" class="form-label">{{ t('renault.code_label') }}</label>
           <input type="text" class="form-control form-control-lg text-center mb-3" id="code" name="code"
                  inputmode="numeric" autocomplete="one-time-code" maxlength="12" required autofocus

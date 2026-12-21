@@ -59,8 +59,8 @@
 </head>
 <body>
 {% include '_errfriendly.html' %}
-    <nav class="navbar navbar-expand-lg navbar-dark bg-navy sticky-top">
-        <div class="container-fluid">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-navy sticky-top ev-topbar">
+        <div class="container-fluid ev-page-x">
             <a class="navbar-brand fw-bold" href="/">
                 <i class="bi bi-ev-front"></i> EV Tracker
             </a>
@@ -181,7 +181,7 @@
         </div>
     </nav>
 
-    <main class="container-fluid px-3 py-3">
+    <main class="ev-page" id="evPage">
         {% with messages = get_flashed_messages(with_categories=true) %}
         {% if messages %}
             {% for category, message in messages %}
@@ -205,7 +205,7 @@
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="text-center text-muted small py-3 border-top mt-4">
+    <footer class="ev-footer text-center text-muted small py-3 border-top mt-4">
         &copy; Robert Manuwald 2021-{{ current_year }} &middot; EV Charge Tracker <button type="button" class="ver-link" data-whatsnew="{{ app_version }}" translate="no" title="{{ t('wn.open') }}" aria-label="{{ t('wn.open') }}">v{{ app_version }}</button>
         {% include '_pwa_install.html' %}
     </footer>

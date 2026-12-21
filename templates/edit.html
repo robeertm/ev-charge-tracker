@@ -2,14 +2,18 @@
 {% block title %}{{ t('edit.title') }} — EV Charge Tracker{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-lg-6 col-md-8">
+{# Full page width like every tab (v3.0.283); on wide screens the form
+   splits into two columns: the charge on the left, where and notes right. #}
+<div>
+    <div>
         <div class="card shadow-sm">
             <div class="card-header bg-primary text-white">
                 <h5 class="mb-0"><i class="bi bi-pencil"></i> {{ t('edit.header') }}</h5>
             </div>
             <div class="card-body">
                 <form method="POST">
+                  <div class="row g-4">
+                   <div class="col-12 col-lg-6">
                     <div class="row g-3 mb-3">
                         <div class="col-12 col-sm-6">
                             <label for="date" class="form-label fw-bold">{{ t('edit.date') }}</label>
@@ -146,6 +150,8 @@
                     </div>
                     {% endif %}
                     {% include '_discount_block.html' %}
+                   </div>
+                   <div class="col-12 col-lg-6">
 
                     <!-- Anbieter — echtes Select für Mobile, Freitext als Fallback -->
                     {% set current_op = charge.operator or '' %}
@@ -211,6 +217,8 @@
                         <input type="text" class="form-control" name="notes"
                                value="{{ charge.notes or '' }}">
                     </div>
+                   </div>
+                  </div>
 
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-primary flex-grow-1">
