@@ -635,6 +635,8 @@ body { font-family: var(--ev-font); background-color: var(--ev-bg); }
 .alert { --bs-alert-border-radius: var(--ev-radius); }
 .badge { border-radius: 6px; }
 .nav-tabs { --bs-nav-tabs-border-color: var(--ev-border); }
+/* Tab links in the page (report tabs …): the AA blue, also on the greyer page background. */
+.nav { --bs-nav-link-color: var(--ev-text-primary); --bs-nav-link-hover-color: var(--ev-text-primary); }
 .nav-pills { --bs-nav-pills-border-radius: var(--ev-radius-sm); }
 
 /* Tables: calm header (small, muted, on a light strip), hairline rows,
