@@ -162,8 +162,11 @@ def test_01_klassifizierung_der_vier_faelle(app_ctx):
     heim_knapp = classify(30, 70, AKKU, 120, ac_limit=11.0, place_label='home')
     pruefe('16 kW an der Heim-Wallbox: bleibt AC, aber mit Hinweis',
            (heim_knapp['type'], heim_knapp['reasons'][0].split(':')[0]), ('AC', 'power_unsure'))
-    heim_dc = classify(20, 80, AKKU, 25, place_label='home')
+    heim_dc = classify(20, 80, AKKU, 25, place_label='home', reported_max_kw=48.0)
     pruefe('DC an der Heim-Wallbox wird angezweifelt', 'dc_at_ac_place' in heim_dc['reasons'], True)
+    heim_fenster = classify(20, 80, AKKU, 25, place_label='home')
+    pruefe('Fensterleistung allein macht an der Heim-Wallbox kein DC',
+           (heim_fenster['type'], heim_fenster['reasons'][0].split(':')[0]), ('AC', 'power_unsure'))
 
 
 # ══════════════════════════════════════════════════════════════════════

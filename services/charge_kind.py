@@ -192,7 +192,14 @@ def classify(soc_from, soc_to, battery_kwh, minutes, *, reported_max_kw=None,
         low = max(dsoc - SOC_STEP, 0) / 100.0 * battery_kwh / hours
         kw = int(round(avg))
         if kind != 'DC':
-            if low > thr_abs:
+            if low > thr_abs and place_label in ('home', 'work'):
+                # v3.0.282: at the car's own AC place the power of a poll
+                # window is a hint, never proof of DC. The window is only
+                # the time between two polls that saw the charge (a cached
+                # SoC, a slow cloud); the car's own reading of more than an
+                # AC point can deliver (``dc_reported``) is the proof.
+                reasons.append(f'power_unsure:{kw}')
+            elif low > thr_abs:
                 kind = 'DC'
                 reasons.append(f'dc_power:{kw}')
             elif low > thr and not ac_place:
@@ -580,6 +587,22 @@ def heal_auto_charges(vehicle_id=None, days: float = HEAL_DAYS, *,
         start, end = charge_window(c)
         if start is None:
             continue
+        # v3.0.282: the primary detector counts the power over the time from
+        # the last poll BEFORE the charging run (the car may have started
+        # charging any time after it). Re-deriving over the run alone made a
+        # 4-hour home charge look like 51 minutes — 32 kW, "DC".
+        pre_start = None
+        if (c.soc_from is not None
+                and 'SoC-Sprung' not in (c.notes or '')
+                and 'soc_jump' not in (c.review_reason or '').split(',')):
+            _pre = (VehicleSync.query
+                    .filter(VehicleSync.vehicle_id == c.vehicle_id,
+                            VehicleSync.timestamp < start - timedelta(minutes=1),
+                            VehicleSync.soc_percent.isnot(None))
+                    .order_by(VehicleSync.timestamp.desc()).first())
+            if (_pre is not None and _pre.soc_percent == c.soc_from
+                    and start - _pre.timestamp <= timedelta(hours=24)):
+                pre_start = _pre.timestamp
         out['checked'] += 1
         vid = c.vehicle_id
         bk = battery_kwh_fn(vid)
@@ -632,7 +655,7 @@ def heal_auto_charges(vehicle_id=None, days: float = HEAL_DAYS, *,
                 samples = sum(1 for s in rows if valley.timestamp <= s.timestamp
                               <= peak.timestamp)
         powers = [p for p in (reported_kw(s) for s in rows) if p is not None]
-        minutes = (end - start).total_seconds() / 60.0
+        minutes = (end - (pre_start or start)).total_seconds() / 60.0
         stop = charging_stop(vid, start, end)
         cls = classify(c.soc_from, c.soc_to, bk, minutes,
                        reported_max_kw=max(powers) if powers else None,

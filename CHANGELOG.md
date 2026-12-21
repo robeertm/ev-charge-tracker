@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- A charge at home or at work is no longer turned into "DC" because the polls that saw it were close together. The self-heal counted the power over the charging run alone (51 minutes for 47 % of the pack = 32 kW) instead of over the time since the last poll before it, like the detector does, and re-typed a correct AC charge as DC. A DC charge is never offered a wallbox reading, so the measurement was never asked for and the entry stayed "wallbox missing". Now the self-heal uses the same bracket as the detector, and at home / work the power of a poll window is only a hint (`power_unsure`); the power the car itself reports remains the proof of DC. Charges already mis-typed are corrected by the next self-heal pass, after which the open wallbox reading is asked for again and applied. No new texts.
+
 ## v3.0.281 (2026-12-20)
 
 ### Fixed
