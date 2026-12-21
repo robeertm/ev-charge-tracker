@@ -2974,5 +2974,22 @@
   "wn.older": "Mostra versioni precedenti ({n})",
   "wn.group": "{n} piccole versioni in una voce",
   "wn.loading": "Caricamento…",
-  "wn.error": "Impossibile caricare la cronologia delle versioni."
+  "wn.error": "Impossibile caricare la cronologia delle versioni.",
+  "nav.tab_home": "Sintesi",
+  "nav.tab_charge": "Ricariche",
+  "nav.tab_trips": "Viaggi",
+  "nav.tab_report": "Rapporto",
+  "nav.tab_more": "Altro",
+  "dash.ov_last": "Ultima ricarica",
+  "dash.ov_month_kwh": "Ricaricato questo mese",
+  "dash.ov_month_cost": "Costo questo mese",
+  "dash.ov_month_price": "Prezzo medio questo mese",
+  "dash.ov_charges": "Ricariche: {n}",
+  "dash.ov_prev": "mese precedente {v}",
+  "dash.ov_none": "ancora nessuna ricarica",
+  "maint.k_entries": "Voci",
+  "maint.k_cost": "Costo totale",
+  "maint.k_due": "In scadenza",
+  "maint.k_overdue": "scadute: {n}",
+  "maint.k_none_due": "niente in scadenza"
 }

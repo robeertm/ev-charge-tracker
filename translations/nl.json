@@ -2974,5 +2974,22 @@
   "wn.older": "Oudere versies tonen ({n})",
   "wn.group": "{n} kleine versies in één item",
   "wn.loading": "Laden…",
-  "wn.error": "De versiegeschiedenis kon niet worden geladen."
+  "wn.error": "De versiegeschiedenis kon niet worden geladen.",
+  "nav.tab_home": "Overzicht",
+  "nav.tab_charge": "Laden",
+  "nav.tab_trips": "Ritten",
+  "nav.tab_report": "Rapport",
+  "nav.tab_more": "Meer",
+  "dash.ov_last": "Laatste laadbeurt",
+  "dash.ov_month_kwh": "Geladen deze maand",
+  "dash.ov_month_cost": "Kosten deze maand",
+  "dash.ov_month_price": "Gem. prijs deze maand",
+  "dash.ov_charges": "Laadbeurten: {n}",
+  "dash.ov_prev": "vorige maand {v}",
+  "dash.ov_none": "nog geen laadbeurt",
+  "maint.k_entries": "Items",
+  "maint.k_cost": "Totale kosten",
+  "maint.k_due": "Te doen",
+  "maint.k_overdue": "achterstallig: {n}",
+  "maint.k_none_due": "niets te doen"
 }

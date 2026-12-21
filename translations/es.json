@@ -2974,5 +2974,22 @@
   "wn.older": "Mostrar versiones anteriores ({n})",
   "wn.group": "{n} versiones pequeñas en una entrada",
   "wn.loading": "Cargando…",
-  "wn.error": "No se pudo cargar el historial de versiones."
+  "wn.error": "No se pudo cargar el historial de versiones.",
+  "nav.tab_home": "Resumen",
+  "nav.tab_charge": "Cargas",
+  "nav.tab_trips": "Viajes",
+  "nav.tab_report": "Informe",
+  "nav.tab_more": "Más",
+  "dash.ov_last": "Última carga",
+  "dash.ov_month_kwh": "Cargado este mes",
+  "dash.ov_month_cost": "Coste este mes",
+  "dash.ov_month_price": "Precio medio este mes",
+  "dash.ov_charges": "Cargas: {n}",
+  "dash.ov_prev": "mes anterior {v}",
+  "dash.ov_none": "aún ninguna carga",
+  "maint.k_entries": "Entradas",
+  "maint.k_cost": "Coste total",
+  "maint.k_due": "Pendiente",
+  "maint.k_overdue": "vencidas: {n}",
+  "maint.k_none_due": "nada pendiente"
 }

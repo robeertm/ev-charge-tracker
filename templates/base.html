@@ -210,6 +210,31 @@
         {% include '_pwa_install.html' %}
     </footer>
 
+    {# v3.0.283: phone/tablet tab bar — the four main tabs in thumb reach,
+       "More" opens the full menu at the top. Hidden from 992 px up, where the
+       top bar shows every tab. #}
+    {%- set _ep = request.endpoint -%}
+    {%- set _main_tab = _ep in ('dashboard', 'input_charge', 'history', 'trips_page', 'report', 'energy_days_page') -%}
+    <nav class="ev-tabbar" id="evTabbar" aria-label="{{ t('nav.tab_more') }}">
+        <a href="/" class="{% if _ep == 'dashboard' %}active{% endif %}" {% if _ep == 'dashboard' %}aria-current="page"{% endif %}>
+            <i class="bi bi-speedometer2" aria-hidden="true"></i><span class="ev-tab-label">{{ t('nav.tab_home') }}</span></a>
+        <a href="/input" class="{% if _ep in ('input_charge', 'history') %}active{% endif %}" {% if _ep in ('input_charge', 'history') %}aria-current="page"{% endif %}>
+            <i class="bi bi-lightning-charge" aria-hidden="true"></i><span class="ev-tab-label">{{ t('nav.tab_charge') }}</span></a>
+        <a href="/trips" class="{% if _ep == 'trips_page' %}active{% endif %}" {% if _ep == 'trips_page' %}aria-current="page"{% endif %}>
+            <i class="bi bi-signpost-split" aria-hidden="true"></i><span class="ev-tab-label">{{ t('nav.tab_trips') }}</span></a>
+        <a href="/report" class="{% if _ep in ('report', 'energy_days_page') %}active{% endif %}" {% if _ep in ('report', 'energy_days_page') %}aria-current="page"{% endif %}>
+            <i class="bi bi-bar-chart-line" aria-hidden="true"></i><span class="ev-tab-label">{{ t('nav.tab_report') }}</span></a>
+        <button type="button" class="{% if not _main_tab %}active{% endif %}" id="evTabMore"
+                data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false">
+            <i class="bi bi-grid" aria-hidden="true"></i><span class="ev-tab-label">{{ t('nav.tab_more') }}</span></button>
+    </nav>
+    <script>
+    (function(){
+        var more = document.getElementById('evTabMore');
+        if (more) more.addEventListener('click', function(){ window.scrollTo({top: 0}); });
+    })();
+    </script>
+
     <script src="{{ url_for('static', filename='vendor/bootstrap-5.3.3/bootstrap.bundle.min.js') }}"></script>
     <script>
     (function(){

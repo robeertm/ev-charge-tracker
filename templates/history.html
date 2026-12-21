@@ -2,5 +2,6 @@
 {% block title %}{{ t('hist.title') }} — EV Charge Tracker{% endblock %}
 
 {% block content %}
+{% set hist_standalone = true %}
 {% include "_history_section.html" %}
 {% endblock %}

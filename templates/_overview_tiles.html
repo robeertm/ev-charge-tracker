@@ -1,0 +1,38 @@
+{# v3.0.283: overview strip of the dashboard and the charge pages — last charge, this month's energy, cost and
+   price per kWh next to the month before. Same monthly figures as the cost
+   chart below (stats_service.get_overview_tiles). #}
+{% if overview %}
+{% set _om, _op = overview.month, overview.prev %}
+<section class="ev-tiles" id="dashOverview" aria-label="{{ t('nav.tab_home') }}">
+    <a class="ev-tile text-decoration-none" href="/input" id="ovLast">
+        <div class="kpi-label" style="--ev-accent: var(--ev-text-primary)">{{ t('dash.ov_last') }}</div>
+        {% if overview.last %}
+        <div class="ev-tile-v">{{ num(overview.last.kwh, 1) }}<small>kWh</small></div>
+        <div class="ev-tile-sub">{{ overview.last.date.strftime('%d.%m.%Y') }}{% if overview.last.type %} · {{ overview.last.type }}{% endif %}{% if overview.last.cost is not none %} · {{ money(overview.last.cost, 2) }}{% endif %}</div>
+        {% else %}
+        <div class="ev-tile-v">–</div><div class="ev-tile-sub">{{ t('dash.ov_none') }}</div>
+        {% endif %}
+    </a>
+    <div class="ev-tile" id="ovMonthKwh">
+        <div class="kpi-label" style="--ev-accent: var(--ev-text-info)">{{ t('dash.ov_month_kwh') }}</div>
+        <div class="ev-tile-v">{{ num(_om.kwh, 1) }}<small>kWh</small></div>
+        <div class="ev-tile-sub">{{ t('dash.ov_charges', n=_om.count) }} · {{ t('dash.ov_prev', v=num(_op.kwh, 1) ~ ' kWh') }}</div>
+    </div>
+    <div class="ev-tile" id="ovMonthCost">
+        <div class="kpi-label" style="--ev-accent: var(--ev-text-success)">{{ t('dash.ov_month_cost') }}</div>
+        <div class="ev-tile-v">{{ money(_om.cost, 2) }}</div>
+        <div class="ev-tile-sub">{{ t('dash.ov_prev', v=money(_op.cost, 2)) }}</div>
+    </div>
+    <div class="ev-tile" id="ovMonthPrice">
+        <div class="kpi-label" style="--ev-accent: #d39e00">{{ t('dash.ov_month_price') }}</div>
+        <div class="ev-tile-v">{% if _om.price is not none %}{{ money(_om.price, 2) }}<small>/kWh</small>{% else %}–{% endif %}</div>
+        <div class="ev-tile-sub">
+            {%- if _om.price is not none and _op.price is not none -%}
+            {%- set _d = _om.price - _op.price -%}
+            <span class="ev-delta {{ 'ev-delta-up' if _d > 0.005 else ('ev-delta-down' if _d < -0.005 else 'ev-delta-flat') }}"><i class="bi {{ 'bi-arrow-up-right' if _d > 0.005 else ('bi-arrow-down-right' if _d < -0.005 else 'bi-arrow-right') }}" aria-hidden="true"></i></span>
+            {% endif -%}
+            {%- if _op.price is not none %}{{ t('dash.ov_prev', v=money(_op.price, 2) ~ '/kWh') }}{% else %}{{ t('dash.ov_prev', v='–') }}{% endif -%}
+        </div>
+    </div>
+</section>
+{% endif %}

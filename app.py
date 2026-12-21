@@ -1895,6 +1895,22 @@ def _picked_int():
     return p if isinstance(p, int) else None
 
 
+def _overview_tiles():
+    """v3.0.283: the overview tiles (last charge, this month) for the car on
+    screen — the same strip on the dashboard and the charge pages. None for
+    an archived car (its card says when its data ends) or without charges."""
+    from services.stats_service import get_overview_tiles
+    vid = _picked_int()
+    if _archive_info_cached(vid):
+        return None
+    try:
+        tiles = get_overview_tiles(vehicle_id=vid)
+    except Exception as e:  # a summary strip must never break the page
+        logger.debug(f"overview tiles failed: {e}")
+        return None
+    return tiles if tiles.get('last') else None
+
+
 def _picked_archive():
     """Archive info of the car picked in the navbar, or ``None`` (active
     car, fleet view, nothing configured)."""
@@ -5337,6 +5353,7 @@ def register_routes(app):
                                vehicle_history_last_gps=last_gps,
                                battery_kwh=_get_battery_kwh(vid_filter if isinstance(vid_filter, int) else None),
                                archived_values=_archived_vals,
+                               overview=_overview_tiles() if stats else None,
                                **dash_ctx)
 
     # ── EINGABE ────────────────────────────────────────────────
@@ -5587,6 +5604,7 @@ def register_routes(app):
         charges, charge_type, year_filter, years, per_page_eff = \
             _build_charges_query(request.args)
         return render_template('input.html',
+                               overview=_overview_tiles(),
                                today=date.today().isoformat(),
                                charge_efficiency=_get_charge_efficiency(
                                    _active_vehicle_id() if isinstance(_active_vehicle_id(), int) else None),
@@ -5740,6 +5758,7 @@ def register_routes(app):
         # kWh hard cap). /input already passes these; mirror them here so
         # the partial works in both contexts.
         return render_template('history.html', charges=charges,
+                               overview=_overview_tiles(),
                                charge_type=charge_type, year=year, years=years,
                                per_page=per_page_raw,
                                operators=_get_operator_list(),

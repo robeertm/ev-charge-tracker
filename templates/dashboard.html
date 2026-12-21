@@ -114,6 +114,7 @@
    KPI/stats section, not the car. #}
 
 {% include '_vehicle_banner.html' %}
+{% include '_overview_tiles.html' %}
 {% if active_archive %}
 {# v3.0.280: an archived car is history — no sync chip, no refresh
    buttons, no vendor call, no warnings. Its last stored readings,
@@ -1059,6 +1060,148 @@
 </div>
 {% else %}
 
+{# v3.0.283: the key figures come first, the range/highlights row after them. #}
+<!-- KPI Cards Row 1 -->
+<div class="row g-2 mb-3">
+    <div class="col-6 col-lg-3">
+        <div class="card kpi-card h-100 border-primary">
+            <div class="card-body text-center p-2">
+                <div class="kpi-label">{{ t('dash.total_cost') }}</div>
+                <div class="kpi-value text-primary">{{ money(stats.total_cost, 0) }}</div>
+                {% if stats.total_thg_eur > 0 %}
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.net') }}: {{ money(stats.net_cost, 0) }} ({{ t('dash.thg') }} −{{ money(stats.total_thg_eur, 0) }})</div>
+                {% elif stats.total_discount > 0 %}
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0"><a href="/discounts" class="text-decoration-none text-success"><i class="bi bi-ticket-perforated"></i> {{ t('disc.dash_saved') }}: −{{ money(stats.total_discount, 0) }}</a></div>
+                {% elif not (stats.total_fees > 0) %}
+                {# v3.0.222: a sub-line like its neighbours — the same monthly mean as the cost chart's Ø line #}
+                {% set mc = (chart_data.monthly_cost if chart_data else none) or [] %}
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{% if mc %}{{ t('dash.avg_per_month', amount=money((mc|sum) / (mc|length), 0)) }}{% else %}&nbsp;{% endif %}</div>
+                {% endif %}
+                {% if stats.cost_other_currencies %}
+                <div class="kpi-label mt-1" id="dashOtherCurrency" style="text-transform:none; letter-spacing:0">{% set _oc = [] %}{% for _c, _v in stats.cost_other_currencies|dictsort %}{% set _ = _oc.append(money_in(_v, _c)) %}{% endfor %}{{ t('dash.other_currency', amounts=_oc|join(' · ')) }}</div>
+                {% endif %}
+                {# the base fee shows whenever there is one, also next to THG and discount; small amounts with cents #}
+                {% if stats.total_fees > 0 %}
+                <div class="kpi-label mt-1" id="dashFeeLine" style="text-transform:none; letter-spacing:0"><a href="/settings#sec-fees" class="text-decoration-none d-flex align-items-center justify-content-center" style="min-height:44px; text-wrap:balance"><span><i class="bi bi-calendar2-check"></i> {{ t('fee.dash_incl', amount=money(stats.total_fees, 2 if stats.total_fees < 10 else 0)) }}</span></a></div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card kpi-card h-100 border-info">
+            <div class="card-body text-center p-2">
+                <div class="kpi-label">{{ t('dash.total_kwh') }}</div>
+                <div class="kpi-value text-info">{{ nf(stats.total_kwh, 0) }} kWh</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ stats.total_charges }}× · Ø {{ money(stats.avg_eur_per_kwh, 2) }}/kWh</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card kpi-card h-100 border-danger">
+            <div class="card-body text-center p-2">
+                <div class="kpi-label">{{ t('dash.co2') }}</div>
+                <div class="kpi-value text-danger">{{ nf(stats.total_co2_kg, 0) }} kg</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{% if stats.co2_savings_pct < 0 %}{{ nf(-stats.co2_savings_pct) }} % {{ t('dash.more_than_ice') }}{% else %}{{ nf(stats.co2_savings_pct) }} % {{ t('dash.less_than_ice') }}{% endif %}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card kpi-card h-100 border-secondary">
+            <div class="card-body text-center p-2">
+                <div class="kpi-label">{{ t('dash.charge_cycles') }}</div>
+                <div class="kpi-value text-secondary">{{ stats.charge_cycles + stats.recup_cycles }}</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ stats.charge_cycles }} {{ t('dash.charging_label') }} + {{ stats.recup_cycles }} {{ t('dash.recup_label') }}</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# v3.0.220: one car on screen with a vendor energy report → consumption
+   and recuperation are the vendor's figures (the same as Report → Energy,
+   range "All"), labelled with their source and start. Charge-derived
+   values stay for every other car and for the fleet view. #}
+{% set ek = energy_cards[0] if energy_cards|length == 1 and active_vehicle_filter != 'all' else none %}
+{# v3.0.229: the figures come from ONE function (energy_days.headline) — the
+   PDF report and /api/stats print the same values #}
+{% set ek_h = ek.headline if ek else none %}
+{% set ek_ok = ek_h is not none %}
+{% if stats.total_km > 0 %}
+<!-- KPI Cards Row 2: km-basiert -->
+<div class="row g-2 mb-3">
+    <div class="col-6 col-lg-3">
+        <div class="card kpi-card h-100 border-primary">
+            <div class="card-body text-center p-2">
+                <div class="kpi-label">{{ t('dash.odometer_label') }}</div>
+                <div class="kpi-value text-primary">{{ nf(stats.total_km|dist, 0) }} {{ dist_unit() }}</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{% if stats.km_basis_ok %}{{ money(stats.cost_per_100km|per_dist, 2) }}/100 {{ dist_unit() }}{% if stats.total_thg_eur > 0 %} ({{ t('dash.net') | lower }} {{ money(stats.net_cost_per_100km|per_dist, 2) }}){% endif %}{% else %}&nbsp;{% endif %}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card kpi-card h-100 border-warning">
+            <div class="card-body text-center p-2">
+                <div class="kpi-label">{{ t('dash.consumption') }}</div>
+                {% if ek_ok %}
+                {# v3.0.225: sum kWh / sum km of the finished report days, with
+                   the two sums printed — divides to the figure above #}
+                <div class="kpi-value text-warning">{{ nf(ek_h.per100|per_dist) }}<small class="text-nowrap"> {{ cons_unit() }}</small></div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.sum_since', kwh=nf(ek_h.kwh_total), km=nf(ek_h.km|dist), day=ek.since.strftime('%d.%m.%Y')) }}</div>
+                {% else %}
+                {% if stats.km_basis_ok %}
+                <div class="kpi-value text-warning" title="{{ t('dash.basis_tip', km=nf(stats.km_basis|dist, 0), day=stats.km_basis_from.strftime('%d.%m.%Y') if stats.km_basis_from else '') }}">{{ nf(stats.consumption_with_recup|per_dist) }}<small class="text-nowrap"> {{ cons_unit() }}</small></div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.without_recup') }} {{ nf(stats.consumption_without_recup|per_dist) }} {{ cons_unit() }}</div>
+                {% else %}
+                <div class="kpi-value text-warning">—</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.basis_missing') }}</div>
+                {% endif %}
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card kpi-card h-100 border-success">
+            <div class="card-body text-center p-2">
+                <div class="kpi-label">{{ t('dash.recuperation') }}{% if stats.recup_rate_source == 'measured' %} <i class="bi bi-broadcast text-success" title="{{ t('dash.regen_auto') }}"></i>{% elif stats.recup_rate_source == 'report' %} <i class="bi bi-file-earmark-bar-graph text-success" title="{{ t('dash.regen_report') }}"></i>{% endif %}</div>
+                {% if ek_ok and ek_h.recovered is not none %}
+                <div class="kpi-value text-success">{{ nf(ek_h.recovered) }} kWh</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.by_vehicle_since', day=ek.since.strftime('%d.%m.%Y')) }}</div>
+                {% else %}
+                <div class="kpi-value text-success">{{ nf(stats.total_recuperation, 0) }} kWh</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">
+                    {% if stats.historical_regen_kwh > 0 and stats.measured_regen_kwh is defined %}
+                    {{ nf(stats.historical_regen_kwh, 0) }} + {{ nf(stats.measured_regen_kwh, 1) }} <small>({{ t('dash.regen_measured') }})</small>
+                    {% else %}
+                    {{ stats.recup_cycles }} {{ t('dash.cycles') }} · {{ nf(stats.recup_rate_kwh_per_km|per_dist, 3) }} kWh/{{ dist_unit() }}
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card kpi-card h-100 border-secondary">
+            <div class="card-body text-center p-2">
+                <div class="kpi-label">{{ t('dash.km_by_recup') }}</div>
+                {% if ek_ok and ek_h.recup_km is not none %}
+                {# v3.0.225: recovered energy at the gross rate (used + recovered
+                   per km) — the same formula as for charge-based figures #}
+                <div class="kpi-value text-secondary" title="{{ t('dash.km_by_recup_tip') }}">{{ nf(ek_h.recup_km|dist, 0) }} {{ dist_unit() }}</div>
+                {# v3.0.226: the consumption the km are worked out with stands
+                   beside them — recovered kWh ÷ this figure gives the km #}
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.recup_basis', pct=nf(ek_h.recup_share_pct), day=ek.since.strftime('%d.%m.%Y'), cons=nf(ek_h.gross_per100|per_dist)) }}</div>
+                {% elif not stats.km_basis_ok %}
+                <div class="kpi-value text-secondary">—</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.basis_missing') }}</div>
+                {% else %}
+                <div class="kpi-value text-secondary">{{ nf(stats.recup_extra_km|dist, 0) }} {{ dist_unit() }}</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{% if stats.km_basis %}{{ nf(stats.recup_extra_km / stats.km_basis * 100) }} % {{ t('dash.of_total') }}{% else %}&nbsp;{% endif %}</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
 <!-- Range / Highlights / Weather row -->
 {# With a vendor energy report the monthly "charged kWh vs. temperature"
    card would be a second, rougher answer to the question the report
@@ -1217,147 +1360,6 @@
     }));
 })();
 </script>
-{% endif %}
-
-<!-- KPI Cards Row 1 -->
-<div class="row g-2 mb-3">
-    <div class="col-6 col-lg-3">
-        <div class="card kpi-card h-100 border-primary">
-            <div class="card-body text-center p-2">
-                <div class="kpi-label">{{ t('dash.total_cost') }}</div>
-                <div class="kpi-value text-primary">{{ money(stats.total_cost, 0) }}</div>
-                {% if stats.total_thg_eur > 0 %}
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.net') }}: {{ money(stats.net_cost, 0) }} ({{ t('dash.thg') }} −{{ money(stats.total_thg_eur, 0) }})</div>
-                {% elif stats.total_discount > 0 %}
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0"><a href="/discounts" class="text-decoration-none text-success"><i class="bi bi-ticket-perforated"></i> {{ t('disc.dash_saved') }}: −{{ money(stats.total_discount, 0) }}</a></div>
-                {% elif not (stats.total_fees > 0) %}
-                {# v3.0.222: a sub-line like its neighbours — the same monthly mean as the cost chart's Ø line #}
-                {% set mc = (chart_data.monthly_cost if chart_data else none) or [] %}
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{% if mc %}{{ t('dash.avg_per_month', amount=money((mc|sum) / (mc|length), 0)) }}{% else %}&nbsp;{% endif %}</div>
-                {% endif %}
-                {% if stats.cost_other_currencies %}
-                <div class="kpi-label mt-1" id="dashOtherCurrency" style="text-transform:none; letter-spacing:0">{% set _oc = [] %}{% for _c, _v in stats.cost_other_currencies|dictsort %}{% set _ = _oc.append(money_in(_v, _c)) %}{% endfor %}{{ t('dash.other_currency', amounts=_oc|join(' · ')) }}</div>
-                {% endif %}
-                {# the base fee shows whenever there is one, also next to THG and discount; small amounts with cents #}
-                {% if stats.total_fees > 0 %}
-                <div class="kpi-label mt-1" id="dashFeeLine" style="text-transform:none; letter-spacing:0"><a href="/settings#sec-fees" class="text-decoration-none d-flex align-items-center justify-content-center" style="min-height:44px; text-wrap:balance"><span><i class="bi bi-calendar2-check"></i> {{ t('fee.dash_incl', amount=money(stats.total_fees, 2 if stats.total_fees < 10 else 0)) }}</span></a></div>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card kpi-card h-100 border-info">
-            <div class="card-body text-center p-2">
-                <div class="kpi-label">{{ t('dash.total_kwh') }}</div>
-                <div class="kpi-value text-info">{{ nf(stats.total_kwh, 0) }} kWh</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ stats.total_charges }}× · Ø {{ money(stats.avg_eur_per_kwh, 2) }}/kWh</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card kpi-card h-100 border-danger">
-            <div class="card-body text-center p-2">
-                <div class="kpi-label">{{ t('dash.co2') }}</div>
-                <div class="kpi-value text-danger">{{ nf(stats.total_co2_kg, 0) }} kg</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{% if stats.co2_savings_pct < 0 %}{{ nf(-stats.co2_savings_pct) }} % {{ t('dash.more_than_ice') }}{% else %}{{ nf(stats.co2_savings_pct) }} % {{ t('dash.less_than_ice') }}{% endif %}</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card kpi-card h-100 border-secondary">
-            <div class="card-body text-center p-2">
-                <div class="kpi-label">{{ t('dash.charge_cycles') }}</div>
-                <div class="kpi-value text-secondary">{{ stats.charge_cycles + stats.recup_cycles }}</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ stats.charge_cycles }} {{ t('dash.charging_label') }} + {{ stats.recup_cycles }} {{ t('dash.recup_label') }}</div>
-            </div>
-        </div>
-    </div>
-</div>
-
-{# v3.0.220: one car on screen with a vendor energy report → consumption
-   and recuperation are the vendor's figures (the same as Report → Energy,
-   range "All"), labelled with their source and start. Charge-derived
-   values stay for every other car and for the fleet view. #}
-{% set ek = energy_cards[0] if energy_cards|length == 1 and active_vehicle_filter != 'all' else none %}
-{# v3.0.229: the figures come from ONE function (energy_days.headline) — the
-   PDF report and /api/stats print the same values #}
-{% set ek_h = ek.headline if ek else none %}
-{% set ek_ok = ek_h is not none %}
-{% if stats.total_km > 0 %}
-<!-- KPI Cards Row 2: km-basiert -->
-<div class="row g-2 mb-3">
-    <div class="col-6 col-lg-3">
-        <div class="card kpi-card h-100 border-primary">
-            <div class="card-body text-center p-2">
-                <div class="kpi-label">{{ t('dash.odometer_label') }}</div>
-                <div class="kpi-value text-primary">{{ nf(stats.total_km|dist, 0) }} {{ dist_unit() }}</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{% if stats.km_basis_ok %}{{ money(stats.cost_per_100km|per_dist, 2) }}/100 {{ dist_unit() }}{% if stats.total_thg_eur > 0 %} ({{ t('dash.net') | lower }} {{ money(stats.net_cost_per_100km|per_dist, 2) }}){% endif %}{% else %}&nbsp;{% endif %}</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card kpi-card h-100 border-warning">
-            <div class="card-body text-center p-2">
-                <div class="kpi-label">{{ t('dash.consumption') }}</div>
-                {% if ek_ok %}
-                {# v3.0.225: sum kWh / sum km of the finished report days, with
-                   the two sums printed — divides to the figure above #}
-                <div class="kpi-value text-warning">{{ nf(ek_h.per100|per_dist) }}<small class="text-nowrap"> {{ cons_unit() }}</small></div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.sum_since', kwh=nf(ek_h.kwh_total), km=nf(ek_h.km|dist), day=ek.since.strftime('%d.%m.%Y')) }}</div>
-                {% else %}
-                {% if stats.km_basis_ok %}
-                <div class="kpi-value text-warning" title="{{ t('dash.basis_tip', km=nf(stats.km_basis|dist, 0), day=stats.km_basis_from.strftime('%d.%m.%Y') if stats.km_basis_from else '') }}">{{ nf(stats.consumption_with_recup|per_dist) }}<small class="text-nowrap"> {{ cons_unit() }}</small></div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.without_recup') }} {{ nf(stats.consumption_without_recup|per_dist) }} {{ cons_unit() }}</div>
-                {% else %}
-                <div class="kpi-value text-warning">—</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.basis_missing') }}</div>
-                {% endif %}
-                {% endif %}
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card kpi-card h-100 border-success">
-            <div class="card-body text-center p-2">
-                <div class="kpi-label">{{ t('dash.recuperation') }}{% if stats.recup_rate_source == 'measured' %} <i class="bi bi-broadcast text-success" title="{{ t('dash.regen_auto') }}"></i>{% elif stats.recup_rate_source == 'report' %} <i class="bi bi-file-earmark-bar-graph text-success" title="{{ t('dash.regen_report') }}"></i>{% endif %}</div>
-                {% if ek_ok and ek_h.recovered is not none %}
-                <div class="kpi-value text-success">{{ nf(ek_h.recovered) }} kWh</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.by_vehicle_since', day=ek.since.strftime('%d.%m.%Y')) }}</div>
-                {% else %}
-                <div class="kpi-value text-success">{{ nf(stats.total_recuperation, 0) }} kWh</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">
-                    {% if stats.historical_regen_kwh > 0 and stats.measured_regen_kwh is defined %}
-                    {{ nf(stats.historical_regen_kwh, 0) }} + {{ nf(stats.measured_regen_kwh, 1) }} <small>({{ t('dash.regen_measured') }})</small>
-                    {% else %}
-                    {{ stats.recup_cycles }} {{ t('dash.cycles') }} · {{ nf(stats.recup_rate_kwh_per_km|per_dist, 3) }} kWh/{{ dist_unit() }}
-                    {% endif %}
-                </div>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-    <div class="col-6 col-lg-3">
-        <div class="card kpi-card h-100 border-secondary">
-            <div class="card-body text-center p-2">
-                <div class="kpi-label">{{ t('dash.km_by_recup') }}</div>
-                {% if ek_ok and ek_h.recup_km is not none %}
-                {# v3.0.225: recovered energy at the gross rate (used + recovered
-                   per km) — the same formula as for charge-based figures #}
-                <div class="kpi-value text-secondary" title="{{ t('dash.km_by_recup_tip') }}">{{ nf(ek_h.recup_km|dist, 0) }} {{ dist_unit() }}</div>
-                {# v3.0.226: the consumption the km are worked out with stands
-                   beside them — recovered kWh ÷ this figure gives the km #}
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.recup_basis', pct=nf(ek_h.recup_share_pct), day=ek.since.strftime('%d.%m.%Y'), cons=nf(ek_h.gross_per100|per_dist)) }}</div>
-                {% elif not stats.km_basis_ok %}
-                <div class="kpi-value text-secondary">—</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.basis_missing') }}</div>
-                {% else %}
-                <div class="kpi-value text-secondary">{{ nf(stats.recup_extra_km|dist, 0) }} {{ dist_unit() }}</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{% if stats.km_basis %}{{ nf(stats.recup_extra_km / stats.km_basis * 100) }} % {{ t('dash.of_total') }}{% else %}&nbsp;{% endif %}</div>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-</div>
 {% endif %}
 
 {# v3.0.220: with a vendor energy report the recovered energy per day is

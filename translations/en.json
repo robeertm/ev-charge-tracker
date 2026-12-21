@@ -2974,5 +2974,22 @@
   "wn.older": "Show older versions ({n})",
   "wn.group": "{n} small versions in one entry",
   "wn.loading": "Loading…",
-  "wn.error": "The version history could not be loaded."
+  "wn.error": "The version history could not be loaded.",
+  "nav.tab_home": "Overview",
+  "nav.tab_charge": "Charges",
+  "nav.tab_trips": "Trips",
+  "nav.tab_report": "Report",
+  "nav.tab_more": "More",
+  "dash.ov_last": "Last charge",
+  "dash.ov_month_kwh": "Charged this month",
+  "dash.ov_month_cost": "Cost this month",
+  "dash.ov_month_price": "Avg. price this month",
+  "dash.ov_charges": "Charges: {n}",
+  "dash.ov_prev": "last month {v}",
+  "dash.ov_none": "no charge yet",
+  "maint.k_entries": "Entries",
+  "maint.k_cost": "Total cost",
+  "maint.k_due": "Due",
+  "maint.k_overdue": "overdue: {n}",
+  "maint.k_none_due": "nothing due"
 }

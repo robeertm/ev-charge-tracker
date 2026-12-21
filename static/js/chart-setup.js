@@ -102,6 +102,23 @@
     if (narrow) Chart.defaults.font.size = 10;
     // v3.0.272: never animate (see top). Pages must not switch it back on.
     Chart.defaults.animation = false;
+    // v3.0.283: one chart look on every page (design system in custom.css):
+    // the system font, muted axis text, hairline grid lines and a calm, dark
+    // tooltip with rounded corners. Colours a page sets itself still win.
+    var darkTheme = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+    Chart.defaults.font.family = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif';
+    Chart.defaults.color = darkTheme ? '#adb5bd' : '#5c636a';
+    Chart.defaults.borderColor = darkTheme ? 'rgba(255, 255, 255, 0.09)' : 'rgba(16, 24, 40, 0.08)';
+    var tip = Chart.defaults.plugins && Chart.defaults.plugins.tooltip;
+    if (tip) {
+        tip.backgroundColor = darkTheme ? 'rgba(240, 243, 246, 0.96)' : 'rgba(16, 24, 40, 0.92)';
+        tip.titleColor = darkTheme ? '#101828' : '#ffffff';
+        tip.bodyColor = darkTheme ? '#101828' : '#ffffff';
+        tip.footerColor = darkTheme ? '#101828' : '#ffffff';
+        tip.padding = 10;
+        tip.cornerRadius = 8;
+        tip.boxPadding = 4;
+    }
     // v3.0.272: plain canvas for every chart (see top). The first getContext
     // call fixes the options; Chart.js' own call then gets this context.
     if (Chart.DomPlatform && Chart.DomPlatform.prototype.acquireContext) {

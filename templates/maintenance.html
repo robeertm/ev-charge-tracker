@@ -10,12 +10,31 @@
    the chosen type still hooks into #itemTypeSel — that id is preserved. #}
 
 <div class="d-flex justify-content-between align-items-center mb-3">
-    <h4 class="mb-0"><i class="bi bi-tools"></i> {{ t('maint.title') }}</h4>
+    <h4 class="ev-page-title mb-0"><i class="bi bi-tools"></i> {{ t('maint.title') }}</h4>
     <button type="button" class="btn btn-success" id="btnNewMaint">
         <i class="bi bi-plus-circle"></i> {{ t('maint.new_entry') }}
     </button>
 </div>
 
+{# v3.0.283: key figures first — entries, cost, what is due. #}
+{% if summary.count or due_items %}
+{% set _over = due_items|selectattr('severity', 'equalto', 'overdue')|list|length %}
+<section class="ev-tiles ev-tiles-3" id="maintTiles" aria-label="{{ t('maint.title') }}">
+    <div class="ev-tile">
+        <div class="kpi-label" style="--ev-accent: var(--ev-text-primary)">{{ t('maint.k_entries') }}</div>
+        <div class="ev-tile-v">{{ summary.count or 0 }}</div>
+    </div>
+    <div class="ev-tile">
+        <div class="kpi-label" style="--ev-accent: var(--ev-text-success)">{{ t('maint.k_cost') }}</div>
+        <div class="ev-tile-v">{{ money(summary.total_cost or 0, 2) }}</div>
+    </div>
+    <div class="ev-tile">
+        <div class="kpi-label" style="--ev-accent: {{ 'var(--ev-text-danger)' if _over else '#d39e00' }}">{{ t('maint.k_due') }}</div>
+        <div class="ev-tile-v">{{ due_items|length }}</div>
+        <div class="ev-tile-sub">{% if _over %}{{ t('maint.k_overdue', n=_over) }}{% elif not due_items %}{{ t('maint.k_none_due') }}{% else %}&nbsp;{% endif %}</div>
+    </div>
+</section>
+{% endif %}
 {% if not vx %}{% include '_vehicle_banner.html' %}{% endif %}
 {% if vx %}{% include '_vehicle_extras.html' %}{% endif %}
 {% if due_items %}
@@ -43,11 +62,6 @@
 <div class="card">
     <div class="card-header bg-white fw-bold d-flex justify-content-between">
         <span><i class="bi bi-list-ul"></i> {{ t('maint.list_title') }}</span>
-        {% if summary.count %}
-        <span class="text-muted small">
-            {{ summary.count }} {{ t('maint.entries') }} · {{ "%.2f"|format(summary.total_cost) }} {{ cur() }}
-        </span>
-        {% endif %}
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">

@@ -921,6 +921,32 @@ def _co2_progress(vehicle_id, basis, today=None) -> dict:
             'starts': starts, 'ends': ends, 'values': values}
 
 
+def get_overview_tiles(vehicle_id=None, today=None):
+    """The four tiles at the top of the dashboard (v3.0.283): the last
+    charge, and this calendar month's kWh, cost and price per kWh next to
+    the month before. Read-only, from the same monthly figures as the charts
+    (base fees included in the cost, like the monthly cost chart)."""
+    today = today or date.today()
+    prev_y, prev_m = (today.year, today.month - 1) if today.month > 1 else (today.year - 1, 12)
+    by_key = {(m['year'], m['month']): m for m in get_monthly_stats(vehicle_id=vehicle_id)}
+
+    def _month(y, m):
+        r = by_key.get((y, m))
+        if not r:
+            return {'kwh': 0.0, 'cost': 0.0, 'count': 0, 'price': None}
+        price = round(r['cost'] / r['kwh'], 3) if r['kwh'] and r['kwh'] > 0 and r['cost'] else None
+        return {'kwh': r['kwh'], 'cost': r['cost'], 'count': r['count'], 'price': price}
+
+    q = _filter_by_vehicle(Charge.query, Charge, vehicle_id)
+    last = q.order_by(Charge.date.desc(), Charge.charge_hour.desc().nullslast(), Charge.id.desc()).first()
+    last_d = None
+    if last is not None:
+        last_d = {'date': last.date, 'kwh': last.kwh_loaded, 'cost': last.total_cost,
+                  'type': last.charge_type, 'id': last.id}
+    return {'last': last_d, 'month': _month(today.year, today.month),
+            'prev': _month(prev_y, prev_m), 'today': today}
+
+
 def get_chart_data(vehicle_id=None):
     """Get data formatted for Chart.js."""
     monthly = get_monthly_stats(vehicle_id=vehicle_id)

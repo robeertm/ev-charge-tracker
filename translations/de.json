@@ -2974,5 +2974,22 @@
   "wn.older": "Ältere Versionen anzeigen ({n})",
   "wn.group": "{n} kleine Versionen in einem Eintrag",
   "wn.loading": "Wird geladen …",
-  "wn.error": "Die Versionshistorie konnte nicht geladen werden."
+  "wn.error": "Die Versionshistorie konnte nicht geladen werden.",
+  "nav.tab_home": "Übersicht",
+  "nav.tab_charge": "Laden",
+  "nav.tab_trips": "Fahrten",
+  "nav.tab_report": "Bericht",
+  "nav.tab_more": "Mehr",
+  "dash.ov_last": "Letzte Ladung",
+  "dash.ov_month_kwh": "Geladen diesen Monat",
+  "dash.ov_month_cost": "Kosten diesen Monat",
+  "dash.ov_month_price": "Ø Preis diesen Monat",
+  "dash.ov_charges": "Ladungen: {n}",
+  "dash.ov_prev": "Vormonat {v}",
+  "dash.ov_none": "noch keine Ladung",
+  "maint.k_entries": "Einträge",
+  "maint.k_cost": "Kosten gesamt",
+  "maint.k_due": "Fällig",
+  "maint.k_overdue": "davon überfällig: {n}",
+  "maint.k_none_due": "nichts fällig"
 }
