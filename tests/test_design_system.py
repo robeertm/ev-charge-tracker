@@ -48,6 +48,28 @@ def test_tokens_defined_for_both_themes():
     assert '@import' not in css and 'fonts.googleapis' not in css
 
 
+
+def _blurs(shadow):
+    """True if any layer of a box-shadow value has a blur radius > 0."""
+    for layer in re.split(r',(?![^(]*\))', shadow):
+        lengths = re.findall(r'(-?\d*\.?\d+)(?:px)?(?=\s|$)', re.sub(r'rgba?\([^)]*\)|#[0-9a-fA-F]+', '', layer).strip())
+        if len(lengths) >= 3 and float(lengths[2]) > 0:
+            return True
+    return False
+
+
+def test_cards_and_bars_never_carry_a_blurred_shadow():
+    # A soft shadow around every chart card and the fixed bars made WebKit at
+    # phone pixel density paint 2-4x slower (cold dashboard, chart photos).
+    css = _read('static', 'css', 'custom.css')
+    for m in re.finditer(r'--ev-shadow:\s*([^;]+);', css):
+        assert not _blurs(m.group(1)), m.group(0)
+    for sel in ('.ev-topbar', '.ev-tabbar', '.card', '.ev-tile', '.kpi-card'):
+        for m in re.finditer(re.escape(sel) + r'[^{,]*\{([^}]*)\}', css):
+            for sh in re.findall(r'box-shadow:\s*([^;]+);', m.group(1)):
+                assert sh.strip().startswith('var(') or sh.strip() == 'none' or not _blurs(sh), (sel, sh)
+    assert not _blurs('0 1px 0 rgba(0, 0, 0, .4)') and _blurs('0 2px 8px rgba(0, 0, 0, .1)')
+
 def test_phone_tab_bar_in_base():
     base = _read('templates', 'base.html')
     m = re.search(r'<nav class="ev-tabbar".*?</nav>', base, flags=re.S)

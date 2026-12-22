@@ -105,7 +105,8 @@
     // v3.0.283: one chart look on every page (design system in custom.css):
     // the system font, muted axis text, hairline grid lines and a calm, dark
     // tooltip with rounded corners. Colours a page sets itself still win.
-    var darkTheme = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+    var rootEl = (typeof document !== 'undefined' && document.documentElement) || null;
+    var darkTheme = !!(rootEl && rootEl.getAttribute && rootEl.getAttribute('data-bs-theme') === 'dark');
     Chart.defaults.font.family = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif';
     Chart.defaults.color = darkTheme ? '#adb5bd' : '#5c636a';
     Chart.defaults.borderColor = darkTheme ? 'rgba(255, 255, 255, 0.09)' : 'rgba(16, 24, 40, 0.08)';

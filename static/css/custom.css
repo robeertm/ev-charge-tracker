@@ -511,6 +511,9 @@ span.small.text-muted.ms-1 { display: inline-block; text-wrap: balance; }
    section, key figure, body), calm tables, one chart look, a phone tab bar.
    Colours stay the AA set above (--ev-text-*); nothing here loads a font or
    a library — the system font stack is used. */
+/* Shadows on cards and bars never blur: a soft shadow around every chart card
+   and the fixed bars made WebKit at phone pixel density repaint 2-4x slower
+   (cold dashboard + chart photos). A crisp 1 px line reads the same. */
 :root, [data-bs-theme="light"] {
     --ev-s1: 4px; --ev-s2: 8px; --ev-s3: 16px; --ev-s4: 24px; --ev-s5: 32px;
     --ev-radius: 12px;
@@ -519,7 +522,7 @@ span.small.text-muted.ms-1 { display: inline-block; text-wrap: balance; }
     --ev-surface: #ffffff;
     --ev-surface-2: #f7f8fa;
     --ev-border: #e2e6ec;
-    --ev-shadow: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .06);
+    --ev-shadow: 0 1px 0 rgba(16, 24, 40, .05);
     --ev-title: #101828;
     --ev-zebra: rgba(16, 24, 40, .022);
     --ev-hover: rgba(10, 88, 202, .05);
@@ -537,7 +540,7 @@ span.small.text-muted.ms-1 { display: inline-block; text-wrap: balance; }
     --ev-surface: #161b22;
     --ev-surface-2: #1c222b;
     --ev-border: #2b323c;
-    --ev-shadow: 0 1px 2px rgba(0, 0, 0, .45);
+    --ev-shadow: 0 1px 0 rgba(0, 0, 0, .45);
     --ev-title: #f0f3f6;
     --ev-zebra: rgba(255, 255, 255, .025);
     --ev-hover: rgba(110, 168, 254, .07);
@@ -592,7 +595,7 @@ body { font-family: var(--ev-font); background-color: var(--ev-bg); }
    figure, small context line. The colour of the old 2-px frame moves into
    the dot; the frame becomes the neutral hairline. */
 .kpi-card { border-width: 1px; border-radius: var(--ev-radius); transition: box-shadow .15s ease; }
-.kpi-card:hover { transform: none; box-shadow: 0 4px 14px rgba(16, 24, 40, .08); }
+.kpi-card:hover { transform: none; }
 .kpi-card .card-body { padding: var(--ev-s3); }
 .kpi-label { font-size: var(--ev-fs-label); font-weight: 600; letter-spacing: .04em; color: var(--ev-text-muted); margin-bottom: var(--ev-s1); }
 [data-bs-theme="dark"] .kpi-label { color: var(--ev-text-muted); }
@@ -675,7 +678,7 @@ tr.table-danger > :first-child  { border-left: 3px solid #dc3545; }
 }
 
 /* Top bar: links as soft pills, the active tab clearly marked. */
-.ev-topbar { box-shadow: 0 1px 0 rgba(255, 255, 255, .06), 0 2px 8px rgba(0, 0, 0, .12); }
+.ev-topbar { box-shadow: 0 1px 0 rgba(255, 255, 255, .06); }
 @media (min-width: 992px) {
     .ev-topbar .navbar-nav { gap: 2px; }
     .ev-topbar .navbar-nav .nav-link { border-radius: var(--ev-radius-sm); padding: .4rem .65rem; }
@@ -694,7 +697,6 @@ tr.table-danger > :first-child  { border-left: 3px solid #dc3545; }
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030;
         padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
         background: var(--ev-surface); border-top: 1px solid var(--ev-border);
-        box-shadow: 0 -2px 12px rgba(16, 24, 40, .06);
     }
     .ev-tabbar a, .ev-tabbar button {
         display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
