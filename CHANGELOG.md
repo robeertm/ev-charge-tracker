@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.288 (2026-12-23)
+
 ### Fixed
 - Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 - Width review (390–2560 px): running text in Settings, Maintenance/OBD and Discounts is capped at ~68 characters per line on wide screens; headings, buttons and KPI sub-lines no longer leave a single word or unit alone on the last line; KPI numbers keep their unit on one line; the log level filter no longer cuts off "INFO+" on phones.
