@@ -2,6 +2,24 @@
 
 {% block title %}{{ t('obd.title', default='OBD Batterie-Auslesen') }} — EV Charge Tracker{% endblock %}
 
+{% macro cert_preview(vid) %}
+      <div class="ev-pdf-frame" id="obdCertFrame">
+        <object data="/vehicles/{{ vid }}/certificate.pdf?inline=1#zoom=page-width"
+                type="application/pdf" aria-label="{{ t('obd.cert_title', default='Batteriezertifikat') }}">
+          <div class="ev-pdf-fallback">
+            {{ t('obd.cert_pdf_fallback', default='Die Vorschau kann in diesem Browser nicht angezeigt werden.') }}
+            <a class="cert-pdf-link" href="/vehicles/{{ vid }}/certificate.pdf">{{ t('obd.cert_export', default='Als PDF exportieren') }}</a>
+          </div>
+        </object>
+      </div>
+      <div class="alert alert-info small mb-0 ev-pdf-nopreview" id="obdCertNoPreview" hidden>
+        <span>{{ t('obd.cert_pdf_fallback', default='Die Vorschau kann in diesem Browser nicht angezeigt werden.') }}</span>
+        <a class="btn btn-sm btn-primary ev-pdf-export" id="obdCertNoPreviewExport" href="/vehicles/{{ vid }}/certificate.pdf">
+          <i class="bi bi-file-earmark-pdf"></i> {{ t('obd.cert_export', default='Als PDF exportieren') }}
+        </a>
+      </div>
+{% endmacro %}
+
 {% block content %}
 <div id="obdApp"
      data-vid="{{ active.id if active else '' }}">
@@ -29,7 +47,7 @@
 
   <div class="row g-3">
     <div class="col-lg-5">
-      <div class="card">
+      <div class="card ev-card-natural">
         <div class="card-body">
           <h6 class="card-title">{{ t('obd.connect_title', default='Dongle verbinden') }}</h6>
           <p class="small text-muted mb-2">
@@ -123,7 +141,7 @@
     </div>
 
     <div class="col-lg-7">
-      <div class="card">
+      <div class="card ev-card-natural">
         <div class="card-body">
           <h6 class="card-title d-flex justify-content-between">
             <span>{{ t('obd.result_title', default='Auslese-Ergebnis') }}</span>
@@ -254,18 +272,10 @@
            full page reload. -->
       <div id="obdCertPreview" data-vid="{{ active.id }}">
       {% if cert_available %}
-      <div class="ratio" style="--bs-aspect-ratio: 130%; min-height: 42rem;">
-        <object data="/vehicles/{{ active.id }}/certificate.pdf?inline=1#zoom=page-width"
-                type="application/pdf" class="w-100 h-100 border rounded">
-          <iframe src="/vehicles/{{ active.id }}/certificate.pdf?inline=1"
-                  class="w-100 h-100 border rounded"
-                  title="{{ t('obd.cert_title', default='Batteriezertifikat') }}"></iframe>
-          <div class="alert alert-info small mb-0 mt-2">
-            {{ t('obd.cert_pdf_fallback', default='Die Vorschau kann in diesem Browser nicht angezeigt werden.') }}
-            <a class="cert-pdf-link" href="/vehicles/{{ active.id }}/certificate.pdf">{{ t('obd.cert_export', default='Als PDF exportieren') }}</a>
-          </div>
-        </object>
-      </div>
+      <!-- The preview keeps a sensible height (never a 1500 px
+           sheet) and, where the browser cannot show a PDF inline, gives way
+           to the hint plus the export button inside the card. -->
+      {{ cert_preview(active.id) }}
       {% else %}
       <div class="alert alert-secondary small mb-0">
         {% if cert_none_text %}
@@ -276,6 +286,7 @@
       </div>
       {% endif %}
       </div>
+      <template id="obdCertTpl">{{ cert_preview(active.id) }}</template>
     </div>
   </div>
   {% endif %}
@@ -850,6 +861,30 @@
     status(T.fields.done);
   }
 
+  // A browser that cannot show the PDF inline (navigator.pdfViewerEnabled ===
+  // false, or the <object> renders its fallback text instead of the PDF -
+  // some phones, embedded web views) would leave an empty sheet: hide the
+  // frame and show the hint with the export button inside the card instead.
+  function evCertPreviewMode() {
+    const frame = document.getElementById('obdCertFrame');
+    const note = document.getElementById('obdCertNoPreview');
+    if (!frame || !note) return;
+    if (frame.hidden && !note.hidden) return;                  // decided: no preview here
+    const fb = frame.querySelector('.ev-pdf-fallback');
+    const fallbackShown = !frame.hidden && !!fb && fb.getClientRects().length > 0 && fb.offsetHeight > 0;
+    const noViewer = navigator.pdfViewerEnabled === false || fallbackShown;
+    frame.hidden = noViewer;
+    note.hidden = !noViewer;
+  }
+  function evCertPreviewCheck() {
+    evCertPreviewMode();
+    const obj = document.querySelector('#obdCertFrame object');
+    if (obj) obj.addEventListener('load', evCertPreviewMode, {once: true});
+    setTimeout(evCertPreviewMode, 1500);                       // the object decides late in some browsers
+  }
+  if (document.readyState === 'complete') evCertPreviewCheck();
+  else window.addEventListener('load', evCertPreviewCheck, {once: true});
+
   // Rebuild the certificate preview with a fresh, cache-busted PDF and reveal
   // the export buttons. Called after a successful read so "take into the
   // certificate" actually shows the new data.
@@ -859,10 +894,24 @@
     const vid = wrap.dataset.vid;
     const bust = Date.now();
     const inlineUrl = `/vehicles/${vid}/certificate.pdf?inline=1&_=${bust}`;
-    wrap.innerHTML = `<div class="ratio" style="--bs-aspect-ratio:130%;min-height:42rem;">
-        <object data="${inlineUrl}#zoom=page-width" type="application/pdf" class="w-100 h-100 border rounded">
-          <iframe src="${inlineUrl}" class="w-100 h-100 border rounded"></iframe>
-        </object></div>`;
+    if (!document.getElementById('obdCertFrame')) {
+      const tpl = document.getElementById('obdCertTpl');      // first certificate: the same markup as the server
+      if (tpl) wrap.innerHTML = tpl.innerHTML;
+    }
+    const frame = document.getElementById('obdCertFrame');
+    const obj = frame && frame.querySelector('object');
+    if (obj) {
+      // keep the fallback (hint + export) of the server-rendered object
+      const fresh = obj.cloneNode(true);
+      fresh.setAttribute('data', `${inlineUrl}#zoom=page-width`);
+      obj.replaceWith(fresh);
+    }
+    const npx = document.getElementById('obdCertNoPreviewExport');
+    if (npx) npx.href = `/vehicles/${vid}/certificate.pdf?_=${bust}`;
+    const fr = document.getElementById('obdCertFrame');
+    const nt0 = document.getElementById('obdCertNoPreview');
+    if (fr && nt0 && navigator.pdfViewerEnabled !== false) { fr.hidden = false; nt0.hidden = true; }  // a fresh PDF gets a fresh chance
+    evCertPreviewCheck();
     const actions = document.getElementById('obdCertActions');
     if (actions) actions.classList.remove('d-none');
     const exp = document.getElementById('obdCertExport');

@@ -4,12 +4,16 @@
 
 ### Changed
 - Every tab uses the full width like the dashboard. One page shell holds every page; width and side margins live in two CSS variables. The energy report, the data-export import, the XPENG assistant, the settings, the OBD page, the charge edit form and the e-mail code form no longer sit in their own narrower, centred box, so left and right edges line up on every tab at every window size (measured at 1440, 2000 and 390 px). The edit form uses two columns on wide screens. A test lists every page template and checks the edges in a browser, so a new tab cannot drift again.
-- A more modern look, from one set of design tokens: 8-px spacing, cards with 12-px corners, a hairline border and a soft shadow, transparent card headers, one page-title style, the system font (nothing loaded from the network). Key figures keep their colour in a small dot next to the label instead of a thick coloured frame. Tables have a quiet header (also where the header used to be black), faint zebra rows and tabular figures; charge-type rows are lighter with a coloured marker on the left; on wide screens the long charge and trip lists keep their header in view. Charts share one look (font, muted axes, hairline grid, rounded tooltip). Dark mode follows the same tokens.
+- A more modern look, from one set of design tokens: 8-px spacing, cards with 12-px corners, a hairline border and a crisp 1 px shadow, transparent card headers, one page-title style, the system font (nothing loaded from the network). Key figures keep their colour in a small dot next to the label instead of a thick coloured frame. Tables have a quiet header (also where the header used to be black), faint zebra rows and tabular figures; charge-type rows are lighter with a coloured marker on the left; on wide screens the long charge and trip lists keep their header in view. Charts share one look (font, muted axes, hairline grid, rounded tooltip). Dark mode follows the same tokens.
 - Arrangement: the dashboard opens with four tiles — last charge, charged this month, cost this month and the average price per kWh, each next to the month before; the charge pages show the same strip; the maintenance page opens with entries, total cost and what is due (the duplicate count in the list header is gone); the dashboard's key figures now come before the range and highlights cards.
 - Phones and tablets get a tab bar at the bottom (overview, charges, trips, report, more); "More" opens the full menu. All six languages.
 - A text line in the energy report's key figures no longer runs past its tile on a phone.
 - Running text keeps a readable line length on wide screens; page-head buttons move under the title on a phone instead of squeezing it; cards side by side end on the same line; the "show more" link of the raw vehicle data is a full-size tap target; the certificate buttons on the OBD page wrap instead of breaking their labels.
 - README screenshots renewed; `tools/readme_screenshots.py` takes them again from the demo data set.
+
+### Fixed
+- Battery reading page: the short read result keeps its natural height next to the tall connect card, and the certificate preview has a bounded height. Where the browser cannot show the PDF inline, the empty sheet gives way to the hint and an export button inside the card.
+- Cards and bars use crisp 1 px shadows instead of blurred ones; the soft shadows made phone browsers repaint the chart cards noticeably slower.
 
 ## v3.0.290 (2026-12-23)
 

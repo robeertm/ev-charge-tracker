@@ -793,3 +793,18 @@ tr.table-danger > :first-child  { border-left: 3px solid #dc3545; }
 /* Cards side by side end on the same line: a card that is the only content
    of its grid column fills the column (the row is as tall as its tallest card). */
 .row > [class*="col"] > .card:only-child { height: 100%; }
+/* A card whose neighbour is much taller keeps its natural height (OBD: the
+   short read result next to the connect card), instead of an empty sheet. */
+.row > [class*="col"] > .card.ev-card-natural { height: auto; }
+
+/* Embedded PDF preview: a sensible height on every screen; the fallback text
+   (shown by browsers that cannot render the PDF) stays inside the frame. */
+.ev-pdf-frame {
+    height: clamp(28rem, 78vh, 56rem); border: 1px solid var(--ev-border);
+    border-radius: var(--ev-radius-sm); overflow: hidden; background: var(--ev-surface-2);
+}
+.ev-pdf-frame[hidden], .ev-pdf-nopreview[hidden] { display: none !important; }
+.ev-pdf-frame > object { display: block; width: 100%; height: 100%; }
+.ev-pdf-fallback { padding: var(--ev-s3); color: var(--bs-secondary-color); }
+.ev-pdf-nopreview { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ev-s2); }
+.ev-pdf-nopreview .ev-pdf-export { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }

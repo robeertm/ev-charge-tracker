@@ -146,3 +146,18 @@ def test_overview_follows_the_picked_car(app):
     assert o1['month']['kwh'] == pytest.approx(30.0) and o1['last']['kwh'] == pytest.approx(30.0)
     fleet = S.get_overview_tiles(today=date(2026, 12, 21))
     assert fleet['month']['kwh'] == pytest.approx(80.0)
+
+
+def test_obd_cards_keep_natural_height_and_preview_is_bounded():
+    html = _read('templates', 'obd.html')
+    css = _read('static', 'css', 'custom.css')
+    # the short read result does not stretch to the tall connect card
+    assert html.count('class="card ev-card-natural"') == 2
+    assert re.search(r'\.card\.ev-card-natural\s*\{\s*height:\s*auto', css)
+    # the certificate preview: bounded height, no 130 % sheet, fallback inside the card
+    assert '--bs-aspect-ratio: 130%' not in html and '--bs-aspect-ratio:130%' not in html
+    assert re.search(r'\.ev-pdf-frame\s*\{[^}]*height:\s*clamp\(', css)
+    assert 'id="obdCertNoPreview"' in html and 'id="obdCertTpl"' in html
+    assert "navigator.pdfViewerEnabled === false" in html
+    assert "getClientRects().length > 0" in html          # the object shows its fallback = no viewer
+    assert '<iframe' not in html                           # an iframe cannot show what the object could not
