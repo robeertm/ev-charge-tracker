@@ -2961,5 +2961,13 @@
   "arch.logs_own_lines": "Righe di log su questo veicolo",
   "arch.logs_show_all": "Mostra comunque il log dell'app",
   "arch.col_time": "Momento",
-  "arch.no_fetch": "Veicolo archiviato: non viene più interrogato presso il costruttore."
+  "arch.no_fetch": "Veicolo archiviato: non viene più interrogato presso il costruttore.",
+  "wn.title": "Cronologia delle versioni",
+  "wn.open": "Mostra la cronologia delle versioni",
+  "wn.close": "Chiudi",
+  "wn.current": "Installata",
+  "wn.older": "Mostra versioni precedenti ({n})",
+  "wn.group": "{n} piccole versioni in una voce",
+  "wn.loading": "Caricamento…",
+  "wn.error": "Impossibile caricare la cronologia delle versioni."
 }

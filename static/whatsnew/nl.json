@@ -1,0 +1,721 @@
+{
+ "3.0.286": [
+  "Pagina’s met veel grafieken openen sneller en reageren eerder op de telefoon: grafieken worden pas getekend als ze in de buurt van het scherm komen en de pop-ups van de ritkaart pas als je een markering opent.",
+  "Laadtarieven hebben nu een eigen, stevige basis in de app; bestaande prijzen en vaste kosten zijn eenmalig overgenomen en alle totalen blijven gelijk.",
+  "Links in de rapporttabbladen zijn in het lichte thema donkerder en beter leesbaar."
+ ],
+ "3.0.283": [
+  "Alle kaarten werken weer: in plaats van de melding dat toegang is geblokkeerd verschijnt de kaart, omdat de kaarttegels nu via de app zelf komen en een tijd worden bewaard.",
+  "Een lading thuis of op het werk wordt niet langer ten onrechte een snellading (DC), zodat de verwachte wallbox-meting weer wordt opgevraagd en toegepast; verkeerd ingedeelde ladingen worden automatisch gecorrigeerd."
+ ],
+ "3.0.281": [
+  "Een gearchiveerde auto toont nu één rustige weergave met de laatst opgeslagen laadstand, actieradius en kilometerstand, vraagt de fabrikant niet meer om gegevens en toont geen synchronisatieknoppen of waarschuwingen; elke pagina gebruikt alleen de gegevens van de gekozen auto.",
+  "De gezondheidstoestand toont bij sommige Kia’s en Hyundai’s geen verzonnen waarden meer; verkeerde opgeslagen waarden worden gewist en grafieken tekenen niet meer buiten hun kader.",
+  "De prijseenheid bij aanbieders volgt de gekozen valuta in plaats van een vast euroteken."
+ ],
+ "3.0.279": [
+  "Kies je in het laadformulier een aanbieder, dan wordt de prijs nu gehaald uit een tarief dat op de laaddag geldt in plaats van de vaste prijs uit de instellingen; een regel onder het veld laat zien waar de prijs vandaan komt."
+ ],
+ "3.0.278": [
+  "Een completere wallbox-meting voor een al opgeslagen lading verschijnt niet meer als tweede losse meting, maar als voorstel bij die lading met een knop Overnemen; wat je bevestigde wordt nooit overschreven.",
+  "Wordt een meting met prijs overgenomen, dan verdwijnt de verouderde melding dat de prijs onbekend is bij de lading."
+ ],
+ "3.0.277": [
+  "Je kunt de tracker nu als app installeren op iPhone, iPad en Android, met een eigen pictogram; een korte uitleg onderaan de pagina laat zien hoe, en de indeling houdt afstand tot de notch en de thuisbalk.",
+  "Inloggen werkt in de geïnstalleerde app net als in een browsertabblad."
+ ],
+ "3.0.276": [
+  "Wallbox-metingen die eerst als onvolledig werden geweigerd, worden nu opnieuw opgevraagd, zodat de volledige meting later alsnog binnenkomt; ook thuisladingen zonder meting van de laatste drie dagen worden gecontroleerd.",
+  "Een volledige meting vervangt een eerdere onvolledige in plaats van een tweede item te worden, en een verworpen meting blijft verworpen. Een meting die na je handmatige bevestiging binnenkomt, wordt gekoppeld maar overschrijft nooit wat je opsloeg."
+ ],
+ "3.0.275": [
+  "Het rapport toont niet meer «0 ritten» voor een auto waarvan de ritten alleen in het ritlogboek staan; het telt ze voor de gekozen periode.",
+  "In het donkere thema is de tekst bij de grafiekassen lichter en beter leesbaar, en «70 d te laat» in het onderhoudslogboek breekt op smalle schermen niet meer tussen het getal en de eenheid.",
+  "Achter de schermen: een interne test is robuuster gemaakt; in de app verandert niets."
+ ],
+ "3.0.273": [
+  "Nieuwe autogegevens naast lading en actieradius: volgende onderhoudsbeurt (met voortgangsbalk en een herinnering op het dashboard), bandenspanning per wiel, laadlimiet, softwareversie, 12 V-accu en meer, alleen als de gegevensbron van je auto ze levert.",
+  "Grafieken op de telefoon tonen geen buitenproportionele labels meer en blijven niet leeg; ze worden zonder animatie getekend en opnieuw opgebouwd als je terugkeert naar de pagina. Kleine geschiedenistegels gebruiken ronde aswaarden.",
+  "In de voertuigkaart van het dashboard krijgen foutmeldingen nu een eigen regel over de volle breedte in plaats van de knoppen samen te persen."
+ ],
+ "3.0.269": [
+  "De CO₂-kaart toont nu dezelfde bespaarde hoeveelheid in de zin en in de grafiek, negeert een losse oude lading die de as uitrekte, schrijft namen van vergelijkingsauto’s normaal en kiest ook een vergelijkingsauto voor gearchiveerde auto’s.",
+  "Grafiekassen herhalen geen label meer, grafieken passen zich aan als je de telefoon draait of het venster wijzigt, en de getallen van de clusters op de ritlogboekkaart zijn in het donkere thema leesbaar.",
+  "Kleinere fixes: een mislukte opvraag van netgegevens schrijft geen geheime sleutel meer in het logboek, grijze cijfers in het donkere thema zijn beter leesbaar, de GPS-leeftijd wordt nooit negatief en de energiekaart toont de eenheid bij het verbruik alleen tijdens het rijden."
+ ],
+ "3.0.264": [
+  "De vergelijkende brandstofauto voor de CO₂-besparing kiest zichzelf nu uit een catalogus van echte nieuwe auto’s, ook zonder ingevoerd vermogen; een regel onder de grafiek noemt de auto en laat je hem wijzigen, en de besparing volgt hem voor alle eerdere ladingen.",
+  "De app herstelt zichzelf nu van de «Internal Server Error» die na een update op elke pagina kon verschijnen, en databasekopieën veroorzaken die niet meer.",
+  "Een vaste maandprijs wordt niet meer gedeeld met een later gekomen auto, tariefprijzen verschijnen zonder overbodige nullen en in de andere talen blijven geen Engelse resten over."
+ ],
+ "3.0.258": [
+  "Factuurregels met precies één passende lading worden nu vanzelf afgehandeld en elke regel kan ongedaan worden gemaakt; elke regel die open blijft zegt waarom, en de lijst toont alle open regels, 20 per pagina.",
+  "Een nieuwe kaart stelt de prijs per kWh per periode in voor elke aanbieder; wachtende ladingen krijgen de prijs die op hun dag gold, gemarkeerd als afkomstig uit het tarief.",
+  "Getallen in de factuurkaart volgen je taal, en een optioneel instellingenbestand koppelt de tracker aan een mailassistent op dezelfde Docker-host. Ook kwamen er een kleine test en een weergavefix voor kWh."
+ ],
+ "3.0.253": [
+  "De CO₂-besparing kan nu worden vergeleken met echte brandstofauto’s: de auto-instelling stelt drie vergelijkbare modellen voor met redenen, plus een zoekfunctie en je eigen waarde.",
+  "De lijst komt uit een catalogus die de app zelf downloadt en bijwerkt, met een reservebron als de hoofdbron uitvalt.",
+  "De CO₂-grafiek is duidelijker voor jonge auto’s (wekelijkse punten, een voortgangsbalk richting het compenseren van de accu) en zegt waarmee wordt vergeleken.",
+  "Een mailassistent kan laadfacturen naar de tracker sturen, die aan je ladingen worden gekoppeld; een auto met modeljaar in de naam vindt zijn vermogen weer, en opslaan behoudt merk en vergelijkingswaarde."
+ ],
+ "3.0.247": [
+  "Een thuislading wacht nu op zijn wallbox-meting in plaats van om controle te vragen: er verschijnt een blauwe zandloper en de meting wordt elke twee minuten opgevraagd.",
+  "Op een gedeelde wallbox wordt een meting die niet bij een auto kan horen met een duidelijke reden geweigerd.",
+  "Vaste kosten zijn nu zichtbaar waar je ze zoekt: de tegel met totale kosten en het rapport tellen ze mee, en elke periode in de instellingen laat zien wat ze tot nu toe kostte.",
+  "Het ritlogboek dateert aankomsten nauwkeuriger en toont «Duur onbekend» in plaats van 0 minuten bij zelden opgevraagde bronnen; de CO₂-grafiek reikt tot de nieuwste lading en de getallen volgen de taal van de app."
+ ],
+ "3.0.241": [
+  "Het ritlogboek is betrouwbaarder met Home Assistant-bronnen: ritten waarvan de bestemming nooit een verse positie kreeg, worden niet meer in een tienminutensprong geknipt.",
+  "Vertrek en aankomst worden nauwkeuriger gedateerd en een waarschijnlijke plek verschijnt met een ≈-teken als eerdere identieke ritten daar altijd eindigden.",
+  "Stukken zonder gegevens verschijnen als een dunne grijze regel zoals «Geen gegevens 15:38–16:05», en een verouderde autopositie wordt met haar leeftijd getoond.",
+  "Kaartmarkeringen hebben een comfortabel aanraakvlak van 44 px en de kaartvermelding toont alleen nog OpenStreetMap."
+ ],
+ "3.0.237": [
+  "Maandelijkse vaste kosten per aanbieder, met periodes: stel een startdag, een optionele einddag en een bedrag in, en pauzeer of hervat ze wanneer je wilt.",
+  "De kosten tellen nu mee in alle cijfers (totale kosten, prijs per kWh, kosten per 100 km, grafieken, rapport en pdf); bestaande vaste kosten worden eenmalig overgenomen en tellen pas mee na jouw bevestiging.",
+  "Het ritlogboek verliest korte ritjes naar de winkel niet meer en opent geen stop zolang de auto nog rijdt, en de start- en eindlaadstand van een rit gebruiken alleen de metingen van de eigen auto.",
+  "Twee keuzelijsten in de instellingen knippen hun tekst niet meer af en de menu-optie Rapport heet in elke taal goed."
+ ],
+ "3.0.232": [
+  "Nieuwe pagina Kortingen: beheer vouchers, gratis kWh, procentuele coupons en punten per aanbieder en pas een korting toe bij het toevoegen van een lading; de besparing verschijnt op het dashboard, in het rapport en in de pdf.",
+  "Snelladingen worden nu herkend als DC en vastgelegd op de plek waar ze plaatsvonden, en een lading tussen twee metingen wordt vastgelegd aan de hand van de sprong in de laadstand; elke automatisch herkende lading zegt waarom ze gecontroleerd moet worden.",
+  "Het ritlogboek en Home Assistant zijn robuuster: korte storingen worden opnieuw geprobeerd, ritten worden niet meer afgekapt bij korte stops en één stop wordt niet meer in tweeën gesplitst.",
+  "De cijfers kloppen nu overal (dashboard, rapport, pdf), en Polestar, MG en Smart lezen hun waarden weer."
+ ],
+ "3.0.227": [
+  "Gemiddelden in het dagelijkse energierapport kloppen nu: elk verbruikscijfer is het totaal aan kWh gedeeld door het totaal aan km van precies de genoemde dagen, met de sommen ernaast zodat je het met een rekenmachine kunt nakijken.",
+  "De dagen van het XPENG-rapport, die om middernacht in China eindigen, worden bij jouw lokale middernacht gesplitst, en een nog onvolledige dag wordt als voorlopig gemarkeerd tot het volgende rapport binnen is.",
+  "Een lokale dag haalt zijn kilometers uit één bron, en de tegel voor terugwinning noemt het verbruik waarop hij is gebaseerd. Het rapport wordt ook om 23:20 opgehaald en de verbindingspagina zegt waarom Overnemen is vergrendeld.",
+  "Achter de schermen: een nieuwe testbank controleert de cijfers van alle automerken; in de app verandert niets."
+ ],
+ "3.0.224": [
+  "Nieuwe XPENG-koppeling: een assistent XPENG toevoegen stelt het dagelijkse energierapport van de fabrikant in met een inlogvenster in de tracker, en een experimentele, alleen-lezen live-koppeling haalt laadstand, actieradius, positie en laden op van een tweede XPENG-account.",
+  "Een nieuwe pagina Energie per dag en een dashboardkaart tonen verbruik, afstand en energie tijdens rijden, geparkeerd en teruggewonnen per dag, en het dashboard toont nu alleen de kaarten en tegels die de gegevensbron van de auto echt kan leveren.",
+  "Elk cijfer komt nu van de juiste auto: CO₂-besparing, break-even van de accu, terugwinning, verbruik en verliezen mengen geen andere of gearchiveerde auto meer.",
+  "Grafieken en geldbedragen zijn op de telefoon hersteld en volgen je taal, en een rit met een bevroren GPS-positie is weer één rit."
+ ],
+ "3.0.218": [
+  "Nieuwe pagina Energie per dag met het eigen dagrapport van de fabrikant: verbruik, afstand, energie tijdens rijden en parkeren, teruggewonnen energie, snelheid en buitentemperatuur, met totalen, een grafiek en waar de energie bleef.",
+  "Een hulpprogramma buiten de app kan deze dagen met een eigen toegangssleutel naar de tracker sturen, en opnieuw verzonden dagen worden bijgewerkt in plaats van dubbel opgeslagen.",
+  "Meer veiligheid: de app stuurt nu beschermende browserheaders mee en markeert zijn sessiecookie zodat scripts hem niet kunnen lezen."
+ ],
+ "3.0.216": [
+  "Het dashboard en het ritlogboek laden met jaren aan gegevens veel sneller: het ritlogboek in ongeveer 1 s in plaats van 10 s, het dashboard in ongeveer 4 s in plaats van 9 s, met dezelfde cijfers.",
+  "Tekst- en statuskleuren halen in het lichte en donkere thema een toegankelijk contrast, de toetsenbordfocus is duidelijker en de prijsgrafiek onderscheidt AC, DC en PV naast kleur ook aan de vorm van de markering.",
+  "Het pdf-rapport loopt niet meer over de paginarand, kopjes staan niet meer alleen onderaan een pagina en onderhoudstypen zijn vertaald. De schermafbeeldingen in de README zijn vernieuwd."
+ ],
+ "3.0.214": [
+  "Fout- en leegmeldingen lezen nu als gewone zinnen met een hint over wat je daarna kunt doen, in alle zes de talen, zonder statuscodes of ruwe technische tekst.",
+  "Ladingen, metingen, ritten en onderhoudsitems zonder auto worden weer aan de hoofdauto gekoppeld, en het label van de bestandskiezer voor spreadsheetimport breekt op de telefoon af in plaats van te worden afgeknipt.",
+  "Achter de schermen: nieuwe controles beschermen je gegevens bij updates en terugdraaien en testen de indeling in elke taal."
+ ],
+ "3.0.211": [
+  "Op de telefoon tonen brede tabellen een schaduw aan de rechterrand zolang er nog kolommen verborgen zijn, en het vakje Alles selecteren is makkelijker aan te tikken.",
+  "De laadgeschiedenis toont de volledige plaatsnaam als er ruimte is, en de link naar de begeleidende app in de instellingen heet GitHub.",
+  "Grafieken worden in sommige browsers niet meer dubbel geschaald, en onderliggende softwarebibliotheken zijn bijgewerkt naar actuele versies zonder verandering in gedrag."
+ ],
+ "3.0.210": [
+  "De CSV-import koppelt geïmporteerde ladingen nu aan de gekozen auto, zodat ze meteen verschijnen in het dashboard en de statistieken van die auto.",
+  "Het importeren van het bestand van één auto ziet dezelfde lading van een andere auto niet meer als dubbel, en de vervangmodus wist niet meer de ladingen van een andere auto of iets anders als de back-up mislukt.",
+  "Getallen zoals 1,234.56 worden goed gelezen, en de onderhoudslijst toont vertaalde typenamen.",
+  "De instellingen passen op telefoonschermen zonder zijwaarts scrollen en met grotere aanraakvlakken, en de interne tests draaien veel sneller."
+ ],
+ "3.0.209": [
+  "Geen enkele pagina laadt nog scripts, stijlen of lettertypen van externe servers: alle browserbibliotheken komen nu uit de app zelf, dus pagina’s werken offline en geen derde partij weet wie ze opent.",
+  "Een lijst van alle onderdelen van derden met hun licenties wordt nu met de app meegeleverd.",
+  "De README noemt nu de resterende netwerkverbindingen, zoals kaarttegels, weer en updatecontrole, en wat nooit wordt verzonden."
+ ],
+ "3.0.208": [
+  "Ritlogboek: verblijven die ten onrechte Onbekende locatie bleven terwijl de gegevens een plaats bevatten, worden nu opgelost, waarbij de kilometerstand bepaalt welke positie bij een verblijf hoort.",
+  "Ontbrekende stopadressen worden op de achtergrond opnieuw opgezocht, en een adres dat niet te vinden is blokkeert de andere niet meer.",
+  "Een plaats wordt nooit geraden: verblijven die niet te bewijzen zijn, blijven met opzet onbekend.",
+  "Achter de schermen: een test hangt niet meer af van de belasting van de machine."
+ ],
+ "3.0.206": [
+  "De pdf van het accucertificaat wordt nu in een paar seconden gemaakt in plaats van in minuten op een drukke machine, met identiek resultaat.",
+  "Achter de schermen: ook de automatische tests draaien veel sneller en betrouwbaarder."
+ ],
+ "3.0.205": [
+  "Een lading behoudt nu de minuut van start en einde (bijvoorbeeld 13:05 tot 13:52) in plaats van 13:00 tot 13:00 te tonen; de formulieren hebben naast elk uur een minutenveld en elke bron vult het in als hij de tijd kent.",
+  "Op de telefoon is alles wat je kunt aantikken nu minstens 44 px hoog en zijn invoervelden groot genoeg zodat de iPhone niet meer inzoomt.",
+  "Veiligheid: een onderdeel met een bekende zwakte is bijgewerkt en het gepubliceerde app-image wordt nu gecontroleerd op bekende kwetsbaarheden voordat het live gaat.",
+  "Alle zes de talen worden bij elke release gecontroleerd op hiaten en de schermafbeeldingen in de README zijn vernieuwd."
+ ],
+ "3.0.199": [
+  "Leapmotor-(Mate-)ritten tonen nu hun aankomsttijd, duur, laadstand bij start en einde en hun vertrek- en bestemmingsplaats in de ritlijst en de details.",
+  "Eerder opgeslagen ritten worden bij de volgende synchronisatie aangevuld zonder iets te overschrijven, de tooltip bij een rit noemt de echte bron en plaatsnamen in de CSV-export zijn beschermd tegen spreadsheetformules."
+ ],
+ "3.0.198": [
+  "Nieuwe Leapmotor-(Mate-)koppeling voor gebruikers van de zelf gehoste app Leapmotor Mate (experimenteel): ladingen en ritten worden automatisch vastgelegd met start, einde, energie en laadstand, alleen-lezen en zonder de auto wakker te maken.",
+  "Leapmotor-ritten verschijnen nu in het ritlogboek, ladingen behouden hun echte kloktijden en een auto die apparaten van stroom voorziet telt niet meer als ladend.",
+  "Kia- en Hyundai-ritten eindigen niet meer bij Onbekende locatie en de getroffen stops worden automatisch hersteld; een onjuist laadsignaal blokkeert updates niet meer dagenlang.",
+  "De softwareversies van de voertuigkoppelingen hebben nu een bovengrens, zodat een herbouw niet meer ongemerkt een incompatibele versie kan binnenhalen."
+ ],
+ "3.0.194": [
+  "Nieuwe import voor de XPENG-gegevensexport volgens de EU-dataverordening: upload de bestanden en de app vindt je ladingen en ritten, toont eerst een voorbeeld, voorkomt dubbelen en kan de laatste import ongedaan maken.",
+  "De GitHub-link in de instellingen toont nu het echte pad van de repository.",
+  "Achter de schermen: de controle op privénamen werkt nu ook op een verse kopie van het project."
+ ],
+ "3.0.192": [
+  "Home Assistant begrijpt nu de community-integratie voor XPENG: laadstatus, kabel en laadtoestand komen uit de integratie zelf in plaats van te worden geraden.",
+  "De versheid van gegevens en de leeftijd van de positie gebruiken de eigen tijdstempels van de integratie, en gelijkende waarden zoals de actieradius die de laatste lading toevoegde worden niet meer aangezien voor de echte actieradius."
+ ],
+ "3.0.191": [
+  "Het app-image heeft nu zijn eigen gezondheidscontrole, zodat ook een container die anders is gestart dan met de meegeleverde configuratie een gezondheidsstatus toont.",
+  "Achter de schermen: een interne controle bevat geen persoonlijke gegevens meer; in de app verandert niets."
+ ],
+ "3.0.189": [
+  "Exporteer ladingen vanuit de instellingen naar een spreadsheet (CSV of XLSX), bewerk ze daar en importeer ze terug; rijen worden herkend aan een vast nummer per lading, dus nieuwe rijen worden toegevoegd en alleen rijen die voor verwijdering zijn gemarkeerd worden verwijderd.",
+  "Een voorbeeld toont nieuwe, gewijzigde, ongewijzigde en ongeldige rijen voordat iets wordt opgeslagen, de database wordt eerst gekopieerd en de laatste import kan ongedaan worden gemaakt.",
+  "Getalbereiken, datums en dubbelen worden gecontroleerd, en cellen die spreadsheets als formule zouden kunnen uitvoeren worden onschadelijk gemaakt. De teksten zijn er in alle zes de talen."
+ ],
+ "3.0.188": [
+  "Het verlopen van een Pleos-sleutel wordt nu 14 dagen vooraf gemeld in de voertuiglijst, en een verlopen sleutel wordt als verlopen gemeld in plaats van als onjuiste inloggegevens.",
+  "Accucertificaat voor accu’s zonder gezondheidswaarde, zoals LFP: een capaciteitsschatting uit gemeten wallbox-ladingen met eerlijke labels, in plaats van helemaal geen certificaat.",
+  "Home Assistant-auto’s met een OBD-stekker herkennen laden nu aan de accustroom en negeren onmogelijke kilometerstanden; Renault en Dacia houden hun aanmelding tussen metingen vast in plaats van elke keer opnieuw in te loggen.",
+  "De donkere modus toont laadrijen en knoppen leesbaarder, de voertuiglijst past op de telefoon, een tikfout «1 dagen» is hersteld, ritten worden gedateerd met de tijdstempel van de auto zelf en de logboeken zijn rustiger."
+ ],
+ "3.0.182": [
+  "De app onthoudt nu per voertuig of de aanmelding bij de autofabrikant werkt en sinds wanneer.",
+  "Na een geweigerde of verlopen aanmelding pauzeren de automatische pogingen (1, 3, 6, 12, daarna 24 uur) in plaats van elke ronde opnieuw te proberen. Dat spaart aanvragen en je dagelijkse quotum.",
+  "Nieuwe inloggegevens opslaan, op Testen drukken of herstarten beëindigt de pauze direct; de handmatige synchronisatie wordt nooit gepauzeerd."
+ ],
+ "3.0.181": [
+  "Achter de schermen: alleen interne verbeteringen; in de app verandert niets."
+ ],
+ "3.0.180": [
+  "Opgelost: een voertuig dat na het starten van de app werd toegevoegd, werd pas na de volgende herstart gesynchroniseerd en het dashboard toonde intussen een synchronisatiewaarschuwing.",
+  "De synchronisatie start nu zodra je het eerste voertuig met inloggegevens en automatische synchronisatie opslaat."
+ ],
+ "3.0.179": [
+  "Nieuwe alleen-lezen toegang voor assistenten en dashboards: met een eigen toegangssleutel kan een programma accuniveau, actieradius, laadstatus en de laatste lading uitlezen, zonder de volledige weblogin en zonder locatie-, VIN- of accountgegevens.",
+  "Elke waarde toont nu hoe oud ze is, en als de auto niet bereikbaar is, worden de nieuwste opgeslagen waarden met hun echte tijd getoond in plaats van niets.",
+  "De Kia/Hyundai-aanmelding in Europa gebruikt de actuele connectorversie en verhelpt aanmeldingen die de server van de fabrikant afwees."
+ ],
+ "3.0.175": [
+  "Accu uitlezen via OBD werkt nu ook bij auto's met 29-bits adressering, zoals VW MEB-modellen en de Renault Zoe ZE50, met gangbare OBD-adapters.",
+  "Het accucertificaat is volledig gecontroleerd: waarden die te veel beloofden gelden nu met reden als niet aannemelijk, en enkele foute waarden zijn gecorrigeerd.",
+  "De voettekst van het certificaat overlapt niet meer, en de eerste pagina noemt nu de app die het rapport maakte."
+ ],
+ "3.0.171": [
+  "Het accucertificaat is opnieuw opgebouwd als een echt testrapport: met rapportnummer, een duidelijke melding op pagina één dat het geen officieel document is, de belangrijkste resultaten eerst en één onderwerp per pagina.",
+  "Het toont nu ook hoeveel er via AC, DC en PV is geladen, en de beoordelingslabels en tabellen staan netjes uitgelijnd.",
+  "Renault en Dacia: zonder VIN nam de app de eerste auto van het account; een optioneel VIN-veld zorgt er nu voor dat de juiste auto wordt gebruikt."
+ ],
+ "3.0.167": [
+  "Kia/Hyundai-OBD: de laadtellers van de accu werden op de verkeerde plek uitgelezen en gaven een verkeerde capaciteit; ze worden nu goed gelezen en opgeslagen metingen worden automatisch opnieuw verwerkt.",
+  "Renault en Dacia: weigert Renault alleen de accugegevens, dan leest de app toch kilometerstand en positie, en de verbindingstest noemt wat je moet controleren in plaats van de oorzaak te raden.",
+  "Het juiste land wordt nu automatisch geprobeerd als je Renault-account bij een ander land hoort dan het voorgeselecteerde."
+ ],
+ "3.0.165": [
+  "Renault en Dacia werken nu: aanmelden en synchroniseren zijn hersteld, de bevestigingscode uit de e-mail voer je direct in de app in, en de installatiewizard meldt zich in stap 3 aan en vraagt daar om de code.",
+  "Deelt een auto zijn gegevens niet, dan zegt de verbindingstest waarom en wat je kunt doen. 'Laden' betekent nu echt laden, en de auto wordt gevonden op elk van je accounts.",
+  "De regiolijsten verschijnen in jouw taal en de regio wordt voorgeselecteerd op basis van de browsertaal."
+ ],
+ "3.0.160": [
+  "De directe Kia/Hyundai-aanmelding werkt weer nadat de fabrikant zijn login had aangescherpt, en bij het wachtwoordveld staat nu een duidelijke waarschuwing in alle zes de talen.",
+  "Het accucertificaat kun je downloaden in het Engels of in elk van de zes talen, met een knop voor een Engelse pdf op de OBD-pagina, zonder de taal van de app te wijzigen.",
+  "De gezondheidswaarde van de auto zelf is eerlijk benoemd waar het slechts een relatief getal is, de capaciteitsgrafiek heeft een begrijpelijke titel en graad- en diametertekens worden goed afgedrukt."
+ ],
+ "3.0.158": [
+  "Nieuw: afstanden in kilometers of mijlen en veel valutatekens, automatisch overgenomen uit je browser; Amerikaanse Kia/Hyundai-accounts slaan mijlen niet langer op als kilometers.",
+  "Het nieuwe merk Home Assistant laat je elke auto toevoegen die het al kent, zoals de XPENG G6, waarvan het profiel ook is gecorrigeerd.",
+  "Kia, Hyundai en Genesis in Europa kunnen de officiële interface van de fabrikant gebruiken, en de app legt de aanmeldblokkade nu duidelijk uit en probeert niet meer zelf opnieuw. De gegevensmap wordt bovendien nooit stilletjes vervangen door een lege database."
+ ],
+ "3.0.154": [
+  "De accu heeft in het certificaat nu eigen pagina's, met een warmtekaart van elke cel en een overzicht van alle cellen over alle metingen, zodat een zwakke cel makkelijk opvalt.",
+  "De 'gemeten' gezondheidswaarde herhaalt niet langer alleen de ingestelde capaciteit; zulke onbetrouwbare tellingen worden nu geweigerd en het certificaat zegt waarom.",
+  "Netto- en brutocapaciteit, het verloop over de jaren en de capaciteit uit de eigen tellers van de accu worden duidelijker uitgelegd."
+ ],
+ "3.0.153": [
+  "Verbeteringen aan het ritlogboek: een verblijf kan niet meer nul seconden duren, en een verblijf waar de auto allang is vertrokken wordt nu netjes afgesloten.",
+  "GPS-tijden van sommige auto's liepen één of twee uur verkeerd; ze worden nu goed omgerekend naar lokale tijd.",
+  "Vermeldingen die de oude fouten in het logboek hadden achtergelaten worden automatisch hersteld."
+ ],
+ "3.0.150": [
+  "Een tweede elektrische auto aan dezelfde laadpaal werkt nu: ladingen worden aan de juiste auto toegewezen, en met een nieuwe instelling per auto geef je aan dat alleen deze auto aan een bepaalde laadpaal laadt.",
+  "Een door de meter gemeten lading wordt niet langer ten onrechte ter controle gemarkeerd.",
+  "Een auto die nooit een GPS-tijd verstuurt verliest zijn ritten in het logboek niet meer."
+ ],
+ "3.0.146": [
+  "Ritten die in het logboek ontbraken worden bij het opstarten automatisch aangevuld, zodat geen rit verloren gaat.",
+  "Het logboek kan niet meer vastlopen op een tijdelijk verblijf, en vermeldingen die al vastzaten worden eenmalig vrijgegeven.",
+  "De bescherming die het verversen van de 12 V-accu van de auto stopt, begint nu bij 60 % in plaats van 70 %, en de app meldt duidelijk wanneer ze geldt."
+ ],
+ "3.0.143": [
+  "Updates kunnen nu vanzelf binnenkomen zodra een versie is gepubliceerd, en een auto die op dat moment laadt wordt met rust gelaten tot de lading klaar is.",
+  "Een geweigerde aanmelding wordt niet meer aangezien voor een tijdelijke storing, zodat de app niet nutteloos blijft proberen, en een 12 V-accuwaarde boven 100 % geldt niet meer als echte meting."
+ ],
+ "3.0.141": [
+  "Meldingen werken nu ook via Telegram naast ntfy, met aparte schakelaars voor ladingen, problemen met de voertuigverbinding en beschikbare updates.",
+  "De instellingenpagina toont alleen wat je installatie echt kan, en je kunt updates op één installatie tegenhouden.",
+  "Een mislukte updatecontrole meldt niet langer 'up-to-date', en een fout op de instellingenpagina uit de vorige versie is verholpen."
+ ],
+ "3.0.139": [
+  "De koppeling met de huismeter legt een thuislading nu zelf vast als de meter die zag en de autokant haar miste, mits aantoonbaar is dat de auto laadde.",
+  "Een lading die twee keer wordt aangeboden blijft één lading, en een weggegooide meting blijft weggegooid.",
+  "Door de meter vastgelegde ladingen krijgen nu ook hun CO2-waarde van het net."
+ ],
+ "3.0.135": [
+  "Thuisladen: twee manieren om een lading te herkennen schuiven dezelfde lading niet meer heen en weer, en een half antwoord van de meter geldt niet meer als de volledige waarheid.",
+  "Een lading wordt niet meer in meerdere metingen opgesplitst, en met een nieuwe knop kun je een ten onrechte aangeboden meting verwerpen."
+ ],
+ "3.0.134": [
+  "Rapport: kosten en verbruik per 100 km delen nu kosten en afstand over dezelfde periode, zodat de keuze voor alle tijd geen absurd hoge cijfers meer geeft.",
+  "Verhoudingen worden alleen berekend over dagen waarvoor daadwerkelijk afstandsgegevens bestaan."
+ ],
+ "3.0.132": [
+  "Opgelost: een thuislading die vlak voor een controle van de huismeter eindigde, kon voorgoed verloren gaan.",
+  "Zulke ladingen worden nu bij de volgende controle betrouwbaar opgepikt."
+ ],
+ "3.0.131": [
+  "Thuisladingen komen nu overeen met wat de huismeter mat: een lading die deels op zonne-energie liep krijgt een gemengde CO2-waarde in plaats van het volledige netcijfer, ook voor eerder vastgelegde ladingen.",
+  "Een lading bij je eigen laadpaal hoeft niet meer gecontroleerd te worden, en ook huishoudens zonder zonnepanelen krijgen een laadcurve.",
+  "De instellingen verwijzen nu naar de Shelly Energy Analyzer, de partner die meet wat er in huis stroomt."
+ ],
+ "3.0.126": [
+  "Een containerinstallatie kan zichzelf nu bijwerken vanaf een telefoon, zonder shell en zonder getypte opdrachten.",
+  "Opgelost: bij twee auto's toonde het wisselen van voertuig de gegevens van de eerste auto en sloeg ze zelfs op voor de tweede; verkeerd toegewezen metingen zijn nu te vinden en te verwijderen.",
+  "Het aanmeldformulier vraagt alleen wat het gekozen merk nodig heeft, en de vlootoverzicht toont welke Škoda-toegang elke auto gebruikt."
+ ],
+ "3.0.124": [
+  "Škoda: de officiële Škoda-API wordt nu ondersteund voordat de oude onofficiële in oktober 2026 wordt uitgezet, en de API-sleutel kan worden vervangen als hij verloopt.",
+  "Nieuwe optionele afstandsbediening per voertuig, standaard uit: laden en klimaat starten en stoppen, en bij Kia/Hyundai vergrendelen en ontgrendelen, met de knoppen op het dashboard alleen als het is ingeschakeld.",
+  "De verbindingstest werkt nu voor elk merk, niet alleen voor twee van de tien, en de schakelaar wordt echt opgeslagen."
+ ],
+ "3.0.120": [
+  "Installeren met Docker is nu één opdracht, en elk automerk werkt direct in een container, inclusief updates in de app.",
+  "Opgelost: merken die in een container onbereikbaar of fout waren (Škoda, Seat, Cupra, Audi, Dacia, Smart, Porsche) en een crash van het accucertificaat bij autonamen met een Š.",
+  "Schijfversleuteling is nu optioneel in plaats van standaard, en de autowizard toont zijn meldingen in jouw taal in plaats van in het Duits."
+ ],
+ "3.0.117": [
+  "De CO2-waarden van ladingen zijn betrouwbaarder: ze worden direct na een lading aangevuld, zonder dat een herstart nodig is.",
+  "Tijdens een storing van de netgegevensdienst krijgen ladingen een gelabelde schatting die door de echte waarde wordt vervangen zodra die beschikbaar is, en ze worden niet meer afgeschreven.",
+  "De teller van ladingen zonder CO2 telt ladingen die al een waarde tonen niet meer mee."
+ ],
+ "3.0.113": [
+  "Snelladingen met gelijkstroom nemen het laadverlies van wisselstroomladen niet langer over, zodat hun accu-energie en rendement nu kloppen."
+ ],
+ "3.0.112": [
+  "De fouten 'database vergrendeld' die het hele dashboard konden platleggen zijn verholpen, inclusief twee andere plekken die ze konden veroorzaken.",
+  "Ook een zeldzaam conflict bij het op de achtergrond aanvullen van ontbrekende ritten is opgelost."
+ ],
+ "3.0.110": [
+  "Opgelost: een werkende Kia/Hyundai-aanmelding met wachtwoord eindigt niet meer in de melding 'ongeldig token' bij het verversen van live-gegevens.",
+  "De dagelijkse ritvergelijking crasht niet meer, en het dashboard toont je auto en zijn live-status al vóór de eerste lading."
+ ],
+ "3.0.108": [
+  "Het containerbeeld draait nu op een nieuwere Python-versie, wat de weg opent naar de Kia/Hyundai-aanmelding met wachtwoord die oudere installaties niet konden gebruiken.",
+  "De Kia/Hyundai-updateknop verschijnt nu als de connector is geïnstalleerd maar te oud is, toont de echte reden als een update mislukt en wijst niet meer naar updates die op je systeem niet te installeren zijn."
+ ],
+ "3.0.104": [
+  "Kia/Hyundai: aanmelden met alleen e-mail en wachtwoord werkt weer.",
+  "Als aanmelden mislukt, noemt de app nu de echte oorzaak (foute inloggegevens of een blokkade door de fabrikant), negeert onzichtbare spaties in opgeslagen inloggegevens en sluit je niet meer buiten door herhaalde pogingen."
+ ],
+ "3.0.101": [
+  "Duidelijkere melding wanneer de aanbieder een aanmelding tijdelijk blokkeert: de app legt nu uit wat er gebeurde en wat je kunt doen in plaats van een kale foutmelding te tonen."
+ ],
+ "3.0.100": [
+  "Een Kia/Hyundai-auto aanmelden is nu eenvoudig: de login opent als volledige pagina in een nieuw tabblad met een grote knop om de login te openen, en annuleren sluit de browser betrouwbaar.",
+  "Een al toegevoegde auto koppelen is geen doodlopende weg meer, en de rapportpagina crasht niet meer vóór je eerste lading."
+ ],
+ "3.0.94": [
+  "Schijfversleuteling is nu optioneel: nieuwe installaties draaien onversleuteld, terwijl bestaande versleutelde installaties precies hetzelfde blijven werken."
+ ],
+ "3.0.93": [
+  "Ontbrekende CO2-waarden bij ladingen zijn verholpen: dagen zonder CO2 herstellen zich nu zelf op basis van de laadtijd, en dit herstel wordt na een update echt uitgevoerd."
+ ],
+ "3.0.91": [
+  "Nieuwe live OBD-weergave: elk sensor die de auto meldt verschijnt als eigen meter met balk en korte geschiedenis, gegroepeerd in accu, vermogen, cellen, temperatuur en meer.",
+  "De accu-uitlezing klopt nu voor Kia/Hyundai, met een spanningsgrafiek per cel, en er zijn OBD-profielen toegevoegd voor acht andere elektrische auto's.",
+  "Het accucertificaat combineert twee onafhankelijke gezondheidssignalen en wordt helemaal niet meer afgegeven als er geen echte gezondheidswaarde bepaald kan worden."
+ ],
+ "3.0.86": [
+  "Een OBD-adapter koppelen is veel betrouwbaarder: Bluetooth-adapters worden gevonden en verbinden automatisch opnieuw, een samengestelde adapterlijst onthoudt je keuze en live terugkoppeling toont elke stap van het koppelen.",
+  "Opgelost: accumetingen zonder gegevens bij een volledig wakkere auto en enkele Bluetooth-adapters die verbonden maar niet uit te lezen waren.",
+  "Het uitlezen van de XPENG-accu werkt nu met een eigen profiel en een scan van de besturingseenheden, en de melding 'geen gegevens' noemt eerst de meest voorkomende oorzaak: een slapende auto."
+ ],
+ "3.0.79": [
+  "Het accucertificaat is nu direct op de OBD-pagina te bekijken, precies zoals het wordt afgedrukt, met een exportknop.",
+  "Een merknaam van een derde partij is volledig uit de app verwijderd, en het wijzigingslogboek en de README zijn ververst en naar het Engels vertaald."
+ ],
+ "3.0.76": [
+  "Nieuw: je kunt voor elk voertuig een accugezondheidscertificaat als pdf maken, handig bij verkoop of archivering; het bevat cijfer, gezondheidstoestand, leeftijdsvergelijking en gebruik.",
+  "Je kunt nu accucelgegevens met een ELM327-OBD-adapter rechtstreeks in de browser uitlezen en de eerste registratie en de bruto accucapaciteit invoeren.",
+  "XPENG wordt nu ondersteund als voertuigmerk.",
+  "Alle zes app-talen zijn nu volledig vertaald en een voertuigtestmelding met een storende tijdelijke aanduiding is opgelost."
+ ],
+ "3.0.71": [
+  "De tegel met extra kosten in het rapport noemt zijn onderdelen nu duidelijk (starttarief, boete) in plaats van cryptische losse letters."
+ ],
+ "3.0.70": [
+  "Het laadformulier kan nu de laadaanbieder voorstellen op basis van je GPS-locatie via Open Charge Map en vult daarna automatisch de prijs in; een handmatige keuze gaat altijd voor.",
+  "In de instellingen kun je een optionele gratis Open Charge Map-sleutel toevoegen.",
+  "De app kan nu ook als kant-en-klare container draaien."
+ ],
+ "3.0.69": [
+  "Opgelost: de automatische laaddetectie kon de lading van gisteren na een nachtelijke synchronisatie bij hetzelfde accuniveau uitrekken tot een valse sessie van 20 uur. Afgeronde laadsessies blijven nu ongemoeid."
+ ],
+ "3.0.68": [
+  "Opgelost: een echte lading van 37 naar 87 % werd niet vastgelegd omdat de cloud van de auto bleef melden met het oude accuniveau van vóór de rit.",
+  "De app herkent deze verouderde waarde nu, gebruikt het juiste beginniveau en legt vast waarom een lading is overgeslagen."
+ ],
+ "3.0.67": [
+  "De achtergrondsynchronisatie voor Kia en Hyundai loopt niet meer urenlang vast wanneer de cloud van de auto niet meer reageert.",
+  "Elk verzoek heeft nu een tijdslimiet en een bewaker start de synchronisatie automatisch opnieuw als die ooit vastloopt."
+ ],
+ "3.0.66": [
+  "De zonne-instellingen (PV) vragen nu om cijfers die je echt kent: het geïnstalleerde vermogen in kWp en de werkelijke jaaropbrengst in kWh.",
+  "Een live voorbeeld toont het resultaat terwijl je typt en bestaande instellingen worden automatisch overgenomen."
+ ],
+ "3.0.65": [
+  "De CO2-waarden van ladingen zijn nu nauwkeuriger: ze worden gemiddeld over de hele laadduur in plaats van alleen het beginuur, en je kunt een optioneel einduur invullen.",
+  "Oude CO2-waarden worden niet meer van de vorige lading overgenomen; ontbrekende waarden worden later aangevuld met echte netgegevens.",
+  "Opgelost: zonneladingen toonden 0 CO2 en de hele laadgeschiedenis wordt op de achtergrond opnieuw berekend."
+ ],
+ "3.0.63": [
+  "Het opslaan van een bewerkte rit waarvan de eindpunten alleen uit de cloud komen werkt nu echt; eerder laadde de pagina opnieuw zonder iets op te slaan.",
+  "Op de iPhone is de knop Opslaan van de ritteditor nu altijd bereikbaar boven de adresbalk van Safari.",
+  "De synchronisatie-indicator wordt 's nachts tijdens de pauze niet meer rood en Skoda vult het logboek tijdens het rijden niet meer met onschuldige fouten."
+ ],
+ "3.0.59": [
+  "De Skoda-achtergrondsynchronisatie kan niet meer blijven hangen op een vastgelopen verbinding; trage verzoeken verlopen nu en de volgende ronde gaat gewoon door.",
+  "Skoda-gebruikers die automatische synchronisatie nooit hadden ingeschakeld, krijgen die eenmalig aangezet als er inloggegevens zijn; locaties en ritten verschijnen dan.",
+  "Oudere Skoda-ritten eindigen niet meer ten onrechte bij \"Thuis\" als de eerstvolgende bekende stop meer dan 12 uur later is."
+ ],
+ "3.0.56": [
+  "Skoda levert nu parkeerlocaties, ritdetails en, waar je abonnement dat toelaat, rijstatistieken; na elke rit komen de ritten automatisch in het ritboek, zonder de auto wakker te maken.",
+  "Eerdere Skoda-laadsessies kunnen worden geïmporteerd en wat je al hebt wordt niet dubbel aangemaakt.",
+  "Het formulier voor een nieuwe lading dient nu alleen nog om achteraf ladingen toe te voegen, omdat de automatische detectie lopende ladingen vastlegt.",
+  "Adressen in het ritboek worden ter plekke bijgewerkt terwijl ze worden opgezocht."
+ ],
+ "3.0.51": [
+  "Het kiezen van een laadaanbieder vult nu altijd de ingestelde prijs in, ook bij het bewerken van een opgeslagen lading vanuit de geschiedenis of de bewerkpagina.",
+  "Opgelost: een detectiefout verdeelde een lange lading in veel valse stukken van 10 %; dubbele regels worden nu automatisch samengevoegd aan het einde van de volgende echte lading."
+ ],
+ "3.0.48": [
+  "Skoda en andere auto's van de VW-groep: gewone thuisladingen tussen twee synchronisaties worden nu herkend aan de stijging van het accuniveau en ter controle toegevoegd.",
+  "Inloggen bij Skoda, VW en vergelijkbare merken blijft nu bewaard na herstarten, in plaats van elke keer de volledige aanmelding te herhalen.",
+  "De prijs van de laadaanbieder wordt nu ook ingevuld als het laadformulier opent met een al gekozen aanbieder."
+ ],
+ "3.0.45": [
+  "Ritten splitsen werkt nu ook bij heel korte of nul minuten durende ritten: tik op de kaart en stel zelf aankomst- en vertrektijd in, en eventueel de kilometers en het accuniveau bij de stop.",
+  "Laat je die velden leeg, dan worden de waarden naar verhouding geschat, zodat beide ritten zinvolle afstanden tonen.",
+  "De hardnekkige melding \"lading hervatten\" op de laadpagina is verwijderd en de opslaanknop is grijs wanneer een rit niet gesplitst kan worden."
+ ],
+ "3.0.41": [
+  "De vastgelopen melding \"lading hervatten\" op de laadpagina verdwijnt nu definitief, ook als je telefoon een oude opgeslagen pagina toont.",
+  "Dynamische pagina's worden niet meer door de browser in de cache bewaard, zodat verbeteringen meteen bij je aankomen.",
+  "Ritten splitsen: tikken op de kaart mislukt niet meer door een tijdzoneverschuiving en duidelijkere meldingen leggen uit wanneer een rit te kort is om te splitsen."
+ ],
+ "3.0.37": [
+  "Nieuw in het ritboek: splits een rit in meerdere door ergens op de routekaart te tikken of automatisch herkende stops te kiezen, en bewaar ze allemaal in één keer.",
+  "De laadpagina opent het venster voor een nieuwe lading niet meer vanzelf, maar toont de geschiedenis, met een knop om een verlaten sessie te verwerpen.",
+  "Bij het bewerken van een rit kun je nu een favoriete plek uit een lijst kiezen in plaats van te typen."
+ ],
+ "3.0.34": [
+  "Op de iPhone zoomt de pagina niet meer in als je in de bewerkvensters voor lading, rit en onderhoud op een veld tikt.",
+  "De prijs per kWh kan nu met vier decimalen worden ingevoerd, zodat automatisch herkende prijzen zonder afronden worden opgeslagen.",
+  "Opgelost: een lading werd gemist wanneer de cloud van de auto aan het einde van het laden kort het oude accuniveau meldde; de hele lading ging verloren."
+ ],
+ "3.0.31": [
+  "Ladingen en onderhoudsregels werken nu zoals het ritboek: klik op een rij om die in een venster te bewerken, met een knop om nieuwe toe te voegen en een verwijderknop erin.",
+  "Op de telefoon toont de laadlijst verlies en CO2 in een compacte regel onder elk item, en het bewerkvenster houdt de knop Opslaan zichtbaar zonder zijwaarts te schuiven.",
+  "Twee fouten die de laadpagina en klikken op rijen verstoorden zijn opgelost, en het menu-item heet nu gewoon \"Lading\"."
+ ],
+ "3.0.23": [
+  "Het formulier voor een nieuwe lading vult locatie, aanbieder en prijs nu vooraf in met de GPS van de auto als die op een bekende plek staat; alles blijft aanpasbaar.",
+  "Het automatisch stoppen van een handmatig gestarte lading werkt weer en reageert binnen ongeveer een minuut, en een lading kan niet meer groter zijn dan de accugrootte plus laadverlies, wat typefouten opvangt.",
+  "De ritteditor is op de telefoon overzichtelijker, elk punt toont alleen zijn eigen tijden en de kaart toont altijd beide punten."
+ ],
+ "3.0.19": [
+  "De automatische laaddetectie legt nu één lading per sessie vast in plaats van meerdere stukken wanneer de cloud van de auto kort \"laadt niet\" meldt.",
+  "Het laadverlies wordt over de hele sessie opnieuw berekend en toont geen onrealistisch lage waarden meer."
+ ],
+ "3.0.18": [
+  "Vergeten ladingen worden nu automatisch herkend en in rood aan de geschiedenis toegevoegd, zodat je ze kunt controleren en bevestigen.",
+  "Op Stop drukken bij een lopende lading slaat die nu meteen op, zodat een lading niet meer verloren gaat als je vergeet op Opslaan te drukken."
+ ],
+ "3.0.16": [
+  "Het laadverlies wordt nu betrouwbaar berekend op basis van het typische rendement van je auto, en de livemeter toont de energie uit het stopcontact inclusief verlies.",
+  "Opgelost: dubbele regels door meermaals op Stop te tikken, een Stop-knop die dood leek bij een lage 12 V-accu en ontbrekende CO2-waarden.",
+  "De aanbiederlijst zet thuis en werk nu bovenaan en verbergt aanbieders zonder prijs."
+ ],
+ "3.0.14": [
+  "Om de 12 V-accu van de auto te beschermen worden automatische live-vernieuwingen nu gepauzeerd onder 70 %; het dashboard toont een melding en vraagt bevestiging voordat je een update afdwingt.",
+  "De 12 V-grafiek tekent nu een stippellijn bij de drempel van 70 %.",
+  "Opgelost: het laadverlies werd op nul gezet als je de echte kWh typte en daarna het accuniveau wijzigde, en de aanbiederlijst past nu op een telefoon zonder zijwaarts scrollen."
+ ],
+ "3.0.11": [
+  "Opgelost: een ernstige fout maakte een geparkeerde auto 's nachts elke 10 minuten wakker, wat de 12 V-accu kon leegtrekken; na een geslaagde verversing wordt nu correct gewacht."
+ ],
+ "3.0.10": [
+  "Het ritboek vult nu hiaten: ritten die de synchronisatie miste worden aangevuld uit de eigen ritgegevens van de auto, en terugwinning en accuverbruik van die stukken worden verstandig geschat en met een sterretje gemarkeerd.",
+  "Een nieuw statusbadge op het dashboard toont of de achtergrondsynchronisatie gezond is, en een bewaker voorkomt dat een vastgelopen cloudverzoek haar dagenlang bevriest.",
+  "Thuis en werk verschijnen nu altijd in de taal van de app."
+ ],
+ "3.0.4": [
+  "Nieuw in de instellingen: je kunt de versleutelingspassphrase van je gegevensvolume op elk moment wijzigen en optioneel automatisch laten ontgrendelen bij het opstarten, zodat na een herstart geen wachtwoord nodig is (met een duidelijke melding over de veiligheidsafweging).",
+  "Na een lange offlineperiode worden ontbrekende ritten nu tot 30 dagen ingehaald in plaats van slechts 3.",
+  "De verbinding voor toegang op afstand herstelt sneller na een herstart."
+ ],
+ "3.0.0": [
+  "Grote release: de app ondersteunt nu een onbeperkt aantal voertuigen, elk met eigen geschiedenis, synchronisatie en instellingen; een voertuigkeuze in het menu schakelt tussen losse auto's en het hele wagenpark.",
+  "In de instellingen kun je voertuigen toevoegen, bewerken, archiveren en verwijderen, en de totalen van een verkochte auto blijven zichtbaar. Bestaande gegevens van één auto worden automatisch overgenomen; een back-up vóór de update wordt aanbevolen.",
+  "Het installeren van een nieuw voertuigmerk herstart de app nu netjes in plaats van de synchronisatie kapot te laten, en het wijzigen van de zonneprijs werkt nu bestaande zonneladingen bij.",
+  "Gebruikers van Spaans, Frans, Italiaans en Nederlands zien alle nieuwe teksten nu in hun eigen taal in plaats van Duits."
+ ],
+ "2.28.65": [
+  "Elke grafiek in het rapport kan nu met een klik schermvullend worden geopend, zoals op het dashboard.",
+  "De prijsgrafiek toont nu ook gratis zonneladingen als punten van nul euro, gekleurd per laadtype, zodat het er niet meer uitziet alsof je alles hebt betaald."
+ ],
+ "2.28.62": [
+  "Het rapporttabblad is grondig vernieuwd: lege grafieken worden verborgen, alle grafiekkaarten zijn even groot en nieuwe statistieken tonen laadverlies, extra kosten, terugwinning, activiteit en de goedkoopste lading.",
+  "Je kunt nu starttarieven en blokkeerboetes bij een lading invullen, en ze tellen mee in je totale kosten.",
+  "Terugwinningswaarden zijn betrouwbaarder en vallen terug op een schatting met een sterretje, en het dashboardpaneel volgt nu het ritboek.",
+  "Tussentijds opslaan tijdens een lading verliest geen velden meer, het tabblad Geschiedenis staat nu onder de laadpagina en het laadpercentage wordt tijdens het laden live bijgewerkt."
+ ],
+ "2.28.55": [
+  "Opgelost: op de laadpagina bleven Start en Stop beide grijs na het einde van een lading; Start laat je nu het afgeronde item verwerpen en een nieuwe beginnen."
+ ],
+ "2.28.54": [
+  "Ritboek: de accuniveaus aan het begin en einde van een rit komen nu overeen met het verbruik van de rit, en Hyundai-bestemmingen zijn niet meer een stop verschoven.",
+  "Op de telefoon heeft de ritteditor een altijd bereikbare opslaanknop en grotere knoppen om begin en bestemming op de kaart te kiezen.",
+  "Opslaan tijdens een lopende lading laat die doorlopen, en Start probeert het tot 20 minuten opnieuw als de auto niet bereikbaar is.",
+  "De donutgrafiek met laadtypes in het rapport toont labels en kWh direct op de segmenten."
+ ],
+ "2.28.49": [
+  "Hyundai-ritboek: veel foute of verschoven plaatsen zijn opgelost, zoals onmogelijke ritten van Thuis naar Thuis. Waar de cloud van de auto geen betrouwbare positie levert, verschijnt de plaats nu als onbekend in plaats van een verkeerde gok.",
+  "Plaatsen waar lang geparkeerd is behouden hun label wanneer de auto aantoonbaar niet bewogen heeft, zodat een geparkeerde auto niet meer een onbekende vertrekplaats wordt."
+ ],
+ "2.28.42": [
+  "Opgelost: Skoda-, VW-, SEAT-, Cupra- en Audi-auto's werden altijd als \"laadt\" getoond, ook als ze geparkeerd stonden.",
+  "Het dashboard verbergt nu tegels die een automerk niet levert, in plaats van permanente streepjes te tonen.",
+  "Geschiedenis: kies hoeveel rijen per pagina (50, 100, 200 of alle), de paginering behoudt je filters en je kunt meerdere ladingen aanvinken om hun type in één keer te wijzigen.",
+  "Op de iPhone opent de knop voor CSV-import nu de bestandskiezer en exportknoppen zijn verborgen zolang er niets te exporteren is."
+ ],
+ "2.28.36": [
+  "Hyundai-ritten worden betrouwbaarder vastgelegd: loopt de positie van de auto achter, dan toont het ritlogboek een onbekende stop en vult het de echte plek in zodra er een verse positie binnenkomt.",
+  "Ritten zonder passende stop bepalen hun begin en bestemming nu uit de stops eromheen, zodat je Thuis naar Thuis ziet in plaats van onbekend naar onbekend; ontbrekende posities worden achteraf aangevuld.",
+  "Het ritlogboek openen maakt de auto niet meer wakker, wat de 12 V-accu spaart.",
+  "Vertrektijden en het acculading bij vertrek zijn nauwkeuriger, en onbekende plekken verschijnen niet meer als speld op de kaart of in exports."
+ ],
+ "2.28.29": [
+  "Updates worden niet meer geïnstalleerd terwijl de auto laadt, zodat het einde van een laadsessie niet gemist wordt; je kunt alsnog met één tik installeren, en ook updates vanaf de opdrachtregel zijn beschermd.",
+  "De koppelingen met Skoda, VW, Seat, Cupra en Audi werken weer nadat een wijziging in een bibliotheek een foutmelding in de instellingen veroorzaakte, en het eindeloze verbindingsgeruis in het live-logboek is weg.",
+  "Hyundai- en Kia-ritten zijn nauwkeuriger: geen spookritten meer door verouderde posities, geen ritten van 14 uur door late aankomsten, juiste acculading bij vertrek en terugwinning toont niet meer 0,00 kWh.",
+  "Ritten worden nu al minuten na de rit afgestemd op de eigen gegevens van de auto in plaats van pas 's nachts, en het live-logboek markeert acties die de auto wakker maken."
+ ],
+ "2.28.21": [
+  "Adressen in het ritlogboek zijn nu kort en leesbaar (winkel of straat, postcode, plaats) in plaats van lange adresregels, en oudere worden langzaam op de achtergrond bijgewerkt zonder de adresdienst te overbelasten.",
+  "Aankomsttijden worden gecorrigeerd met de eigen ritgegevens van de auto, zodat de rijtijd niet meer een paar minuten te lang is.",
+  "Spookritten van 0 km zonder ritgegevens worden verborgen, en ritdetails worden niet meer op een naburige rit gekopieerd.",
+  "De rittentabel past weer op smalle telefoons zoals de iPhone 17 Air, omdat de overbodige bewerkkolom is verwijderd."
+ ],
+ "2.28.14": [
+  "Het verbruik in het ritlogboek klopt nu: begin- en eindaccustand negeren verouderde waarden, zodat ritten niet meer 0 % verbruik tonen, ook niet als de auto tussendoor is opgeladen.",
+  "Vertrektijden worden gecorrigeerd met de ritregistraties van de auto, zodat een auto die thuis sliep niet meer een of twee dagen te vroeg lijkt te zijn vertrokken.",
+  "Verouderde opgeslagen posities van Hyundai worden uitgefilterd, waardoor veel spookstops en ritten van 0 km verdwijnen.",
+  "De vergelijking met de ritgegevens van de auto draait nu elke nacht om 03:00 uur en na elke ophaalactie, voor zowel Kia als Hyundai."
+ ],
+ "2.28.8": [
+  "De accugezondheid toont geen verzonnen waarde zoals 125 % meer: de onjuiste schatting is weg en in plaats daarvan zie je de laatste bekende echte waarde, of een streepje als die er niet is.",
+  "Na een update toont het dashboard niet langer oude accugegevens of de updatemelding.",
+  "Een nieuwe knop in de gevarenzone van de instellingen zet de hele installatie terug naar een schone staat, beveiligd met je wachtwoord, een ingetypte bevestiging en een automatische back-up."
+ ],
+ "2.28.4": [
+  "Het bewerken van ritten toont nu de juiste acculading en afstand bij vertrek, en vertrek- en aankomsttijd verschillen, zodat de rijtijd niet meer 0 minuten is.",
+  "De ritbewerker heeft duidelijkere labels voor begin en einde van de rit, plus een hint over het tijdvenster tijdens de rit waarin de auto geen gegevens stuurde.",
+  "Zodra de auto gaat rijden wordt een verse meting opgevraagd zodat de aankomstgegevens actueel zijn; na de update repareert het eenmalig opnieuw opbouwen van het ritlogboek uit de historie oudere ritten."
+ ],
+ "2.28.2": [
+  "De accugezondheid van Hyundai- en Kia-modellen op het 800 V-platform is nu in de instellingen met een basiswaarde aan te passen, zodat een waarde rond 125 % een realistische 100 % wordt en de historie de echte slijtage toont.",
+  "Nieuwe installatie met één commando voor verse Linux-machines; kiest automatisch een vrije poort als de standaardpoort bezet is en toont de downloadvoortgang in plaats van vast te lijken zitten.",
+  "De nieuwe teksten over de accubasiswaarde zijn nu vertaald in het Spaans, Frans, Italiaans en Nederlands."
+ ],
+ "2.26.0": [
+  "Het ritlogboek is weer gebaseerd op de vastgelegde stops van de auto, zodat elke rit een echt adres heeft; ritten van de autoserver dienen alleen als terugval en voor extra details zoals snelheden.",
+  "Het accuverbruik per rit wordt nu juist berekend en zakt niet meer naar 0 % als je op de startplek hebt geladen.",
+  "Het automatisch op de achtergrond ophalen van ritgegevens van de server is uitgezet om API-aanroepen te besparen; de handmatige laadknop werkt nog steeds."
+ ],
+ "2.25.3": [
+  "Nieuwe interactieve rapportpagina met periodekiezer (van vandaag tot de hele periode, of een eigen bereik), vier kerncijfers, drie highlightkaarten en twaalf kleurrijke grafieken; de PDF-export blijft beschikbaar.",
+  "Namen van laadaanbieders zoals thuis, werk en overig, foutmeldingen, onderhoudsmeldingen en rapportlabels volgen nu de taal van de app in plaats van Duits te tonen.",
+  "In de instellingen verschijnt een waarschuwing als je het slimme synchronisatievenster verkleint, met de uitleg dat ritadressen kunnen ontbreken, en een knop om de standaardwaarden met één klik te herstellen."
+ ],
+ "2.24.3": [
+  "Het ritlogboek kan ritten nu rechtstreeks van de Kia- of Hyundai-server laden, zoals de officiële app, zonder de auto wakker te maken of de 12 V-accu te belasten; een knop laadt de laatste 30 dagen.",
+  "Ritten zonder bekende stop tonen nu duidelijk onbekende locatie in plaats van een eindeloos bericht dat het adres wordt bepaald.",
+  "Opeenvolgende ritten worden aan de juiste stops gekoppeld, en een crash van het laden van 30 dagen op de eerste dag is verholpen."
+ ],
+ "2.23.2": [
+  "De instellingenpagina heeft op grote schermen een zijmenu en op telefoons een veegbare tabbalk, onthoudt na het opslaan in welk onderdeel je zat en geeft elk tweede onderdeel een lichte tint.",
+  "Menuverbeteringen: items voor verborgen onderdelen springen niet meer naar de verkeerde plek en het gemarkeerde item komt nu overeen met het aangeklikte onderdeel.",
+  "Alle overige grafieken op het dashboard kunnen nu met een klik schermvullend worden vergroot."
+ ],
+ "2.22.2": [
+  "Opgelost: favorieten werden niet getoond en de toevoegknop deed niets in de instellingen wanneer de app via het privénetwerk werd geopend.",
+  "Op telefoons is de aanbiederkeuze nu een echte keuzelijst, met een vrije-tekstoptie voor eigen aanbieders.",
+  "De ritbewerker wijzigt nu elk veld van beide stops (tijden, kilometerstand, acculading, adres, positie) met een versleepbare kaart, en favorieten kunnen worden hernoemd en verplaatst."
+ ],
+ "2.21.0": [
+  "Een fout op het dashboard is verholpen die gebruikers buitensloot als bij een laadsessie geen kosten waren ingevuld.",
+  "Het laadformulier heeft een knop Annuleren, en Mijn locatie gebruikt nu de laatst gemelde positie van de auto in plaats van die van de telefoon.",
+  "De instellingen bevatten nu een prijstabel per aanbieder, en de prijs wordt automatisch ingevuld wanneer je een laadsessie vastlegt.",
+  "Stops van ritten kunnen achteraf worden bewerkt, met een extra bevestiging voor items ouder dan 7 dagen, en de locatie-instellingen zijn overzichtelijker."
+ ],
+ "2.20.3": [
+  "Elke grafiek in de voertuiggeschiedenis op het dashboard heeft nu een eigen kader, en een klik opent hem in een grote volledig scherm-weergave.",
+  "Een nieuwe periodekeuze biedt 24 uur, 7 dagen, 30 dagen, 90 dagen, 1 jaar of alles en onthoudt je keuze; standaard is dat nu 30 dagen.",
+  "De locatiekaart verschijnt nu ook als de nieuwste gegevens geen GPS-positie hebben en toont dan de laatst bekende positie.",
+  "Verhelpt een fout waardoor meerdere grafieken en de kaart tegelijk verdwenen."
+ ],
+ "2.20.0": [
+  "Als een update de app kapotmaakt, keert die nu automatisch terug naar de vorige versie en blijven je gegevens onaangetast.",
+  "Vóór elke update wordt een back-up van de oude bestanden gemaakt.",
+  "Het dashboard toont een banner wanneer een nieuwe versie beschikbaar is en een eenmalige melding na een automatische terugdraaiing; de eerste brengt je direct naar het updategedeelte in de instellingen."
+ ],
+ "2.19.2": [
+  "De CSV-import is veel veiliger: kolommen worden herkend aan hun koppen, scheidingsteken en datumformaat worden automatisch herkend, en bestaande invoer wordt standaard niet meer overschreven.",
+  "Een nieuw voorbeeld toont wat er wordt geïmporteerd en laat je de kolomtoewijzing corrigeren; een volledige vervanging maakt eerst een back-up.",
+  "De bewerkpagina toont nu alle velden, inclusief de locatie met kaartkeuze, elke lading kan de exploitant van het laadpunt opslaan, en de CSV-export is volledig.",
+  "Een nieuwe weergave van ruwe gegevens toont alles wat je voertuig meldt, en een crash bij het synchroniseren van het voertuig is verholpen."
+ ],
+ "2.18.3": [
+  "Het ophalen van de inlogtoken van Kia en Hyundai is betrouwbaarder: je kunt het inlogadres handmatig plakken, met een duidelijke handleiding in drie stappen en aanklikbare links.",
+  "Als je het browservenster tijdens het ophalen sluit, verschijnt nu een vriendelijke melding in plaats van een lange foutmelding.",
+  "Verholpen zijn een lange wachttijd bij Hyundai terwijl het inloggen al was gelukt en een kapotte link in de handmatige instructies."
+ ],
+ "2.17.7": [
+  "Het ophalen van de Hyundai-token is stap voor stap herwerkt tot het correct doorloopt: het volgt nu de juiste inlogstappen en adressen en blijft niet meer hangen.",
+  "Foutmeldingen zijn nu duidelijk, lege meldingen komen niet meer voor.",
+  "Bij VW, Skoda, Seat, Cupra en Audi toont de app nu de echte reden en de bevestigingslink wanneer de fabrikant een nieuwe goedkeuring vraagt, in plaats van een algemene melding over een fout wachtwoord; ook een verbindingsfout na een update van een softwarebibliotheek is verholpen."
+ ],
+ "2.17.0": [
+  "De knop voor het ophalen van de token werkt nu ook voor Hyundai in Europa, dat een totaal andere inlog gebruikt dan Kia.",
+  "Onderweg zijn de inlogopties per merk gescheiden; de Kia-inlog blijft ongewijzigd."
+ ],
+ "2.16.1": [
+  "Nieuwe instellingenkaart voor beveiligingsupdates van het besturingssysteem: je ziet hoeveel er beschikbaar zijn, installeert ze vanuit de browser en herstart indien nodig.",
+  "Op deze manier kunnen alleen beveiligingspatches worden geïnstalleerd, zodat een weblogin niet kan worden misbruikt om willekeurige software te installeren.",
+  "Een reparatie voorkomt dat de statusweergave blijft hangen op laden."
+ ],
+ "2.15.2": [
+  "Nieuwe pushmelding na een herstart van je virtuele machine, zodat je weet wanneer de versleutelde gegevens weer ontgrendeld moeten worden.",
+  "Je stelt het in op de nieuwe kaart Meldingen met de gratis ntfy-app, zonder account.",
+  "De opslaan-knop van deze kaart, die in Safari niets deed of de pagina opnieuw laadde, is gerepareerd."
+ ],
+ "2.14.0": [
+  "De eerstestartwizard vraagt nu om een web-gebruikersnaam en wachtwoord aan te maken in plaats van het systeemwachtwoord te wijzigen.",
+  "Nieuwe kaart voor back-up en herstel: download al je gegevens als één bestand en importeer ze later weer, met een veiligheidskopie voordat iets wordt overschreven.",
+  "Na een import geldt de weblogin die in de back-up is opgeslagen."
+ ],
+ "2.9.0": [
+  "Een nieuwe, optionele inlogpagina beveiligt de app met gebruikersnaam en wachtwoord; die staat standaard uit, dus er verandert niets voor bestaande installaties, en sessies duren 30 dagen.",
+  "De installatiewizard, de inlogpagina en de instellingen voor toegangsbeveiliging zijn nu in alle zes de talen vertaald.",
+  "De HTTPS-kaart wordt verborgen wanneer je via een al versleuteld privénetwerk verbindt, en de grafiek voor de accugezondheid toont een gestippelde gemiddelde lijn."
+ ],
+ "2.7.4": [
+  "Een installatiewizard leidt je bij de eerste start van een nieuwe virtuele machine door het vervangen van het tijdelijke wachtwoord van de schijfversleuteling, zonder opdrachtregel.",
+  "Hij kreeg een tweede stap en gaat na het opnieuw laden van de pagina verder waar je gebleven was.",
+  "Reparaties: de wizard vindt het versleutelde station nu zonder speciale rechten, stuurt de browser altijd naar de juiste pagina en draait alleen op Linux."
+ ],
+ "2.6.0": [
+  "De updateknop in de app is gerepareerd op Linux-systemen waarop de app als dienst draait: een klik liet je eerder op de oude versie achter.",
+  "Updates worden nu betrouwbaar toegepast en de app start opnieuw met de nieuwe versie."
+ ],
+ "2.5.9": [
+  "Het ophalen van de token voor Kia en Hyundai werkt nu ook op servers zonder scherm: browsercrashes zijn verholpen en het passende browserstuurprogramma wordt automatisch gekozen."
+ ],
+ "2.5.8": [
+  "De recuperatiekolom in het ritlogboek was altijd leeg; die toont nu de teruggewonnen energie van elke rit."
+ ],
+ "2.5.7": [
+  "Recuperatie wordt nu juist geïnterpreteerd: de waarden van de Kia- en Hyundai-koppeling waren een factor 10 te hoog en zijn gecorrigeerd, inclusief je oude gegevens.",
+  "De app meet je echte recuperatiegraad over de laatste 90 dagen, toont een nieuwe kaart Gemeten recuperatie (vandaag, week, maand, jaar, totaal) en voegt een recuperatiekolom per rit en in de pdf toe.",
+  "Het totaal combineert de schatting voor eerdere kilometers met gemeten waarden vanaf nu, zodat je geschiedenis behouden blijft.",
+  "Laad- en recuperatiecycli worden als hele getallen getoond."
+ ],
+ "2.5.3": [
+  "Een nieuwe pagina Logboek toont live wat de app doet, met filters, kleurgemarkeerde niveaus en een downloadoptie.",
+  "Het ritlogboek toont nu eerlijke cijfers: verzonnen ritduur en snelheid zijn verwijderd, alleen kilometers en gebruikt laadniveau blijven over, en elke onbekende plek wordt automatisch een straatadres.",
+  "Slimme synchronisatie draait nu standaard elke 10 minuten tussen 06:00 en 22:00 uur (instelbaar) en spaart 's nachts de daglimiet en de 12V-accu van de auto.",
+  "Kleine verbeteringen voor Windows en Linux, en updates houden de startscripts uitvoerbaar."
+ ],
+ "2.4.3": [
+  "Het ritlogboek werkt nu ook met schaarse gegevens: parkeergebeurtenissen worden betrouwbaar aangemaakt, kunnen uit je geschiedenis worden herbouwd, en een nieuwe slimme modus haalt alleen live gegevens op als de GPS-positie verouderd is.",
+  "De ritpagina opent bijna direct in plaats van 5 tot 10 seconden te wachten, toont hoe oud de GPS-gegevens zijn en heeft een knop om op aanvraag te synchroniseren.",
+  "Een melding in de instellingen legt uit wanneer de gekozen synchronisatiemodus geen GPS kan leveren."
+ ],
+ "2.4.1": [
+  "Nieuwe HTTPS-ondersteuning met een zelfgemaakt of je eigen certificaat, plus een certificaatdownload voor je telefoon.",
+  "Een nieuwe knop App herstarten in de instellingen maakt handmatig herstarten na een HTTPS-wijziging overbodig.",
+  "Ladingen kunnen nu de locatie van het laadpunt opslaan: naam, kaartcoördinaten, knoppen Mijn locatie, Thuis en Werk, en automatisch adres opzoeken.",
+  "Een functieoverzicht per automerk toont welke gegevens elk merk ondersteunt, en de Tesla-koppeling levert meer details zoals bandenspanning en klimaat."
+ ],
+ "2.3.4": [
+  "De update in de app herstart nu betrouwbaar: de echte oorzaak (een achtergebleven ontwikkelaarsinstelling) is verholpen, het nieuwe proces overleeft het sluiten van de terminal en het herstarten duurt ongeveer 3 in plaats van 15 seconden.",
+  "Mislukte herstarts worden nu vastgelegd, zodat problemen te herleiden zijn.",
+  "Favoriete plekken instellen op de kaart werkt nu, met een kruiscursor en duidelijke bevestiging."
+ ],
+ "2.3.0": [
+  "Nieuw ritlogboek: parkeergebeurtenissen worden automatisch herkend, plaatsen ingedeeld als thuis, werk of favoriet, en een ritpagina toont kaart, kerncijfers en tabel; export als CSV of GPX.",
+  "Nieuw onderhoudslogboek voor keuringen, banden en meer, met herinneringen op datum of kilometers.",
+  "Nieuwe extra's op het dashboard: een realistische schatting van het bereik die rekening houdt met de temperatuur, een weergrafiek die laat zien waarom de winter duurder is, hoogtepunten zoals de goedkoopste lading, een geheugen voor je laadpunten en een herinnering aan de jaarlijkse CO2-quotum.",
+  "Beide nieuwe onderdelen staan in het pdf-rapport, en alle teksten zijn beschikbaar in zes talen."
+ ],
+ "2.2.0": [
+  "De updateknop in de instellingen installeert de nieuwe versie nu echt, behoudt je gegevens en laadt de pagina opnieuw zodra de app terug is.",
+  "De updatecontrole vergelijkt versienummers nu juist, zodat een oudere versie nooit als update wordt aangeboden.",
+  "De app legt nu de geschiedenis van je voertuig vast: laadniveau, bereik, kilometerstand, 12V-accu, accugezondheid, recuperatie, verbruik en locatie, getoond in zeven kleine grafieken en een locatiekaart op het dashboard en in de pdf."
+ ],
+ "2.0.0": [
+  "De app is nu beschikbaar in het Duits, Engels, Frans, Spaans, Italiaans en Nederlands, om te schakelen in de instellingen.",
+  "Meer automerken kunnen worden gekoppeld: Tesla, Renault, Dacia, Polestar, MG, Smart en Porsche, te installeren vanuit de instellingen zonder terminal.",
+  "Nieuwe schakelaar voor donkere en lichte modus, lokale tijden in plaats van UTC en een uitnodigender projectpagina."
+ ],
+ "1.8.4": [
+  "De voertuigwidget op het dashboard laadt nu verse gegevens bij het openen van de pagina en toont een nieuwe tegel voor de accugezondheid (SoH).",
+  "Bij voertuigen die de accugezondheid niet doorgeven, schat de app die nu in op basis van de tot nu toe gebruikte energie.",
+  "Recuperatiewaarden van Kia gebruiken nu de juiste eenheid en komen overeen met wat je op het dashboard verwacht.",
+  "De overzichtspagina van het pdf-rapport heeft een nette tabelindeling, en een experimentele inlogwizard is teruggedraaid ten gunste van de beproefde browsermethode."
+ ],
+ "1.8.0": [
+  "Een nieuwe knop Rapport in de navigatie maakt een meerpagina's-pdf van je laadgegevens.",
+  "Het bevat kerncijfers zoals kosten, kWh, CO2, besparing, verbruik en recuperatie, plus tien kleurrijke grafieken en gedetailleerde tabellen.",
+  "De bestandsnaam wordt automatisch samengesteld uit automodel en datum."
+ ],
+ "1.7.0": [
+  "Je kunt nu in de app een laadsessie starten en stoppen: tijd, laadniveau en kilometerstand worden uit de auto ingevuld, en een live timer schat de geladen energie.",
+  "Tijdens het laden controleert de app elke 10 minuten en stopt vanzelf zodra de laadlimiet is bereikt; de sessie overleeft het opnieuw laden van de pagina.",
+  "De CO2 van een lading wordt nu berekend uit de werkelijke laaduren, en een dagteller houdt je binnen de Kia-limiet van 200 aanvragen.",
+  "Het dashboard heeft knoppen voor vernieuwen uit cache en live, bewaart de laatst bekende waarden als de auto niets teruggeeft, en het ophalen van de token werkt nu ook voor Hyundai."
+ ],
+ "1.5.5": [
+  "Je kunt je auto met de app verbinden om laadniveau, kilometerstand en laadstatus automatisch op te halen; ondersteunde merken zijn Kia, Hyundai, VW, Skoda, Seat, Cupra en Audi.",
+  "Een nieuwe knop vult je laadinvoer in vanuit het voertuig, en een achtergrondsynchronisatie slaat de voertuiggeschiedenis om de 1 tot 12 uur op.",
+  "Het dashboard krijgt een volledige live voertuigwidget met deuren, bandenspanningswaarschuwingen, verbruik over 30 dagen en een kaartlink.",
+  "Inlogtokens voor Kia en Hyundai haal je met één klik op, en de benodigde softwarepakketten installeer je vanuit de instellingen."
+ ],
+ "1.4.4": [
+  "Ontbrekende CO2-waarden worden na een CSV-import nu automatisch aangevuld, en met een knop start je dat ook handmatig met live voortgangsweergave.",
+  "Het werk draait op de achtergrond, houdt rekening met aanvraaglimieten en probeert het vanzelf opnieuw.",
+  "De maandgrafieken voor kosten, kWh en CO2 tonen nu een gestippelde gemiddelde lijn."
+ ],
+ "1.3.1": [
+  "Nieuw laadtype PV (zonne-energie) naast AC en DC, met instellingen voor de grootte van de installatie, de jaaropbrengst en de productie-CO2.",
+  "Bij het kiezen van PV worden CO2 en prijs vooraf ingevuld, en de dashboardvergelijking en het geschiedenisfilter nemen PV mee.",
+  "Grafieken passen zich beter aan kleine schermen aan, en alle dashboardrijen hebben nu even hoge grafieken."
+ ],
+ "1.2.1": [
+  "Je kunt een CSV-bestand direct in de instellingen importeren, zonder opdrachtregel.",
+  "Nieuw zijn voertuiginstellingen (model, accugrootte, AC-vermogen), jaarlijkse uitbetalingen van de CO2-quotum die je totale kosten verlagen, kilometerstand per lading en het laaduur.",
+  "Nieuwe dashboardcijfers tonen nettokosten, verbruik en kosten per 100 km en recuperatie, en nieuwe CO2-grafieken bevatten een break-evengrafiek tegenover de accuproductie.",
+  "De database werkt zichzelf bij zonder gegevensverlies, en de knop voor de verbindingstest is gerepareerd."
+ ],
+ "1.0.2": [
+  "Eerste versie van de app om het laden van je elektrische auto bij te houden.",
+  "Twee vroege reparaties: de knop voor de verbindingstest werkt nu, en de updatecontrole en de instellingenlink wijzen naar de juiste plek."
+ ]
+}

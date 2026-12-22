@@ -1,0 +1,721 @@
+{
+ "3.0.286": [
+  "Seiten mit vielen Diagrammen öffnen sich auf dem Handy schneller und reagieren früher: Diagramme werden erst gezeichnet, wenn sie in die Nähe des Bildschirms kommen, und Pop-ups der Fahrtenkarte erst beim Öffnen eines Markers.",
+  "Ladetarife haben jetzt eine eigene, solide Grundlage in der App; bisherige Preise und Grundgebühren wurden einmalig übernommen, alle Summen bleiben gleich.",
+  "Links in den Berichts-Reitern sind im hellen Design dunkler und besser lesbar."
+ ],
+ "3.0.283": [
+  "Alle Karten funktionieren wieder: Statt „Zugriff blockiert“ erscheint die Karte, weil die Kartenkacheln jetzt über die App selbst kommen und eine Weile zwischengespeichert werden.",
+  "Eine Ladung zu Hause oder bei der Arbeit wird nicht mehr fälschlich zur Schnellladung (DC) gemacht, sodass die erwartete Wallbox-Messung wieder angefragt und übernommen wird; falsch eingestufte Ladungen werden automatisch korrigiert."
+ ],
+ "3.0.281": [
+  "Ein archiviertes Fahrzeug zeigt jetzt einen ruhigen Zustand mit zuletzt gespeichertem Ladestand, Reichweite und Kilometerstand, fragt den Hersteller nicht mehr ab und zeigt keine Sync-Knöpfe oder Warnungen; jede Seite nutzt nur die Daten des gewählten Autos.",
+  "Der Gesundheitszustand zeigt bei manchen Kia- und Hyundai-Fahrzeugen keine erfundenen Werte mehr; falsche gespeicherte Werte werden bereinigt, und Diagramme zeichnen nicht mehr außerhalb ihres Rahmens.",
+  "Die Preiseinheit bei Anbietern folgt der gewählten Währung statt einem festen Euro-Zeichen."
+ ],
+ "3.0.279": [
+  "Wählst du im Ladeformular einen Anbieter, wird für den Preis jetzt ein am Ladetag gültiger Tarif genutzt statt des Pauschalpreises aus den Einstellungen; eine Zeile unter dem Feld sagt, woher der Preis stammt."
+ ],
+ "3.0.278": [
+  "Eine vollständigere Wallbox-Messung zu einer bereits gespeicherten Ladung erscheint nicht mehr als zweite lose Messung, sondern als Vorschlag mit „Übernehmen“-Knopf an dieser Ladung; bestätigte Werte werden nie überschrieben.",
+  "Wird eine Messung mit Preis übernommen, verschwindet der veraltete Hinweis „Preis unbekannt“ an der Ladung."
+ ],
+ "3.0.277": [
+  "Der Tracker lässt sich jetzt als App auf iPhone, iPad und Android installieren, mit eigenem Symbol; eine kurze Anleitung in der Fußzeile zeigt, wie, und das Layout hält Abstand zu Notch und Home-Leiste.",
+  "Die Anmeldung funktioniert in der installierten App genauso wie in einem Browser-Tab."
+ ],
+ "3.0.276": [
+  "Wallbox-Messungen, die zuerst als unvollständig abgelehnt wurden, werden jetzt erneut abgefragt, sodass die vollständige Messung später ankommt; auch Heimladungen ohne Messung der letzten drei Tage werden geprüft.",
+  "Eine vollständige Messung ersetzt eine frühere unvollständige, statt als zweiter Eintrag zu erscheinen, und eine verworfene Messung bleibt verworfen. Eine Messung, die nach deiner manuellen Bestätigung eintrifft, wird verknüpft, überschreibt aber nie das Gespeicherte."
+ ],
+ "3.0.275": [
+  "Der Bericht zeigt bei einem Auto, dessen Fahrten nur im Fahrtenbuch stehen, nicht mehr „0 Fahrten“ an, sondern zählt sie für den gewählten Zeitraum.",
+  "Im dunklen Design ist die Beschriftung der Diagrammachsen heller und besser lesbar, und „70 T überfällig“ im Wartungsprotokoll bricht auf schmalen Bildschirmen nicht mehr zwischen Zahl und Einheit um.",
+  "Hinter den Kulissen: Ein interner Test wurde robuster gemacht; in der App ändert sich nichts."
+ ],
+ "3.0.273": [
+  "Neue Fahrzeugdaten über Ladestand und Reichweite hinaus: nächster Service (mit Fortschrittsbalken und Erinnerung auf dem Dashboard), Reifendruck je Rad, Ladelimit, Softwareversion, 12-V-Batterie und mehr, nur wenn die Datenquelle des Autos sie liefert.",
+  "Diagramme auf dem Handy zeigen keine überdimensionierten Beschriftungen mehr und bleiben nicht mehr leer; sie werden ohne Animation gezeichnet und beim Zurückkehren auf die Seite neu aufgebaut. Kleine Verlaufskacheln nutzen runde Achsenwerte.",
+  "In der Fahrzeugkarte des Dashboards haben Fehlermeldungen jetzt eine eigene Zeile in voller Breite, statt die Knöpfe zusammenzuquetschen."
+ ],
+ "3.0.269": [
+  "Die CO₂-Karte zeigt jetzt im Satz und im Diagramm dieselbe eingesparte Menge, ignoriert eine einzelne frühe Ladung, die die Achse streckte, schreibt Vergleichsauto-Namen normal und wählt auch für archivierte Autos ein Vergleichsauto.",
+  "Diagrammachsen wiederholen kein Label mehr, Diagramme passen sich beim Drehen des Handys oder Ändern des Fensters korrekt an, und die Zahlen der Gruppenpunkte auf der Fahrtenbuch-Karte sind im dunklen Design lesbar.",
+  "Kleinere Korrekturen: Eine fehlgeschlagene Netzdaten-Abfrage schreibt keinen geheimen Schlüssel mehr ins Protokoll, graue Zahlen im dunklen Design sind besser lesbar, das GPS-Alter wird nie negativ, und die Energiekarte zeigt die Einheit beim reinen Fahrverbrauch."
+ ],
+ "3.0.264": [
+  "Das Vergleichs-Verbrennerauto für die CO₂-Ersparnis wird jetzt automatisch aus einem Katalog echter Neuwagen gewählt, auch ohne eingetragene Leistung; eine Zeile unter dem Diagramm nennt das Auto und lässt es ändern, und die Ersparnis folgt ihm für alle vergangenen Ladungen.",
+  "Die App heilt sich nun selbst von dem „Internal Server Error“, der nach einem Update auf jeder Seite erscheinen konnte, und Datenbankkopien lösen ihn nicht mehr aus.",
+  "Eine monatliche Grundgebühr wird nicht mehr mit einem später dazugekommenen Auto geteilt, Tarifpreise erscheinen ohne überflüssige Nullen, und in den anderen Sprachen bleiben keine englischen Reste."
+ ],
+ "3.0.258": [
+  "Rechnungszeilen mit genau einer passenden Ladung werden jetzt von selbst zugeordnet und lassen sich einzeln rückgängig machen; jede offene Zeile nennt den Grund, und die Liste zeigt alle offenen Zeilen, 20 pro Seite.",
+  "Eine neue Karte legt den Preis pro kWh je Anbieter nach Zeitraum fest; wartende Ladungen erhalten den an ihrem Tag gültigen Preis, gekennzeichnet als aus dem Tarif.",
+  "Zahlen in der Rechnungskarte folgen deiner Sprache, und eine optionale Einrichtungsdatei verbindet den Tracker mit einem Mail-Assistenten auf demselben Docker-Host. Außerdem gab es einen kleinen Test und eine Anzeigekorrektur für kWh."
+ ],
+ "3.0.253": [
+  "Die CO₂-Ersparnis lässt sich jetzt mit echten Verbrennerautos vergleichen: Die Fahrzeugeinrichtung schlägt drei ähnliche Modelle mit Begründung vor, dazu eine Suche und einen eigenen Wert.",
+  "Die Liste stammt aus einem Katalog, den die App selbst lädt und aktualisiert, mit Ersatzquelle, wenn die Hauptquelle ausfällt.",
+  "Das CO₂-Diagramm ist für junge Autos klarer (Wochenpunkte, ein Fortschrittsbalken zum Ausgleich der Batterieproduktion) und sagt, womit verglichen wird.",
+  "Ein Mail-Assistent kann Ladungsrechnungen an den Tracker schicken, die deinen Ladungen zugeordnet werden; ein Auto mit Modelljahr im Namen findet seine Leistung wieder, und Speichern behält Marke und Vergleichswert."
+ ],
+ "3.0.247": [
+  "Eine Heimladung wartet jetzt auf ihre Wallbox-Messung, statt zur Prüfung aufzufordern: Sie zeigt eine blaue Sanduhr, und die Messung wird alle zwei Minuten angefragt.",
+  "An einer geteilten Wallbox wird eine Messung, die nicht zu einem Auto gehören kann, mit klarem Grund abgelehnt.",
+  "Grundgebühren sind jetzt dort sichtbar, wo man sie sucht: Die Gesamtkosten-Kachel und der Bericht zählen sie mit, und jede Gebührenperiode in den Einstellungen zeigt, was sie bisher gekostet hat.",
+  "Das Fahrtenbuch datiert Ankünfte genauer und zeigt bei selten abgefragten Quellen „Dauer unbekannt“ statt 0 Minuten; das CO₂-Diagramm reicht bis zur neuesten Ladung, und Diagrammzahlen folgen der App-Sprache."
+ ],
+ "3.0.241": [
+  "Das Fahrtenbuch ist mit Home-Assistant-Quellen verlässlicher: Fahrten, deren Ziel nie eine frische Position bekam, werden nicht mehr zu einem Zehn-Minuten-Hüpfer zerschnitten.",
+  "Abfahrten und Ankünfte werden genauer datiert, und ein wahrscheinlicher Ort erscheint mit ≈-Zeichen, wenn frühere gleiche Fahrten immer dort endeten.",
+  "Lücken ohne Daten erscheinen als dünne graue Zeile wie „Keine Daten 15:38–16:05“, und eine veraltete Autoposition wird mit ihrem Alter angezeigt.",
+  "Kartenmarker haben eine bequeme Tippfläche von 44 px, und der Karten-Hinweis nennt nur noch OpenStreetMap."
+ ],
+ "3.0.237": [
+  "Monatliche Grundgebühr je Anbieter, mit Zeiträumen: Starttag, optionaler Endtag und Betrag festlegen, jederzeit pausieren oder fortsetzen.",
+  "Die Gebühr zählt jetzt in allen Zahlen mit (Gesamtkosten, Preis pro kWh, Kosten pro 100 km, Diagramme, Bericht und PDF); bestehende Pauschalgebühren werden einmalig übernommen und zählen erst nach deiner Bestätigung.",
+  "Das Fahrtenbuch verliert keine kurzen Fahrten zum Laden um die Ecke mehr und öffnet keinen Halt, solange das Auto noch fährt; Start- und Ende-Ladestand einer Fahrt nutzen nur die Messwerte des eigenen Autos.",
+  "Zwei Auswahllisten in den Einstellungen schneiden ihren Text nicht mehr ab, und der Menüpunkt „Bericht“ heißt in jeder Sprache richtig."
+ ],
+ "3.0.232": [
+  "Neue Seite „Rabatte“: Gutscheine, Gratis-kWh, Prozent-Coupons und Punkte je Anbieter verwalten und beim Erfassen einer Ladung einen Rabatt anwenden; die Ersparnis erscheint im Dashboard, im Bericht und im PDF.",
+  "Schnellladungen werden jetzt als DC erkannt und am Ort des Geschehens abgelegt, und eine Ladung zwischen zwei Abfragen wird aus dem Sprung im Ladestand erfasst; jede automatisch erkannte Ladung sagt, warum sie geprüft werden sollte.",
+  "Fahrtenbuch und Home Assistant sind robuster: Kurze Ausfälle werden erneut versucht, Fahrten werden nicht mehr an kurzen Halten zerschnitten, und ein Halt wird nicht mehr in zwei geteilt.",
+  "Die Zahlen stimmen jetzt überall überein (Dashboard, Bericht, PDF), und Polestar, MG und Smart lesen ihre Werte wieder."
+ ],
+ "3.0.227": [
+  "Durchschnitte im täglichen Energiebericht gehen jetzt auf: Jeder Verbrauchswert ist die Summe der kWh geteilt durch die Summe der km genau der genannten Tage, mit den Summen daneben, sodass man ihn mit dem Taschenrechner prüfen kann.",
+  "Die Tage des XPENG-Berichts, die um Mitternacht in China enden, werden bei deiner lokalen Mitternacht geteilt, und ein noch unvollständiger Tag gilt als vorläufig, bis der nächste Bericht eintrifft.",
+  "Ein lokaler Tag bezieht seine Kilometer aus einer Quelle, und die Rekuperations-Kachel nennt den Verbrauch, auf dem sie beruht. Der Bericht wird außerdem um 23:20 abgeholt, und die Verbindungsseite sagt, warum „Übernehmen“ gesperrt ist.",
+  "Hinter den Kulissen: Ein neuer Prüfstand kontrolliert die Zahlen aller Automarken; in der App ändert sich nichts."
+ ],
+ "3.0.224": [
+  "Neue XPENG-Anbindung: Ein Assistent „XPENG hinzufügen“ richtet den täglichen Energiebericht des Herstellers mit einem Anmeldefenster im Tracker ein, und eine experimentelle, rein lesende Live-Verbindung holt Ladestand, Reichweite, Position und Laden von einem zweiten XPENG-Konto.",
+  "Eine neue Seite „Energie pro Tag“ und eine Dashboard-Karte zeigen Verbrauch, Strecke sowie Fahr-, Park- und rückgewonnene Energie pro Tag, und das Dashboard zeigt nur noch die Karten und Kacheln, die die Datenquelle des Autos wirklich liefern kann.",
+  "Jede Zahl stammt jetzt vom richtigen Auto: CO₂-Ersparnis, Batterie-Break-even, Rekuperation, Verbrauch und Verluste mischen kein anderes oder archiviertes Auto mehr ein.",
+  "Diagramme und Geldbeträge sind auf dem Handy korrigiert und folgen deiner Sprache, und eine Fahrt mit eingefrorener GPS-Position ist wieder eine Fahrt."
+ ],
+ "3.0.218": [
+  "Neue Seite „Energie pro Tag“ mit dem täglichen Bericht des Herstellers: Verbrauch, Strecke, Fahr- und Parkenergie, rückgewonnene Energie, Geschwindigkeit und Außentemperatur, mit Summen, Diagramm und Aufschlüsselung, wohin die Energie ging.",
+  "Ein Hilfsprogramm außerhalb der App kann diese Tage mit eigenem Zugangsschlüssel an den Tracker senden, und erneut gesendete Tage werden aktualisiert statt doppelt angelegt.",
+  "Mehr Sicherheit: Die App sendet jetzt schützende Browser-Header und kennzeichnet ihr Sitzungs-Cookie so, dass Skripte es nicht lesen können."
+ ],
+ "3.0.216": [
+  "Dashboard und Fahrtenbuch laden mit Jahren an Daten deutlich schneller: das Fahrtenbuch in etwa 1 s statt 10 s, das Dashboard in etwa 4 s statt 9 s, bei gleichen Zahlen.",
+  "Text- und Statusfarben erreichen im hellen und dunklen Design einen gut lesbaren Kontrast, der Tastaturfokus ist deutlicher, und das Preisdiagramm unterscheidet AC, DC und PV neben der Farbe auch an der Markerform.",
+  "Der PDF-Bericht läuft nicht mehr über den Seitenrand, Überschriften stehen nicht mehr allein am Seitenende, und Wartungsarten sind übersetzt. Die Screenshots in der README wurden erneuert."
+ ],
+ "3.0.214": [
+  "Fehler- und Leermeldungen lesen sich jetzt als klare Sätze mit einem Hinweis, was als Nächstes zu tun ist, in allen sechs Sprachen, ohne Statuscodes oder rohen Technik-Text.",
+  "Ladungen, Messwerte, Fahrten und Wartungseinträge ohne Auto werden wieder dem Hauptauto zugeordnet, und die Beschriftung der Dateiauswahl beim Tabellenimport bricht auf dem Handy um, statt abgeschnitten zu werden.",
+  "Hinter den Kulissen: Neue Prüfungen schützen deine Daten bei Updates und Rücksetzungen und testen das Layout in jeder Sprache."
+ ],
+ "3.0.211": [
+  "Auf dem Handy zeigen breite Tabellen am rechten Rand einen Schatten, solange weitere Spalten verborgen sind, und das Kontrollkästchen „Alle auswählen“ lässt sich leichter antippen.",
+  "Der Ladeverlauf zeigt den vollständigen Ortsnamen, wenn Platz ist, und der Link zur Begleit-App in den Einstellungen heißt GitHub.",
+  "Diagramme werden in manchen Browsern nicht mehr doppelt skaliert, und zugrunde liegende Software-Bibliotheken wurden ohne Verhaltensänderung auf aktuelle Versionen gebracht."
+ ],
+ "3.0.210": [
+  "Der CSV-Import ordnet importierte Ladungen jetzt dem gewählten Auto zu, sodass sie sofort im Dashboard und in den Statistiken dieses Autos erscheinen.",
+  "Der Import der Datei eines Autos hält die gleiche Ladung eines anderen Autos nicht mehr für ein Duplikat, und der Ersetzen-Modus löscht weder die Ladungen eines anderen Autos noch etwas, wenn die Sicherung fehlschlägt.",
+  "Zahlen wie 1,234.56 werden richtig gelesen, und die Wartungsliste zeigt übersetzte Arten.",
+  "Die Einstellungen passen auf Handybildschirme ohne seitliches Scrollen und mit größeren Tippflächen, und die internen Tests laufen deutlich schneller."
+ ],
+ "3.0.209": [
+  "Keine Seite lädt mehr Skripte, Stile oder Schriften von fremden Servern: Alle Browser-Bibliotheken kommen jetzt aus der App selbst, die Seiten funktionieren auch offline, und kein Dritter erfährt, wer sie öffnet.",
+  "Eine Liste aller Fremdkomponenten mit ihren Lizenzen wird jetzt mit der App ausgeliefert.",
+  "Die README nennt jetzt die verbleibenden Netzwerkverbindungen, etwa Kartenkacheln, Wetter und Update-Prüfung, und was nie gesendet wird."
+ ],
+ "3.0.208": [
+  "Fahrtenbuch: Aufenthalte, die fälschlich als „Unbekannter Ort“ blieben, obwohl die Daten einen Ort enthielten, werden jetzt aufgelöst; der Kilometerstand entscheidet, welche Position zu einem Aufenthalt gehört.",
+  "Fehlende Halteadressen werden im Hintergrund erneut gesucht, und eine nicht auffindbare Adresse blockiert die anderen nicht mehr.",
+  "Ein Ort wird nie geraten: Aufenthalte, die sich nicht belegen lassen, bleiben absichtlich unbekannt.",
+  "Hinter den Kulissen: Ein Test hängt nicht mehr von der Rechnerlast ab."
+ ],
+ "3.0.206": [
+  "Das PDF des Batteriezertifikats entsteht jetzt in wenigen Sekunden statt in Minuten auf einem ausgelasteten Rechner, bei identischem Ergebnis.",
+  "Hinter den Kulissen: Die automatischen Tests laufen außerdem deutlich schneller und zuverlässiger."
+ ],
+ "3.0.205": [
+  "Eine Ladung behält jetzt die Minute von Start und Ende (zum Beispiel 13:05 bis 13:52), statt 13:00 bis 13:00 anzuzeigen; die Formulare haben neben jeder Stunde ein Minutenfeld, und jede Quelle füllt es, wenn sie die Zeit kennt.",
+  "Auf dem Handy ist alles Antippbare jetzt mindestens 44 px hoch, und Eingabefelder sind groß genug, dass das iPhone nicht mehr hineinzoomt.",
+  "Sicherheit: Eine Komponente mit bekannter Schwachstelle wurde aktualisiert, und das veröffentlichte App-Image wird jetzt vor dem Livegang auf bekannte Schwachstellen geprüft.",
+  "Alle sechs Sprachen werden bei jedem Release auf Lücken geprüft, und die Screenshots in der README wurden erneuert."
+ ],
+ "3.0.199": [
+  "Leapmotor-(Mate-)Fahrten zeigen jetzt Ankunftszeit, Dauer, Ladestand bei Start und Ende sowie Start- und Zielort in der Fahrtenliste und den Details.",
+  "Früher abgelegte Fahrten werden bei der nächsten Synchronisierung ergänzt, ohne etwas zu überschreiben, der Hinweis an einer Fahrt nennt die echte Quelle, und Ortsnamen im CSV-Export sind gegen Tabellenformeln geschützt."
+ ],
+ "3.0.198": [
+  "Neue Leapmotor-(Mate-)Anbindung für Besitzer der selbst gehosteten App Leapmotor Mate (experimentell): Ladungen und Fahrten werden automatisch mit Start, Ende, Energie und Ladestand abgelegt, rein lesend und ohne das Auto zu wecken.",
+  "Leapmotor-Fahrten erscheinen jetzt im Fahrtenbuch, Ladungen behalten ihre echten Uhrzeiten, und ein Auto, das Geräte speist, zählt nicht mehr als ladend.",
+  "Kia- und Hyundai-Fahrten enden nicht mehr bei „Unbekannter Ort“, und betroffene Halte werden automatisch repariert; ein falsches Lade-Signal blockiert Updates nicht mehr tagelang.",
+  "Die Software-Versionen der Fahrzeug-Anbindungen sind jetzt nach oben begrenzt, sodass ein Neubau keine unangekündigte, inkompatible Version mehr einzieht."
+ ],
+ "3.0.194": [
+  "Neuer Import für den XPENG-Datenexport nach dem EU Data Act: Dateien hochladen, und die App findet Ladungen und Fahrten, zeigt erst eine Vorschau, vermeidet Doppelte und kann den letzten Import rückgängig machen.",
+  "Der GitHub-Link in den Einstellungen zeigt jetzt den echten Repository-Pfad.",
+  "Hinter den Kulissen: Die Prüfung auf private Namen funktioniert jetzt auch bei einer frischen Kopie des Projekts."
+ ],
+ "3.0.192": [
+  "Home Assistant versteht jetzt die Community-Integration für XPENG: Ladezustand, Kabel und Ladestatus kommen aus der Integration selbst, statt geraten zu werden.",
+  "Datenalter und Positionsalter nutzen die eigenen Zeitstempel der Integration, und ähnlich aussehende Werte wie die mit der letzten Ladung gewonnene Reichweite werden nicht mehr mit der echten Reichweite verwechselt."
+ ],
+ "3.0.191": [
+  "Das App-Image bringt jetzt seine eigene Gesundheitsprüfung mit, sodass auch ein Container, der anders als mit dem mitgelieferten Setup gestartet wurde, einen Gesundheitsstatus zeigt.",
+  "Hinter den Kulissen: Eine interne Prüfung enthält keine persönlichen Angaben mehr; in der App ändert sich nichts."
+ ],
+ "3.0.189": [
+  "Ladungen lassen sich in den Einstellungen als Tabelle (CSV oder XLSX) exportieren, dort bearbeiten und wieder importieren; Zeilen werden über eine feste Nummer je Ladung zugeordnet, neue Zeilen werden angelegt und nur als gelöscht markierte Zeilen entfernt.",
+  "Eine Vorschau zeigt neue, geänderte, unveränderte und ungültige Zeilen, bevor etwas gespeichert wird, die Datenbank wird vorher kopiert, und der letzte Import lässt sich rückgängig machen.",
+  "Zahlenbereiche, Datumsformate und Duplikate werden geprüft, und Zellen, die Tabellenprogramme als Formeln ausführen könnten, werden entschärft. Die Texte gibt es in allen sechs Sprachen."
+ ],
+ "3.0.188": [
+  "Das Ablaufen eines Pleos-Schlüssels wird jetzt 14 Tage vorher in der Fahrzeugliste angekündigt, und ein abgelaufener Schlüssel wird als abgelaufen gemeldet statt als falsche Zugangsdaten.",
+  "Batteriezertifikat für Akkus ohne Gesundheitswert, etwa LFP: eine Kapazitätsschätzung aus gemessenen Wallbox-Ladungen mit ehrlicher Kennzeichnung, statt gar kein Zertifikat.",
+  "Home-Assistant-Autos mit OBD-Stecker erkennen Laden jetzt am Akkustrom und ignorieren unmögliche Kilometerstände; Renault und Dacia behalten ihre Anmeldung zwischen den Abfragen, statt sich jedes Mal neu anzumelden.",
+  "Der dunkle Modus zeigt Ladezeilen und Knöpfe besser lesbar, die Fahrzeugliste passt aufs Handy, ein Tippfehler „1 Tage“ ist korrigiert, Fahrten werden nach dem Zeitstempel des Autos datiert, und die Protokolle sind ruhiger."
+ ],
+ "3.0.182": [
+  "Die App merkt sich jetzt für jedes Fahrzeug, ob die Anmeldung beim Hersteller funktioniert und seit wann.",
+  "Nach einer abgelehnten oder abgelaufenen Anmeldung pausieren die automatischen Versuche (1, 3, 6, 12, dann 24 Stunden), statt bei jedem Durchlauf neu anzufragen. Das spart Anfragen und dein Tageskontingent.",
+  "Neue Zugangsdaten speichern, der Test-Knopf oder ein Neustart beenden die Pause sofort; der manuelle Sync-Knopf wird nie pausiert."
+ ],
+ "3.0.181": [
+  "Hinter den Kulissen: nur interne Verbesserungen; in der App ändert sich nichts."
+ ],
+ "3.0.180": [
+  "Behoben: Ein Fahrzeug, das nach dem Start der App hinzugefügt wurde, wurde erst nach dem nächsten Neustart synchronisiert, und das Dashboard zeigte bis dahin eine Sync-Warnung.",
+  "Die Synchronisierung startet jetzt, sobald du das erste Fahrzeug mit Zugangsdaten und automatischem Sync speichern."
+ ],
+ "3.0.179": [
+  "Neuer Nur-Lese-Zugang für Assistenten und Dashboards: Mit einem eigenen Zugangsschlüssel kann ein Programm Ladestand, Reichweite, Ladezustand und die letzte Ladung abfragen, ohne den vollen Web-Login und ohne Standort-, FIN- oder Kontodaten.",
+  "Jeder Wert nennt nun sein Alter, und ist das Auto nicht erreichbar, werden die zuletzt gespeicherten Werte mit ihrer echten Zeit angezeigt statt gar nichts.",
+  "Die Kia/Hyundai-Anmeldung in Europa nutzt die aktuelle Connector-Version und behebt Anmeldungen, die der Herstellerserver zuvor abgelehnt hatte."
+ ],
+ "3.0.175": [
+  "Batterie-Auslesen per OBD funktioniert jetzt auch bei Autos mit 29-Bit-Adressierung, etwa VW-MEB-Modellen und dem Renault Zoe ZE50, mit gängigen OBD-Adaptern.",
+  "Das Batteriezertifikat wurde komplett geprüft: Werte, die zu viel versprachen, gelten jetzt mit Begründung als nicht plausibel, und einige falsche Werte wurden korrigiert.",
+  "Die Fußzeile des Zertifikats überlappt nicht mehr, und die erste Seite nennt nun die App, die den Bericht erstellt hat."
+ ],
+ "3.0.171": [
+  "Das Batteriezertifikat ist als richtiger Prüfbericht neu aufgebaut: mit Berichtsnummer, einem klaren Hinweis auf Seite 1, dass es kein amtliches Dokument ist, den wichtigsten Ergebnissen zuerst und einem Thema pro Seite.",
+  "Es zeigt jetzt auch, wie viel per AC, DC und PV geladen wurde, und die Bewertungsplaketten und Tabellen sind sauber ausgerichtet.",
+  "Renault und Dacia: Ohne FIN nahm die App das erste Auto des Kontos; ein optionales FIN-Feld stellt jetzt sicher, dass das richtige Auto verwendet wird."
+ ],
+ "3.0.167": [
+  "Kia/Hyundai-OBD: Die Ladezähler der Batterie wurden an der falschen Stelle gelesen und ergaben eine falsche Kapazität; sie werden jetzt richtig gelesen, und gespeicherte Messungen werden automatisch neu ausgewertet.",
+  "Renault und Dacia: Verweigert Renault nur die Batteriedaten, liest die App weiterhin Kilometerstand und Position, und der Verbindungstest nennt, was zu prüfen ist, statt den Grund zu raten.",
+  "Gehört dein Renault-Konto zu einem anderen Land als dem voreingestellten, wird das richtige Land jetzt automatisch versucht."
+ ],
+ "3.0.165": [
+  "Renault und Dacia funktionieren jetzt: Anmeldung und Sync wurden repariert, der E-Mail-Bestätigungscode wird direkt in der App eingegeben, und der Einrichtungsassistent meldet sich in Schritt 3 an und fragt dort nach dem Code.",
+  "Teilt ein Auto seine Daten nicht, sagt der Verbindungstest, warum und was zu tun ist. „Lädt“ bedeutet jetzt wirklich Laden, und das Auto wird auf jedem deiner Konten gefunden.",
+  "Die Regionslisten erscheinen in deiner Sprache, und die Region wird aus der Browsersprache vorausgewählt."
+ ],
+ "3.0.160": [
+  "Die direkte Kia/Hyundai-Anmeldung funktioniert wieder, nachdem der Hersteller seinen Login verschärft hatte, und eine klare Warnung steht jetzt am Passwortfeld, in allen sechs Sprachen.",
+  "Das Batteriezertifikat lässt sich auf Englisch oder in jeder der sechs Sprachen herunterladen, mit einem Knopf „PDF auf Englisch“ auf der OBD-Seite, ohne die App-Sprache zu ändern.",
+  "Der Gesundheitswert des Autos ist ehrlich beschriftet, wo er nur eine relative Zahl ist, der Kapazitätsverlauf hat einen verständlichen Titel, und Grad- und Durchmesserzeichen werden korrekt gedruckt."
+ ],
+ "3.0.158": [
+  "Neu: Entfernungen in Kilometern oder Meilen und viele Währungszeichen, automatisch aus dem Browser übernommen; US-Konten von Kia/Hyundai speichern Meilen nicht mehr als Kilometer.",
+  "Die neue Marke Home Assistant erlaubt jedes Auto, das dort schon bekannt ist, etwa den XPENG G6, dessen Profil ebenfalls korrigiert wurde.",
+  "Kia, Hyundai und Genesis in Europa können die offizielle Schnittstelle des Herstellers nutzen, und die App erklärt die Anmeldesperre jetzt klar und versucht nicht mehr von selbst weiter. Der Datenordner wird außerdem nie still gegen eine leere Datenbank getauscht."
+ ],
+ "3.0.154": [
+  "Die Batterie hat im Zertifikat jetzt eigene Seiten, mit einer Heatmap jeder Zelle und einer Übersicht aller Zellen über alle Messungen, sodass eine schwache Zelle leicht auffällt.",
+  "Der „gemessene“ Gesundheitswert wiederholt nicht mehr bloß die eingestellte Kapazität; solche unzuverlässigen Zählungen werden jetzt abgelehnt, und das Zertifikat nennt den Grund.",
+  "Netto- und Brutto-Kapazität, der Verlauf über die Jahre und die Kapazität aus den eigenen Zählern der Batterie sind verständlicher erklärt."
+ ],
+ "3.0.153": [
+  "Fahrtenbuch-Korrekturen: Ein Aufenthalt kann nicht mehr die Dauer null haben, und ein Aufenthalt, den das Auto längst verlassen hat, wird jetzt sauber beendet.",
+  "GPS-Zeiten mancher Autos waren um ein bis zwei Stunden verschoben; sie werden jetzt korrekt in Ortszeit umgerechnet.",
+  "Einträge, die die alten Fehler im Fahrtenbuch hinterlassen hatten, werden automatisch repariert."
+ ],
+ "3.0.150": [
+  "Ein zweites Elektroauto an derselben Wallbox funktioniert jetzt: Ladungen werden dem richtigen Auto zugeordnet, und eine neue Einstellung je Auto erlaubt die Angabe, dass nur dieses Auto an einer bestimmten Wallbox lädt.",
+  "Eine vom Zähler gemessene Ladung wird nicht mehr fälschlich zur Prüfung markiert.",
+  "Ein Auto, das nie eine GPS-Zeit sendet, verliert seine Fahrten im Fahrtenbuch nicht mehr."
+ ],
+ "3.0.146": [
+  "Fahrten, die im Fahrtenbuch fehlten, werden beim Start automatisch nachgetragen, sodass keine Fahrt verloren geht.",
+  "Das Fahrtenbuch kann nicht mehr an einem Platzhalter-Aufenthalt einfrieren, und bereits festhängende Einträge werden einmalig gelöst.",
+  "Der Schutz, der das Auffrischen der 12-V-Batterie des Autos stoppt, greift jetzt ab 60 % statt 70 %, und die App sagt deutlich, wenn er gilt."
+ ],
+ "3.0.143": [
+  "Updates können jetzt von selbst eintreffen, sobald eine Version veröffentlicht ist, und ein Auto, das gerade lädt, wird bis zum Ende in Ruhe gelassen.",
+  "Eine abgelehnte Anmeldung wird nicht mehr für eine vorübergehende Störung gehalten, sodass die App nicht mehr sinnlos weiterprobiert, und ein 12-V-Wert über 100 % gilt nicht mehr als echte Messung."
+ ],
+ "3.0.141": [
+  "Benachrichtigungen laufen jetzt auch über Telegram, nicht nur über ntfy, mit getrennten Schaltern für Ladungen, Probleme mit der Fahrzeugverbindung und verfügbare Updates.",
+  "Die Einstellungsseite zeigt nur, was deine Installation tatsächlich kann, und Updates lassen sich auf einer einzelnen Installation zurückhalten.",
+  "Eine fehlgeschlagene Update-Suche meldet nicht mehr „aktuell“, und ein Fehler der Einstellungsseite aus der Vorversion ist behoben."
+ ],
+ "3.0.139": [
+  "Die Verbindung zum Hauszähler legt eine Heimladung jetzt selbst an, wenn der Zähler sie gesehen hat und die Fahrzeugseite sie verpasst hat, sofern nachweisbar ist, dass das Auto geladen hat.",
+  "Eine Ladung, die doppelt angeboten wird, bleibt eine Ladung, und eine verworfene Messung bleibt verworfen.",
+  "Vom Zähler angelegte Ladungen bekommen jetzt auch ihren CO2-Wert des Stromnetzes."
+ ],
+ "3.0.135": [
+  "Heimladen: Zwei Wege, eine Ladung zu erkennen, reichen dieselbe Ladung nicht mehr hin und her, und eine halbe Antwort des Zählers gilt nicht mehr als volle Wahrheit.",
+  "Eine Ladung wird nicht mehr in mehrere Messungen zerlegt, und mit einem neuen Knopf lässt sich eine falsch angebotene Messung verwerfen."
+ ],
+ "3.0.134": [
+  "Bericht: Kosten und Verbrauch pro 100 km teilen jetzt Kosten und Strecke über denselben Zeitraum, sodass „Gesamter Zeitraum“ keine absurd hohen Werte mehr liefert.",
+  "Verhältniswerte werden nur über Tage gebildet, für die tatsächlich Streckendaten vorliegen."
+ ],
+ "3.0.132": [
+  "Behoben: Eine Heimladung, die kurz vor einer Abfrage des Hauszählers endete, konnte dauerhaft verloren gehen.",
+  "Solche Ladungen werden jetzt bei der nächsten Abfrage zuverlässig erfasst."
+ ],
+ "3.0.131": [
+  "Heimladungen stimmen jetzt mit dem überein, was der Hauszähler gemessen hat: Eine teils mit Solarstrom geladene Ladung bekommt einen gemischten CO2-Wert statt des vollen Netzwerts, auch für früher angelegte Einträge.",
+  "Eine Ladung an der eigenen Wallbox muss nicht mehr geprüft werden, und auch Haushalte ohne Solaranlage erhalten eine Ladekurve.",
+  "Die Einstellungen verweisen jetzt auf den Shelly Energy Analyzer, den Partner, der misst, was im Haus fließt."
+ ],
+ "3.0.126": [
+  "Eine Container-Installation kann sich jetzt vom Handy aus selbst aktualisieren, ohne Shell und ohne getippte Befehle.",
+  "Behoben: Bei zwei Autos zeigte der Fahrzeugwechsel die Daten des ersten Autos und speicherte sie sogar für das zweite; falsch zugeordnete Messwerte lassen sich jetzt finden und entfernen.",
+  "Das Anmeldeformular fragt nur nach dem, was die gewählte Marke braucht, und die Flottentabelle zeigt, welchen Škoda-Zugang jedes Auto nutzt."
+ ],
+ "3.0.124": [
+  "Škoda: Die offizielle Škoda-Schnittstelle wird jetzt unterstützt, bevor die alte inoffizielle im Oktober 2026 abgeschaltet wird, und der API-Schlüssel lässt sich bei Ablauf ersetzen.",
+  "Neue Fernsteuerung je Fahrzeug zum Zuschalten, standardmäßig aus: Laden und Klima starten und stoppen, bei Kia/Hyundai auch ver- und entriegeln; die Bedienelemente erscheinen nur bei aktivierter Funktion im Dashboard.",
+  "Der Verbindungstest funktioniert jetzt für jede Marke, nicht nur für zwei von zehn, und der Schalter speichert wirklich."
+ ],
+ "3.0.120": [
+  "Die Installation mit Docker ist jetzt ein einziger Befehl, und jede Automarke funktioniert im Container sofort, einschließlich der Updates in der App.",
+  "Behoben: Marken, die im Container nicht erreichbar oder falsch waren (Škoda, Seat, Cupra, Audi, Dacia, Smart, Porsche), und ein Absturz des Batteriezertifikats bei Fahrzeugnamen mit Š.",
+  "Die Festplattenverschlüsselung ist jetzt optional statt Standard, und der Fahrzeug-Assistent zeigt seine Meldungen in deiner Sprache statt auf Deutsch."
+ ],
+ "3.0.117": [
+  "Die CO2-Werte der Ladungen sind zuverlässiger: Sie werden direkt nach einer Ladung ergänzt, ohne dass ein Neustart nötig ist.",
+  "Bei einem Ausfall des Netzdaten-Dienstes erhalten Ladungen einen gekennzeichneten Schätzwert, der durch den echten Wert ersetzt wird, sobald er verfügbar ist, und sie werden nicht mehr abgeschrieben.",
+  "Die Zahl der Ladungen ohne CO2 zählt Ladungen, die bereits eine Zahl zeigen, nicht mehr mit."
+ ],
+ "3.0.113": [
+  "Schnellladungen mit Gleichstrom übernehmen nicht mehr den Ladeverlust des Wechselstromladens, sodass ihre Batterieenergie und Effizienzwerte jetzt stimmen."
+ ],
+ "3.0.112": [
+  "Die Fehler „Datenbank gesperrt“, die das ganze Dashboard lahmlegen konnten, sind behoben, einschließlich zwei weiterer Stellen, die sie auslösen konnten.",
+  "Ein seltener Konflikt beim Nachtragen fehlender Fahrten im Hintergrund ist ebenfalls behoben."
+ ],
+ "3.0.110": [
+  "Behoben: Eine funktionierende Kia/Hyundai-Passwortanmeldung endet nicht mehr in der Meldung „Ungültiger Token“, wenn du Live-Daten aktualisieren.",
+  "Der tägliche Fahrtenabgleich stürzt nicht mehr ab, und das Dashboard zeigt dein Auto und seinen Live-Status schon vor der ersten Ladung."
+ ],
+ "3.0.108": [
+  "Das Container-Abbild läuft jetzt mit einer neueren Python-Version, was den Weg zur Kia/Hyundai-Passwortanmeldung öffnet, die ältere Installationen nicht nutzen konnten.",
+  "Der Kia/Hyundai-Update-Knopf erscheint jetzt, wenn der Connector installiert, aber zu alt ist, zeigt bei einem Fehler den wahren Grund und verweist nicht mehr auf Updates, die sich auf deinem System nicht installieren lassen."
+ ],
+ "3.0.104": [
+  "Kia/Hyundai: Die Anmeldung nur mit E-Mail und Passwort funktioniert wieder.",
+  "Schlägt die Anmeldung fehl, nennt die App jetzt die wahre Ursache (falsche Zugangsdaten oder Sperre durch den Hersteller), ignoriert unsichtbare Leerzeichen in gespeicherten Zugangsdaten und sperrt dich nicht mehr durch wiederholte Versuche aus."
+ ],
+ "3.0.101": [
+  "Klarere Meldung, wenn der Anbieter eine Anmeldung vorübergehend sperrt: Die App erklärt jetzt, was passiert ist und was zu tun ist, statt einen rohen Fehler zu zeigen."
+ ],
+ "3.0.100": [
+  "Ein Kia/Hyundai-Auto anzumelden ist jetzt einfach: Der Login öffnet sich als volle Seite in einem neuen Tab mit großem Knopf „Login öffnen“, und Abbrechen schließt den Browser zuverlässig.",
+  "Ein bereits hinzugefügtes Auto zu verbinden ist keine Sackgasse mehr, und die Berichtsseite stürzt vor der ersten Ladung nicht mehr ab."
+ ],
+ "3.0.94": [
+  "Die Festplattenverschlüsselung ist jetzt optional: Neue Installationen laufen unverschlüsselt, bestehende verschlüsselte Installationen funktionieren unverändert weiter."
+ ],
+ "3.0.93": [
+  "Fehlende CO2-Werte bei Ladungen behoben: Tage ohne CO2 heilen sich jetzt anhand der Ladezeit selbst, und diese Reparatur läuft nach einem Update tatsächlich."
+ ],
+ "3.0.91": [
+  "Neue OBD-Live-Ansicht: Jeder vom Auto gemeldete Sensor erscheint als eigene Anzeige mit Balken und kurzem Verlauf, gruppiert nach Batterie, Leistung, Zellen, Temperatur und mehr.",
+  "Die Batterie-Auswertung ist für Kia/Hyundai jetzt korrekt, mit einem Spannungsdiagramm je Zelle, und OBD-Profile für acht weitere Elektroautos wurden ergänzt.",
+  "Das Batteriezertifikat verbindet zwei unabhängige Gesundheitssignale und wird gar nicht mehr ausgestellt, wenn kein echter Gesundheitswert bestimmt werden kann."
+ ],
+ "3.0.86": [
+  "Das Verbinden eines OBD-Adapters ist deutlich zuverlässiger: Bluetooth-Adapter werden gefunden und verbinden sich automatisch neu, eine kuratierte Adapterliste merkt sich deine Wahl, und eine Live-Anzeige zeigt jeden Schritt der Kopplung.",
+  "Behoben: Batterieabfragen ohne Daten bei einem voll wachen Auto sowie einige Bluetooth-Adapter, die sich verbanden, aber nicht lesbar waren.",
+  "Das Auslesen der XPENG-Batterie funktioniert jetzt mit eigenem Profil und einem Steuergeräte-Scan, und die Meldung „keine Daten“ nennt zuerst die häufigste Ursache: ein schlafendes Auto."
+ ],
+ "3.0.79": [
+  "Das Batteriezertifikat lässt sich jetzt direkt auf der OBD-Seite ansehen, genau so wie es gedruckt wird, mit einem Export-Knopf.",
+  "Ein fremder Markenname wurde vollständig aus der App entfernt, und Änderungsprotokoll und README wurden aufgefrischt und ins Englische übersetzt."
+ ],
+ "3.0.76": [
+  "Neu: Für jedes Fahrzeug lässt sich ein Batteriezustands-Zertifikat als PDF erstellen, praktisch beim Verkauf oder Archivieren; es enthält Note, Gesundheitszustand, Altersvergleich und Nutzung.",
+  "Batteriezellen-Daten lassen sich jetzt mit einem ELM327-OBD-Adapter direkt im Browser auslesen; außerdem kannst du Erstzulassung und Brutto-Batteriekapazität eintragen.",
+  "XPENG wird jetzt als Fahrzeugmarke unterstützt.",
+  "Alle sechs App-Sprachen sind jetzt vollständig übersetzt, und eine Fahrzeugtest-Meldung mit einem störenden Platzhalter ist behoben."
+ ],
+ "3.0.71": [
+  "Kachel „Zusatzkosten“ im Bericht benennt ihre Bestandteile jetzt verständlich (Startgebühr, Strafgebühr) statt mit kryptischen Einzelbuchstaben."
+ ],
+ "3.0.70": [
+  "Das Ladeformular kann den Ladeanbieter jetzt anhand deines GPS-Standorts über Open Charge Map vorschlagen und füllt danach automatisch den Preis aus; eine manuelle Auswahl hat immer Vorrang.",
+  "Ein optionaler, kostenloser Open-Charge-Map-Schlüssel kann in den Einstellungen hinterlegt werden.",
+  "Die App lässt sich außerdem als fertiger Container betreiben."
+ ],
+ "3.0.69": [
+  "Behoben: Die automatische Ladeerkennung konnte die gestrige Ladung nach einer nächtlichen Synchronisierung bei gleichem Ladestand zu einer falschen 20-Stunden-Ladung dehnen. Abgeschlossene Ladevorgänge bleiben jetzt unangetastet."
+ ],
+ "3.0.68": [
+  "Behoben: Eine echte Ladung von 37 auf 87 % wurde nicht erfasst, weil die Fahrzeug-Cloud weiter den alten Ladestand von vor der Fahrt meldete.",
+  "Die App erkennt diesen veralteten Wert jetzt, nimmt den richtigen Startwert und protokolliert, warum eine Ladung übersprungen wurde."
+ ],
+ "3.0.67": [
+  "Die Hintergrund-Synchronisierung für Kia und Hyundai friert nicht mehr stundenlang ein, wenn die Fahrzeug-Cloud nicht mehr antwortet.",
+  "Jede Anfrage hat jetzt ein Zeitlimit, und ein Wächter startet die Synchronisierung automatisch neu, falls sie doch einmal hängt."
+ ],
+ "3.0.66": [
+  "Die PV-Einstellungen fragen jetzt nach Zahlen, die du wirklich kennst: Anlagengröße in kWp und tatsächlicher Jahresertrag in kWh.",
+  "Eine Live-Vorschau zeigt das Ergebnis schon beim Tippen, und bisherige Einstellungen werden automatisch übernommen."
+ ],
+ "3.0.65": [
+  "Die CO2-Werte der Ladungen sind jetzt genauer: Sie werden über die gesamte Ladedauer gemittelt statt nur über die Startstunde, und eine optionale Endstunde kann angegeben werden.",
+  "Alte CO2-Werte werden nicht mehr von der vorherigen Ladung übernommen; fehlende Werte werden später aus echten Netzdaten ergänzt.",
+  "Behoben: Solarladungen zeigten 0 CO2; die gesamte Ladehistorie wird im Hintergrund neu berechnet."
+ ],
+ "3.0.63": [
+  "Das Speichern bearbeiteter Fahrten, deren Endpunkte nur aus der Cloud stammen, funktioniert jetzt wirklich; vorher lud die Seite neu, ohne etwas zu speichern.",
+  "Auf dem iPhone ist die Speichern-Taste des Fahrten-Editors jetzt immer oberhalb der Safari-Adressleiste erreichbar.",
+  "Die Sync-Anzeige wird nachts während der Pause nicht mehr rot, und Skoda füllt das Protokoll während der Fahrt nicht mehr mit harmlosen Fehlern."
+ ],
+ "3.0.59": [
+  "Die Skoda-Hintergrund-Synchronisierung bleibt bei einer hängenden Verbindung nicht mehr stecken; langsame Anfragen laufen jetzt in ein Zeitlimit und die nächste Runde läuft normal weiter.",
+  "Skoda-Nutzer, die die automatische Synchronisierung nie eingeschaltet haben, bekommen sie jetzt einmalig aktiviert, wenn Zugangsdaten vorliegen; Orte und Fahrten erscheinen dann.",
+  "Ältere Skoda-Fahrten enden nicht mehr fälschlich bei „Zuhause“, wenn der nächste bekannte Halt mehr als 12 Stunden später liegt."
+ ],
+ "3.0.56": [
+  "Skoda liefert jetzt Parkpositionen, Fahrtdetails und, wo dein Tarif es erlaubt, Fahrstatistiken; nach jeder Fahrt kommen die Fahrten automatisch ins Fahrtenbuch, ohne das Auto aufzuwecken.",
+  "Frühere Skoda-Ladevorgänge lassen sich importieren, bereits vorhandene werden nicht doppelt angelegt.",
+  "Das Formular „Neue Ladung“ dient jetzt nur noch dem nachträglichen Eintragen, weil die automatische Erkennung laufende Ladungen erfasst.",
+  "Adressen im Fahrtenbuch aktualisieren sich an Ort und Stelle, während sie ermittelt werden."
+ ],
+ "3.0.51": [
+  "Die Wahl eines Ladeanbieters füllt jetzt immer dessen hinterlegten Preis ein, auch beim Bearbeiten einer gespeicherten Ladung aus dem Verlauf oder auf der Bearbeitungsseite.",
+  "Behoben: Eine Erkennung zerlegte eine lange Ladung in viele falsche 10-%-Stücke; solche Dubletten werden jetzt am Ende der nächsten echten Ladung automatisch zusammengeführt."
+ ],
+ "3.0.48": [
+  "Skoda und andere VW-Konzern-Autos: Alltägliche Heimladungen zwischen zwei Synchronisierungen werden jetzt am Anstieg des Ladestands erkannt und zur Prüfung eingetragen.",
+  "Anmeldungen bei Skoda, VW und ähnlichen Marken bleiben jetzt über Neustarts gespeichert, statt jedes Mal die komplette Anmeldung zu wiederholen.",
+  "Der Preis des Ladeanbieters wird jetzt auch eingetragen, wenn das Ladeformular mit bereits gewähltem Anbieter öffnet."
+ ],
+ "3.0.45": [
+  "Das Teilen von Fahrten funktioniert jetzt auch bei sehr kurzen oder null Minuten langen Fahrten: Tippe auf die Karte und lege Ankunfts- und Abfahrtszeit selbst fest, optional auch Kilometer und Ladestand am Stopp.",
+  "Lässt du diese Felder leer, werden die Werte anteilig geschätzt, sodass beide Fahrten sinnvolle Strecken zeigen.",
+  "Der hartnäckige Hinweis „Ladung fortsetzen“ auf der Ladeseite ist entfernt, und der Speichern-Knopf ist ausgegraut, wenn eine Fahrt nicht geteilt werden kann."
+ ],
+ "3.0.41": [
+  "Der festsitzende Hinweis „Ladung fortsetzen“ auf der Ladeseite verschwindet jetzt dauerhaft, auch wenn dein Handy eine alte zwischengespeicherte Seite zeigt.",
+  "Dynamische Seiten werden vom Browser nicht mehr zwischengespeichert, sodass Korrekturen sofort bei dir ankommen.",
+  "Fahrten teilen: Tippen auf die Karte scheitert nicht mehr an einer Zeitzonenverschiebung, und klarere Hinweise erklären, wenn eine Fahrt zu kurz zum Teilen ist."
+ ],
+ "3.0.37": [
+  "Neu im Fahrtenbuch: Eine Fahrt lässt sich in mehrere teilen, indem du irgendwo auf die Routenkarte tippst oder automatisch erkannte Stopps wählst; alle werden auf einmal gespeichert.",
+  "Die Ladeseite öffnet das Fenster für eine neue Ladung nicht mehr von selbst, sondern zeigt den Verlauf; eine verwaiste Sitzung lässt sich per Knopf verwerfen.",
+  "Beim Bearbeiten einer Fahrt kannst du einen Lieblingsort jetzt aus einer Liste wählen, statt ihn zu tippen."
+ ],
+ "3.0.34": [
+  "Auf dem iPhone zoomt die Seite nicht mehr, wenn du in den Bearbeitungsfenstern für Ladung, Fahrt und Wartung in ein Feld tippst.",
+  "Der Preis pro kWh kann jetzt mit vier Nachkommastellen eingegeben werden, sodass automatisch erkannte Preise ohne Runden gespeichert werden.",
+  "Behoben: Eine Ladung wurde verpasst, wenn die Fahrzeug-Cloud am Ladeende kurz den alten Ladestand meldete; die ganze Ladung ging verloren."
+ ],
+ "3.0.31": [
+  "Ladungen und Wartungseinträge funktionieren jetzt wie das Fahrtenbuch: Klicke auf eine Zeile, um sie in einem Fenster zu bearbeiten, mit Knopf zum Hinzufügen und einem Löschen-Knopf darin.",
+  "Auf dem Handy zeigt die Ladeliste Verluste und CO2 in einer kompakten Zeile unter jedem Eintrag, und das Bearbeitungsfenster hält die Speichern-Taste sichtbar, ohne seitlich zu rutschen.",
+  "Zwei Fehler, die die Ladeseite und Zeilenklicks lahmlegten, sind behoben, und der Menüeintrag heißt jetzt einfach „Ladung“."
+ ],
+ "3.0.23": [
+  "Das Formular für eine neue Ladung füllt Ort, Anbieter und Preis jetzt aus dem GPS des Autos vor, wenn es an einem bekannten Ort steht; alles bleibt editierbar.",
+  "Das automatische Beenden einer manuell gestarteten Ladung funktioniert wieder und reagiert nach etwa einer Minute; eine einzelne Ladung kann außerdem nicht mehr größer sein als Akkugröße plus Ladeverluste, was Tippfehler abfängt.",
+  "Der Fahrten-Editor ist auf dem Handy übersichtlicher, jeder Endpunkt zeigt nur seine eigenen Zeiten, und die Karte zeigt immer beide Endpunkte."
+ ],
+ "3.0.19": [
+  "Die automatische Ladeerkennung legt jetzt eine Ladung pro Vorgang an statt mehrerer Teilstücke, wenn die Fahrzeug-Cloud kurz „lädt nicht“ meldet.",
+  "Der Ladeverlust wird über die gesamte Ladung neu berechnet und zeigt dadurch keine unrealistisch niedrigen Werte mehr."
+ ],
+ "3.0.18": [
+  "Vergessene Ladungen werden jetzt automatisch erkannt und rot markiert in den Verlauf eingetragen, damit du sie prüfen und bestätigen kannst.",
+  "Ein Druck auf Stopp speichert eine laufende Ladung jetzt sofort, sodass keine Ladung mehr verloren geht, wenn du das Speichern vergisst."
+ ],
+ "3.0.16": [
+  "Der Ladeverlust wird jetzt zuverlässig aus dem typischen Wirkungsgrad deines Autos berechnet, und der Live-Zähler zeigt die Energie aus der Steckdose inklusive Verlust.",
+  "Behoben: doppelte Einträge durch mehrfaches Tippen auf Stopp, ein scheinbar toter Stopp-Knopf bei niedriger 12-V-Batterie und fehlende CO2-Werte.",
+  "Die Anbieterliste zeigt jetzt Zuhause und Arbeit zuerst und blendet Anbieter ohne Preis aus."
+ ],
+ "3.0.14": [
+  "Zum Schutz der 12-V-Batterie des Autos pausieren automatische Live-Abfragen jetzt unter 70 %; das Dashboard zeigt einen Hinweis und fragt nach, bevor du ein Live-Update erzwingst.",
+  "Das 12-V-Diagramm zeigt jetzt eine gestrichelte Linie bei der 70-%-Schwelle.",
+  "Behoben: Der Ladeverlust wurde auf null gesetzt, wenn du die echten kWh eingetippt und danach den Ladestand geändert hast; die Anbieterliste passt außerdem ohne seitliches Scrollen auf Handys."
+ ],
+ "3.0.11": [
+  "Behoben: Ein schwerwiegender Fehler weckte ein geparktes Auto nachts alle 10 Minuten auf, was die 12-V-Batterie entladen konnte; jetzt wird nach einer erfolgreichen Abfrage richtig gewartet."
+ ],
+ "3.0.10": [
+  "Das Fahrtenbuch füllt jetzt Lücken: Fahrten, die der Abgleich verpasst hat, werden aus den Fahrtdaten des Autos ergänzt, und Rekuperation und Akkuverbrauch dieser Strecken werden sinnvoll geschätzt und mit einem Sternchen markiert.",
+  "Ein neues Statussymbol im Dashboard zeigt, ob die Hintergrund-Synchronisierung gesund ist, und ein Wächter verhindert, dass eine hängende Cloud-Anfrage sie tagelang einfriert.",
+  "Zuhause und Arbeit erscheinen jetzt immer in der Sprache der App."
+ ],
+ "3.0.4": [
+  "Neu in den Einstellungen: Du kannst die Verschlüsselungs-Passphrase deines Datenträgers jederzeit ändern und optional automatisch beim Start entsperren lassen, sodass nach einem Neustart keine Passwortabfrage nötig ist (mit deutlichem Hinweis auf die Sicherheitsabwägung).",
+  "Nach längerer Offline-Zeit werden fehlende Fahrten jetzt bis zu 30 Tage nachgeholt statt nur 3.",
+  "Die Fernzugriffs-Verbindung erholt sich nach einem Neustart schneller."
+ ],
+ "3.0.0": [
+  "Großes Release: Die App unterstützt jetzt beliebig viele Fahrzeuge, jedes mit eigenem Verlauf, eigener Synchronisierung und eigenen Einstellungen; eine Fahrzeugauswahl im Menü wechselt zwischen einzelnen Autos und der ganzen Flotte.",
+  "In den Einstellungen kannst du Fahrzeuge hinzufügen, bearbeiten, archivieren und löschen, und die Gesamtwerte eines verkauften Autos bleiben sichtbar. Bisherige Einzelfahrzeug-Daten werden automatisch übernommen, vor dem Update wird eine Sicherung empfohlen.",
+  "Das Installieren einer neuen Fahrzeugmarke startet die App jetzt sauber neu, statt die Synchronisierung kaputt zu lassen, und eine Änderung des Solarpreises aktualisiert nun bestehende Solarladungen.",
+  "Nutzer von Spanisch, Französisch, Italienisch und Niederländisch sehen alle neuen Texte jetzt in ihrer Sprache statt auf Deutsch."
+ ],
+ "2.28.65": [
+  "Jedes Diagramm im Bericht lässt sich jetzt per Klick im Vollbild öffnen, wie auf dem Dashboard.",
+  "Das Preisdiagramm zeigt jetzt auch kostenlose Solarladungen als Null-Euro-Punkte, nach Ladeart eingefärbt, sodass es nicht mehr so wirkt, als hättest du alles bezahlt."
+ ],
+ "2.28.62": [
+  "Der Berichts-Tab wurde stark überarbeitet: Leere Diagramme werden ausgeblendet, alle Diagrammkarten sind gleich groß, und neue Statistiken zeigen Ladeverlust, Zusatzkosten, Rekuperation, Aktivität und die günstigste Ladung.",
+  "Du kannst für eine Ladung jetzt Startgebühren und Blockiergebühren eintragen, die in deine Gesamtkosten einfließen.",
+  "Rekuperationswerte sind verlässlicher und fallen auf eine mit Sternchen markierte Schätzung zurück, und das Dashboard-Feld folgt jetzt dem Fahrtenbuch.",
+  "Zwischenspeichern während einer Ladung verliert keine Felder mehr, der Verlauf-Tab ist unter die Ladeseite gewandert, und der Ladestand aktualisiert sich während des Ladens live."
+ ],
+ "2.28.55": [
+  "Behoben: Auf der Ladeseite waren nach dem Ladeende Start und Stopp beide ausgegraut; Start erlaubt jetzt, den beendeten Eintrag zu verwerfen und neu zu beginnen."
+ ],
+ "2.28.54": [
+  "Fahrtenbuch: Die Ladestände am Anfang und Ende einer Fahrt passen jetzt zum Verbrauch der Fahrt, und Hyundai-Ziele sind nicht mehr um einen Halt verschoben.",
+  "Auf dem Handy hat der Fahrten-Editor eine stets erreichbare Speichern-Taste und größere Knöpfe, um Start und Ziel auf der Karte zu wählen.",
+  "Speichern während einer laufenden Ladung lässt sie weiterlaufen, und Start versucht es bis zu 20 Minuten lang erneut, wenn das Auto nicht erreichbar ist.",
+  "Das Ringdiagramm der Ladearten im Bericht zeigt Beschriftung und kWh direkt auf den Segmenten."
+ ],
+ "2.28.49": [
+  "Hyundai-Fahrtenbuch: Viele falsche oder verschobene Orte sind behoben, etwa unmögliche Fahrten von Zuhause nach Zuhause. Wo die Fahrzeug-Cloud keine verlässliche Position liefert, erscheint der Ort jetzt als unbekannt statt als falsche Vermutung.",
+  "Lange geparkte Orte behalten ihre Bezeichnung, wenn sich das Auto nachweislich nicht bewegt hat, sodass ein geparktes Auto nicht mehr zum unbekannten Startort wird."
+ ],
+ "2.28.42": [
+  "Behoben: Skoda-, VW-, SEAT-, Cupra- und Audi-Fahrzeuge wurden immer als „lädt“ angezeigt, auch wenn sie geparkt waren.",
+  "Das Dashboard blendet Kacheln aus, die eine Fahrzeugmarke nicht liefert, statt dauerhaft Striche zu zeigen.",
+  "Verlauf: Du kannst die Zeilen pro Seite wählen (50, 100, 200 oder alle), die Seitenwahl behält deine Filter, und mehrere Ladungen lassen sich ankreuzen, um ihre Art auf einmal zu ändern.",
+  "Auf dem iPhone öffnet der CSV-Import-Knopf jetzt die Dateiauswahl, und Export-Knöpfe sind ausgeblendet, solange es nichts zu exportieren gibt."
+ ],
+ "2.28.36": [
+  "Hyundai-Fahrten werden zuverlässiger erfasst: Hinkt die Fahrzeugposition hinterher, zeigt das Fahrtenbuch einen unbekannten Halt und trägt den echten Ort ein, sobald eine frische Position vorliegt.",
+  "Fahrten ohne passenden Halt ermitteln Start und Ziel nun aus den umliegenden Stopps, sodass Zuhause nach Zuhause statt unbekannt nach unbekannt steht; fehlende Positionen werden nachträglich ergänzt.",
+  "Das Öffnen des Fahrtenbuchs weckt das Auto nicht mehr auf, das schont die 12-V-Batterie.",
+  "Abfahrtszeiten und der Ladestand bei der Abfahrt sind genauer, und unbekannte Orte erscheinen nicht mehr als Markierung auf der Karte oder in Exporten."
+ ],
+ "2.28.29": [
+  "Updates werden nicht mehr installiert, während das Auto lädt, damit das Ladeende nicht verpasst wird; mit einem Tipp lässt sich trotzdem installieren, und auch Updates von der Kommandozeile sind geschützt.",
+  "Die Anbindung von Skoda, VW, Seat, Cupra und Audi funktioniert wieder, nachdem eine Bibliotheksänderung einen Fehlerbalken in den Einstellungen ausgelöst hatte; das endlose Verbindungsrauschen im Live-Log ist weg.",
+  "Hyundai- und Kia-Fahrten sind genauer: keine Phantomfahrten mehr durch veraltete Positionen, keine 14-Stunden-Fahrten durch späte Ankünfte, korrekter Ladestand bei der Abfahrt, und die Rekuperation zeigt nicht mehr 0,00 kWh.",
+  "Fahrten werden jetzt schon Minuten nach der Fahrt an die Daten des Autos angeglichen statt erst über Nacht, und das Live-Log hebt Aktionen hervor, die das Auto aufwecken."
+ ],
+ "2.28.21": [
+  "Adressen im Fahrtenbuch sind jetzt kurz und gut lesbar (Geschäft oder Straße, Postleitzahl, Ort) statt langer Adresszeilen, und ältere Einträge werden langsam im Hintergrund umgestellt, ohne den Adressdienst zu überlasten.",
+  "Ankunftszeiten werden mit den Fahrtdaten des Autos korrigiert, sodass die Fahrdauer nicht mehr einige Minuten zu lang ist.",
+  "Phantomfahrten mit 0 km und ohne Fahrtdaten werden ausgeblendet, und Fahrtdetails werden nicht mehr auf eine Nachbarfahrt übertragen.",
+  "Die Fahrtentabelle passt wieder auf schmale Handys wie das iPhone 17 Air, weil die überflüssige Bearbeiten-Spalte entfernt wurde."
+ ],
+ "2.28.14": [
+  "Der Verbrauch im Fahrtenbuch stimmt jetzt: Start- und End-Ladestand ignorieren veraltete Werte, sodass Fahrten nicht mehr 0 % Verbrauch zeigen, auch wenn das Auto zwischendurch geladen wurde.",
+  "Abfahrtszeiten werden anhand der Fahrtaufzeichnungen des Autos korrigiert, damit ein zu Hause schlafendes Auto nicht mehr scheinbar ein bis zwei Tage zu früh losgefahren ist.",
+  "Veraltete zwischengespeicherte Positionen von Hyundai werden herausgefiltert, wodurch viele Phantom-Halte und 0-km-Fahrten verschwinden.",
+  "Der Abgleich mit den Fahrtdaten des Autos läuft jetzt jede Nacht um 03:00 Uhr und nach jedem Abruf, für Kia und Hyundai."
+ ],
+ "2.28.8": [
+  "Die Batteriegesundheit zeigt keinen erfundenen Wert wie 125 % mehr: Die falsche Schätzung ist entfernt, stattdessen erscheint der letzte bekannte echte Wert oder ein Strich, falls es keinen gibt.",
+  "Nach einem Update zeigt das Dashboard nicht mehr alte Batteriedaten oder den Update-Hinweis an.",
+  "Ein neuer Knopf in der Gefahrenzone der Einstellungen setzt die gesamte Installation auf einen frischen Zustand zurück, geschützt durch Passwort, getippte Bestätigung und eine automatische Sicherungskopie."
+ ],
+ "2.28.4": [
+  "Die Fahrtbearbeitung zeigt jetzt den richtigen Ladestand und die richtige Strecke bei der Abfahrt, und Abfahrts- und Ankunftszeit unterscheiden sich, sodass die Fahrdauer nicht mehr 0 Minuten beträgt.",
+  "Der Fahrteneditor hat klarere Beschriftungen für Fahrtbeginn und Fahrtende sowie einen Hinweis auf das Zeitfenster während der Fahrt, in dem das Auto keine Daten gesendet hat.",
+  "Setzt sich das Auto in Bewegung, wird ein frischer Messwert angefordert, damit die Ankunftsdaten aktuell sind; nach dem Update repariert einmaliges Nachbauen des Fahrtenbuchs aus der Historie ältere Fahrten."
+ ],
+ "2.28.2": [
+  "Die Batteriegesundheit von Hyundai- und Kia-Modellen auf der 800-V-Plattform lässt sich jetzt mit einer Basis in den Einstellungen anpassen, sodass ein Wert um 125 % realistisch bei 100 % liegt und der Verlauf den echten Verschleiß zeigt.",
+  "Neuer Ein-Befehl-Installer für frische Linux-Rechner; er wählt automatisch einen freien Port, falls der Standard belegt ist, und zeigt den Download-Fortschritt, statt zu hängen.",
+  "Die neuen Texte zur Batterie-Basis sind jetzt auch auf Spanisch, Französisch, Italienisch und Niederländisch übersetzt."
+ ],
+ "2.26.0": [
+  "Das Fahrtenbuch basiert wieder auf den erfassten Halten des Autos, sodass jede Fahrt eine echte Adresse hat; Fahrten vom Fahrzeug-Server dienen nur als Ersatz und für Zusatzdetails wie Geschwindigkeiten.",
+  "Der Batterieverbrauch je Fahrt wird jetzt richtig berechnet und fällt nicht mehr auf 0 %, wenn am Startort geladen wurde.",
+  "Das automatische Abrufen von Fahrtdaten im Hintergrund wurde abgeschaltet, um API-Aufrufe zu sparen; der manuelle Lade-Knopf funktioniert weiterhin."
+ ],
+ "2.25.3": [
+  "Neue interaktive Berichtsseite mit Zeitraumwahl (heute bis gesamter Zeitraum oder eigener Bereich), vier Kennzahlen, drei Highlight-Karten und zwölf bunten Diagrammen; der PDF-Export bleibt erhalten.",
+  "Namen für Ladeanbieter wie Zuhause, Arbeit und Sonstiges, Fehlermeldungen, Wartungshinweise und Berichtsbeschriftungen richten sich jetzt nach der App-Sprache und erscheinen nicht mehr auf Deutsch.",
+  "In den Einstellungen erscheint eine Warnung, wenn das Smart-Sync-Fenster verkleinert wird, mit dem Hinweis, dass Fahrtadressen fehlen können, und einem Knopf, der die Standardwerte mit einem Klick wiederherstellt."
+ ],
+ "2.24.3": [
+  "Das Fahrtenbuch kann Fahrten jetzt direkt vom Kia- oder Hyundai-Server laden, wie es die offizielle App tut, ohne das Auto aufzuwecken oder die 12-V-Batterie zu belasten; ein Knopf lädt die letzten 30 Tage.",
+  "Fahrten ohne bekannten Halt zeigen jetzt eindeutig Ort unbekannt an, statt endlos Adresse wird ermittelt anzuzeigen.",
+  "Aufeinanderfolgende Fahrten werden den richtigen Halten zugeordnet, und ein Absturz beim 30-Tage-Laden am ersten Tag ist behoben."
+ ],
+ "2.23.2": [
+  "Die Einstellungsseite hat auf großen Bildschirmen ein Seitenmenü und auf Handys eine wischbare Tab-Leiste, merkt sich nach dem Speichern den Bereich, in dem du warst, und färbt jeden zweiten Bereich leicht ein.",
+  "Menü-Korrekturen: Einträge für ausgeblendete Bereiche springen nicht mehr an die falsche Stelle, und der hervorgehobene Eintrag passt jetzt zum angeklickten Bereich.",
+  "Alle übrigen Diagramme im Dashboard lassen sich jetzt mit einem Klick auf Vollbild vergrößern."
+ ],
+ "2.22.2": [
+  "Behoben: Favoriten wurden in den Einstellungen nicht angezeigt und der Hinzufügen-Knopf tat nichts, wenn die App über das private Netzwerk geöffnet wurde.",
+  "Auf Handys ist die Anbieterauswahl jetzt ein echtes Dropdown, mit Freitext-Option für eigene Anbieter.",
+  "Der Fahrteneditor ändert jetzt jedes Feld beider Halte (Zeiten, Kilometerstand, Ladestand, Adresse, Position) mit verschiebbarer Karte, und Favoriten lassen sich umbenennen und verschieben."
+ ],
+ "2.21.0": [
+  "Ein Fehler im Dashboard wurde behoben, der Nutzer aussperrte, wenn bei einer Ladung kein Preis eingetragen war.",
+  "Das Ladeformular hat einen Abbrechen-Knopf, und Mein Standort nutzt jetzt die zuletzt gemeldete Position des Autos statt die des Handys.",
+  "Die Einstellungen enthalten jetzt eine Preistabelle je Anbieter, und der Preis wird beim Erfassen einer Ladung automatisch eingetragen.",
+  "Halte von Fahrten lassen sich nachträglich bearbeiten, mit zusätzlicher Bestätigung bei Einträgen, die älter als 7 Tage sind, und die Einstellungen zu den Orten sind übersichtlicher."
+ ],
+ "2.20.3": [
+  "Jedes Diagramm im Fahrzeugverlauf des Dashboards hat jetzt einen eigenen Rahmen, und ein Klick öffnet es in einer großen Vollbildansicht.",
+  "Eine neue Zeitraum-Auswahl bietet 24 Stunden, 7 Tage, 30 Tage, 90 Tage, 1 Jahr oder alles und merkt sich deine Wahl; Standard sind jetzt 30 Tage.",
+  "Die Standortkarte erscheint jetzt auch, wenn die neuesten Daten keine GPS-Position enthalten, und zeigt dann die zuletzt bekannte Position.",
+  "Behebt einen Fehler, durch den mehrere Diagramme und die Karte gleichzeitig verschwanden."
+ ],
+ "2.20.0": [
+  "Wenn ein Update die App kaputt macht, kehrt sie jetzt automatisch zur vorherigen Version zurück, und deine Daten bleiben unberührt.",
+  "Vor jedem Update wird eine Sicherung der alten Dateien angelegt.",
+  "Das Dashboard zeigt ein Banner, wenn eine neue Version verfügbar ist, und einen einmaligen Hinweis nach einem automatischen Zurücksetzen; das erste führt direkt zum Update-Bereich in den Einstellungen."
+ ],
+ "2.19.2": [
+  "Der CSV-Import ist deutlich sicherer: Spalten werden an ihren Überschriften erkannt, Trennzeichen und Datumsformat automatisch erkannt, und vorhandene Einträge werden standardmäßig nicht mehr überschrieben.",
+  "Eine neue Vorschau zeigt, was importiert wird, und lässt dich die Spaltenzuordnung korrigieren; ein vollständiges Ersetzen legt zuvor eine Sicherung an.",
+  "Die Bearbeiten-Seite zeigt jetzt alle Felder inklusive Standort mit Kartenauswahl, jede Ladung kann den Betreiber der Ladestation speichern, und der CSV-Export ist vollständig.",
+  "Eine neue Rohdaten-Ansicht zeigt alles, was dein Fahrzeug meldet, und ein Absturz bei der Fahrzeug-Synchronisation wurde behoben."
+ ],
+ "2.18.3": [
+  "Der Abruf des Kia- und Hyundai-Anmelde-Tokens ist zuverlässiger: Du kannst die Anmelde-Adresse von Hand einfügen, mit einer klaren Anleitung in drei Schritten und anklickbaren Links.",
+  "Wenn du das Browserfenster während des Abrufs schließt, erscheint jetzt eine freundliche Meldung statt eines langen Fehlertexts.",
+  "Behoben wurden eine lange Wartezeit bei Hyundai, obwohl die Anmeldung schon geklappt hatte, sowie ein defekter Link in der manuellen Anleitung."
+ ],
+ "2.17.7": [
+  "Der Hyundai-Token-Abruf wurde Schritt für Schritt überarbeitet, bis er korrekt durchläuft: Er folgt jetzt den richtigen Anmeldeschritten und Adressen und bleibt nicht mehr hängen.",
+  "Fehlermeldungen sind jetzt verständlich, leere Meldungen gibt es nicht mehr.",
+  "Bei VW, Skoda, Seat, Cupra und Audi zeigt die App jetzt den wahren Grund samt Bestätigungslink an, wenn der Hersteller eine neue Zustimmung verlangt, statt einer allgemeinen Falsches-Passwort-Meldung; ein Verbindungsfehler nach einem Bibliotheks-Update wurde ebenfalls behoben."
+ ],
+ "2.17.0": [
+  "Der Knopf zum Token-Abruf funktioniert jetzt auch für Hyundai in Europa, das eine ganz andere Anmeldung als Kia nutzt.",
+  "Dabei wurden die Anmeldeoptionen pro Marke getrennt; die Kia-Anmeldung bleibt unverändert."
+ ],
+ "2.16.1": [
+  "Neue Einstellungskarte für Sicherheitsupdates des Betriebssystems: Du siehst, wie viele verfügbar sind, installierst sie im Browser und startest bei Bedarf neu.",
+  "Auf diesem Weg lassen sich nur Sicherheitspatches installieren, sodass ein Web-Login nicht missbraucht werden kann, um beliebige Software einzuspielen.",
+  "Eine Korrektur verhindert, dass die Statusanzeige beim Laden hängen bleibt."
+ ],
+ "2.15.2": [
+  "Neue Push-Benachrichtigung nach einem Neustart deiner virtuellen Maschine, damit du weißt, wann die verschlüsselten Daten wieder entsperrt werden müssen.",
+  "Du richtest sie in der neuen Karte Benachrichtigungen mit der kostenlosen ntfy-App ein, ganz ohne Konto.",
+  "Der Speichern-Knopf dieser Karte, der in Safari nichts tat oder die Seite neu lud, wurde repariert."
+ ],
+ "2.14.0": [
+  "Der Einrichtungs-Assistent verlangt beim ersten Start jetzt, einen Web-Benutzernamen und ein Passwort anzulegen, statt das Systempasswort zu ändern.",
+  "Neue Karte für Sicherung und Wiederherstellung: Lade alle deine Daten als eine Datei herunter und spiele sie später wieder ein, wobei vor dem Überschreiben eine Sicherheitskopie entsteht.",
+  "Nach einem Import gilt der in der Sicherung gespeicherte Web-Login."
+ ],
+ "2.9.0": [
+  "Eine neue, optionale Anmeldeseite schützt die App mit Benutzername und Passwort; sie ist standardmäßig aus, sodass sich für bestehende Installationen nichts ändert, und Sitzungen halten 30 Tage.",
+  "Der Einrichtungs-Assistent, die Anmeldeseite und die Einstellungen zum Zugriffsschutz sind jetzt in alle sechs Sprachen übersetzt.",
+  "Die HTTPS-Karte wird ausgeblendet, wenn du über ein bereits verschlüsseltes privates Netzwerk verbunden bist, und das Diagramm zur Batteriegesundheit zeigt eine gestrichelte Durchschnittslinie."
+ ],
+ "2.7.4": [
+  "Ein Einrichtungs-Assistent führt dich beim ersten Start einer neuen virtuellen Maschine durch den Austausch des vorläufigen Passworts der Festplattenverschlüsselung, sodass keine Kommandozeile nötig ist.",
+  "Er hat einen zweiten Schritt bekommen und macht nach einem Neuladen der Seite dort weiter, wo du aufgehört hast.",
+  "Korrekturen: Der Assistent findet das verschlüsselte Laufwerk jetzt ohne Sonderrechte, leitet den Browser immer zur richtigen Seite und läuft nur unter Linux."
+ ],
+ "2.6.0": [
+  "Der Update-Knopf in der App wurde auf Linux-Systemen repariert, auf denen die App als Dienst läuft: Ein Klick darauf ließ dich bisher bei der alten Version.",
+  "Updates werden jetzt zuverlässig eingespielt, und die App startet mit der neuen Version neu."
+ ],
+ "2.5.9": [
+  "Der Token-Abruf für Kia und Hyundai funktioniert jetzt auch auf Servern ohne Bildschirm: Browserabstürze wurden behoben, und der passende Browser-Treiber wird automatisch gewählt."
+ ],
+ "2.5.8": [
+  "Die Rekuperations-Spalte im Fahrtenbuch war immer leer; sie zeigt jetzt die zurückgewonnene Energie jeder Fahrt."
+ ],
+ "2.5.7": [
+  "Die Rekuperation wird jetzt richtig gedeutet: Die Werte aus der Kia- und Hyundai-Anbindung waren um den Faktor 10 zu hoch und sind samt deiner alten Daten korrigiert.",
+  "Die App misst deine echte Rekuperationsrate aus den letzten 90 Tagen, zeigt eine neue Karte Gemessene Rekuperation (heute, Woche, Monat, Jahr, gesamt) und ergänzt eine Rekuperationsspalte je Fahrt und im PDF.",
+  "Die Gesamtsumme verbindet die Schätzung für frühere Kilometer mit gemessenen Werten ab jetzt, sodass dein Verlauf erhalten bleibt.",
+  "Lade- und Rekuperationszyklen werden als ganze Zahlen angezeigt."
+ ],
+ "2.5.3": [
+  "Eine neue Seite Protokoll zeigt live, was die App gerade macht, mit Filtern, farblich markierten Stufen und Download.",
+  "Das Fahrtenbuch zeigt jetzt ehrliche Zahlen: Erfundene Fahrtdauer und Geschwindigkeit wurden entfernt, es bleiben nur Kilometer und verbrauchter Ladestand, und jeder unbekannte Ort wird automatisch zu einer Straßenadresse.",
+  "Die Smart-Synchronisation läuft jetzt standardmäßig alle 10 Minuten zwischen 06:00 und 22:00 Uhr (einstellbar) und schont nachts das Tageslimit und die 12-V-Batterie des Autos.",
+  "Kleine Verbesserungen für Windows und Linux, und Updates erhalten die Startskripte ausführbar."
+ ],
+ "2.4.3": [
+  "Das Fahrtenbuch funktioniert jetzt auch mit spärlichen Daten: Parkereignisse werden zuverlässig angelegt, lassen sich aus dem Verlauf neu aufbauen, und ein neuer Smart-Modus holt Live-Daten nur, wenn die GPS-Position veraltet ist.",
+  "Die Fahrtenseite öffnet fast sofort statt nach 5 bis 10 Sekunden, zeigt, wie alt die GPS-Daten sind, und hat einen Knopf zum Synchronisieren auf Abruf.",
+  "Ein Hinweis in den Einstellungen erklärt, wann der gewählte Synchronisationsmodus kein GPS liefern kann."
+ ],
+ "2.4.1": [
+  "Neue HTTPS-Unterstützung mit einem selbst erzeugten oder eigenen Zertifikat sowie ein Zertifikat-Download fürs Handy.",
+  "Ein neuer Knopf App neu starten in den Einstellungen erspart den manuellen Neustart nach einer HTTPS-Änderung.",
+  "Ladungen können jetzt den Standort der Ladestation speichern: Name, Kartenkoordinaten, Knöpfe für Mein Standort, Zuhause und Arbeit sowie automatische Adresssuche.",
+  "Eine Funktionsübersicht je Automarke zeigt, welche Daten jede Marke unterstützt, und die Tesla-Anbindung liefert mehr Details wie Reifendruck und Klima."
+ ],
+ "2.3.4": [
+  "Das Update in der App startet jetzt zuverlässig neu: Die eigentliche Ursache (eine übrig gebliebene Entwickler-Einstellung) ist behoben, der neue Prozess übersteht das Schließen des Terminals, und der Neustart dauert etwa 3 statt 15 Sekunden.",
+  "Fehlgeschlagene Neustarts werden jetzt protokolliert, sodass sich Probleme nachverfolgen lassen.",
+  "Das Festlegen von Lieblingsorten auf der Karte funktioniert jetzt, mit Fadenkreuz-Cursor und deutlicher Bestätigung."
+ ],
+ "2.3.0": [
+  "Neues Fahrtenbuch: Parkereignisse werden automatisch erkannt, Orte als Zuhause, Arbeit oder Favorit eingeordnet, und eine Fahrtenseite zeigt Karte, Kennzahlen und Tabelle; Export als CSV oder GPX.",
+  "Neues Wartungs-Logbuch für Inspektionen, Reifen und mehr, mit Erinnerungen nach Datum oder Kilometern.",
+  "Neue Extras im Dashboard: eine realistische Reichweitenschätzung mit Temperatureinfluss, ein Wetterdiagramm, das zeigt, warum der Winter teurer ist, Highlights wie die günstigste Ladung, ein Gedächtnis für deine Ladestationen und eine Erinnerung an die jährliche THG-Quote.",
+  "Beide neuen Bereiche stehen im PDF-Bericht, und alle Texte gibt es in sechs Sprachen."
+ ],
+ "2.2.0": [
+  "Der Update-Knopf in den Einstellungen installiert die neue Version jetzt wirklich, behält deine Daten und lädt die Seite neu, sobald die App wieder da ist.",
+  "Die Update-Prüfung vergleicht Versionsnummern jetzt richtig, sodass nie eine ältere Version als Update angeboten wird.",
+  "Die App zeichnet jetzt den Verlauf deines Fahrzeugs auf: Ladestand, Reichweite, Kilometerstand, 12-V-Batterie, Batteriegesundheit, Rekuperation, Verbrauch und Standort, dargestellt als sieben kleine Diagramme und eine Standortkarte im Dashboard und im PDF."
+ ],
+ "2.0.0": [
+  "Die App gibt es jetzt auf Deutsch, Englisch, Französisch, Spanisch, Italienisch und Niederländisch, umschaltbar in den Einstellungen.",
+  "Weitere Automarken lassen sich anbinden: Tesla, Renault, Dacia, Polestar, MG, Smart und Porsche, installierbar in den Einstellungen ohne Terminal.",
+  "Neuer Schalter für dunklen und hellen Modus, lokale Zeiten statt UTC und eine einladendere Projektseite."
+ ],
+ "1.8.4": [
+  "Das Fahrzeug-Widget im Dashboard lädt beim Öffnen der Seite jetzt frische Daten und zeigt eine neue Kachel für die Batteriegesundheit (SoH).",
+  "Bei Fahrzeugen, die die Batteriegesundheit nicht melden, schätzt die App sie jetzt aus der bisher verbrauchten Energie.",
+  "Rekuperationswerte von Kia verwenden jetzt die richtige Einheit und passen zu dem, was man im Dashboard erwartet.",
+  "Die Übersichtsseite des PDF-Berichts hat ein sauberes Tabellenlayout, und ein experimenteller Anmelde-Assistent wurde zugunsten der bewährten Browser-Methode zurückgenommen."
+ ],
+ "1.8.0": [
+  "Ein neuer Report-Button in der Navigation erstellt ein mehrseitiges PDF mit deinen Ladedaten.",
+  "Es enthält Kennzahlen wie Kosten, kWh, CO2, Ersparnis, Verbrauch und Rekuperation sowie zehn bunte Diagramme und detaillierte Tabellen.",
+  "Der Dateiname wird automatisch aus Automodell und Datum gebildet."
+ ],
+ "1.7.0": [
+  "Du kannst jetzt direkt in der App einen Ladevorgang starten und beenden: Zeit, Ladestand und Kilometerstand kommen aus dem Auto, und ein Live-Timer schätzt die geladene Energie.",
+  "Während des Ladens prüft die App alle 10 Minuten und stoppt von selbst, sobald das Ladelimit erreicht ist; der Vorgang übersteht ein Neuladen der Seite.",
+  "Das CO2 einer Ladung wird jetzt aus den tatsächlichen Ladestunden berechnet, und ein Tageszähler hält dich unter dem Kia-Limit von 200 Abfragen.",
+  "Das Dashboard bietet Aktualisieren-Knöpfe für Zwischenspeicher und Live, behält die letzten bekannten Werte, wenn das Auto nichts liefert, und der Token-Abruf funktioniert jetzt auch für Hyundai."
+ ],
+ "1.5.5": [
+  "Du kannst dein Auto mit der App verbinden, um Ladestand, Kilometerstand und Ladestatus automatisch abzurufen; unterstützt werden Kia, Hyundai, VW, Skoda, Seat, Cupra und Audi.",
+  "Ein neuer Knopf füllt deinen Ladeeintrag aus dem Fahrzeug aus, und ein Hintergrunddienst speichert den Fahrzeugverlauf im Abstand von 1 bis 12 Stunden.",
+  "Das Dashboard erhält ein komplettes Live-Fahrzeug-Widget mit Türen, Reifendruck-Warnungen, 30-Tage-Verbrauch und Kartenlink.",
+  "Anmelde-Token für Kia und Hyundai lassen sich mit einem Klick abrufen, und die nötigen Software-Pakete können direkt in den Einstellungen installiert werden."
+ ],
+ "1.4.4": [
+  "Fehlende CO2-Werte werden nach einem CSV-Import jetzt automatisch ergänzt, und ein Knopf startet das auch manuell mit Live-Fortschrittsanzeige.",
+  "Die Arbeit läuft im Hintergrund, beachtet Abfragegrenzen und versucht es von selbst erneut.",
+  "Die Monatsdiagramme für Kosten, kWh und CO2 zeigen jetzt eine gestrichelte Durchschnittslinie."
+ ],
+ "1.3.1": [
+  "Neue Ladeart PV (Solar) neben AC und DC, mit Einstellungen für Anlagengröße, Jahresertrag und Herstellungs-CO2.",
+  "Die Auswahl von PV füllt CO2 und Preis vor, und der Dashboard-Vergleich sowie der Verlaufsfilter berücksichtigen PV.",
+  "Diagramme passen sich kleinen Bildschirmen besser an, und alle Dashboard-Zeilen haben jetzt gleich hohe Diagramme."
+ ],
+ "1.2.1": [
+  "Du kannst eine CSV-Datei direkt in den Einstellungen importieren, ganz ohne Kommandozeile.",
+  "Neu sind Fahrzeug-Einstellungen (Modell, Akkugröße, AC-Leistung), jährliche THG-Quoten-Auszahlungen, die deine Gesamtkosten senken, der Kilometerstand je Ladung und die Ladestunde.",
+  "Neue Dashboard-Kennzahlen zeigen Nettokosten, Verbrauch und Kosten pro 100 km sowie Rekuperation, und neue CO2-Diagramme enthalten eine Break-even-Grafik gegenüber der Akkuproduktion.",
+  "Die Datenbank aktualisiert sich selbst ohne Datenverlust, und der Verbindungstest-Knopf wurde repariert."
+ ],
+ "1.0.2": [
+  "Erste Version der App zum Erfassen der Ladevorgänge deines Elektroautos.",
+  "Zwei frühe Korrekturen: Der Verbindungstest-Knopf funktioniert jetzt, und Update-Prüfung und Einstellungslink zeigen auf das richtige Ziel."
+ ]
+}

@@ -3687,7 +3687,7 @@
             </div>
             <div class="card-body">
                 <table class="table table-sm mb-0">
-                    <tr><td>{{ t('set.app_version') }}</td><td>{{ app_version }}</td></tr>
+                    <tr><td>{{ t('set.app_version') }}</td><td><button type="button" class="ver-link" data-whatsnew="{{ app_version }}" translate="no" title="{{ t('wn.open') }}" aria-label="{{ t('wn.open') }}">v{{ app_version }}</button></td></tr>
                     <tr><td>{{ t('set.app_vehicle') }}</td><td>{{ car_model }}</td></tr>
                     <tr><td>{{ t('set.app_github') }}</td><td><a href="https://github.com/robeertm/ev-charge-tracker" target="_blank">robeertm/ev-charge-tracker</a></td></tr>
                 </table>

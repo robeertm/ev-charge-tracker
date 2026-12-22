@@ -2961,5 +2961,13 @@
   "arch.logs_own_lines": "Lignes de journal sur ce véhicule",
   "arch.logs_show_all": "Afficher quand même le journal de l'app",
   "arch.col_time": "Moment",
-  "arch.no_fetch": "Véhicule archivé – il n'est plus interrogé auprès du constructeur."
+  "arch.no_fetch": "Véhicule archivé – il n'est plus interrogé auprès du constructeur.",
+  "wn.title": "Historique des versions",
+  "wn.open": "Afficher l'historique des versions",
+  "wn.close": "Fermer",
+  "wn.current": "Installée",
+  "wn.older": "Afficher les versions plus anciennes ({n})",
+  "wn.group": "{n} petites versions dans une seule entrée",
+  "wn.loading": "Chargement…",
+  "wn.error": "L'historique des versions n'a pas pu être chargé."
 }

@@ -1,0 +1,10 @@
+{# Version history behind the version number: texts for static/js/whatsnew.js in the page language. #}
+<script>
+window.WN_T = {{ {
+    'base': url_for('static', filename='whatsnew/'),
+    'wn.title': t('wn.title'), 'wn.close': t('wn.close'), 'wn.current': t('wn.current'),
+    'wn.older': t('wn.older', n='{n}'), 'wn.group': t('wn.group', n='{n}'),
+    'wn.loading': t('wn.loading'), 'wn.error': t('wn.error'),
+}|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/whatsnew.js') }}"></script>

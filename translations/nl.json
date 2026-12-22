@@ -2961,5 +2961,13 @@
   "arch.logs_own_lines": "Logregels over dit voertuig",
   "arch.logs_show_all": "App-log toch tonen",
   "arch.col_time": "Tijdstip",
-  "arch.no_fetch": "Gearchiveerd voertuig – het wordt niet meer bij de fabrikant opgevraagd."
+  "arch.no_fetch": "Gearchiveerd voertuig – het wordt niet meer bij de fabrikant opgevraagd.",
+  "wn.title": "Versiegeschiedenis",
+  "wn.open": "Versiegeschiedenis tonen",
+  "wn.close": "Sluiten",
+  "wn.current": "Geïnstalleerd",
+  "wn.older": "Oudere versies tonen ({n})",
+  "wn.group": "{n} kleine versies in één item",
+  "wn.loading": "Laden…",
+  "wn.error": "De versiegeschiedenis kon niet worden geladen."
 }

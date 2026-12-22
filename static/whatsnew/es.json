@@ -1,0 +1,721 @@
+{
+ "3.0.286": [
+  "Las páginas con muchos gráficos se abren más rápido y responden antes en el móvil: los gráficos se dibujan solo cuando se acercan a la pantalla y las ventanas emergentes del mapa de viajes se crean al abrir un marcador.",
+  "Las tarifas de carga tienen ahora una base propia y sólida en la app; los precios y cuotas fijas existentes se trasladaron una sola vez y todos los totales siguen igual.",
+  "Los enlaces de las pestañas del informe son más oscuros en modo claro y se leen mejor."
+ ],
+ "3.0.283": [
+  "Todos los mapas vuelven a funcionar: en lugar del aviso de acceso bloqueado se muestra el mapa, porque los mosaicos del mapa llegan ahora a través de la propia app y se guardan un tiempo en caché.",
+  "Una carga en casa o en el trabajo ya no se convierte por error en carga rápida (DC), así que la lectura de la wallbox que esperaba se vuelve a pedir y aplicar; las cargas mal clasificadas se corrigen solas."
+ ],
+ "3.0.281": [
+  "Un vehículo archivado muestra ahora un estado tranquilo con su último nivel de carga, autonomía y cuentakilómetros guardados, ya no consulta al fabricante y no muestra botones de sincronización ni avisos; cada página usa solo los datos del coche elegido.",
+  "El estado de salud ya no muestra valores inventados en algunos Kia y Hyundai; los valores erróneos guardados se eliminan y los gráficos ya no se dibujan fuera de su marco.",
+  "La unidad de precio de los operadores sigue la moneda elegida en lugar de un signo de euro fijo."
+ ],
+ "3.0.279": [
+  "Al elegir un operador en el formulario de carga, el precio se toma ahora de una tarifa vigente el día de la carga en lugar del precio fijo de los ajustes, y una línea bajo el campo indica de dónde sale el precio."
+ ],
+ "3.0.278": [
+  "Una lectura más completa de la wallbox para una carga ya guardada ya no aparece como una segunda lectura suelta; se ofrece en esa carga como propuesta con un botón Aplicar, y nada de lo que confirmaste se sobrescribe.",
+  "Al aplicar una medición que trae un precio, desaparece el aviso obsoleto de precio desconocido en la carga."
+ ],
+ "3.0.277": [
+  "Ahora puedes instalar el tracker como app en iPhone, iPad y Android, con su propio icono; una guía breve en el pie de página explica cómo, y el diseño respeta la muesca y la barra de inicio.",
+  "El inicio de sesión funciona en la app instalada igual que en una pestaña del navegador."
+ ],
+ "3.0.276": [
+  "Las lecturas de la wallbox rechazadas al principio por incompletas se vuelven a consultar, de modo que la lectura completa llega más tarde; también se revisan las cargas en casa sin lectura de los últimos tres días.",
+  "Una lectura completa sustituye a una incompleta anterior en lugar de crear una segunda entrada, y una lectura descartada sigue descartada. Una lectura que llega tras confirmar la carga a mano se vincula, pero nunca sobrescribe lo guardado."
+ ],
+ "3.0.275": [
+  "El informe ya no muestra «0 viajes» para un coche cuyos viajes solo están en el registro de conducción; los cuenta para el período elegido.",
+  "En el tema oscuro, el texto de los ejes de los gráficos es más claro y legible, y «70 d de retraso» en el registro de mantenimiento ya no se parte entre el número y su unidad en pantallas estrechas.",
+  "Entre bastidores: se hizo más robusta una prueba interna; la app no cambia."
+ ],
+ "3.0.273": [
+  "Nuevos datos del coche además de carga y autonomía: próxima revisión (con barra de progreso y un recordatorio en el panel), presión de cada neumático, límite de carga, versión de software, batería de 12 V y más, solo si la fuente de datos de tu coche los ofrece.",
+  "Los gráficos en el móvil ya no muestran etiquetas enormes ni se quedan vacíos; se dibujan sin animación y se rehacen al volver a la página. Los mosaicos pequeños de historial usan valores de eje redondos.",
+  "En la tarjeta del vehículo del panel, los mensajes de error tienen ahora su propia línea a todo el ancho en lugar de apretar los botones."
+ ],
+ "3.0.269": [
+  "La tarjeta de CO₂ muestra ahora la misma cantidad ahorrada en la frase y en el gráfico, ignora una carga aislada antigua que estiraba el eje, escribe los nombres de los coches de comparación con ortografía normal y también elige un coche de comparación para coches archivados.",
+  "Los ejes de los gráficos ya no repiten etiquetas, los gráficos se adaptan al girar el móvil o cambiar la ventana, y los números de los grupos en el mapa del registro de conducción se leen bien en modo oscuro.",
+  "Correcciones menores: una consulta fallida de datos de la red eléctrica ya no escribe una clave secreta en el registro, las cifras grises del modo oscuro se leen mejor, la antigüedad del GPS nunca es negativa y la tarjeta de energía muestra la unidad del consumo solo en marcha."
+ ],
+ "3.0.264": [
+  "El coche de combustión de comparación para el ahorro de CO₂ se elige ahora solo a partir de un catálogo de coches nuevos reales, incluso sin potencia introducida; una línea bajo el gráfico nombra el coche y permite cambiarlo, y el ahorro lo sigue en todas las cargas pasadas.",
+  "La app se recupera ahora sola del «Internal Server Error» que podía aparecer en todas las páginas tras una actualización, y las copias de la base de datos ya no lo provocan.",
+  "Una cuota mensual fija ya no se reparte con un coche que llegó después, los precios de tarifa se muestran sin ceros sobrantes y no quedan restos en inglés en los otros idiomas."
+ ],
+ "3.0.258": [
+  "Las líneas de factura con una única carga claramente coincidente se asignan ahora solas y cada línea se puede deshacer; cada línea que sigue abierta indica el motivo, y la lista muestra todas las líneas abiertas, 20 por página.",
+  "Una nueva tarjeta fija el precio por kWh por períodos para cada proveedor; las cargas pendientes reciben el precio vigente en su día, marcado como procedente de la tarifa.",
+  "Los números de la tarjeta de facturas siguen tu idioma, y un archivo de configuración opcional conecta el tracker con un asistente de correo en el mismo host Docker. También hubo una pequeña prueba y un ajuste en la visualización de kWh."
+ ],
+ "3.0.253": [
+  "El ahorro de CO₂ ahora puede compararse con coches de combustión reales: la configuración del coche sugiere tres modelos similares con sus motivos, además de una búsqueda y tu propio valor.",
+  "La lista sale de un catálogo que la app descarga y actualiza sola, con una fuente de respaldo si la principal falla.",
+  "El gráfico de CO₂ es más claro para coches jóvenes (puntos semanales, una barra de progreso hacia la compensación de la batería) e indica con qué se compara.",
+  "Un asistente de correo puede enviar facturas de carga al tracker y se asignan a tus cargas; un coche con el año modelo en el nombre vuelve a encontrar su potencia, y guardar un coche conserva su marca y su valor de comparación."
+ ],
+ "3.0.247": [
+  "Una carga en casa espera ahora su lectura de la wallbox en lugar de pedir revisión: muestra un reloj de arena azul y la lectura se solicita cada dos minutos.",
+  "En una wallbox compartida, una lectura que no puede pertenecer a un coche se rechaza con un motivo claro.",
+  "Las cuotas fijas se ven ahora donde las buscas: el mosaico de coste total y el informe las incluyen, y cada período de cuota en los ajustes muestra lo que ha costado hasta ahora.",
+  "El registro de conducción fecha mejor las llegadas y muestra «Duración desconocida» en lugar de 0 minutos con fuentes poco consultadas; el gráfico de CO₂ llega hasta la carga más reciente y sus números siguen el idioma de la app."
+ ],
+ "3.0.241": [
+  "El registro de conducción es más fiable con fuentes de Home Assistant: los viajes cuyo destino nunca recibió una posición reciente ya no se cortan en un salto de diez minutos.",
+  "Las salidas y llegadas se fechan con más precisión, y un lugar probable se muestra con el signo ≈ cuando viajes idénticos anteriores terminaron siempre allí.",
+  "Los tramos sin datos aparecen como una línea gris fina, por ejemplo «Sin datos 15:38–16:05», y una posición desactualizada del coche se muestra con su antigüedad.",
+  "Los marcadores del mapa tienen una zona táctil cómoda de 44 px y el crédito del mapa muestra solo OpenStreetMap."
+ ],
+ "3.0.237": [
+  "Cuota mensual fija por proveedor, con períodos: define un día de inicio, un día final opcional y un importe, y páusala o reanúdala cuando quieras.",
+  "La cuota cuenta ahora en todas las cifras (coste total, precio por kWh, coste por 100 km, gráficos, informe y PDF); las cuotas fijas existentes se trasladan una vez y cuentan solo tras confirmarlas.",
+  "El registro de conducción ya no pierde viajes cortos a la tienda ni abre una parada mientras el coche aún conduce, y el nivel de carga inicial y final de un viaje usa solo las lecturas del propio coche.",
+  "Dos listas de los ajustes ya no cortan su texto y la entrada Informe del menú se llama bien en todos los idiomas."
+ ],
+ "3.0.232": [
+  "Nueva página de descuentos: gestiona vales, kWh gratis, cupones porcentuales y puntos por proveedor y aplica un descuento al añadir una carga; el ahorro aparece en el panel, en el informe y en el PDF.",
+  "Las cargas rápidas se reconocen ahora como DC y se registran en el lugar donde ocurrieron, y una carga ocurrida entre dos consultas se registra a partir del salto en el nivel de carga; cada carga detectada automáticamente indica por qué conviene revisarla.",
+  "El registro de conducción y Home Assistant son más robustos: los cortes breves se reintentan, los viajes ya no se cortan en paradas cortas y una parada ya no se divide en dos.",
+  "Las cifras coinciden ahora en todas partes (panel, informe, PDF), y Polestar, MG y Smart vuelven a leer sus valores."
+ ],
+ "3.0.227": [
+  "Los promedios del informe diario de energía ahora cuadran: cada cifra de consumo es el total de kWh dividido entre el total de km de los días que nombra, con las sumas al lado para comprobarlo con una calculadora.",
+  "Los días del informe de XPENG, que terminan a medianoche en China, se dividen a tu medianoche local, y un día aún incompleto se marca como provisional hasta que llegue el siguiente informe.",
+  "Un día local toma sus kilómetros de una sola fuente, y el mosaico de recuperación indica el consumo en el que se basa. El informe también se obtiene a las 23:20 y la página de conexión explica por qué Aplicar está bloqueado.",
+  "Entre bastidores: un nuevo banco de pruebas comprueba las cifras de todas las marcas; la app no cambia."
+ ],
+ "3.0.224": [
+  "Nueva conexión con XPENG: un asistente Añadir XPENG configura el informe diario de energía del fabricante con una ventana de inicio de sesión dentro del tracker, y una conexión en vivo experimental y de solo lectura obtiene nivel de carga, autonomía, posición y carga de una segunda cuenta XPENG.",
+  "Una nueva página Energía por día y una tarjeta del panel muestran consumo, distancia y energía en marcha, aparcado y recuperada por día, y el panel muestra ahora solo las tarjetas y mosaicos que la fuente de datos del coche puede ofrecer.",
+  "Cada cifra procede ahora del coche correcto: el ahorro de CO₂, el punto de equilibrio de la batería, la recuperación, el consumo y las pérdidas ya no mezclan otro coche ni uno archivado.",
+  "Los gráficos y los importes se corrigen en el móvil y siguen tu idioma, y un viaje con la posición GPS congelada vuelve a ser un solo viaje."
+ ],
+ "3.0.218": [
+  "Nueva página Energía por día con el informe diario del propio fabricante: consumo, distancia, energía en marcha y aparcado, energía recuperada, velocidad y temperatura exterior, con totales, un gráfico y el destino de la energía.",
+  "Un programa auxiliar fuera de la app puede enviar estos días al tracker con su propia clave de acceso, y los días reenviados se actualizan en lugar de duplicarse.",
+  "Más seguridad: la app envía ahora cabeceras de protección al navegador y marca su cookie de sesión para que los scripts no puedan leerla."
+ ],
+ "3.0.216": [
+  "El panel y el registro de conducción cargan mucho más rápido con años de datos: el registro en unos 1 s en vez de 10 s y el panel en unos 4 s en vez de 9 s, con las mismas cifras.",
+  "Los colores de texto y de estado alcanzan un contraste accesible en los temas claro y oscuro, el foco del teclado es más claro y el gráfico de precios distingue AC, DC y PV por la forma del marcador además del color.",
+  "El informe PDF ya no se sale del borde de la página, los títulos ya no quedan solos al pie de una página y los tipos de mantenimiento están traducidos. Las capturas del README se renovaron."
+ ],
+ "3.0.214": [
+  "Los mensajes de error y de estado vacío se leen ahora como frases claras con una indicación de qué hacer a continuación, en los seis idiomas, sin códigos de estado ni texto técnico en bruto.",
+  "Las cargas, lecturas, viajes y entradas de mantenimiento sin coche se asignan de nuevo al coche principal, y la etiqueta del selector de archivos para importar hojas de cálculo se ajusta en varias líneas en lugar de cortarse en el móvil.",
+  "Entre bastidores: nuevas comprobaciones protegen tus datos durante actualizaciones y reversiones y prueban el diseño en todos los idiomas."
+ ],
+ "3.0.211": [
+  "En el móvil, las tablas anchas muestran una sombra en el borde derecho mientras haya más columnas ocultas, y la casilla de seleccionar todo es más fácil de pulsar.",
+  "El historial de cargas muestra el nombre completo del lugar cuando hay espacio, y el enlace a la app complementaria en los ajustes dice GitHub.",
+  "Los gráficos evitan escalarse dos veces en algunos navegadores, y las bibliotecas de software subyacentes se actualizaron a versiones actuales sin cambios de comportamiento."
+ ],
+ "3.0.210": [
+  "La importación CSV asigna ahora las cargas importadas al coche seleccionado, de modo que aparecen enseguida en el panel y las estadísticas de ese coche.",
+  "Importar el archivo de un coche ya no trata la carga igual de otro coche como duplicada, y el modo reemplazar ya no borra las cargas de otro coche ni elimina nada si falla la copia de seguridad.",
+  "Los números como 1,234.56 se leen correctamente, y la lista de mantenimiento muestra los nombres de tipo traducidos.",
+  "Los ajustes caben en pantallas de móvil sin desplazamiento lateral y con zonas táctiles más grandes, y las pruebas internas se ejecutan mucho más rápido."
+ ],
+ "3.0.209": [
+  "Ninguna página carga ya scripts, estilos o fuentes de servidores externos: todas las bibliotecas del navegador vienen de la propia app, así que las páginas funcionan sin conexión y ningún tercero sabe quién las abre.",
+  "Ahora la app incluye una lista de todos los componentes de terceros y sus licencias.",
+  "El README enumera ahora las conexiones de red que quedan, como mosaicos de mapa, el tiempo y la comprobación de actualizaciones, y lo que nunca se envía."
+ ],
+ "3.0.208": [
+  "Registro de conducción: las estancias que quedaban por error como Ubicación desconocida aunque los datos tenían un lugar ahora se resuelven, y el cuentakilómetros decide qué posición pertenece a una estancia.",
+  "Las direcciones de parada que faltan se buscan de nuevo en segundo plano, y una dirección que no se encuentra ya no bloquea a las demás.",
+  "Un lugar nunca se adivina: las estancias que no se pueden demostrar siguen desconocidas a propósito.",
+  "Entre bastidores: una prueba ya no depende de la carga de la máquina."
+ ],
+ "3.0.206": [
+  "El PDF del certificado de batería se genera ahora en unos segundos en lugar de minutos en una máquina ocupada, con un resultado idéntico.",
+  "Entre bastidores: las pruebas automáticas también se ejecutan mucho más rápido y de forma más fiable."
+ ],
+ "3.0.205": [
+  "Una carga conserva ahora el minuto de su inicio y fin (por ejemplo, de 13:05 a 13:52) en lugar de mostrar de 13:00 a 13:00; los formularios tienen un campo de minutos junto a cada hora y cada fuente lo rellena cuando conoce la hora.",
+  "En el móvil, todo lo pulsable mide ahora al menos 44 px de alto y los campos son lo bastante grandes para que el iPhone ya no haga zoom.",
+  "Seguridad: se actualizó un componente con una debilidad conocida y la imagen publicada de la app se comprueba ahora en busca de vulnerabilidades conocidas antes de salir.",
+  "Los seis idiomas se revisan en busca de huecos en cada versión y se renovaron las capturas del README."
+ ],
+ "3.0.199": [
+  "Los viajes de Leapmotor (Mate) muestran ahora su hora de llegada, duración, niveles de carga al inicio y al final y sus lugares de salida y destino en la lista de viajes y en los detalles.",
+  "Los viajes registrados antes se completan en la siguiente sincronización sin sobrescribir nada, la ayuda del viaje indica su fuente real y los nombres de lugar de la exportación CSV están protegidos frente a fórmulas de hoja de cálculo."
+ ],
+ "3.0.198": [
+  "Nueva conexión con Leapmotor (Mate) para quienes usan la app autoalojada Leapmotor Mate (experimental): las cargas y los viajes se registran automáticamente con inicio, fin, energía y niveles de carga, en solo lectura y sin despertar al coche.",
+  "Los viajes de Leapmotor aparecen ahora en el registro de conducción, las cargas conservan su hora real y un coche que alimenta aparatos ya no se cuenta como cargando.",
+  "Los viajes de Kia y Hyundai ya no terminan en Ubicación desconocida y las paradas afectadas se reparan solas; una señal falsa de carga ya no bloquea las actualizaciones durante días.",
+  "Las versiones del software de los conectores tienen ahora un tope, de modo que una reconstrucción ya no puede traer una versión incompatible sin avisar."
+ ],
+ "3.0.194": [
+  "Nueva importación para la exportación de datos de XPENG según la Ley de Datos de la UE: sube los archivos y la app encuentra tus cargas y viajes, muestra primero una vista previa, evita duplicados y puede deshacer la última importación.",
+  "El enlace de GitHub en los ajustes muestra ahora la ruta real del repositorio.",
+  "Entre bastidores: la comprobación de nombres privados funciona ahora también en una copia nueva del proyecto."
+ ],
+ "3.0.192": [
+  "Home Assistant entiende ahora la integración comunitaria de XPENG: el estado de carga, el cable y el estado de la carga proceden de la propia integración en lugar de adivinarse.",
+  "La frescura de los datos y la antigüedad de la posición usan las marcas de tiempo de la propia integración, y valores parecidos como la autonomía añadida por la última carga ya no se confunden con la autonomía real."
+ ],
+ "3.0.191": [
+  "La imagen de la app incluye ahora su propia comprobación de estado, así que un contenedor iniciado de cualquier otra forma que con la configuración incluida también muestra su estado de salud.",
+  "Entre bastidores: una comprobación interna ya no contiene datos personales; la app no cambia."
+ ],
+ "3.0.189": [
+  "Exporta las cargas a una hoja de cálculo (CSV o XLSX) desde los ajustes, edítalas allí e impórtalas de nuevo; las filas se identifican con un número fijo por carga, así que se añaden las filas nuevas y solo se eliminan las marcadas para borrar.",
+  "Una vista previa muestra las filas nuevas, modificadas, sin cambios y no válidas antes de guardar nada, la base de datos se copia antes y la última importación se puede deshacer.",
+  "Se comprueban rangos de números, fechas y duplicados, y las celdas que las hojas de cálculo podrían ejecutar como fórmulas se hacen seguras. Los textos están en los seis idiomas."
+ ],
+ "3.0.188": [
+  "Ahora se avisa 14 días antes de que caduque una clave de Pleos en la lista de vehículos, y una clave caducada se indica como caducada en lugar de credenciales incorrectas.",
+  "Certificado de batería para baterías sin lectura de salud, como las LFP: una estimación de capacidad a partir de cargas medidas en la wallbox con etiquetas honestas, en lugar de ningún certificado.",
+  "Los coches con Home Assistant conectados por un adaptador OBD detectan ahora la carga por la corriente de la batería e ignoran valores imposibles del cuentakilómetros; Renault y Dacia mantienen su inicio de sesión entre consultas en lugar de iniciar sesión cada vez.",
+  "El modo oscuro muestra mejor las filas de carga y los botones, la lista de vehículos cabe en el móvil, se corrigió un error de «1 días», los viajes se fechan con la marca de tiempo del propio coche y los registros son más tranquilos."
+ ],
+ "3.0.182": [
+  "La app ahora recuerda, para cada vehículo, si el inicio de sesión en el fabricante funciona y desde cuándo.",
+  "Tras un inicio de sesión rechazado o caducado, los intentos automáticos se pausan (1, 3, 6, 12 y luego 24 horas) en lugar de repetirse en cada ciclo, lo que ahorra peticiones y cuota diaria.",
+  "Guardar nuevas credenciales, pulsar Probar o reiniciar termina la pausa al instante, y el botón de sincronización manual nunca se pausa."
+ ],
+ "3.0.181": [
+  "Entre bastidores: solo mejoras internas; en la app no cambia nada."
+ ],
+ "3.0.180": [
+  "Corregido: un vehículo añadido después de arrancar la app no se sincronizaba hasta el siguiente reinicio, y el panel mostraba mientras tanto un aviso de sincronización.",
+  "La sincronización ahora arranca en cuanto guardas el primer vehículo con sus datos de acceso y la sincronización automática."
+ ],
+ "3.0.179": [
+  "Nuevo acceso de solo lectura para asistentes y paneles: una clave de acceso propia permite a un programa leer el nivel de batería, la autonomía, el estado de carga y la última carga sin el inicio de sesión web completo, y sin ubicación, VIN ni datos de cuenta.",
+  "Cada valor indica ahora su antigüedad, y si no se puede contactar con el coche se muestran los últimos valores guardados con su hora real en lugar de nada.",
+  "El inicio de sesión de Kia/Hyundai en Europa usa la versión actual del conector y corrige los accesos que el servidor del fabricante rechazaba."
+ ],
+ "3.0.175": [
+  "La lectura de la batería por OBD ahora funciona en coches con direccionamiento de 29 bits, como los VW MEB y el Renault Zoe ZE50, con adaptadores OBD habituales.",
+  "El certificado de batería se ha auditado por completo: las cifras que prometían demasiado se marcan ahora como no plausibles con su motivo, y se corrigieron algunas erróneas.",
+  "El pie del certificado ya no se solapa, y la primera página indica ahora qué app generó el informe."
+ ],
+ "3.0.171": [
+  "El certificado de batería se ha rehecho como un informe de ensayo en regla: número de informe, un aviso claro en la primera página de que no es un documento oficial, los resultados más importantes primero y un tema por página.",
+  "Ahora muestra también cuánto se cargó por AC, DC y PV, y las insignias de valoración y las tablas están bien alineadas.",
+  "Renault y Dacia: sin VIN la app usaba el primer coche de la cuenta; un campo VIN opcional garantiza ahora que se use el coche correcto."
+ ],
+ "3.0.167": [
+  "OBD de Kia/Hyundai: los contadores de carga de la batería se leían en el lugar equivocado y daban una capacidad errónea; ahora se leen bien y las lecturas guardadas se reinterpretan automáticamente.",
+  "Renault y Dacia: si Renault rechaza solo los datos de la batería, la app sigue leyendo el kilometraje y la posición, y la prueba de conexión indica qué revisar en lugar de adivinar el motivo.",
+  "Ahora se prueba automáticamente el país correcto cuando tu cuenta de Renault pertenece a un país distinto del preseleccionado."
+ ],
+ "3.0.165": [
+  "Renault y Dacia ya funcionan: se repararon el inicio de sesión y la sincronización, el código de confirmación por correo se introduce directamente en la app, y el asistente de configuración inicia sesión en el paso 3 y pide el código allí.",
+  "Si un coche no comparte sus datos, la prueba de conexión explica por qué y qué hacer. «Cargando» ahora significa realmente cargando, y el coche se encuentra en cualquiera de tus cuentas.",
+  "Las listas de regiones aparecen en tu idioma y la región se preselecciona según el idioma del navegador."
+ ],
+ "3.0.160": [
+  "El inicio de sesión directo de Kia/Hyundai vuelve a funcionar tras endurecer el fabricante su acceso, y ahora hay un aviso claro junto al campo de contraseña en los seis idiomas.",
+  "El certificado de batería se puede descargar en inglés o en cualquiera de los seis idiomas, con un botón de PDF en inglés en la página OBD, sin cambiar el idioma de la app.",
+  "El valor de estado de salud del propio coche se etiqueta con honestidad cuando solo es una cifra relativa, el gráfico de capacidad tiene un título claro y los símbolos de grado y diámetro se imprimen bien."
+ ],
+ "3.0.158": [
+  "Novedad: distancias en kilómetros o millas y muchos símbolos de moneda, ajustados automáticamente desde el navegador; las cuentas de EE. UU. de Kia/Hyundai ya no guardan millas como kilómetros.",
+  "La nueva marca Home Assistant permite añadir cualquier coche que ya conozca, como el XPENG G6, cuyo perfil también se corrigió.",
+  "Kia, Hyundai y Genesis en Europa pueden usar la interfaz oficial del fabricante, y la app explica ahora con claridad el bloqueo de inicio de sesión y deja de reintentar por su cuenta. Además, la carpeta de datos nunca se sustituye en silencio por una base de datos vacía."
+ ],
+ "3.0.154": [
+  "La batería tiene ahora sus propias páginas en el certificado, con un mapa de calor de cada celda y una vista de todas las celdas en todas las lecturas, para detectar fácilmente una celda débil.",
+  "El estado de salud «medido» ya no se limita a repetir la capacidad configurada; esos recuentos poco fiables se rechazan y el certificado explica por qué.",
+  "La capacidad neta y bruta, el historial a lo largo de los años y la capacidad según los contadores propios de la batería se explican con más claridad."
+ ],
+ "3.0.153": [
+  "Correcciones del diario de viajes: una estancia ya no puede durar cero segundos, y una estancia de la que el coche se marchó hace tiempo se cierra ahora correctamente.",
+  "Las horas GPS de algunos coches estaban desplazadas una o dos horas; ahora se convierten bien a la hora local.",
+  "Las entradas que los fallos anteriores habían dejado en el diario se reparan automáticamente."
+ ],
+ "3.0.150": [
+  "Un segundo coche eléctrico en la misma wallbox ya funciona: las cargas se asignan al coche correcto, y un nuevo ajuste por coche permite indicar que solo ese coche carga en una wallbox concreta.",
+  "Una carga medida por el contador ya no se marca por error para revisión.",
+  "Un coche que nunca envía hora GPS ya no pierde sus viajes en el diario."
+ ],
+ "3.0.146": [
+  "Los viajes que faltaban en el diario ahora se rellenan automáticamente al arrancar, así que no se pierde ningún trayecto.",
+  "El diario ya no puede bloquearse en una estancia provisional, y las entradas que ya estaban atascadas se liberan una vez.",
+  "La protección que detiene la actualización por la batería de 12 V del coche ahora empieza al 60 % en lugar del 70 %, y la app avisa claramente cuando se aplica."
+ ],
+ "3.0.143": [
+  "Las actualizaciones pueden llegar solas en cuanto se publica una versión, y un coche que está cargando se deja en paz hasta que termine.",
+  "Un inicio de sesión rechazado ya no se confunde con un fallo pasajero, así que la app deja de reintentar inútilmente, y una lectura de la batería de 12 V por encima del 100 % ya no se trata como medición real."
+ ],
+ "3.0.141": [
+  "Las notificaciones ahora funcionan también por Telegram además de ntfy, con interruptores separados para cargas, problemas con la conexión del vehículo y actualizaciones disponibles.",
+  "La página de ajustes muestra solo lo que tu instalación puede hacer realmente, y puedes retener las actualizaciones en una instalación concreta.",
+  "Una comprobación de actualización fallida ya no indica «al día», y se corrigió un error de la página de ajustes de la versión anterior."
+ ],
+ "3.0.139": [
+  "El enlace con el contador de la casa ahora registra por sí mismo una carga doméstica cuando el contador la vio y el lado del coche no, siempre que se demuestre que el coche estaba cargando.",
+  "Una carga ofrecida dos veces sigue siendo una sola carga, y una lectura descartada sigue descartada.",
+  "Las cargas registradas desde el contador reciben ahora también su valor de CO2 de la red."
+ ],
+ "3.0.135": [
+  "Carga doméstica: dos formas de detectar una carga ya no se pasan la misma carga de una a otra, y una respuesta a medias del contador ya no se toma como la verdad completa.",
+  "Una carga ya no se divide en varias lecturas, y un nuevo botón permite descartar una lectura ofrecida por error."
+ ],
+ "3.0.134": [
+  "Informe: el coste y el consumo por 100 km ahora dividen coste y distancia sobre el mismo periodo, así que elegir todo el tiempo ya no da cifras absurdamente altas.",
+  "Las proporciones se calculan solo sobre los días que realmente tienen datos de distancia."
+ ],
+ "3.0.132": [
+  "Corregido: una carga doméstica que terminaba justo antes de una consulta del contador de la casa podía perderse para siempre.",
+  "Estas cargas se recogen ahora de forma fiable en la siguiente consulta."
+ ],
+ "3.0.131": [
+  "Las cargas en casa coinciden ahora con lo que midió el contador de la casa: una carga alimentada en parte con energía solar recibe un valor de CO2 mixto en lugar de la cifra completa de la red, también en entradas anteriores.",
+  "Una carga en tu propia wallbox ya no necesita revisión, y los hogares sin energía solar también obtienen una curva de carga.",
+  "Los ajustes mencionan ahora el Shelly Energy Analyzer, el complemento que mide lo que fluye en la casa."
+ ],
+ "3.0.126": [
+  "Una instalación en contenedor ahora puede actualizarse sola desde el móvil, sin consola ni comandos escritos.",
+  "Corregido: con dos coches, cambiar de vehículo mostraba los datos del primero e incluso los guardaba para el segundo; las lecturas mal asignadas ahora se pueden encontrar y eliminar.",
+  "El formulario de acceso pide solo lo que necesita la marca elegida, y la tabla de flota muestra qué acceso de Škoda usa cada coche."
+ ],
+ "3.0.124": [
+  "Škoda: ya se admite la API oficial de Škoda antes de que se apague la antigua no oficial en octubre de 2026, y la clave de API se puede sustituir cuando caduca.",
+  "Nuevo control remoto opcional por vehículo, desactivado por defecto: iniciar y detener la carga y la climatización, y en Kia/Hyundai bloquear y desbloquear, con los controles en el panel solo si está activado.",
+  "La prueba de conexión funciona ahora con todas las marcas, no solo con dos de diez, y el interruptor realmente se guarda."
+ ],
+ "3.0.120": [
+  "Instalar con Docker ahora es un solo comando, y todas las marcas funcionan de entrada en un contenedor, incluidas las actualizaciones desde la app.",
+  "Corregidas las marcas inaccesibles o erróneas en contenedor (Škoda, Seat, Cupra, Audi, Dacia, Smart, Porsche) y un fallo del certificado de batería con nombres de coche que contienen Š.",
+  "El cifrado de disco ahora es opcional en lugar de predeterminado, y el asistente de coche muestra sus mensajes en tu idioma en vez de en alemán."
+ ],
+ "3.0.117": [
+  "Los valores de CO2 de las cargas son más fiables: se completan justo después de una carga sin necesidad de reiniciar.",
+  "Durante una caída del servicio de datos de la red, las cargas reciben una estimación etiquetada que se sustituye por el valor real en cuanto está disponible, y ya no se dan por perdidas.",
+  "El recuento de cargas sin CO2 ya no incluye las cargas que ya muestran un valor."
+ ],
+ "3.0.113": [
+  "Las cargas rápidas en continua ya no heredan la pérdida de carga de la corriente alterna, por lo que su energía en batería y su eficiencia son ahora correctas."
+ ],
+ "3.0.112": [
+  "Se corrigieron los errores de «base de datos bloqueada» que podían dejar todo el panel fuera de servicio, incluidos dos puntos más que podían provocarlos.",
+  "También se corrigió un conflicto poco frecuente al rellenar viajes que faltaban en segundo plano."
+ ],
+ "3.0.110": [
+  "Corregido: un inicio de sesión con contraseña de Kia/Hyundai que funciona ya no termina en un mensaje de «token no válido» al actualizar los datos en vivo.",
+  "La comparación diaria de viajes ya no falla, y el panel muestra tu coche y su estado en vivo incluso antes de la primera carga."
+ ],
+ "3.0.108": [
+  "La imagen del contenedor ahora usa una versión más reciente de Python, lo que abre el camino al inicio de sesión con contraseña de Kia/Hyundai que las instalaciones antiguas no podían usar.",
+  "El botón de actualización de Kia/Hyundai aparece ahora cuando el conector está instalado pero es demasiado antiguo, muestra el motivo real si falla una actualización y deja de apuntar a actualizaciones que no se pueden instalar en tu sistema."
+ ],
+ "3.0.104": [
+  "Kia/Hyundai: iniciar sesión solo con correo y contraseña vuelve a funcionar.",
+  "Cuando falla el inicio de sesión, la app indica ahora la causa real (credenciales incorrectas o bloqueo del fabricante), ignora los espacios invisibles en las credenciales guardadas y ya no te bloquea por intentos repetidos."
+ ],
+ "3.0.101": [
+  "Mensaje más claro cuando el proveedor bloquea temporalmente un inicio de sesión: la app explica ahora qué ha pasado y qué hacer en lugar de mostrar un error en bruto."
+ ],
+ "3.0.100": [
+  "Iniciar sesión con un coche Kia/Hyundai ahora es sencillo: el acceso se abre como página completa en una pestaña nueva con un botón grande para abrir el acceso, y cancelar cierra el navegador de forma fiable.",
+  "Conectar un coche que ya añadiste deja de ser un callejón sin salida, y la página de informe ya no falla antes de tu primera carga."
+ ],
+ "3.0.94": [
+  "El cifrado de disco ahora es opcional: las instalaciones nuevas funcionan sin cifrar, mientras que las ya cifradas siguen funcionando exactamente igual."
+ ],
+ "3.0.93": [
+  "Se corrigieron los valores de CO2 que faltaban en las cargas: los días sin CO2 se autorreparan ahora a partir de la hora de carga, y esta reparación se ejecuta de verdad tras una actualización."
+ ],
+ "3.0.91": [
+  "Nueva vista OBD en vivo: cada sensor que informa el coche aparece como su propio indicador con barra y un breve historial, agrupados en batería, potencia, celdas, temperatura y más.",
+  "La lectura de la batería es ahora correcta para Kia/Hyundai, con un gráfico de tensión por celda, y se añadieron perfiles OBD para ocho coches eléctricos más.",
+  "El certificado de batería combina dos señales de salud independientes y ya no se emite si no se puede determinar un estado de salud real."
+ ],
+ "3.0.86": [
+  "Conectar un adaptador OBD es mucho más fiable: los adaptadores Bluetooth se encuentran y se reconectan automáticamente, una lista de adaptadores recomendados recuerda tu elección y una indicación en vivo muestra cada paso del emparejamiento.",
+  "Corregidas las lecturas de batería sin datos en un coche totalmente despierto y algunos adaptadores Bluetooth que conectaban pero no se podían leer.",
+  "La lectura de la batería del XPENG funciona ahora con su propio perfil y un escaneo de unidades de control, y el mensaje de sin datos señala primero la causa más común: un coche dormido."
+ ],
+ "3.0.79": [
+  "El certificado de batería ahora se puede previsualizar directamente en la página OBD, exactamente como se imprime, con un botón de exportación.",
+  "Se eliminó por completo de la app el nombre de una marca de terceros, y el registro de cambios y el README se actualizaron y tradujeron al inglés."
+ ],
+ "3.0.76": [
+  "Novedad: puedes crear un certificado de salud de la batería en PDF para cualquier vehículo, útil al vender o archivar un coche; incluye nota, estado de salud, comparación por edad y uso.",
+  "Ahora puedes leer los datos de las celdas de la batería con un adaptador OBD ELM327 directamente en el navegador, e indicar la primera matriculación y la capacidad bruta de la batería.",
+  "XPENG ya es compatible como marca de vehículo.",
+  "Los seis idiomas de la app están ahora traducidos por completo y se ha corregido un mensaje de la prueba del vehículo que mostraba un marcador de posición."
+ ],
+ "3.0.71": [
+  "La tarjeta de costes adicionales del informe ahora nombra sus partes con claridad (tarifa de inicio, penalización) en lugar de letras sueltas poco claras."
+ ],
+ "3.0.70": [
+  "El formulario de carga ahora puede sugerir el operador de carga según tu ubicación GPS mediante Open Charge Map y rellena el precio automáticamente; tu elección manual siempre tiene prioridad.",
+  "En Ajustes puedes añadir una clave gratuita opcional de Open Charge Map.",
+  "Además, la app ahora puede ejecutarse como un contenedor listo para usar."
+ ],
+ "3.0.69": [
+  "Corregido: la detección automática de cargas podía alargar la carga de ayer hasta una sesión falsa de 20 horas tras una sincronización nocturna con el mismo nivel de batería. Ahora las cargas terminadas no se tocan."
+ ],
+ "3.0.68": [
+  "Corregido: una carga real del 37 al 87 % no se registró porque la nube del coche seguía informando del nivel de batería anterior al trayecto.",
+  "Ahora la app detecta esta lectura desactualizada, usa el nivel inicial correcto y registra por qué se omitió una carga."
+ ],
+ "3.0.67": [
+  "La sincronización en segundo plano de Kia y Hyundai ya no se queda bloqueada durante horas cuando la nube del coche deja de responder.",
+  "Cada solicitud tiene ahora un límite de tiempo y un vigilante reinicia la sincronización automáticamente si alguna vez se atasca."
+ ],
+ "3.0.66": [
+  "Los ajustes de energía solar (FV) ahora piden datos que realmente conoces: el tamaño de tu instalación en kWp y la producción anual real en kWh.",
+  "Una vista previa en directo muestra el resultado mientras escribes, y los ajustes existentes se trasladan automáticamente."
+ ],
+ "3.0.65": [
+  "Las cifras de CO2 de las cargas ahora son más precisas: se promedian durante todo el periodo de carga en lugar de solo la hora de inicio, y se puede indicar una hora de fin opcional.",
+  "Los valores antiguos de CO2 ya no se copian de la carga anterior; los valores que faltan se completan más tarde con datos reales de la red.",
+  "Corregido: las cargas solares mostraban 0 de CO2, y todo el historial de cargas se recalcula en segundo plano."
+ ],
+ "3.0.63": [
+  "Guardar un trayecto editado cuyos puntos solo provienen de la nube ahora funciona de verdad; antes la página se recargaba sin guardar nada.",
+  "En el iPhone, el botón Guardar del editor de trayectos ahora siempre es accesible por encima de la barra de direcciones de Safari.",
+  "El indicador de sincronización ya no se pone rojo cada noche durante la pausa nocturna, y Skoda ya no llena el registro de errores inofensivos mientras conduces."
+ ],
+ "3.0.59": [
+  "La sincronización en segundo plano de Skoda ya no puede quedarse atascada por una conexión detenida; las solicitudes lentas ahora caducan y la siguiente ronda continúa con normalidad.",
+  "A los usuarios de Skoda que nunca activaron la sincronización automática se les activa una vez si hay datos de acceso, y empiezan a aparecer ubicaciones y trayectos.",
+  "Los trayectos antiguos de Skoda ya no terminan por error en «Casa» cuando la siguiente parada conocida es más de 12 horas posterior."
+ ],
+ "3.0.56": [
+  "Skoda ahora aporta ubicaciones de aparcamiento, detalles de trayectos y, si tu plan lo permite, estadísticas de conducción; tras cada trayecto se añaden automáticamente al diario sin despertar el coche.",
+  "Se pueden importar las cargas pasadas de Skoda, y las que ya tienes no se duplican.",
+  "El formulario de nueva carga ahora sirve solo para añadir cargas a posteriori, porque la detección automática registra las cargas en curso.",
+  "Las direcciones del diario de trayectos se actualizan en el sitio mientras se buscan."
+ ],
+ "3.0.51": [
+  "Al elegir un operador de carga ahora siempre se rellena su precio configurado, también al editar una carga guardada desde el historial o desde su página de edición.",
+  "Corregido: un fallo de detección dividía una carga larga en muchos trozos falsos del 10 %; los duplicados ahora se fusionan automáticamente al final de la siguiente carga real."
+ ],
+ "3.0.48": [
+  "Skoda y otros coches del grupo VW: las cargas domésticas cotidianas entre dos sincronizaciones ahora se detectan por la subida de batería y se añaden para que las revises.",
+  "Los inicios de sesión de Skoda, VW y marcas similares ahora se conservan tras los reinicios, en lugar de repetir el acceso completo cada vez.",
+  "El precio del operador también se rellena ahora cuando el formulario de carga se abre con un operador ya seleccionado."
+ ],
+ "3.0.45": [
+  "Dividir trayectos ahora también funciona con trayectos muy cortos o de duración cero: toca el mapa y fija tú mismo las horas de llegada y salida, y opcionalmente los kilómetros y el nivel de batería en la parada.",
+  "Si los dejas vacíos, los valores se estiman proporcionalmente para que ambos trayectos muestren distancias razonables.",
+  "Se ha eliminado el aviso persistente de «reanudar carga» de la página de carga, y el botón de guardar aparece en gris cuando un trayecto no se puede dividir."
+ ],
+ "3.0.41": [
+  "El aviso atascado de «reanudar carga» en la página de carga ahora desaparece para siempre, aunque tu móvil muestre una página antigua en caché.",
+  "El navegador ya no guarda en caché las páginas dinámicas, así que las correcciones te llegan de inmediato.",
+  "Dividir trayectos: tocar el mapa ya no falla por un desfase de zona horaria, y mensajes más claros explican cuándo un trayecto es demasiado corto para dividirlo."
+ ],
+ "3.0.37": [
+  "Novedad en el diario de trayectos: divide un trayecto en varios tocando cualquier punto del mapa de la ruta o eligiendo paradas detectadas automáticamente, y guárdalos todos a la vez.",
+  "La página de carga ya no abre sola la ventana de nueva carga, sino que muestra el historial, con un botón para descartar una sesión abandonada.",
+  "Al editar un trayecto, ahora puedes elegir un lugar favorito de una lista en lugar de escribirlo."
+ ],
+ "3.0.34": [
+  "En el iPhone, tocar los campos de las ventanas de edición de carga, trayecto y mantenimiento ya no hace zoom en la página.",
+  "El precio por kWh ahora admite cuatro decimales, así que los precios detectados automáticamente se guardan sin redondear.",
+  "Corregido: se perdía una carga cuando la nube del coche informaba brevemente del nivel de batería antiguo al final de la carga."
+ ],
+ "3.0.31": [
+  "Las cargas y los registros de mantenimiento ahora funcionan como el diario de trayectos: haz clic en una fila para editarla en una ventana, con un botón para añadir nuevas y otro para borrar dentro.",
+  "En el móvil, la lista de cargas muestra pérdidas y CO2 en una línea compacta bajo cada entrada, y la ventana de edición mantiene visible el botón Guardar sin desplazarse hacia los lados.",
+  "Se han corregido dos fallos que rompían la página de carga y los clics en las filas, y la entrada del menú ahora se llama simplemente «Carga»."
+ ],
+ "3.0.23": [
+  "El formulario de nueva carga ahora rellena ubicación, operador y precio a partir del GPS del coche cuando está aparcado en un lugar conocido; todo sigue siendo editable.",
+  "La parada automática de una carga iniciada manualmente vuelve a funcionar y reacciona en aproximadamente un minuto, y una carga ya no puede superar el tamaño de la batería más las pérdidas de carga, lo que detecta errores de escritura.",
+  "El editor de trayectos es más sencillo en el móvil, cada punto muestra solo sus propias horas, y el mapa siempre muestra ambos puntos."
+ ],
+ "3.0.19": [
+  "La detección automática de cargas ahora registra una carga por sesión en lugar de varios fragmentos cuando la nube del coche indica brevemente «no está cargando».",
+  "La pérdida de carga se recalcula sobre toda la sesión, por lo que ya no muestra valores inverosímilmente bajos."
+ ],
+ "3.0.18": [
+  "Las cargas olvidadas ahora se detectan automáticamente y se añaden al historial en rojo, para que puedas revisarlas y confirmarlas.",
+  "Al pulsar Detener en una carga en curso, esta se guarda de inmediato, de modo que ya no se pierde una carga si olvidas pulsar Guardar."
+ ],
+ "3.0.16": [
+  "La pérdida de carga ahora se calcula de forma fiable a partir de la eficiencia típica de tu coche, y el contador en vivo muestra la energía tomada de la red incluida la pérdida.",
+  "Corregido: entradas duplicadas por pulsar Detener varias veces, un botón Detener que parecía inactivo con la batería de 12 V baja y valores de CO2 que faltaban.",
+  "La lista de operadores ahora pone primero casa y trabajo y oculta los proveedores sin precio."
+ ],
+ "3.0.14": [
+  "Para proteger la batería de 12 V del coche, las actualizaciones en vivo automáticas ahora se pausan por debajo del 70 %; el panel muestra un aviso y pregunta antes de forzar una actualización.",
+  "El gráfico de 12 V ahora dibuja una línea discontinua en el umbral del 70 %.",
+  "Corregido: la pérdida de carga se ponía a cero al escribir los kWh reales y cambiar después el nivel de batería, y la lista de operadores ahora cabe en el móvil sin desplazamiento lateral."
+ ],
+ "3.0.11": [
+  "Corregido un error grave por el que un coche aparcado se despertaba cada 10 minutos por la noche, lo que podía descargar su batería de 12 V; ahora espera correctamente tras una actualización correcta."
+ ],
+ "3.0.10": [
+  "El diario de trayectos ahora rellena huecos: los trayectos que la sincronización no detectó se añaden a partir de los datos del propio coche, y la recuperación y el consumo de batería de esos tramos se estiman con sensatez y se marcan con un asterisco.",
+  "Una nueva insignia de estado en el panel muestra si la sincronización en segundo plano funciona bien, y un vigilante evita que una petición colgada a la nube la congele durante días.",
+  "Casa y trabajo ahora se muestran siempre en el idioma de la app."
+ ],
+ "3.0.4": [
+  "Novedad en Ajustes: puedes cambiar en cualquier momento la frase de cifrado de tu volumen de datos y, opcionalmente, dejar que se desbloquee automáticamente al arrancar para no pedir contraseña tras un reinicio (con un aviso claro sobre la contrapartida de seguridad).",
+  "Tras un periodo largo sin conexión, los trayectos que faltan ahora se recuperan hasta 30 días en lugar de solo 3.",
+  "La conexión de acceso remoto se recupera más rápido tras un reinicio."
+ ],
+ "3.0.0": [
+  "Gran versión: la app ahora admite cualquier número de vehículos, cada uno con su propio historial, sincronización y ajustes; un selector de vehículo en el menú cambia entre coches individuales y toda la flota.",
+  "En Ajustes puedes añadir, editar, archivar y eliminar vehículos, y los totales de un coche vendido siguen visibles. Los datos de un solo coche existentes se trasladan automáticamente, por lo que se recomienda una copia de seguridad antes de actualizar.",
+  "Instalar una nueva marca de vehículo ahora reinicia la app limpiamente en lugar de dejar la sincronización rota, y cambiar el precio solar ahora actualiza las cargas solares existentes.",
+  "Los usuarios de español, francés, italiano y neerlandés ahora ven todos los textos nuevos en su idioma en lugar de alemán."
+ ],
+ "2.28.65": [
+  "Cada gráfico del informe ahora se puede abrir a pantalla completa haciendo clic, como en el panel.",
+  "El gráfico de precios ahora también muestra las cargas solares gratuitas como puntos de cero euros, con color según el tipo de carga, así que ya no parece que hayas pagado todo."
+ ],
+ "2.28.62": [
+  "La pestaña de informe se ha renovado a fondo: los gráficos vacíos se ocultan, todas las tarjetas de gráficos tienen el mismo tamaño y nuevas estadísticas cubren pérdida de carga, costes adicionales, recuperación, actividad y la carga más barata.",
+  "Ahora puedes introducir tarifas de inicio y penalizaciones por bloqueo en una carga, y se suman a tu coste total.",
+  "Los valores de recuperación son más fiables y recurren a una estimación marcada con un asterisco, y el panel ahora sigue el diario de trayectos.",
+  "Guardar una carga a mitad de sesión ya no pierde campos, la pestaña Historial pasó a la página de carga y el porcentaje de carga se actualiza en vivo mientras cargas."
+ ],
+ "2.28.55": [
+  "Corregido un bloqueo en la página de carga donde Inicio y Detener quedaban en gris al terminar una carga; ahora Inicio permite descartar la entrada terminada y empezar una nueva."
+ ],
+ "2.28.54": [
+  "Diario de trayectos: los niveles de batería al inicio y al final de un trayecto ahora coinciden con su consumo, y los destinos de Hyundai ya no se desplazan una parada.",
+  "En el móvil, el editor de trayectos tiene un botón Guardar siempre accesible y botones más grandes para elegir origen y destino en el mapa.",
+  "Guardar durante una carga en curso ahora la mantiene en marcha, e Inicio reintenta hasta 20 minutos cuando no se puede contactar con el coche.",
+  "El gráfico de anillo de tipos de carga del informe muestra etiquetas y kWh directamente sobre los segmentos."
+ ],
+ "2.28.49": [
+  "Diario de trayectos de Hyundai: se han corregido muchos lugares erróneos o desplazados, como trayectos imposibles de Casa a Casa. Donde la nube del coche no ofrece una posición fiable, el lugar ahora aparece como desconocido en lugar de una suposición errónea.",
+  "Los lugares con aparcamiento prolongado conservan su etiqueta cuando se comprueba que el coche no se movió, así que un coche aparcado ya no se convierte en un origen desconocido."
+ ],
+ "2.28.42": [
+  "Corregido: los coches Skoda, VW, SEAT, Cupra y Audi aparecían siempre como «cargando» aunque estuvieran aparcados.",
+  "El panel ahora oculta las tarjetas que una marca de coche no proporciona, en lugar de mostrar guiones permanentes.",
+  "Historial: elige cuántas filas por página (50, 100, 200 o todas), la paginación conserva tus filtros y puedes marcar varias cargas para cambiar su tipo de una vez.",
+  "En el iPhone el botón de importar CSV ahora abre el selector de archivos, y los botones de exportar se ocultan mientras no haya nada que exportar."
+ ],
+ "2.28.36": [
+  "Los viajes de Hyundai se registran con más fiabilidad: si la posición del coche llega con retraso, el registro de viajes muestra una parada desconocida y anota el lugar real en cuanto llega una posición nueva.",
+  "Los viajes sin una parada coincidente deducen ahora su origen y destino de las paradas cercanas, así que ves Casa a Casa en lugar de desconocido a desconocido; las posiciones que faltan se completan después.",
+  "Abrir el registro de viajes ya no despierta el coche, lo que protege la batería de 12 V.",
+  "Las horas de salida y el nivel de batería al salir son más precisos, y los lugares desconocidos ya no aparecen como marcador en el mapa ni en las exportaciones."
+ ],
+ "2.28.29": [
+  "Las actualizaciones ya no se instalan mientras el coche está cargando, para no perder el final de la carga; aun así puedes instalar con un toque, y también se protegen las actualizaciones lanzadas desde la línea de comandos.",
+  "Las conexiones de Skoda, VW, Seat, Cupra y Audi vuelven a funcionar tras un cambio de biblioteca que provocaba un aviso de error en los ajustes, y desaparece el ruido interminable de errores de conexión en el registro en vivo.",
+  "Los viajes de Hyundai y Kia son más precisos: sin viajes fantasma por posiciones antiguas, sin viajes de 14 horas por llegadas tardías, con el nivel de batería correcto al salir y sin que la recuperación muestre 0,00 kWh.",
+  "Los viajes se ajustan a los registros del propio coche minutos después de conducir en lugar de durante la noche, y el registro en vivo destaca las acciones que despiertan el coche."
+ ],
+ "2.28.21": [
+  "Las direcciones del registro de viajes ahora son cortas y legibles (comercio o calle, código postal, ciudad) en lugar de cadenas largas, y las antiguas se actualizan poco a poco en segundo plano sin sobrecargar el servicio de direcciones.",
+  "Las horas de llegada se corrigen con los datos de viaje del propio coche, de modo que la duración de la conducción ya no sale unos minutos más larga.",
+  "Los viajes fantasma de 0 km y sin datos de viaje se ocultan, y los detalles de un viaje ya no se copian a un viaje vecino.",
+  "La tabla de viajes vuelve a caber en móviles estrechos como el iPhone 17 Air, porque se quitó la columna de edición redundante."
+ ],
+ "2.28.14": [
+  "El consumo en el registro de viajes ahora es correcto: los niveles de batería inicial y final ignoran lecturas antiguas, así que los viajes ya no muestran 0 % de uso, ni siquiera si el coche se cargó aparcado.",
+  "Las horas de salida se corrigen con los registros de viaje del propio coche, lo que arregla los casos en que un coche dormido en casa parecía haber salido uno o dos días antes.",
+  "Se filtran las posiciones antiguas en caché de Hyundai, lo que elimina muchas paradas fantasma y viajes de 0 km.",
+  "La comparación con los datos de viaje del coche ahora se ejecuta cada noche a las 03:00 y tras cada consulta, tanto para Kia como para Hyundai."
+ ],
+ "2.28.8": [
+  "La salud de la batería ya no muestra un valor inventado como 125 %: la estimación falsa desapareció y se muestra el último valor real conocido, o un guion si no hay ninguno.",
+  "Tras una actualización, el panel ya no sigue mostrando datos antiguos de la batería ni el aviso de actualización.",
+  "Un nuevo botón en la zona de peligro de los ajustes restablece toda la instalación a un estado limpio, protegido con tu contraseña, una confirmación escrita y una copia de seguridad automática."
+ ],
+ "2.28.4": [
+  "La edición de viajes ahora muestra el nivel de batería y la distancia correctos al salir, y las horas de salida y llegada ya difieren, así que la duración de la conducción deja de ser 0 minutos.",
+  "El editor de viajes tiene etiquetas más claras para el inicio y el final del viaje, además de un aviso sobre la ventana de tiempo durante la conducción en la que el coche no envió datos.",
+  "Cuando el coche empieza a moverse se pide una lectura nueva para que los datos de llegada estén al día; tras actualizar, reconstruir el registro de viajes desde el historial una vez repara los viajes antiguos."
+ ],
+ "2.28.2": [
+  "La salud de la batería de los modelos Hyundai y Kia de la plataforma de 800 V ahora se puede ajustar con una base en los ajustes, de modo que un valor de unos 125 % pasa a ser un 100 % realista y el historial muestra el desgaste real.",
+  "Nuevo instalador de un solo comando para equipos Linux nuevos; elige automáticamente un puerto libre si el predeterminado está ocupado y muestra el progreso de descarga en vez de parecer bloqueado.",
+  "Los nuevos textos de la base de batería ya están traducidos al español, francés, italiano y neerlandés."
+ ],
+ "2.26.0": [
+  "El registro de viajes vuelve a basarse en las paradas registradas del coche, así que cada viaje tiene una dirección real; los viajes del servidor del coche solo se usan como respaldo y para detalles extra como velocidades.",
+  "El consumo de batería por viaje ahora se calcula correctamente y ya no cae a 0 % cuando cargaste en el lugar de salida.",
+  "La descarga automática en segundo plano de los datos de viaje del servidor se desactivó para ahorrar llamadas a la API; el botón de carga manual sigue funcionando."
+ ],
+ "2.25.3": [
+  "Nueva página de informes interactiva con selector de periodo (de hoy a todo el tiempo, o un rango propio), cuatro cifras clave, tres tarjetas destacadas y doce gráficos de colores; la exportación a PDF sigue disponible.",
+  "Los nombres de operadores de carga como casa, trabajo y otros, los mensajes de error, los avisos de mantenimiento y las etiquetas del informe ahora siguen el idioma de la app en lugar de mostrarse en alemán.",
+  "Aparece un aviso en los ajustes cuando se reduce la ventana de sincronización inteligente, explicando que pueden faltar direcciones de viajes, con un botón para restaurar los valores por defecto con un clic."
+ ],
+ "2.24.3": [
+  "El registro de viajes ahora puede cargar viajes directamente del servidor de Kia o Hyundai, como hace la app oficial, sin despertar el coche ni gastar la batería de 12 V; un botón carga los últimos 30 días.",
+  "Los viajes sin una parada conocida ahora muestran claramente lugar desconocido en lugar de un interminable mensaje de dirección en proceso.",
+  "Los viajes consecutivos se asignan a las paradas correctas, y se corrigió un fallo de la carga de 30 días en el primer día."
+ ],
+ "2.23.2": [
+  "La página de ajustes tiene un menú lateral en pantallas grandes y una barra de pestañas deslizable en móviles, recuerda la sección en la que estabas tras guardar y sombrea una de cada dos secciones.",
+  "Correcciones del menú: las entradas de secciones ocultas ya no saltan al lugar equivocado y la entrada resaltada ahora coincide con la sección en la que hiciste clic.",
+  "Todos los gráficos restantes del panel ahora se pueden ampliar a pantalla completa con un clic."
+ ],
+ "2.22.2": [
+  "Se corrigió que los favoritos no aparecieran y que el botón de añadir no hiciera nada en los ajustes al abrir la app a través de la red privada.",
+  "En móviles, el selector de operador ahora es un desplegable real, con una opción de texto libre para operadores propios.",
+  "El editor de viajes ahora cambia cada campo de ambas paradas (horas, cuentakilómetros, nivel de batería, dirección, posición) con un mapa arrastrable, y los favoritos se pueden renombrar y mover."
+ ],
+ "2.21.0": [
+  "Se corrigió un error del panel que bloqueaba el acceso a la app cuando una carga no tenía coste indicado.",
+  "El formulario de carga tiene un botón Cancelar, y Mi ubicación ahora usa la última posición enviada por el coche en lugar de la del móvil.",
+  "Los ajustes ahora incluyen una tabla de precios por operador, y el precio se rellena automáticamente al registrar una carga.",
+  "Las paradas de los viajes se pueden editar después, con una confirmación extra para entradas de más de 7 días, y los ajustes de ubicaciones son más fáciles de seguir."
+ ],
+ "2.20.3": [
+  "Cada gráfico del historial del vehículo en el panel tiene ahora su propio marco, y al hacer clic se abre en una vista grande a pantalla completa.",
+  "Un nuevo selector de periodo ofrece 24 horas, 7 días, 30 días, 90 días, 1 año o todo, y recuerda tu elección; por defecto son ahora 30 días.",
+  "El mapa de ubicación aparece ahora también cuando los últimos datos no traen posición GPS, y entonces muestra la última posición conocida.",
+  "Corrige un error que hacía desaparecer a la vez varios gráficos y el mapa."
+ ],
+ "2.20.0": [
+  "Si una actualización estropea la app, ahora vuelve automáticamente a la versión anterior y tus datos quedan intactos.",
+  "Antes de cada actualización se hace una copia de seguridad de los archivos antiguos.",
+  "El panel muestra un aviso cuando hay una nueva versión y un aviso único tras una vuelta atrás automática; el primero te lleva directamente a la sección de actualización en los ajustes."
+ ],
+ "2.19.2": [
+  "La importación CSV es mucho más segura: las columnas se reconocen por sus encabezados, el separador y el formato de fecha se detectan automáticamente, y las entradas existentes ya no se sobrescriben por defecto.",
+  "Una nueva vista previa muestra lo que se importará y te permite corregir la asignación de columnas; un reemplazo completo hace antes una copia de seguridad.",
+  "La página de edición muestra ahora todos los campos, incluida la ubicación con selector en el mapa, cada carga puede guardar el operador de la estación, y la exportación CSV es completa.",
+  "Un nuevo visor de datos sin procesar muestra todo lo que informa tu vehículo, y se corrigió un fallo durante la sincronización del vehículo."
+ ],
+ "2.18.3": [
+  "La obtención del token de acceso de Kia y Hyundai es más fiable: puedes pegar la dirección de inicio de sesión a mano, siguiendo unas instrucciones claras en tres pasos con enlaces en los que se puede hacer clic.",
+  "Si cierras la ventana del navegador durante la obtención, ahora aparece un mensaje amable en lugar de un largo texto de error.",
+  "Se corrigieron una larga espera con Hyundai aunque el inicio de sesión ya había funcionado y un enlace roto en las instrucciones manuales."
+ ],
+ "2.17.7": [
+  "La obtención del token de Hyundai se fue reelaborando paso a paso hasta funcionar correctamente: ahora sigue los pasos y direcciones de inicio de sesión adecuados y ya no se queda colgada.",
+  "Los mensajes de error ahora son claros, sin más mensajes vacíos.",
+  "Con VW, Skoda, Seat, Cupra y Audi, la app muestra ahora el motivo real y el enlace de confirmación cuando el fabricante pide una nueva aceptación, en lugar de un mensaje genérico de contraseña incorrecta; también se corrigió un error de conexión tras una actualización de una biblioteca."
+ ],
+ "2.17.0": [
+  "El botón para obtener el token funciona ahora también con Hyundai en Europa, que usa un inicio de sesión totalmente distinto al de Kia.",
+  "De paso, las opciones de inicio de sesión se separaron por marca; el inicio de sesión de Kia no cambia."
+ ],
+ "2.16.1": [
+  "Nueva tarjeta en los ajustes para las actualizaciones de seguridad del sistema operativo: ves cuántas hay disponibles, las instalas desde el navegador y reinicias cuando haga falta.",
+  "Por esta vía solo se pueden instalar parches de seguridad, de modo que un acceso web no pueda usarse para instalar software arbitrario.",
+  "Una corrección evita que la indicación de estado se quede atascada cargando."
+ ],
+ "2.15.2": [
+  "Nueva notificación push tras un reinicio de tu máquina virtual, para que sepas cuándo hay que volver a desbloquear los datos cifrados.",
+  "Se configura en la nueva tarjeta Notificaciones con la app gratuita ntfy, sin necesidad de cuenta.",
+  "Se arregló el botón de guardar de esta tarjeta, que en Safari no hacía nada o recargaba la página."
+ ],
+ "2.14.0": [
+  "El asistente de primer inicio ahora te pide crear un usuario y una contraseña web en lugar de cambiar la contraseña del sistema.",
+  "Nueva tarjeta de copia de seguridad y restauración: descarga todos tus datos en un único archivo e impórtalos de nuevo más tarde, con una copia de seguridad previa antes de sobrescribir nada.",
+  "Tras una importación, se aplica el acceso web guardado en la copia."
+ ],
+ "2.9.0": [
+  "Una nueva página de inicio de sesión opcional protege la app con usuario y contraseña; está desactivada por defecto, así que nada cambia en las instalaciones existentes, y las sesiones duran 30 días.",
+  "El asistente de configuración, la página de inicio de sesión y los ajustes de protección de acceso están ahora traducidos a los seis idiomas.",
+  "La tarjeta de HTTPS se oculta cuando te conectas a través de una red privada ya cifrada, y el gráfico de salud de la batería muestra una línea de media discontinua."
+ ],
+ "2.7.4": [
+  "Un asistente de configuración te guía en el primer arranque de una nueva máquina virtual para cambiar la contraseña temporal del cifrado del disco, sin necesidad de línea de comandos.",
+  "Ganó un segundo paso y continúa donde lo dejaste tras recargar la página.",
+  "Correcciones: el asistente ahora encuentra la unidad cifrada sin permisos especiales, siempre lleva el navegador a la página correcta y solo se ejecuta en Linux."
+ ],
+ "2.6.0": [
+  "Se arregló el botón de actualización de la app en sistemas Linux que ejecutan la app como servicio: antes, al pulsarlo seguías en la versión antigua.",
+  "Las actualizaciones se aplican ahora de forma fiable y la app se reinicia con la nueva versión."
+ ],
+ "2.5.9": [
+  "La obtención del token de Kia y Hyundai ahora también funciona en servidores sin pantalla: se corrigieron los cierres del navegador y el controlador de navegador adecuado se elige automáticamente."
+ ],
+ "2.5.8": [
+  "La columna de recuperación del registro de viajes siempre estaba vacía; ahora muestra la energía recuperada en cada viaje."
+ ],
+ "2.5.7": [
+  "La recuperación se interpreta ahora correctamente: los valores de la conexión con Kia y Hyundai eran 10 veces demasiado altos y se corrigieron, incluidos tus datos antiguos.",
+  "La app mide tu tasa real de recuperación de los últimos 90 días, muestra una nueva tarjeta de recuperación medida (hoy, semana, mes, año, total) y añade una columna de recuperación por viaje y en el PDF.",
+  "El total combina la estimación para los kilómetros anteriores con valores medidos a partir de ahora, así que se conserva tu historial.",
+  "Los ciclos de carga y de recuperación se muestran como números enteros."
+ ],
+ "2.5.3": [
+  "Una nueva página de registros muestra en vivo lo que hace la app, con filtros, niveles marcados por color y opción de descarga.",
+  "El registro de viajes muestra ahora cifras honestas: se eliminaron la duración y la velocidad inventadas, solo quedan los kilómetros y la carga usada, y cada lugar desconocido se convierte automáticamente en una dirección postal.",
+  "La sincronización inteligente se ejecuta ahora por defecto cada 10 minutos entre las 06:00 y las 22:00 (ajustable), ahorrando el límite diario y la batería de 12 V del coche por la noche.",
+  "Pequeñas mejoras para Windows y Linux, y las actualizaciones mantienen ejecutables los scripts de inicio."
+ ],
+ "2.4.3": [
+  "El registro de viajes funciona ahora también con pocos datos: los eventos de aparcamiento se crean de forma fiable, se pueden reconstruir desde tu historial, y un nuevo modo Inteligente solo obtiene datos en vivo cuando la posición GPS está desactualizada.",
+  "La página de viajes se abre casi al instante en lugar de esperar de 5 a 10 segundos, muestra la antigüedad de los datos GPS y tiene un botón para sincronizar bajo demanda.",
+  "Un aviso en los ajustes explica cuándo el modo de sincronización elegido no puede ofrecer GPS."
+ ],
+ "2.4.1": [
+  "Nuevo soporte de HTTPS con un certificado propio generado por la app o uno tuyo, y una descarga del certificado para tu móvil.",
+  "Un nuevo botón Reiniciar la app en los ajustes evita el reinicio manual tras cambiar HTTPS.",
+  "Las cargas pueden guardar ahora la ubicación de la estación: nombre, coordenadas en el mapa, botones Mi ubicación, Casa y Trabajo, y búsqueda automática de la dirección.",
+  "Un resumen de funciones por marca de coche muestra qué datos admite cada marca, y la conexión con Tesla ofrece más detalles, como la presión de los neumáticos y el clima."
+ ],
+ "2.3.4": [
+  "La actualización dentro de la app ahora reinicia de forma fiable: se corrigió la causa real (un ajuste de desarrollo sobrante), el nuevo proceso sobrevive al cierre del terminal y el reinicio tarda unos 3 segundos en lugar de 15.",
+  "Los reinicios fallidos ahora se registran, así que los problemas se pueden rastrear.",
+  "Establecer lugares favoritos en el mapa funciona ahora, con cursor de cruz y una confirmación clara."
+ ],
+ "2.3.0": [
+  "Nuevo registro de viajes: los eventos de aparcamiento se detectan automáticamente, los lugares se clasifican como casa, trabajo o favorito, y una página de viajes muestra mapa, cifras clave y tabla; exportación como CSV o GPX.",
+  "Nuevo registro de mantenimiento para revisiones, neumáticos y más, con recordatorios por fecha o kilómetros.",
+  "Nuevos extras en el panel: una estimación realista de autonomía que tiene en cuenta la temperatura, un gráfico del tiempo que muestra por qué el invierno sale más caro, destacados como la carga más barata, una memoria de tus estaciones de carga y un recordatorio de la cuota anual de CO2.",
+  "Ambas secciones nuevas se incluyen en el informe PDF, y todos los textos están disponibles en seis idiomas."
+ ],
+ "2.2.0": [
+  "El botón de actualización de los ajustes ahora instala de verdad la nueva versión, conserva tus datos y recarga la página cuando la app vuelve.",
+  "La comprobación de actualizaciones compara bien los números de versión, así que nunca se ofrece una versión anterior como actualización.",
+  "La app registra ahora el historial de tu vehículo: nivel de carga, autonomía, cuentakilómetros, batería de 12 V, salud de la batería, recuperación, consumo y ubicación, mostrado en siete pequeños gráficos y un mapa de ubicación en el panel y en el PDF."
+ ],
+ "2.0.0": [
+  "La app está ahora disponible en alemán, inglés, francés, español, italiano y neerlandés, y se cambia en los ajustes.",
+  "Se pueden conectar más marcas de coches: Tesla, Renault, Dacia, Polestar, MG, Smart y Porsche, que se instalan desde los ajustes sin terminal.",
+  "Nuevo interruptor de modo oscuro y claro, horas locales en lugar de UTC y una página de proyecto más atractiva."
+ ],
+ "1.8.4": [
+  "El widget del vehículo en el panel ahora carga datos actualizados al abrir la página y muestra un nuevo cuadro con la salud de la batería (SoH).",
+  "Para los vehículos que no informan de la salud de la batería, la app ahora la estima a partir de la energía consumida hasta el momento.",
+  "Los valores de recuperación de Kia ahora usan la unidad correcta y coinciden con lo que se espera en el panel.",
+  "La página de resumen del informe PDF tiene un diseño de tabla limpio, y se retiró un asistente de inicio de sesión experimental a favor del método probado en el navegador."
+ ],
+ "1.8.0": [
+  "Un nuevo botón Informe en la navegación crea un PDF de varias páginas con tus datos de carga.",
+  "Incluye cifras clave como costes, kWh, CO2, ahorro, consumo y recuperación, además de diez gráficos de colores y tablas detalladas.",
+  "El nombre del archivo se genera automáticamente a partir del modelo del coche y la fecha."
+ ],
+ "1.7.0": [
+  "Ahora puedes iniciar y detener una sesión de carga en la app: la hora, el nivel de carga y el cuentakilómetros se rellenan desde el coche, y un temporizador en vivo estima la energía cargada.",
+  "Durante la carga la app comprueba cada 10 minutos y se detiene sola al alcanzar el límite de carga; la sesión sobrevive a recargar la página.",
+  "El CO2 de una carga se calcula ahora a partir de las horas reales de carga, y un contador diario te mantiene dentro del límite de 200 consultas de Kia.",
+  "El panel ofrece botones de actualización en caché y en vivo, conserva los últimos valores conocidos si el coche no devuelve nada, y la obtención del token ahora también funciona con Hyundai."
+ ],
+ "1.5.5": [
+  "Puedes conectar tu coche a la app para obtener automáticamente el nivel de carga, el cuentakilómetros y el estado de carga; las marcas compatibles son Kia, Hyundai, VW, Skoda, Seat, Cupra y Audi.",
+  "Un nuevo botón rellena tu registro de carga desde el vehículo, y una sincronización en segundo plano guarda el historial del vehículo cada 1 a 12 horas.",
+  "El panel incorpora un widget completo del vehículo en vivo con puertas, avisos de presión de neumáticos, consumo de 30 días y un enlace al mapa.",
+  "Los tokens de acceso de Kia y Hyundai se obtienen con un clic, y los paquetes de software necesarios se pueden instalar desde los ajustes."
+ ],
+ "1.4.4": [
+  "Los valores de CO2 que faltan se completan ahora automáticamente tras una importación CSV, y un botón permite lanzarlo a mano con indicador de progreso en vivo.",
+  "El trabajo se hace en segundo plano, respeta los límites de consultas y reintenta por sí solo.",
+  "Los gráficos mensuales de costes, kWh y CO2 muestran ahora una línea de media discontinua."
+ ],
+ "1.3.1": [
+  "Nuevo tipo de carga PV (solar) junto a AC y DC, con ajustes para el tamaño de la instalación, el rendimiento anual y el CO2 de fabricación.",
+  "Al elegir PV se rellenan el CO2 y el precio, y la comparación del panel y el filtro del historial incluyen PV.",
+  "Los gráficos se adaptan mejor a pantallas pequeñas, y todas las filas del panel tienen ahora gráficos de la misma altura."
+ ],
+ "1.2.1": [
+  "Puedes importar un archivo CSV directamente en los ajustes, sin necesidad de línea de comandos.",
+  "Entre las novedades: ajustes del vehículo (modelo, tamaño de batería, potencia AC), pagos anuales de la cuota de CO2 que reducen tus costes totales, cuentakilómetros por carga y hora de carga.",
+  "Nuevas cifras del panel muestran costes netos, consumo y coste por 100 km y recuperación, y los nuevos gráficos de CO2 incluyen uno de punto de equilibrio frente a la fabricación de la batería.",
+  "La base de datos se actualiza sola sin perder datos, y se corrigió el botón de prueba de conexión."
+ ],
+ "1.0.2": [
+  "Primera versión de la app para registrar la carga de tu coche eléctrico.",
+  "Dos correcciones tempranas: el botón de prueba de conexión ya funciona, y la comprobación de actualizaciones y el enlace de ajustes apuntan al lugar correcto."
+ ]
+}

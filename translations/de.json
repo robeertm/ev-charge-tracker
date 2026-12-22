@@ -2961,5 +2961,13 @@
   "arch.logs_own_lines": "Protokollzeilen zu diesem Fahrzeug",
   "arch.logs_show_all": "App-Protokoll trotzdem anzeigen",
   "arch.col_time": "Zeitpunkt",
-  "arch.no_fetch": "Archiviertes Fahrzeug – es wird nicht mehr beim Hersteller abgerufen."
+  "arch.no_fetch": "Archiviertes Fahrzeug – es wird nicht mehr beim Hersteller abgerufen.",
+  "wn.title": "Versionshistorie",
+  "wn.open": "Versionshistorie anzeigen",
+  "wn.close": "Schließen",
+  "wn.current": "Installiert",
+  "wn.older": "Ältere Versionen anzeigen ({n})",
+  "wn.group": "{n} kleine Versionen in einem Eintrag",
+  "wn.loading": "Wird geladen …",
+  "wn.error": "Die Versionshistorie konnte nicht geladen werden."
 }

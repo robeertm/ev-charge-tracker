@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+- Version history: the version number (footer, top bar, Settings → About, setup page) is a button that opens a dialog (a sheet from the bottom on a phone) with what changed in every version, newest first, the installed one marked. Esc, the close button, a tap outside and a swipe down close it. Every version since the first release is written up for users in all six languages (`static/whatsnew/`, one entry per version or per run of small versions of the same day, older entries behind "show older versions").
+- From now on every change that users can see brings its own sentence: one file `static/whatsnew/unreleased/<shortname>.json` (date + 1-4 sentences in every language). `tools/whats_new_check.py` checks the data (tests/test_whats_new.py) and `--branch` asks for a fragment when a branch changes anything visible; the merge collects the fragments under the new version (`werkstatt-merge.json`), a version without any gets one "behind the scenes" sentence. See `docs/whats-new.md`.
+
 ## v3.0.286 (2026-12-22)
 
 ### Changed

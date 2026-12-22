@@ -2961,5 +2961,13 @@
   "arch.logs_own_lines": "Líneas de registro de este vehículo",
   "arch.logs_show_all": "Mostrar el registro de la app igualmente",
   "arch.col_time": "Momento",
-  "arch.no_fetch": "Vehículo archivado: ya no se consulta al fabricante."
+  "arch.no_fetch": "Vehículo archivado: ya no se consulta al fabricante.",
+  "wn.title": "Historial de versiones",
+  "wn.open": "Mostrar el historial de versiones",
+  "wn.close": "Cerrar",
+  "wn.current": "Instalada",
+  "wn.older": "Mostrar versiones anteriores ({n})",
+  "wn.group": "{n} versiones pequeñas en una entrada",
+  "wn.loading": "Cargando…",
+  "wn.error": "No se pudo cargar el historial de versiones."
 }
