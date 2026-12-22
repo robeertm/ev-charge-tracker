@@ -2966,5 +2966,13 @@
   "hist.legend_loss_estimated": "geschätzt: Bei einer Ladung bis 100 % mit LFP-Akku zeigt die Prozentanzeige am Ende kaum, wie viel Energie im Akku ankam (die Zellen gleichen sich aus), der Verlust ist deshalb nur grob.",
   "hist.legend_loss_unknown_dc": "unbekannt: Beim Schnellladen gibt es ohne Zählerwert der Ladesäule keine Messung.",
   "hist.legend_co2_estimated": "aus deiner eigenen Historie geschätzt, bis der echte Netzwert vorliegt.",
-  "stats.loss_split": "{n} gemessen, {e} geschätzt (nicht mitgezählt)"
+  "stats.loss_split": "{n} gemessen, {e} geschätzt (nicht mitgezählt)",
+  "wn.title": "Versionshistorie",
+  "wn.open": "Versionshistorie anzeigen",
+  "wn.close": "Schließen",
+  "wn.current": "Installiert",
+  "wn.older": "Ältere Versionen anzeigen ({n})",
+  "wn.group": "{n} kleine Versionen in einem Eintrag",
+  "wn.loading": "Wird geladen …",
+  "wn.error": "Die Versionshistorie konnte nicht geladen werden."
 }

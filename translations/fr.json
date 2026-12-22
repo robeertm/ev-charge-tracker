@@ -2966,5 +2966,13 @@
   "hist.legend_loss_estimated": "estimé : lors d'une charge jusqu'à 100 % avec une batterie LFP, le pourcentage indique à peine l'énergie arrivée dans la batterie (les cellules s'équilibrent à la fin), cette perte n'est donc qu'approximative.",
   "hist.legend_loss_unknown_dc": "inconnue : sans le relevé du compteur de la borne, une recharge rapide n'a pas de mesure.",
   "hist.legend_co2_estimated": "estimé d'après votre propre historique jusqu'à ce que la valeur réelle du réseau soit disponible.",
-  "stats.loss_split": "{n} mesurées, {e} estimées (non comptées)"
+  "stats.loss_split": "{n} mesurées, {e} estimées (non comptées)",
+  "wn.title": "Historique des versions",
+  "wn.open": "Afficher l'historique des versions",
+  "wn.close": "Fermer",
+  "wn.current": "Installée",
+  "wn.older": "Afficher les versions plus anciennes ({n})",
+  "wn.group": "{n} petites versions dans une seule entrée",
+  "wn.loading": "Chargement…",
+  "wn.error": "L'historique des versions n'a pas pu être chargé."
 }

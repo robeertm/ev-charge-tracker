@@ -156,9 +156,7 @@
                 <button class="btn btn-sm btn-outline-light me-2 py-0 px-2" id="btnTheme" title="{{ t('nav.theme_title') }}">
                     <i class="bi bi-moon-stars" id="themeIcon"></i>
                 </button>
-                <span class="navbar-text small text-light opacity-75">
-                    v{{ app_version }}
-                </span>
+                <button type="button" class="ver-link ver-link-nav navbar-text small text-light opacity-75" data-whatsnew="{{ app_version }}" translate="no" title="{{ t('wn.open') }}" aria-label="{{ t('wn.open') }}">v{{ app_version }}</button>
             </div>
             <script>
             // Vehicle-picker click handler — persists choice via the
@@ -208,7 +206,7 @@
     </main>
 
     <footer class="text-center text-muted small py-3 border-top mt-4">
-        &copy; Robert Manuwald 2021-{{ current_year }} &middot; EV Charge Tracker v{{ app_version }}
+        &copy; Robert Manuwald 2021-{{ current_year }} &middot; EV Charge Tracker <button type="button" class="ver-link" data-whatsnew="{{ app_version }}" translate="no" title="{{ t('wn.open') }}" aria-label="{{ t('wn.open') }}">v{{ app_version }}</button>
         {% include '_pwa_install.html' %}
     </footer>
 
@@ -246,6 +244,7 @@
     })();
     </script>
     {% include '_pwa_ios_modal.html' %}
+    {% include '_whatsnew.html' %}
     <script src="{{ url_for('static', filename='js/pwa_install.js') }}"></script>
     {% if discounts_exist %}<script src="{{ url_for('static', filename='js/discount_block.js') }}"></script>{% endif %}
     {% block scripts %}{% endblock %}

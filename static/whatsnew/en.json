@@ -1,0 +1,721 @@
+{
+ "3.0.286": [
+  "Pages with many charts open faster and react sooner on phones: charts are drawn only when they come near the screen, and trip map pop-ups are built only when you open a marker.",
+  "Charging tariffs now have their own solid foundation in the app; existing prices and base fees were carried over once, and every total stays the same.",
+  "Links in the report tabs are darker in light mode and easier to read."
+ ],
+ "3.0.283": [
+  "All maps work again: instead of an “access blocked” message they show the map, because map tiles now reach you through the app itself and are cached for a while.",
+  "A charge at home or at work is no longer wrongly turned into a fast (DC) charge, so the wallbox reading it was waiting for is requested and applied again; wrongly typed charges are corrected automatically."
+ ],
+ "3.0.281": [
+  "An archived vehicle now shows one calm state with its last stored charge level, range and odometer, no longer queries the manufacturer, and shows no sync buttons or warnings; every page uses only the data of the car you picked.",
+  "The state of health no longer shows made-up values for some Kia and Hyundai cars; wrong stored values are cleared, and charts no longer draw outside their frame.",
+  "The price unit for operators follows your chosen currency instead of a fixed euro sign."
+ ],
+ "3.0.279": [
+  "When you pick an operator in the charge form, a valid tariff for the charge day is now used for the price instead of the flat price from the settings, and a line under the field tells you where the price comes from."
+ ],
+ "3.0.278": [
+  "A more complete wallbox reading for an already saved charge no longer appears as a second loose reading; it is offered on that charge as a proposal with a Take over button, and nothing you confirmed is overwritten.",
+  "Taking over a measurement that brings a price now clears the outdated “price unknown” warning on the charge."
+ ],
+ "3.0.277": [
+  "You can now install the tracker as an app on iPhone, iPad and Android, with its own icon; a short guide in the footer shows how, and the layout keeps clear of the notch and home bar.",
+  "Signing in works in the installed app just like in a browser tab."
+ ],
+ "3.0.276": [
+  "Wallbox readings that were first refused as incomplete are now asked about again, so the complete reading arrives later; home charges without a reading from the last three days are also checked.",
+  "A complete reading replaces an earlier incomplete one instead of becoming a second entry, and a discarded reading stays discarded. A reading that arrives after you confirmed a charge by hand is linked but never overwrites what you saved."
+ ],
+ "3.0.275": [
+  "The report no longer shows “0 trips” for a car whose trips exist only in the driving log; it counts them for the chosen period.",
+  "In the dark theme, chart axis text is lighter and easier to read, and “70 d overdue” in the maintenance log no longer breaks between the number and its unit on narrow screens.",
+  "Behind the scenes: one internal test was made more robust; nothing changes in the app."
+ ],
+ "3.0.273": [
+  "New car data beyond charge and range: next service (with a progress bar and a reminder on the dashboard), tyre pressure per wheel, charge limit, software version, 12 V battery and more, shown only when your car’s data source delivers them.",
+  "Charts on phones no longer show oversized labels or stay empty; they are drawn without animation and redrawn when you come back to the page. Small history tiles use round axis values.",
+  "On the dashboard vehicle card, error messages now have their own full-width line instead of squeezing the buttons."
+ ],
+ "3.0.269": [
+  "The CO₂ card now shows the same saved amount in the sentence and on the chart, ignores a stray early charge that stretched the axis, writes comparison car names in normal spelling, and also picks a comparison car for archived cars.",
+  "Chart axes no longer repeat the same label, charts resize correctly when you turn the phone or change the window, and cluster numbers on the driving log map are readable in dark mode.",
+  "Smaller fixes: a failed grid-data request no longer writes a secret key into the log, grey figures in dark mode are easier to read, the GPS age never goes negative, and the energy card shows the unit for driving-only consumption."
+ ],
+ "3.0.264": [
+  "The comparison fuel car for the CO₂ saving now chooses itself from a catalogue of real new cars, even without an entered power; a line under the chart names the car and lets you change it, and the saving follows it for every past charge.",
+  "The app now heals itself from the “Internal Server Error” that could appear on every page after an update, and database copies no longer cause it.",
+  "A monthly base fee is no longer split with a car that came later, tariff prices show without trailing zeros, and no English leftovers remain in the other languages."
+ ],
+ "3.0.258": [
+  "Invoice lines with one clear matching charge now settle themselves, and each line can be undone; every line that stays open says why, and the list shows all open lines, 20 per page.",
+  "A new card sets the price per kWh by period for each provider; waiting charges get the price valid on their day, marked as coming from the tariff.",
+  "Numbers in the invoice card follow your language, and an optional setup file links the tracker to a mail assistant on the same Docker host. A small test and a display fix for kWh were also made."
+ ],
+ "3.0.253": [
+  "The CO₂ saving can now be compared with real fuel cars: the car setup suggests three similar models with reasons, plus a search and your own value.",
+  "The list comes from a catalogue the app downloads and updates itself, with a fallback source when the main one is down.",
+  "The CO₂ chart is clearer for young cars (weekly points, a progress bar toward offsetting the battery) and says what it is measured against.",
+  "A mail assistant can send charging invoices to the tracker, and they are matched to your charges; a car named with its model year finds its power again, and saving a car keeps its make and comparison value."
+ ],
+ "3.0.247": [
+  "A home charge now waits for its wallbox reading instead of asking to be checked: it shows a blue hourglass and the reading is requested every two minutes.",
+  "On a shared wallbox, a reading that cannot belong to a car is refused with a clear reason.",
+  "Base fees are now visible where you look: the total-cost tile and the report count them, and each fee period in the settings shows what it has cost so far.",
+  "The driving log dates arrivals more accurately and shows “Duration unknown” instead of 0 minutes for rarely polled sources; the CO₂ chart reaches the newest charge and chart numbers follow the app language."
+ ],
+ "3.0.241": [
+  "The driving log is more reliable with Home Assistant sources: drives whose destination never got a fresh position are no longer cut into a ten-minute hop.",
+  "Departures and arrivals are dated more accurately, and a likely place shows with a ≈ sign when earlier identical drives always ended there.",
+  "Stretches without data show as a thin grey line such as “No data 15:38–16:05”, and a stale car position is shown with its age.",
+  "Map markers have a comfortable 44 px tap area, and the map credit shows only OpenStreetMap."
+ ],
+ "3.0.237": [
+  "Monthly base fee per provider, with periods: set a start day, an optional end day and an amount, and pause or resume it any time.",
+  "The fee now counts in every figure (total cost, price per kWh, cost per 100 km, charts, report and PDF); existing flat fees are carried over once and count only after you confirm them.",
+  "The driving log no longer loses short trips to the shop or opens a stop while the car is still driving, and a trip’s start and end charge levels use only that car’s own readings.",
+  "Two settings selects no longer cut off their text, and the Report menu entry is named correctly in every language."
+ ],
+ "3.0.232": [
+  "New Discounts page: track vouchers, free kWh, percentage coupons and points per provider and apply a discount when you add a charge; the saving shows on the dashboard, in the report and in the PDF.",
+  "Fast charges are now recognised as DC and filed at the place where they happened, and a charge that happened between two polls is filed from the jump in charge level; every auto-detected charge says why it needs checking.",
+  "The driving log and Home Assistant are more robust: brief outages are retried, drives are no longer cut at short stops, and one stop is no longer split in two.",
+  "Figures now agree everywhere (dashboard, report, PDF), and Polestar, MG and Smart read their values again."
+ ],
+ "3.0.227": [
+  "Averages in the daily energy report now add up: each consumption figure is the total kWh divided by the total km of exactly the days it names, with the sums printed next to it so you can check it with a calculator.",
+  "The XPENG report’s days, which end at midnight in China, are split at your local midnight, and a day that is still incomplete is marked provisional until the next report arrives.",
+  "A local day takes its kilometres from one source, and the recuperation tile names the consumption it is based on. The report is also fetched at 23:20, and the connect page says why Take over is locked.",
+  "Behind the scenes: a new test bench checks the figures of every car brand; nothing changes in the app."
+ ],
+ "3.0.224": [
+  "New XPENG connection: an Add XPENG assistant sets up the manufacturer’s daily energy report with a sign-in window inside the tracker, and an experimental, read-only live connection reads charge level, range, position and charging from a second XPENG account.",
+  "A new Energy per day page and dashboard card show consumption, distance, driving, parked and recovered energy per day, and the dashboard now shows only the cards and tiles your car’s data source can actually deliver.",
+  "Every figure now comes from the right car: CO₂ saving, battery break-even, recuperation, consumption and losses no longer mix in another or an archived car.",
+  "Charts and money amounts are fixed on phones and follow your language, and a drive with a frozen GPS position is one trip again."
+ ],
+ "3.0.218": [
+  "New Energy per day page with the manufacturer’s own daily report: consumption, distance, driving and parked energy, recovered energy, speed and outside temperature, with totals, a chart and where the energy went.",
+  "A helper outside the app can send these days to the tracker with its own access key, and days sent again are updated instead of duplicated.",
+  "Stronger security: the app now sends protective browser headers and marks its session cookie so scripts cannot read it."
+ ],
+ "3.0.216": [
+  "The dashboard and driving log load much faster with years of data: the driving log in about 1 s instead of 10 s, the dashboard in about 4 s instead of 9 s, with the same numbers.",
+  "Text and status colours reach accessible contrast in light and dark themes, the keyboard focus ring is clearer, and the price chart tells AC, DC and PV apart by marker shape as well as colour.",
+  "The PDF report no longer runs past the page edge, headings no longer sit alone at the foot of a page, and maintenance types are translated. The README screenshots were renewed."
+ ],
+ "3.0.214": [
+  "Error and empty messages now read as plain sentences with a hint on what to do next, in all six languages, with no status codes or raw technical text.",
+  "Charges, readings, trips and maintenance entries that carried no car are assigned to the main car again, and the file picker label for spreadsheet import wraps instead of being cut off on phones.",
+  "Behind the scenes: new checks protect your data during updates and rollbacks and test the layout in every language."
+ ],
+ "3.0.211": [
+  "On phones, wide tables show a shadow on the right edge while more columns are hidden, and the select-all checkbox is easier to tap.",
+  "The charge history shows the full location name when there is room, and the settings link to the companion app reads GitHub.",
+  "Charts avoid being scaled twice in some browsers, and underlying software libraries were updated to current versions with no change in behaviour."
+ ],
+ "3.0.210": [
+  "CSV import now assigns imported charges to the selected car, so they appear in the per-car dashboard and statistics right away.",
+  "Importing one car’s file no longer treats another car’s equal charge as a duplicate, and replace mode no longer wipes another car’s charges or deletes anything when the backup fails.",
+  "Numbers like 1,234.56 are read correctly, and the maintenance list shows translated type names.",
+  "Settings fit phone screens without sideways scrolling and with larger tap targets, and the internal tests now run much faster."
+ ],
+ "3.0.209": [
+  "No page loads scripts, styles or fonts from outside servers any more: all browser libraries now come from the app itself, so pages work offline and no third party learns who opens them.",
+  "A list of all third-party components and their licences now ships with the app.",
+  "The README now lists the remaining network connections, such as map tiles, weather and update checks, and what is never sent."
+ ],
+ "3.0.208": [
+  "Driving log: stays that were wrongly left as Unknown location although the data held a place are now resolved, using the odometer reading to decide which position belongs to a stay.",
+  "Missing stop addresses are looked up again in the background, and one address that cannot be found no longer blocks the others.",
+  "A place is never guessed: stays that cannot be proven remain unknown on purpose.",
+  "Behind the scenes: one test no longer depends on machine load."
+ ],
+ "3.0.206": [
+  "The battery certificate PDF now renders in a few seconds instead of minutes on a busy machine, with identical output.",
+  "Behind the scenes: the automated tests also run much faster and more reliably."
+ ],
+ "3.0.205": [
+  "A charge now keeps the minute of its start and end (for example 13:05 to 13:52) instead of showing 13:00 to 13:00; the forms have a minute field next to each hour, and every source fills it when it knows the time.",
+  "On phones, everything tappable is now at least 44 px high and inputs are large enough that iPhones no longer zoom in.",
+  "Security: a component with a known weakness was updated, and the published app image is now checked for known vulnerabilities before it goes live.",
+  "All six languages are checked for gaps in every release, and the README screenshots were renewed."
+ ],
+ "3.0.199": [
+  "Leapmotor (Mate) trips now show their arrival time, duration, charge levels at start and end, and their start and destination places in the trip list and details.",
+  "Trips filed earlier are completed on the next sync without overwriting anything, the trip tooltip names the real source of the trip, and place names in the CSV export are protected against spreadsheet formulas."
+ ],
+ "3.0.198": [
+  "New Leapmotor (Mate) connection for owners of the self-hosted Leapmotor Mate app (experimental): charges and trips are filed automatically with start, end, energy and charge levels, read-only and without waking the car.",
+  "Leapmotor trips now appear in the driving log, charges keep their real clock times, and a car powering devices is no longer counted as charging.",
+  "Kia and Hyundai trips no longer end at Unknown location, and affected stops are repaired automatically; a false charging flag no longer blocks updates for days.",
+  "Connector software versions are now capped, so a rebuild can no longer pull in an unannounced, incompatible version."
+ ],
+ "3.0.194": [
+  "New import for the XPENG data export under the EU Data Act: upload the files and the app finds your charges and trips, shows a preview first, avoids duplicates and can undo the last import.",
+  "The GitHub link in the settings now shows the real repository path.",
+  "Behind the scenes: the check for private names now also works on a fresh copy of the project."
+ ],
+ "3.0.192": [
+  "Home Assistant now understands the community XPENG integration: charging state, cable and charge status come from the integration itself instead of being guessed.",
+  "Data freshness and position age use the integration’s own timestamps, and look-alike values such as the range added by the last charge are no longer mistaken for the real range."
+ ],
+ "3.0.191": [
+  "The app image now carries its own health check, so a container started in any other way than with the bundled setup also shows a health status.",
+  "Behind the scenes: an internal check no longer contains personal details; nothing changes in the app."
+ ],
+ "3.0.189": [
+  "Export charges to a spreadsheet (CSV or XLSX) from the settings, edit them there and import them back; rows are matched by a fixed number per charge, so new rows are added and only rows marked for deletion are removed.",
+  "A preview shows new, changed, unchanged and invalid rows before anything is saved, the database is copied first, and the last import can be undone.",
+  "Number ranges, dates and duplicates are checked, and cells that spreadsheets could run as formulas are made safe. Texts are available in all six languages."
+ ],
+ "3.0.188": [
+  "Pleos key expiry is now warned about 14 days ahead on the vehicle list, and an expired key is reported as expired instead of as wrong credentials.",
+  "Battery certificate for packs without a health reading, such as LFP: a capacity estimate from metered wallbox charges with honest labels, instead of no certificate at all.",
+  "Home Assistant cars connected through an OBD dongle now detect charging from the pack current and ignore impossible odometer values; Renault and Dacia keep their sign-in between polls instead of signing in every time.",
+  "Dark mode shows charge rows and buttons more readably, the vehicle list fits phones, a “1 days” typo is fixed, trips are dated by the car’s own timestamp, and logs are quieter."
+ ],
+ "3.0.182": [
+  "The app now remembers for each vehicle whether its sign-in to the car maker works, and since when.",
+  "After a refused or expired sign-in, automatic attempts pause (1, 3, 6, 12, then 24 hours) instead of retrying on every cycle, which saves requests and your daily quota.",
+  "Saving new credentials, pressing Test or restarting ends the pause at once, and the manual sync button is never paused."
+ ],
+ "3.0.181": [
+  "Behind the scenes: internal improvements only; nothing changes in the app."
+ ],
+ "3.0.180": [
+  "Fixed: a vehicle added after the app had started was not synced until the next restart, and the dashboard showed a sync warning in the meantime.",
+  "Syncing now starts as soon as you save the first vehicle with its sign-in details and automatic sync."
+ ],
+ "3.0.179": [
+  "New read-only access for assistants and dashboards: a separate access key lets a program read battery level, range, charging state and the last charge without the full web login, and without any location, VIN or account data.",
+  "Every value now says how old it is, and if the car cannot be reached the newest stored values are shown with their real time instead of nothing.",
+  "Kia/Hyundai sign-in in Europe uses the current connector version, fixing sign-ins that the maker's server had been rejecting."
+ ],
+ "3.0.175": [
+  "Battery reads over OBD now work on cars with 29-bit addressing, such as VW MEB models and the Renault Zoe ZE50, with common OBD adapters.",
+  "The battery certificate was fully audited: figures that claimed too much are now marked as not plausible with the reason, and a few wrong ones were corrected.",
+  "The certificate footer no longer overlaps, and the first page now names the app that made the report."
+ ],
+ "3.0.171": [
+  "The battery certificate is rebuilt as a proper test report: report number, a clear note on page one that it is not an official document, the most important results first and one topic per page.",
+  "It now also shows how much was charged by AC, DC and PV, and its rating badges and tables are neatly aligned.",
+  "Renault and Dacia: without a VIN the app used the first car on the account; an optional VIN field now makes sure the right car is used."
+ ],
+ "3.0.167": [
+  "Kia/Hyundai OBD: the battery's charge counters were read from the wrong place and gave a wrong capacity; they are now read correctly, and saved reads are re-decoded automatically.",
+  "Renault and Dacia: if Renault refuses only the battery data, the app still reads mileage and position, and the connection test lists what to check instead of guessing the reason.",
+  "The right country is now tried automatically when your Renault account belongs to a country other than the preselected one."
+ ],
+ "3.0.165": [
+  "Renault and Dacia now work: sign-in and sync were repaired, the e-mail confirmation code is entered right in the app, and the setup wizard signs in at step 3 and asks for the code there.",
+  "If a car does not share its data, the connection test says why and what to do. 'Charging' now really means charging, and a car is found on any of your accounts.",
+  "Region lists appear in your language, and the region is preselected from your browser language."
+ ],
+ "3.0.160": [
+  "Kia/Hyundai direct sign-in works again after the manufacturer tightened its login, and a clear warning now sits on the password box in all six languages.",
+  "The battery certificate can be downloaded in English or any of the six languages, with a PDF in English button on the OBD page, without changing the app language.",
+  "The car's own state-of-health value is now labelled honestly where it is only a relative figure, the capacity chart has a plain-language title, and degree and diameter symbols print correctly."
+ ],
+ "3.0.158": [
+  "New: distances in kilometres or miles and many currency signs, set automatically from your browser; US Kia/Hyundai accounts no longer store miles as kilometres.",
+  "New brand Home Assistant lets you add any car it already knows, such as the XPENG G6, whose profile was also corrected.",
+  "Kia, Hyundai and Genesis in Europe can use the manufacturer's official interface, and the app now explains the sign-in block clearly and stops retrying on its own. The data folder is also never silently swapped for an empty database."
+ ],
+ "3.0.154": [
+  "The battery now has its own pages in the certificate, with a heat map of every cell and a view of all cells across every read, so a weak cell is easy to spot.",
+  "The 'measured' state of health no longer just repeats the configured capacity; such unreliable counts are now refused and the certificate says why.",
+  "Net and gross capacity, the history over the years and the capacity from the battery's own counters are explained more clearly."
+ ],
+ "3.0.153": [
+  "Driving log fixes: a stay can no longer have a duration of zero, and a stay the car has long driven away from is now closed properly.",
+  "GPS times from some cars were shifted by one or two hours; they are now converted to local time correctly.",
+  "Entries the old faults had left in the log are repaired automatically."
+ ],
+ "3.0.150": [
+  "A second electric car on the same wallbox now works: charges are filed for the right car, and a new per-car setting lets you declare that only this car charges on a given wallbox.",
+  "A charge measured by the meter is no longer wrongly flagged for review.",
+  "A car that never sends a GPS time no longer loses its trips in the driving log."
+ ],
+ "3.0.146": [
+  "Trips that were missing from the driving log are now refilled automatically at startup, so no drive is lost.",
+  "The driving log can no longer freeze on a placeholder stay, and entries that were already stuck are released once.",
+  "The protection that stops refreshing the car's 12 V battery now starts at 60 % instead of 70 %, and the app says out loud when it applies."
+ ],
+ "3.0.143": [
+  "Updates can now arrive by themselves once a release is published, and a car that is currently charging is left alone until it is done.",
+  "A rejected sign-in is no longer mistaken for a passing glitch, so the app stops retrying uselessly, and a 12 V battery reading above 100 % is no longer treated as a real measurement."
+ ],
+ "3.0.141": [
+  "Notifications now work through Telegram as well as ntfy, with separate switches for charges, trouble with the vehicle connection and available updates.",
+  "The settings page shows only what your installation can actually do, and you can hold updates back on a single installation.",
+  "A failed update check no longer reports 'up to date', and a settings page error from the previous version is fixed."
+ ],
+ "3.0.139": [
+  "The link to the house meter now files a home charge by itself when the meter saw it but the car side missed it, as long as the car is shown to have been charging.",
+  "A charge that is offered twice stays one charge, and a reading you threw away stays thrown away.",
+  "Charges filed from the meter now get their grid CO2 value too."
+ ],
+ "3.0.135": [
+  "Home charging: two ways of detecting a charge no longer hand the same charge back and forth, and half an answer from the meter is no longer taken as the full truth.",
+  "A charge is no longer split into several readings, and a new button lets you discard a wrongly offered reading."
+ ],
+ "3.0.134": [
+  "Report: cost per 100 km and consumption per 100 km now divide cost and distance over the same time span, so choosing all time no longer gives absurdly high figures.",
+  "Ratios are formed only over days that actually have distance data."
+ ],
+ "3.0.132": [
+  "Fixed: a home charge that ended just before a check of the house meter could be lost for good.",
+  "Such charges are now picked up reliably on the next check."
+ ],
+ "3.0.131": [
+  "Home charges now match what the house meter measured: a charge partly powered by solar gets a mixed CO2 value instead of the full grid figure, also for entries filed earlier.",
+  "A charge at your own wallbox no longer needs checking, and homes without solar get a charge curve too.",
+  "Settings now mention the Shelly Energy Analyzer, the companion that measures what flows in the house."
+ ],
+ "3.0.126": [
+  "A container install can now update itself from a phone, with no shell and no typed commands.",
+  "Fixed: with two cars, switching vehicles showed the first car's data and even stored it for the second; wrongly filed readings can now be found and removed.",
+  "The sign-in form asks only for what the chosen brand needs, and the fleet table shows which Škoda access each car uses."
+ ],
+ "3.0.124": [
+  "Škoda: the official Škoda API is now supported before the old unofficial one is switched off in October 2026, and the API key can be replaced when it expires.",
+  "New opt-in remote control per vehicle, off by default: start and stop charging and climate, and for Kia/Hyundai lock and unlock, with the controls shown on the dashboard only when switched on.",
+  "The connection test now works for every brand, not just two of ten, and the opt-in switch really saves."
+ ],
+ "3.0.120": [
+  "Installing with Docker is now a single command, and every car brand works out of the box in a container, including in-app updates.",
+  "Fixed brands that were unreachable or wrong in a container (Škoda, Seat, Cupra, Audi, Dacia, Smart, Porsche) and a battery certificate crash for car names with a Š.",
+  "Disk encryption is now optional instead of the default, and the car setup wizard shows its messages in your language instead of German."
+ ],
+ "3.0.117": [
+  "CO2 values for charges are more reliable: they are now filled in right after a charge without needing a restart.",
+  "During an outage of the grid data service, charges get a labelled estimate that is replaced by the real value as soon as it is available, and they are no longer written off.",
+  "The count of charges missing CO2 no longer includes charges that already show a number."
+ ],
+ "3.0.113": [
+  "DC fast charges no longer inherit the charging loss of AC charging, so their battery energy and efficiency figures are now correct."
+ ],
+ "3.0.112": [
+  "Fixed the 'database is locked' errors that could take the whole dashboard down, including two more places that could cause them.",
+  "A rare clash while filling in missing trips in the background is fixed as well."
+ ],
+ "3.0.110": [
+  "Fixed: a working Kia/Hyundai password sign-in no longer ends in an 'invalid token' message when you refresh live data.",
+  "The daily trip comparison no longer crashes, and the dashboard shows your car and its live status even before the first charge."
+ ],
+ "3.0.108": [
+  "The container image now runs on a newer Python, which opens the way to the Kia/Hyundai password sign-in that older setups could not use.",
+  "The Kia/Hyundai update button now appears when the connector is installed but too old, shows the real reason if an update fails, and stops pointing to updates that cannot be installed on your system."
+ ],
+ "3.0.104": [
+  "Kia/Hyundai: signing in with just your email and password works again.",
+  "When sign-in fails, the app now names the real cause (wrong credentials versus a block by the maker), ignores invisible spaces in stored credentials and no longer locks you out through repeated attempts."
+ ],
+ "3.0.101": [
+  "Clearer message when the provider temporarily blocks a sign-in: the app now explains what happened and what to do instead of showing a raw error."
+ ],
+ "3.0.100": [
+  "Signing in a Kia/Hyundai car is now simple: the login opens as a full page in a new tab with a large Open login button, and cancelling closes the browser reliably.",
+  "Connecting a car you already added is no longer a dead end, and the report page no longer crashes before your first charge."
+ ],
+ "3.0.94": [
+  "Disk encryption is now optional: new installs run unencrypted, while existing encrypted installs keep working exactly as before."
+ ],
+ "3.0.93": [
+  "Fixed missing CO2 values on charges: days without CO2 now heal themselves from the charge time, and this repair really runs after an update."
+ ],
+ "3.0.91": [
+  "New live OBD view: every sensor the car reports is shown as its own gauge with a meter and a short history, grouped into battery, power, cells, temperature and more.",
+  "Battery decoding is now correct for Kia/Hyundai, with a per-cell voltage chart, and OBD profiles were added for eight more electric cars.",
+  "The battery certificate combines two independent health signals and is no longer issued at all when no real state of health can be determined."
+ ],
+ "3.0.86": [
+  "Connecting an OBD adapter is much more reliable: Bluetooth dongles are found and reconnect automatically, a curated adapter list remembers your choice, and live feedback shows each step of pairing.",
+  "Fixed battery reads that returned no data on a fully awake car, and some Bluetooth adapters that connected but could not be read.",
+  "The XPENG battery read now works with its own profile and an ECU scan, and a no-data message now points to the most common cause first: a sleeping car."
+ ],
+ "3.0.79": [
+  "The battery certificate can now be previewed right on the OBD page, exactly as it prints, with an export button.",
+  "A third-party trademark name was removed completely from the app, and the changelog and README were refreshed and translated to English."
+ ],
+ "3.0.76": [
+  "New: create a battery-health certificate for any vehicle as a PDF, handy when you sell or archive a car; it includes grade, state of health, age comparison and usage.",
+  "You can now read battery cell data with an ELM327 OBD dongle directly in the browser, and enter first registration and gross battery capacity.",
+  "XPENG is now supported as a vehicle brand.",
+  "All six app languages are now fully translated, and a vehicle-test message that showed a stray placeholder is fixed."
+ ],
+ "3.0.71": [
+  "The report's additional-costs tile now names its parts clearly (start fee, penalty fee) instead of cryptic single letters."
+ ],
+ "3.0.70": [
+  "The charge form can now suggest the charging operator from your GPS location using Open Charge Map, and then fills in your price automatically; a manual choice always wins.",
+  "An optional free Open Charge Map key can be added in Settings.",
+  "The app can now also be run as a ready-made container."
+ ],
+ "3.0.69": [
+  "Fixed an automatic charge detection that could stretch yesterday's charge into a bogus 20-hour session after an overnight sync at the same battery level. Detection now leaves finished charging sessions untouched."
+ ],
+ "3.0.68": [
+  "Fixed a case where a real 37 to 87 % charge went unrecorded because the car's cloud kept reporting the old battery level from before the drive.",
+  "The app now detects this outdated reading, uses the correct starting level and logs why a charge was skipped."
+ ],
+ "3.0.67": [
+  "Background sync for Kia and Hyundai no longer freezes for hours when the car's cloud stops answering.",
+  "Each request now has a time limit, and a watchdog restarts the sync automatically if it ever stalls."
+ ],
+ "3.0.66": [
+  "The solar (PV) settings now ask for numbers you actually know: your installed system size in kWp and the real annual yield in kWh.",
+  "A live preview shows the result while you type, and existing settings are carried over automatically."
+ ],
+ "3.0.65": [
+  "CO2 figures for charges are now more accurate: they are averaged over the whole charging period instead of only the start hour, and an optional end hour can be entered.",
+  "Old CO2 values no longer get copied from the previous charge; missing values are filled in later from real grid data.",
+  "Fixed solar charges showing 0 CO2, and the whole charge history is recalculated in the background."
+ ],
+ "3.0.63": [
+  "Saving an edited trip with only cloud-recorded endpoints now really works; before, the page reloaded without saving anything.",
+  "On iPhone, the Save button of the trip editor is now always reachable above Safari's address bar.",
+  "The sync status badge no longer turns red every night during the overnight pause, and Skoda no longer floods the log with harmless errors while you drive."
+ ],
+ "3.0.59": [
+  "Skoda background sync can no longer get stuck on a stalled connection; slow requests now time out and the next round continues normally.",
+  "Skoda users who never switched on automatic sync now get it enabled once when login details exist, so locations and trips start appearing.",
+  "Old Skoda trips no longer wrongly end at \"Home\" when the next known stop is more than 12 hours later."
+ ],
+ "3.0.56": [
+  "Skoda now delivers parking locations, trip details and, where your plan allows, driving statistics, and after every drive the trips are added to the trip log automatically without waking the car.",
+  "Past Skoda charging sessions can be imported, and ones you already have are not duplicated.",
+  "The new-charge form is now only for adding charges afterwards, because automatic detection records live charging.",
+  "Addresses in the trip log update in place while they are being looked up."
+ ],
+ "3.0.51": [
+  "Choosing a charging operator now always fills in its configured price, also when editing a saved charge from the history or its edit page.",
+  "Fixed a detection bug where a long charge was split into many bogus 10 % pieces; duplicates are now merged automatically at the end of the next real charge."
+ ],
+ "3.0.48": [
+  "Skoda and other VW-group cars: everyday home charges that happen between two syncs are now detected from the battery rise and added for your review.",
+  "Skoda, VW and similar logins now stay saved across restarts instead of repeating the full sign-in each time.",
+  "The operator's price is now also filled in when the charge form opens with an operator already selected."
+ ],
+ "3.0.45": [
+  "Trip splitting now also works for very short or zero-length trips: tap the map and set arrival and departure times yourself, and optionally the kilometres and battery level at the stop.",
+  "When you leave these empty, the values are estimated proportionally so both trips show sensible distances.",
+  "The persistent \"resume charge\" banner on the charge page is removed, and the charge button is greyed out when a trip cannot be split."
+ ],
+ "3.0.41": [
+  "The stuck \"resume charge\" banner on the charge page now disappears for good, even if your phone shows an old cached page.",
+  "Dynamic pages are no longer cached by the browser, so fixes reach you right away.",
+  "Trip splitting: taps on the map no longer fail because of a time-zone shift, and clearer messages explain when a trip is too short to split."
+ ],
+ "3.0.37": [
+  "New in the trip log: split a trip into several by tapping anywhere on the route map, or choose from automatically detected stops, and save them all at once.",
+  "The charge page no longer opens the new-charge window by itself; it shows the history, with a button to discard an abandoned session.",
+  "When editing a trip, you can now choose a favourite place from a list instead of typing it."
+ ],
+ "3.0.34": [
+  "On iPhone, tapping into fields in the charge, trip and maintenance edit windows no longer zooms the page.",
+  "The price per kWh can now be entered with four decimals, so automatically detected prices save without rounding.",
+  "Fixed a missed charge: when the car's cloud briefly reported the old battery level at the end of charging, the whole charge was dropped."
+ ],
+ "3.0.31": [
+  "Charges and maintenance entries now work like the trip log: click a row to edit it in a window, with a button to add new ones and a delete button inside.",
+  "On phones, the charge list shows loss and CO2 in a compact line under each entry, and the edit window keeps its Save button visible without sideways sliding.",
+  "Fixed two slips that broke the charge page and row clicks, and the menu entry is now simply called \"Charge\"."
+ ],
+ "3.0.23": [
+  "The new-charge form now pre-fills location, operator and price from the car's GPS when it is parked at a known place; everything stays editable.",
+  "Automatic stop of a manually started charge works again, reacting within about a minute, and a single charge can no longer exceed the battery size plus charging losses, which catches typos.",
+  "The trip editor is simpler on phones, with each endpoint showing only its own times, and the map always shows both endpoints."
+ ],
+ "3.0.19": [
+  "Automatic charge detection now records one charge per session instead of several pieces when the car's cloud briefly reports \"not charging\".",
+  "Charging loss is recalculated over the whole session, so it no longer shows implausibly low values."
+ ],
+ "3.0.18": [
+  "Forgotten charges are now detected automatically and added to the history in red, so you can check and confirm them.",
+  "Pressing Stop on a running charge now saves it immediately, so a charge can no longer be lost when you forget to press Save."
+ ],
+ "3.0.16": [
+  "Charging loss is now calculated reliably, based on your car's own typical efficiency, and the live counter shows the energy drawn from the wall including loss.",
+  "Fixed duplicate entries from tapping Stop several times, a Stop button that seemed dead when the 12 V battery was low, and missing CO2 values.",
+  "The operator list now puts home and work first and hides providers without a price."
+ ],
+ "3.0.14": [
+  "To protect the car's 12 V battery, automatic live refreshes now pause when it drops below 70 %; the dashboard shows a notice and asks before you force a live update.",
+  "The 12 V chart now draws a dashed line at the 70 % threshold.",
+  "Fixed charging loss being wiped to zero when you typed the real kWh and then changed the battery level, and the operator list now fits phone screens without sideways scrolling."
+ ],
+ "3.0.11": [
+  "Fixed a serious bug where a parked car was woken every 10 minutes overnight, which could drain its 12 V battery; it now waits properly after a successful refresh."
+ ],
+ "3.0.10": [
+  "The trip log now fills gaps: drives the sync missed are added from the car's own trip data, and recuperation and battery use for these stretches are estimated sensibly and marked with an asterisk.",
+  "A new status badge on the dashboard shows whether background sync is healthy, and a watchdog stops a hung cloud request from freezing it for days.",
+  "Home and work are now always shown in your app language."
+ ],
+ "3.0.4": [
+  "New in Settings: change the encryption passphrase of your data volume at any time, and optionally let it unlock automatically at boot so no password prompt is needed after a restart (with a clear security trade-off notice).",
+  "After a long offline period, missing trips are now caught up for up to 30 days instead of only 3.",
+  "The remote-access connection recovers faster after a reboot."
+ ],
+ "3.0.0": [
+  "Big release: the app now supports any number of vehicles, each with its own history, sync and settings; a vehicle picker in the menu switches between single cars and the whole fleet.",
+  "You can add, edit, archive and delete vehicles in Settings, and a sold car's lifetime totals stay visible. Existing single-car data is carried over automatically, so a backup before updating is recommended.",
+  "Installing a new vehicle brand now restarts the app cleanly instead of leaving sync broken, and changing the solar price now updates existing solar charges.",
+  "Spanish, French, Italian and Dutch users now see all new texts in their language instead of German."
+ ],
+ "2.28.65": [
+  "Every chart in the report can now be opened full screen by clicking it, like on the dashboard.",
+  "The price chart now also shows free solar charges as zero-euro dots, colour-coded by charge type, so it no longer looks as if you paid for everything."
+ ],
+ "2.28.62": [
+  "The report tab gets a big rework: empty charts are hidden, all chart cards have the same size, and new statistics cover charging loss, extra costs, recuperation, activity and the cheapest charge.",
+  "You can now enter start fees and blocking penalties for a charge, and they count toward your total cost.",
+  "Recuperation values are more reliable, falling back to an estimate marked with an asterisk, and the dashboard panel now follows the trip log.",
+  "Saving a charge mid-session no longer loses fields, the History tab moved under the charge page, and the charge percentage updates live while charging."
+ ],
+ "2.28.55": [
+  "Fixed a stuck state on the charge page where both Start and Stop were greyed out after a charge ended; Start now lets you discard the finished entry and begin a new one."
+ ],
+ "2.28.54": [
+  "Trip log: the battery levels at the start and end of a trip now match the trip's consumption, and Hyundai destinations are no longer shifted by one stop.",
+  "On phones, the trip editor has an always-reachable Save button and bigger buttons to pick start and destination on the map.",
+  "Saving during a running charge now keeps it running, and Start retries for up to 20 minutes when the car cannot be reached.",
+  "The report's charge-type doughnut shows labels and kWh right on the segments."
+ ],
+ "2.28.49": [
+  "Hyundai trip log: many wrong or shifted places are fixed, such as impossible Home to Home trips. Where the car's cloud delivers no reliable position, the place now shows as unknown instead of a wrong guess.",
+  "Long-parked spots keep their label when the car provably did not move, so a parked car no longer turns into an unknown origin."
+ ],
+ "2.28.42": [
+  "Fixed Skoda, VW, SEAT, Cupra and Audi cars always showing as \"charging\" even when parked.",
+  "The dashboard now hides tiles that a car brand does not provide, instead of showing permanent dashes.",
+  "History: choose how many rows per page (50, 100, 200 or all), pagination keeps your filters, and you can tick several charges to change their type in one go.",
+  "On iPhone the CSV import button now opens the file picker, and export buttons are hidden while there is nothing to export."
+ ],
+ "2.28.36": [
+  "Hyundai trips are tracked more reliably: when the car's position lags behind, the trip log now shows an unknown stop and fills in the real place as soon as a fresh position arrives.",
+  "Trips without a matching stop now work out their start and destination from the stops around them, so you see Home to Home instead of unknown to unknown, and missing positions are filled in afterwards.",
+  "Opening the trip log no longer wakes the car, which saves the 12 V battery.",
+  "Departure times and the battery level at departure are more accurate, and unknown places no longer show up as a pin on the map or in exports."
+ ],
+ "2.28.29": [
+  "Updates are no longer installed while the car is charging, so the end of a charge is not missed; you can still install anyway with one tap, and updates started from the command line are protected too.",
+  "Skoda, VW, Seat, Cupra and Audi connections work again after a library change had caused an error banner in settings, and the endless connection-error noise in the live log is gone.",
+  "Hyundai and Kia trips are more accurate: no more phantom trips from outdated positions, no 14-hour trips caused by late arrivals, correct battery level at departure, and recuperation no longer shows 0.00 kWh.",
+  "Trips now snap to the car's own records within minutes of a drive instead of overnight, and the live log highlights actions that wake the car."
+ ],
+ "2.28.21": [
+  "Trip log addresses are now short and readable (shop or street, postcode, city) instead of long address strings, and older ones are updated slowly in the background without overloading the address service.",
+  "Arrival times are corrected with the car's own trip data, so drive durations are no longer a few minutes too long.",
+  "Phantom trips with 0 km and no trip data are hidden, and trip details are no longer copied onto a neighbouring trip.",
+  "The trip table fits on narrow phones such as the iPhone 17 Air again, because the redundant edit column was removed."
+ ],
+ "2.28.14": [
+  "Consumption in the trip log is now correct: start and end battery levels ignore outdated readings, so trips no longer show 0 % used, even when the car was charged while parked.",
+  "Departure times are corrected from the car's own trip records, fixing cases where a car that slept at home seemed to have left a day or two earlier.",
+  "Outdated cached positions from Hyundai are filtered out, which removes many phantom stops and 0 km trips.",
+  "Matching with the car's trip data now runs every night at 03:00 and after each retrieval, for both Kia and Hyundai."
+ ],
+ "2.28.8": [
+  "Battery health no longer shows an invented value like 125 %: the bogus estimate is gone, and the last known real value is shown instead, or a dash if there is none.",
+  "After an update, the dashboard no longer keeps showing old battery data or the update banner.",
+  "New button in the settings danger zone resets the whole installation to a fresh state, protected by your password, a typed confirmation and an automatic backup copy."
+ ],
+ "2.28.4": [
+  "Trip editing now shows the correct battery level and distance at departure, and departure and arrival times differ, so drive duration is no longer 0 minutes.",
+  "The trip editor has clearer labels for trip start and trip end, plus a hint about the time window during the drive when the car sent no data.",
+  "When the car starts moving, a fresh reading is requested so arrival data is up to date; after updating, rebuilding the trip log from history once repairs older trips."
+ ],
+ "2.28.2": [
+  "Battery health for Hyundai and Kia models on the 800 V platform can now be set with a baseline in settings, so a value around 125 % becomes a realistic 100 % and the history shows the real wear.",
+  "New one-command installer for fresh Linux machines; it picks a free port automatically if the default is taken and shows download progress instead of seeming to hang.",
+  "The new battery baseline texts are now translated into Spanish, French, Italian and Dutch."
+ ],
+ "2.26.0": [
+  "The trip log is based on the car's tracked stops again, so every trip has a real address; trips from the car's server are only used as a fallback and for extra details such as speeds.",
+  "Battery use per trip is now calculated correctly and no longer drops to 0 % when you charged at the starting place.",
+  "Automatic background fetching of server trip data was switched off to save API calls; the manual load button still works."
+ ],
+ "2.25.3": [
+  "New interactive report page with a period picker (today up to all time, or a custom range), four key figures, three highlight cards and twelve colourful charts; the PDF export is still there.",
+  "Charge operator names for home, work and other, error messages, maintenance reminders and report labels now follow the app language instead of showing German.",
+  "A warning appears in settings when you narrow the smart-sync window, explaining that trip addresses may be missing, with a one-click button to restore the defaults."
+ ],
+ "2.24.3": [
+  "The trip log can now load trips directly from the Kia or Hyundai server, like the official app does, without waking the car or draining the 12 V battery; a button loads the last 30 days.",
+  "Trips without a known stop now show a clear unknown location label instead of an endless address being determined message.",
+  "Neighbouring trips are matched to the right stops, and a crash of the 30-day load on the first day is fixed."
+ ],
+ "2.23.2": [
+  "The settings page has a side menu on large screens and a swipeable tab strip on phones, remembers the section you were in after saving, and shades every second section.",
+  "Menu fixes: entries for hidden sections no longer jump to the wrong place, and the highlighted entry now matches the section you clicked.",
+  "All remaining dashboard charts can now be enlarged to full screen with a click."
+ ],
+ "2.22.2": [
+  "Fixed favorites not showing and the add button doing nothing in settings when the app is opened over the private network.",
+  "On phones, the operator picker is now a real dropdown, with a free-text option for custom operators.",
+  "The trip editor now changes every field of both stops (times, odometer, battery level, address, position) with a draggable map, and favorites can be renamed and moved."
+ ],
+ "2.21.0": [
+  "Fixed a dashboard error that locked users out of the app when a charge had no cost entered.",
+  "The charge form has a Cancel button, and My location now uses the car's last reported position instead of the phone's.",
+  "Settings now has a price table per operator, and the price is filled in automatically when you log a charge.",
+  "Trip stops can be edited afterwards, with an extra confirmation for entries older than 7 days, and the Locations settings are easier to follow."
+ ],
+ "2.20.3": [
+  "Every chart in the vehicle history on the dashboard now sits in its own frame, and clicking one opens it in a large fullscreen view.",
+  "A new period selector offers 24 hours, 7 days, 30 days, 90 days, 1 year or all, and remembers your choice; the default is now 30 days.",
+  "The location map now also appears when the latest data has no GPS position, using the last known position instead.",
+  "Fixes a bug that made several charts and the map disappear at the same time."
+ ],
+ "2.20.0": [
+  "If an update breaks the app, it now rolls back to the previous version automatically, and your data stays untouched.",
+  "A backup of the old files is made before every update.",
+  "The dashboard shows a banner when a new version is available, and a one-time notice after an automatic rollback; the first one takes you straight to the update section in the settings."
+ ],
+ "2.19.2": [
+  "CSV import is much safer: columns are recognised by their headings, delimiter and date format are detected automatically, and existing entries are no longer overwritten by default.",
+  "A new preview shows what will be imported and lets you correct the column assignment, and a full replace makes a backup first.",
+  "The edit page now shows all fields including the location with a map picker, every charge can store the charging station operator, and the CSV export is complete.",
+  "A new raw data viewer shows everything your vehicle reports, and a crash during vehicle sync was fixed."
+ ],
+ "2.18.3": [
+  "Fetching the Kia and Hyundai login token is more reliable: you can paste the login address manually, following clear three-step instructions with clickable links.",
+  "Closing the browser window during the fetch now gives a friendly message instead of a long error text.",
+  "Fixed a long wait with Hyundai even though the login had already succeeded, and a broken link in the manual instructions."
+ ],
+ "2.17.7": [
+  "The Hyundai token fetch was reworked step by step until it runs through correctly: it now follows the right login steps and addresses and no longer hangs.",
+  "Error messages are now clear, with no more empty messages.",
+  "For VW, Skoda, Seat, Cupra and Audi, the app now shows the real reason and the confirmation link when the carmaker asks for a new acceptance, instead of a generic wrong-password message; a connection error after a library update was fixed too."
+ ],
+ "2.17.0": [
+  "The token fetch button now works for Hyundai in Europe too, which uses a completely different login than Kia.",
+  "Along the way, login options were separated per brand; the Kia login stays unchanged."
+ ],
+ "2.16.1": [
+  "New settings card for security updates of the operating system: see how many are available, install them from the browser and restart when needed.",
+  "Only security patches can be installed this way, so a web login cannot be misused to install arbitrary software.",
+  "A fix keeps the status display from getting stuck on loading."
+ ],
+ "2.15.2": [
+  "New push notification after a restart of your virtual machine, so you know when the encrypted data must be unlocked again.",
+  "Set it up in the new Notifications card using the free ntfy app, with no account needed.",
+  "Fixed the save button of this card, which did nothing or reloaded the page in Safari."
+ ],
+ "2.14.0": [
+  "The first-run wizard now asks you to create a web username and password instead of changing the system password.",
+  "New backup and restore card: download all your data as a single file and import it again later, with a safety copy made before anything is overwritten.",
+  "After an import, the web login stored in the backup applies."
+ ],
+ "2.9.0": [
+  "New optional login page protects the app with a username and password; it is off by default, so nothing changes for existing installs, and sessions last 30 days.",
+  "The setup wizard, the login page and the access protection settings are now translated into all six languages.",
+  "The HTTPS card is hidden when you connect through an already encrypted private network, and the battery health chart shows a dashed average line."
+ ],
+ "2.7.4": [
+  "A setup wizard now guides you on the first start of a new virtual machine through replacing the temporary disk encryption password, so no command line is needed.",
+  "It gained a second step and continues where you left off after a page reload.",
+  "Fixes: the wizard now finds the encrypted drive without special rights, always sends the browser to the right page, and only runs on Linux."
+ ],
+ "2.6.0": [
+  "Fixed the in-app update button on Linux systems that run the app as a service: clicking it used to leave you on the old version.",
+  "Updates are now applied reliably and the app restarts with the new version."
+ ],
+ "2.5.9": [
+  "The Kia and Hyundai token fetch now also works on servers without a screen: browser crashes were fixed and the matching browser driver is chosen automatically."
+ ],
+ "2.5.8": [
+  "The recuperation column in the trip log was always empty; it now shows the energy recovered on each trip."
+ ],
+ "2.5.7": [
+  "Recuperation is now interpreted correctly: the values from the Kia and Hyundai connection were off by a factor of 10 and are corrected, including your old data.",
+  "The app measures your real recuperation rate from the last 90 days, shows a new Measured recuperation card (today, week, month, year, total), and adds a recuperation column per trip and in the PDF.",
+  "The total combines the estimate for earlier kilometers with measured values from now on, so your history is kept.",
+  "Charge and recuperation cycles are shown as whole numbers."
+ ],
+ "2.5.3": [
+  "New Logs page shows live what the app is doing, with filters, color-coded levels and a download option.",
+  "The trip log now shows honest numbers: made-up trip duration and speed were removed, only kilometers and charge used remain, and every unknown place is turned into a street address automatically.",
+  "Smart sync now runs every 10 minutes between 06:00 and 22:00 by default (adjustable), saving the daily limit and the car's 12V battery at night.",
+  "Small improvements for Windows and Linux, and updates keep the start scripts executable."
+ ],
+ "2.4.3": [
+  "The trip log now works with sparse data: parking events are created reliably, can be rebuilt from your history, and a new Smart sync mode refreshes live data only when the GPS position is outdated.",
+  "The trips page opens almost instantly instead of waiting 5 to 10 seconds, shows how old the GPS data is, and has a button to sync on demand.",
+  "A warning in the settings explains when the chosen sync mode cannot deliver GPS."
+ ],
+ "2.4.1": [
+  "New HTTPS support with a self-made certificate or your own, plus a certificate download for your phone.",
+  "A new Restart app button in the settings means no manual restart after changing HTTPS.",
+  "Charges can now store the location of the charging station: name, map coordinates, My location, Home and Work buttons, and automatic address lookup.",
+  "A feature overview per car brand shows which data each brand supports, and the Tesla connection delivers more details such as tire pressure and climate."
+ ],
+ "2.3.4": [
+  "The in-app update now restarts reliably: the real cause (a leftover developer setting) is fixed, the new process survives closing the terminal, and the restart takes about 3 instead of 15 seconds.",
+  "Failed restarts are now logged, so problems can be traced.",
+  "Setting favorite places on the map works now, with a crosshair cursor and clear confirmation."
+ ],
+ "2.3.0": [
+  "New trip log: parking events are detected automatically, places are classified as home, work or favorite, and a trips page shows a map, key figures and a table; export as CSV or GPX.",
+  "New maintenance log for inspections, tires and more, with reminders by date or kilometers.",
+  "New dashboard extras: a realistic range estimate that accounts for temperature, a weather chart showing why winter costs more, highlights such as the cheapest charge, a memory of your charging stations, and a reminder for the yearly CO2 quota.",
+  "Both new sections are included in the PDF report, and all texts are available in six languages."
+ ],
+ "2.2.0": [
+  "The update button in the settings now really installs the new version, keeps your data, and reloads the page once the app is back.",
+  "The update check compares version numbers correctly, so an older release is never offered as an update.",
+  "The app now records the history of your vehicle: charge level, range, odometer, 12V battery, battery health, recuperation, consumption and location, shown as seven small charts and a location map on the dashboard and in the PDF."
+ ],
+ "2.0.0": [
+  "The app is now available in German, English, French, Spanish, Italian and Dutch, switchable in the settings.",
+  "More car brands can be connected: Tesla, Renault, Dacia, Polestar, MG, Smart and Porsche, installable from the settings without a terminal.",
+  "New dark and light mode switch, local times instead of UTC, and a more inviting project page."
+ ],
+ "1.8.4": [
+  "The vehicle widget on the dashboard now loads fresh data when the page opens and shows a new battery health (SoH) tile.",
+  "For vehicles that do not report battery health, the app now estimates it from the energy used so far.",
+  "Recuperation values from Kia now use the correct unit and match what you expect on the dashboard.",
+  "The overview page of the PDF report has a clean table layout, and an experimental login wizard was withdrawn in favour of the proven browser method."
+ ],
+ "1.8.0": [
+  "New Report button in the navigation creates a multi-page PDF of your charging data.",
+  "It includes key figures such as costs, kWh, CO2, savings, consumption and recuperation, plus ten colorful charts and detailed tables.",
+  "The file name is generated automatically from your car model and the date."
+ ],
+ "1.7.0": [
+  "You can now start and stop a charging session in the app: time, charge level and odometer are filled in from the car, and a live timer estimates the energy charged.",
+  "During charging the app checks every 10 minutes and stops by itself when the charge limit is reached; the session survives page reloads.",
+  "CO2 for a charge is now calculated from the actual charging hours, and a daily counter keeps you within the Kia limit of 200 calls.",
+  "The dashboard offers Cached and Live refresh buttons, keeps the last known values if the car returns nothing, and token fetching now also works for Hyundai."
+ ],
+ "1.5.5": [
+  "You can connect your car to the app to fetch charge level, odometer and charging status automatically; supported brands are Kia, Hyundai, VW, Skoda, Seat, Cupra and Audi.",
+  "A new button fills in your charge entry from the vehicle, and a background sync stores the vehicle history at an interval of 1 to 12 hours.",
+  "The dashboard gets a full live vehicle widget with doors, tire pressure warnings, 30-day consumption and a map link.",
+  "Kia and Hyundai login tokens can be fetched in one click, and the needed software packages can be installed from the settings."
+ ],
+ "1.4.4": [
+  "Missing CO2 values are now filled in automatically after a CSV import, and a button lets you run this manually with a live progress display.",
+  "The work runs in the background, respects rate limits and retries on its own.",
+  "The monthly charts for costs, kWh and CO2 now show a dashed average line."
+ ],
+ "1.3.1": [
+  "New charge type PV (solar) next to AC and DC, with settings for your system size, yearly yield and production CO2.",
+  "Selecting PV pre-fills CO2 and price, and the dashboard comparison and the history filter include PV.",
+  "Charts adapt better to small screens, and all dashboard rows now have equal chart heights."
+ ],
+ "1.2.1": [
+  "You can import a CSV file directly in the settings, with no command line needed.",
+  "New options include vehicle settings (model, battery size, AC power), yearly CO2 quota payouts that reduce your total costs, odometer per charge, and the charging hour.",
+  "New dashboard key figures cover net costs, consumption per 100 km, cost per 100 km and recuperation, and new CO2 charts include a break-even chart against battery production.",
+  "The database updates itself without losing data, and the connection test button was fixed."
+ ],
+ "1.0.2": [
+  "First version of the app for tracking the charging of your electric car.",
+  "Two early fixes: the connection test button now works, and the update checker and settings link point to the right place."
+ ]
+}

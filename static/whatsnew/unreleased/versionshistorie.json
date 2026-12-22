@@ -1,0 +1,27 @@
+{
+ "date": "2026-12-22",
+ "en": [
+  "The version number in the footer, in the top bar and in the settings is now a button: it opens the version history with what changed in every version, newest first.",
+  "Every earlier version is written up in plain words; small versions of one day share an entry, and older entries load on demand."
+ ],
+ "de": [
+  "Die Versionsnummer in der Fußzeile, in der oberen Leiste und in den Einstellungen ist jetzt ein Knopf: Er öffnet die Versionshistorie mit den Änderungen jeder Version, die neueste oben.",
+  "Jede frühere Version ist in einfachen Worten nachgetragen; kleine Versionen desselben Tages teilen sich einen Eintrag, ältere Einträge werden bei Bedarf nachgeladen."
+ ],
+ "es": [
+  "El número de versión del pie de página, de la barra superior y de los ajustes es ahora un botón: abre el historial de versiones con los cambios de cada versión, la más reciente arriba.",
+  "Todas las versiones anteriores están descritas en palabras sencillas; las versiones pequeñas de un mismo día comparten una entrada y las más antiguas se cargan bajo demanda."
+ ],
+ "fr": [
+  "Le numéro de version du pied de page, de la barre supérieure et des réglages est désormais un bouton : il ouvre l'historique des versions avec les changements de chaque version, la plus récente en haut.",
+  "Chaque version antérieure est décrite en mots simples ; les petites versions d'un même jour partagent une entrée et les plus anciennes se chargent à la demande."
+ ],
+ "it": [
+  "Il numero di versione nel piè di pagina, nella barra superiore e nelle impostazioni è ora un pulsante: apre la cronologia delle versioni con le modifiche di ogni versione, la più recente in alto.",
+  "Ogni versione precedente è descritta con parole semplici; le piccole versioni dello stesso giorno condividono una voce e quelle più vecchie si caricano su richiesta."
+ ],
+ "nl": [
+  "Het versienummer in de voettekst, in de bovenbalk en in de instellingen is nu een knop: die opent de versiegeschiedenis met wat er in elke versie veranderd is, de nieuwste bovenaan.",
+  "Elke eerdere versie is in gewone woorden beschreven; kleine versies van één dag delen één item en oudere items worden op verzoek geladen."
+ ]
+}

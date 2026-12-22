@@ -2966,5 +2966,13 @@
   "hist.legend_loss_estimated": "stimato: in una ricarica fino al 100 % con batteria LFP la percentuale mostra a malapena quanta energia è arrivata nella batteria (le celle si bilanciano alla fine), quindi questa perdita è solo approssimativa.",
   "hist.legend_loss_unknown_dc": "sconosciuta: senza la lettura del contatore della colonnina una ricarica rapida non ha misura.",
   "hist.legend_co2_estimated": "stimato dalla tua cronologia finché non è disponibile il valore reale della rete.",
-  "stats.loss_split": "{n} misurate, {e} stimate (non conteggiate)"
+  "stats.loss_split": "{n} misurate, {e} stimate (non conteggiate)",
+  "wn.title": "Cronologia delle versioni",
+  "wn.open": "Mostra la cronologia delle versioni",
+  "wn.close": "Chiudi",
+  "wn.current": "Installata",
+  "wn.older": "Mostra versioni precedenti ({n})",
+  "wn.group": "{n} piccole versioni in una voce",
+  "wn.loading": "Caricamento…",
+  "wn.error": "Impossibile caricare la cronologia delle versioni."
 }

@@ -484,3 +484,60 @@ span.small.text-muted.ms-1 { display: inline-block; text-wrap: balance; }
 @media (min-width: 2200px) {
     main.container-fluid { max-width: 2000px; margin-left: auto; margin-right: auto; }
 }
+
+/* Version history behind the version number (static/js/whatsnew.js).
+   The version is a button that looks like the text it replaced; a dialog on a wide screen, a sheet from the bottom on a
+   phone. Colours come only from the Bootstrap theme variables, so light and dark follow data-bs-theme. */
+.ver-link {
+    background: none; border: 0; padding: 0 .15rem; margin: 0; font: inherit; color: inherit;
+    text-decoration: underline dotted; text-underline-offset: .2em; cursor: pointer; border-radius: .25rem;
+}
+.ver-link:hover { text-decoration-style: solid; }
+.ver-link:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+.ver-link-nav { padding: .25rem .4rem; }
+.ver-link-badge { text-decoration: none; }
+@media (pointer: coarse), (max-width: 575.98px) {
+    .ver-link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; justify-content: center; }
+    td .ver-link { justify-content: flex-start; }
+}
+.wn-sheet {
+    position: fixed; inset: 0; z-index: 1090; display: flex; align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, .5); padding: 1rem; touch-action: none;
+}
+.wn-sheet[hidden] { display: none; }
+.wn-card {
+    display: flex; flex-direction: column; width: 100%; max-width: 640px; max-height: min(80vh, 760px);
+    background: var(--bs-body-bg); color: var(--bs-body-color); border: 1px solid var(--bs-border-color);
+    border-radius: .75rem; box-shadow: 0 1rem 3rem rgba(0, 0, 0, .35); overflow: hidden; touch-action: pan-y;
+}
+.wn-grip { display: none; }
+.wn-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .5rem .5rem .5rem 1.1rem; border-bottom: 1px solid var(--bs-border-color); }
+.wn-title { margin: 0; font-size: 1.15rem; font-weight: 600; }
+.wn-x {
+    flex: 0 0 auto; width: 44px; height: 44px; border: 0; background: none; color: var(--bs-secondary-color);
+    font-size: 1.75rem; line-height: 1; border-radius: .5rem; cursor: pointer;
+}
+.wn-x:hover { background: var(--bs-tertiary-bg); color: var(--bs-body-color); }
+.wn-x:focus-visible, .wn-more:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+.wn-body { overflow-y: auto; overscroll-behavior: contain; padding: .25rem 1.1rem 1.1rem; -webkit-overflow-scrolling: touch; }
+.wn-body:focus-visible { outline: none; }
+.wn-note { margin: 1rem 0; color: var(--bs-secondary-color); }
+.wn-month { margin: 1.1rem 0 .4rem; font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--bs-secondary-color); }
+.wn-ver { padding: .7rem .8rem; margin: 0 -.8rem; border-radius: .5rem; border-top: 1px solid var(--bs-border-color-translucent); }
+.wn-month + .wn-ver { border-top: 0; }
+.wn-cur { background: var(--bs-tertiary-bg); }
+.wn-vhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .6rem; }
+.wn-vnum { font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.wn-badge { font-size: .72rem; font-weight: 600; padding: .05rem .5rem; border-radius: 1rem; background: var(--bs-primary); color: var(--bs-white, #fff); }
+.wn-date { font-size: .85rem; color: var(--bs-secondary-color); margin-left: auto; }
+.wn-many { font-size: .78rem; color: var(--bs-secondary-color); margin-top: .1rem; }
+.wn-items { margin: .4rem 0 0; padding-left: 1.2rem; }
+.wn-items li { margin: .25rem 0; line-height: 1.45; overflow-wrap: anywhere; }
+.wn-more { display: block; margin: 1rem auto 0; min-height: 44px; }
+@media (max-width: 575.98px) {
+    .wn-sheet { align-items: flex-end; padding: 0; }
+    .wn-card { max-width: none; max-height: 88vh; max-height: 88dvh; border-radius: 1rem 1rem 0 0; border-bottom: 0; transition: transform .15s ease-out; }
+    .wn-grip { display: block; width: 2.5rem; height: .3rem; border-radius: .2rem; background: var(--bs-border-color); margin: .5rem auto 0; }
+    .wn-body { padding-bottom: calc(1.1rem + env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) { .wn-card { transition: none; } }

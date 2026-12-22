@@ -44,7 +44,7 @@
                     <div class="flex-grow-1">
                         <div class="fw-bold">
                             EV Charge Tracker
-                            <span class="badge bg-light text-dark ms-1" style="font-weight: 500;">v{{ app_version }}</span>
+                            <button type="button" class="badge bg-light text-dark ms-1 border-0 ver-link ver-link-badge" style="font-weight: 500;" data-whatsnew="{{ app_version }}" translate="no" title="{{ t('wn.open') }}" aria-label="{{ t('wn.open') }}">v{{ app_version }}</button>
                         </div>
                         <div class="small opacity-75">{{ t('wiz.header_sub') }}</div>
                     </div>
@@ -510,5 +510,6 @@
 
         startWizard();
     </script>
+    {% include '_whatsnew.html' %}
 </body>
 </html>

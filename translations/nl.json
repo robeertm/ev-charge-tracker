@@ -2966,5 +2966,13 @@
   "hist.legend_loss_estimated": "geschat: bij laden tot 100 % met een LFP-accu laat het percentage nauwelijks zien hoeveel energie in de accu kwam (de cellen balanceren aan het eind), dit verlies is dus maar een ruwe waarde.",
   "hist.legend_loss_unknown_dc": "onbekend: zonder meterstand van de laadpaal heeft snelladen geen meting.",
   "hist.legend_co2_estimated": "geschat uit je eigen historie tot de echte netwaarde beschikbaar is.",
-  "stats.loss_split": "{n} gemeten, {e} geschat (niet meegeteld)"
+  "stats.loss_split": "{n} gemeten, {e} geschat (niet meegeteld)",
+  "wn.title": "Versiegeschiedenis",
+  "wn.open": "Versiegeschiedenis tonen",
+  "wn.close": "Sluiten",
+  "wn.current": "Geïnstalleerd",
+  "wn.older": "Oudere versies tonen ({n})",
+  "wn.group": "{n} kleine versies in één item",
+  "wn.loading": "Laden…",
+  "wn.error": "De versiegeschiedenis kon niet worden geladen."
 }

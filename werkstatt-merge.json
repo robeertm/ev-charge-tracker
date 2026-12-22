@@ -1,0 +1,6 @@
+{
+  "nach_stempeln": [
+    ["python3", "tools/whats_new_check.py", "--close"],
+    ["python3", "tools/whats_new_check.py"]
+  ]
+}
