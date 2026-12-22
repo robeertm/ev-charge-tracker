@@ -230,6 +230,33 @@
         });
     });
 
+    // Draw a chart only when its canvas is near the screen (v3.0.285).
+    // A page with many charts (report: 16, dashboard: up to 8) used to build
+    // all of them at load and again at every range switch, although on a
+    // phone only the first one or two are in view. Each Chart.js build is a
+    // block in the one main thread; Safari had no way to answer a tap in
+    // between. Returns a handle with destroy(), safe to call before the chart
+    // exists; without IntersectionObserver the chart is drawn right away.
+    window.evLazyChart = function (el, cfg) {
+        if (typeof IntersectionObserver === 'undefined') return new Chart(el, cfg);
+        var handle = {
+            chart: null,
+            destroy: function () {
+                obs.disconnect();
+                if (handle.chart) { try { handle.chart.destroy(); } catch (e) {} handle.chart = null; }
+            },
+            update: function () { if (handle.chart) handle.chart.update.apply(handle.chart, arguments); },
+            resize: function () { if (handle.chart) handle.chart.resize(); }
+        };
+        var obs = new IntersectionObserver(function (entries) {
+            if (!entries.some(function (e) { return e.isIntersecting; })) return;
+            obs.disconnect();
+            handle.chart = new Chart(el, cfg);
+        }, { rootMargin: '500px 0px' });
+        obs.observe(el);
+        return handle;
+    };
+
     Chart.register({
         id: 'evChartSetup',
         beforeInit: function (chart) {

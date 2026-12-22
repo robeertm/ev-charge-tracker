@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+- Safari/phone speed: charts are drawn only when their card is near the screen (`evLazyChart` in `chart-setup.js`). The report page built all 16 charts at load and again at every range switch although on a phone none is in view at first; the dashboard did the same for its charts. Less work in the one main thread at load and per range tap, so taps are answered sooner. Charts that scroll into view are drawn before they are visible; without `IntersectionObserver` they are drawn at once as before.
+- Trip map: marker popup texts are built when a marker is opened instead of for every stop at page load.
+
 ## v3.0.285 (2026-12-22)
 
 ### Changed

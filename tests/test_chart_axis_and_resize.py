@@ -133,6 +133,14 @@ def demo_app():
             proc.kill()
 
 
+def _draw_last_chart(page):
+    """Charts are drawn when their card is near the screen (evLazyChart): bring the
+    last one into view so every chart on the page exists."""
+    page.wait_for_function("() => document.getElementById('chartCumulativeCo2')")
+    page.evaluate("() => document.getElementById('chartCumulativeCo2').scrollIntoView({block: 'center'})")
+    page.wait_for_function("() => window.Chart && Chart.getChart(document.getElementById('chartCumulativeCo2'))")
+
+
 def _open(browser, base, **ctx):
     c = browser.new_context(locale='de-DE', **ctx)
     c.route('**/tiles/**', lambda route: route.abort())
@@ -140,8 +148,7 @@ def _open(browser, base, **ctx):
     page.set_default_timeout(90000)
     page.goto(base + '/', wait_until='domcontentloaded')        # first visit goes to the wizard once
     page.goto(base + '/', wait_until='domcontentloaded')
-    page.wait_for_function("() => window.Chart && document.getElementById('chartCumulativeCo2') && "
-                           "Chart.getChart(document.getElementById('chartCumulativeCo2'))")
+    _draw_last_chart(page)
     return page
 
 
@@ -337,7 +344,7 @@ def _cold_dashboard(p, base, theme, width=390):
     page.set_default_timeout(120000)
     page.goto(base + '/', wait_until='domcontentloaded')
     page.goto(base + '/', wait_until='load')
-    page.wait_for_function("() => window.Chart && Chart.getChart(document.getElementById('chartCumulativeCo2'))")
+    _draw_last_chart(page)
     return b, page
 
 
@@ -381,7 +388,7 @@ def test_turned_and_restored_page_draws_every_chart_on_screen(demo_app):
             _assert_pictures(page, 'turned back')
             page.goto(demo_app + '/settings', wait_until='load')
             page.go_back(wait_until='load')
-            page.wait_for_function("() => window.Chart && Chart.getChart(document.getElementById('chartCumulativeCo2'))")
+            _draw_last_chart(page)
             _assert_pictures(page, 'back')
         finally:
             b.close()
