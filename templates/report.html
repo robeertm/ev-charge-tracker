@@ -330,7 +330,7 @@
         const header = card ? card.querySelector('.card-header') : null;
         const title = header ? header.textContent.trim() : canvasId;
         REPORT_CHARTS[canvasId] = { cfg: cloneCfg(cfg), title };
-        const chart = new Chart(el, cfg);
+        const chart = evLazyChart(el, cfg);
         if (card && header) {
             card.style.cursor = 'pointer';
             card.tabIndex = 0;

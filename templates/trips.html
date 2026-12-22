@@ -1025,10 +1025,13 @@
             iconSize: [44, 44],
         });
         const marker = L.marker([e.lat, e.lon], { icon: icon });
-        const when = e.arrived_at ? new Date(e.arrived_at).toLocaleString('de') : '—';
-        const left = e.departed_at ? ' &rarr; ' + new Date(e.departed_at).toLocaleString('de') : ' (jetzt)';
-        const name = e.name || e.label || '';
-        marker.bindPopup('<strong>' + name + '</strong><br>' + when + left + (e.address ? '<br><small>' + e.address + '</small>' : ''));
+        // popup text is built when a marker is opened, not for every stop at load
+        marker.bindPopup(() => {
+            const when = e.arrived_at ? new Date(e.arrived_at).toLocaleString('de') : '—';
+            const left = e.departed_at ? ' &rarr; ' + new Date(e.departed_at).toLocaleString('de') : ' (jetzt)';
+            const name = e.name || e.label || '';
+            return '<strong>' + name + '</strong><br>' + when + left + (e.address ? '<br><small>' + e.address + '</small>' : '');
+        });
         cluster.addLayer(marker);
         bounds.push([e.lat, e.lon]);
     });

@@ -1675,7 +1675,7 @@ function makeExpandableChart(canvasId, cfg, title) {
     const el = document.getElementById(canvasId);
     if (!el) return null;
     DASH_CHARTS[canvasId] = { cfg: cloneCfg(cfg), title: title };
-    const chart = new Chart(el, cfg);
+    const chart = evLazyChart(el, cfg);
     const card = el.closest('.card');
     if (card) {
         card.style.cursor = 'pointer';
