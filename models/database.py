@@ -324,6 +324,19 @@ class Charge(db.Model):
     # typed in, read from the car or the old provider list. Cleared as soon as
     # a person changes the price.
     price_source = db.Column(db.String(16))
+    # Tariff tables: the tariff behind the price (services/tariff_store.py).
+    # ``price_source`` values: 'manual' | 'tariff' | 'invoice' | 'flat';
+    # NULL on older rows = typed in, from the car or the old provider list.
+    # ``price_snapshot_json`` is the rule as it was applied, so a charge keeps
+    # its price when the tariff is changed later. Plain integers, no foreign
+    # keys (a tariff can be deleted, the charge keeps its snapshot).
+    tariff_id = db.Column(db.Integer, index=True)
+    tariff_price_id = db.Column(db.Integer)
+    price_snapshot_json = db.Column(db.Text)
+    # Where the provider of the station came from and how sure that is:
+    # history | osm | register:<cc> | wallbox | place | manual; sure | guess.
+    operator_source = db.Column(db.String(24))
+    operator_confidence = db.Column(db.String(8))
     # v3.0.232: discounts. ``total_cost`` is what the charge really cost
     # (net), so every figure built on it — cost per 100 km, €/kWh, monthly
     # cost, the report — is net without being touched. ``gross_cost`` is the
@@ -763,6 +776,67 @@ class AppConfig(db.Model):
             entry = AppConfig(key=key, value=str(value))
             db.session.add(entry)
         db.session.commit()
+
+
+# ── Tariffs ───────────────────────────────────────────────────────────
+# One place for "what does charging cost me": a tariff is a charging card /
+# contract, it has dated prices and dated base fees. Until 3.0.284 this lived
+# in three JSON keys of ``app_config`` (``operator_prices``,
+# ``operator_tariffs``, ``operator_fee_periods``); services/tariff_store.py
+# carries them over once and keeps those keys untouched as the way back.
+class Tariff(db.Model):
+    __tablename__ = 'tariffs'
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(120), nullable=False)
+    # The provider that issues the card. A charge at a station of the issuer
+    # is "own network", anywhere else "roaming".
+    issuer = db.Column(db.String(64), index=True)
+    currency = db.Column(db.String(3), nullable=False, default='EUR')  # ISO 4217
+    tax_note = db.Column(db.String(200))
+    # No longer offered for new charges. History keeps counting: its prices
+    # and fees stay valid for the days they cover.
+    archived = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.now)
+
+
+class TariffPrice(db.Model):
+    __tablename__ = 'tariff_prices'
+
+    id = db.Column(db.Integer, primary_key=True)
+    tariff_id = db.Column(db.Integer, db.ForeignKey('tariffs.id'), nullable=False, index=True)
+    # own | roaming | operator:<name> | place:<id> | home | work
+    scope = db.Column(db.String(96), nullable=False, default='own')
+    kind = db.Column(db.String(3), nullable=False, default='any')   # any | ac | dc
+    per_kwh = db.Column(db.Float)
+    per_min = db.Column(db.Float)
+    per_session = db.Column(db.Float)
+    idle_per_min = db.Column(db.Float)      # blocking fee per minute …
+    idle_after_min = db.Column(db.Integer)  # … after this many minutes
+    idle_cap = db.Column(db.Float)          # … at most this much per charge
+    # Both days included. ``valid_from`` NULL = an undated price taken over
+    # from the old flat provider list; it is never used for a dated lookup.
+    valid_from = db.Column(db.Date, index=True)
+    valid_to = db.Column(db.Date)
+    note = db.Column(db.String(120))
+    created_at = db.Column(db.DateTime, default=datetime.now)
+
+
+class TariffFee(db.Model):
+    __tablename__ = 'tariff_fees'
+
+    id = db.Column(db.Integer, primary_key=True)
+    tariff_id = db.Column(db.Integer, db.ForeignKey('tariffs.id'), nullable=False, index=True)
+    amount = db.Column(db.Float, nullable=False)
+    interval = db.Column(db.String(8), nullable=False, default='month')  # month | year
+    valid_from = db.Column(db.Date, nullable=False)
+    valid_to = db.Column(db.Date)   # NULL = still running
+    note = db.Column(db.String(120))
+    # Carried over from somewhere (old flat fee, invoice) and not looked at
+    # yet: shown for review, does not count. Column name avoids the SQL
+    # keyword CHECK.
+    check = db.Column('needs_check', db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime, default=datetime.now)
 
 
 class VehicleSync(db.Model):

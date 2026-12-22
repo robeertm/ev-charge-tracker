@@ -523,6 +523,8 @@ def apply(c, *, kind, place, reasons, battery_kwh, efficiency,
         c.operator = c.operator[:64]
     c.eur_per_kwh = place.get('eur')
     c.price_source = place.get('price_src') if c.eur_per_kwh is not None else None
+    from services import operator_tariffs as _tar
+    _tar.stamp_charge(c)
     if c.eur_per_kwh is None and c.start_fee_eur is None and c.blocking_fee_eur is None:
         c.total_cost = None
     c.review_reason = reason_string(reasons, place.get('reasons'), _wb)

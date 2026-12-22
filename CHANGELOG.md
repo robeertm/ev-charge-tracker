@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+- Tariffs get their own tables: `tariffs` (a charging card or contract: name, issuing provider, currency from the app setting, tax note, archived), `tariff_prices` (scope own/roaming/operator/place/home/work, AC/DC/any, per kWh, per minute, per session, blocking fee per minute after N minutes with a cap, valid from/to, note) and `tariff_fees` (amount per month or per year, valid from/to, note, review flag). Charges get `tariff_id`, `tariff_price_id`, `price_snapshot_json` (the rule as it was applied, so an old charge keeps its price when a tariff changes later), `operator_source` and `operator_confidence` (all empty until set).
+- One-time carry-over on start: per provider one tariff from the flat provider price list, the price periods and the base fee periods. A flat price without a date is taken over as an undated price only when the provider has no price period. A copy of the database is taken first through SQLite's backup API (`backups/ev_tracker-pre-tariff-tables-*.db`); a marker makes it run once; the old settings keys are left untouched as the way back. Charges priced from a tariff get their tariff and a snapshot of the rule.
+- Price periods and base fees are read and written from these tables only (one source). All figures stay the same: base fees per year, month, car and provider, the tariff price of every charge and the review list were compared old against new on copies of five real installs, without a difference. Saving the provider list in Settings mirrors its flat prices into the tables. When a person or an invoice changes a charge's price, the rule reference and snapshot are dropped. No new texts.
+
 ## v3.0.284 (2026-12-22)
 
 ### Fixed

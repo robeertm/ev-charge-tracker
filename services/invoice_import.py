@@ -523,7 +523,7 @@ def plan(doc, *, known_providers=None, vehicle_ids=None) -> dict:
 _PREV_FIELDS = ('eur_per_kwh', 'kwh_loaded', 'total_cost', 'gross_cost',
                 'start_fee_eur', 'blocking_fee_eur', 'charge_type', 'operator',
                 'location_name', 'review_reason', 'loss_kwh', 'loss_pct',
-                'price_source')
+                'price_source', 'tariff_price_id', 'price_snapshot_json')
 
 
 def _fees(it):
@@ -540,6 +540,8 @@ def _price_into(c, item, kwh, provider, battery_kwh_fn, efficiency_fn):
         c.kwh_loaded = round(kwh, 3)
     c.eur_per_kwh = round(net / kwh, 4) if kwh else None
     c.price_source = None            # the invoice is the truth, not a tariff guess
+    from services import tariff_store as _tariff_store
+    _tariff_store.stamp_charge(c, None, None)
     c.start_fee_eur = sf or None
     c.blocking_fee_eur = bf or None
     if item.get('charge_type') in ('AC', 'DC'):

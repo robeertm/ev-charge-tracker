@@ -20,8 +20,10 @@ The one rule (all figures use this module, nothing else computes a fee):
   provider in that month (no charge that month: equally between the cars that
   charged at all). The fleet view carries the whole fee.
 
-Storage: ``AppConfig['operator_fee_periods']`` (JSON). The old
-``operator_monthly_fees`` stays untouched as the backup of what was carried over.
+Storage: the tariff tables (``tariffs`` / ``tariff_fees``, see
+services/tariff_store.py), one fee row per period. Until 3.0.284 it was
+``AppConfig['operator_fee_periods']`` (JSON); that key, and the older
+``operator_monthly_fees``, stay untouched as the way back.
 """
 from __future__ import annotations
 
@@ -33,7 +35,8 @@ from datetime import date, timedelta
 
 from sqlalchemy import extract, func
 
-from models.database import AppConfig, Charge, db
+from models.database import AppConfig, Charge, Tariff, TariffFee, db
+from services import tariff_store as _store
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +72,7 @@ def parse_eur(v):
     return round(f, 2)
 
 
-# ── storage ────────────────────────────────────────────────────────────
+# ── storage (table tariff_fees, see services/tariff_store.py) ─────────
 def _clean_period(p):
     ab = parse_date(p.get('ab'))
     eur = parse_eur(p.get('eur'))
@@ -79,7 +82,7 @@ def _clean_period(p):
     if bis is not None and bis < ab:
         bis = ab
     return {
-        'id': str(p.get('id') or uuid.uuid4().hex[:8]),
+        'id': str(p.get('id') or ''),
         'ab': ab.isoformat(),
         'bis': bis.isoformat() if bis else None,
         'eur': eur,
@@ -88,46 +91,96 @@ def _clean_period(p):
     }
 
 
+def _row_dict(r):
+    """A fee row as the period dict every caller knows. ``eur`` is the
+    amount per month (a yearly fee counts a twelfth per month)."""
+    ab = r.valid_from
+    bis = r.valid_to
+    if bis is not None and bis < ab:
+        bis = ab
+    interval = r.interval if r.interval in _store.INTERVALS else 'month'
+    eur = r.amount / 12.0 if interval == 'year' else r.amount
+    return {'id': str(r.id), 'ab': ab.isoformat(),
+            'bis': bis.isoformat() if bis else None,
+            'eur': eur, 'note': r.note or '', 'check': bool(r.check),
+            'interval': interval, 'amount': r.amount}
+
+
 def _read():
-    raw = AppConfig.get(KEY, None)
-    if raw is None:
-        return None
-    try:
-        data = json.loads(raw)
-    except (TypeError, ValueError):
-        return {}
-    if not isinstance(data, dict):
-        return {}
+    """{provider: [period, ...]} sorted by start, from the tariff tables."""
+    _store.ensure()
+    names = {t.id: _store.provider_of(t) for t in Tariff.query.all()}
     out = {}
-    for op, lst in data.items():
-        name = str(op).strip()
-        if not name or not isinstance(lst, list):
+    for r in TariffFee.query.order_by(TariffFee.valid_from.asc(), TariffFee.id.asc()).all():
+        name = names.get(r.tariff_id)
+        if not name or r.valid_from is None or r.amount is None or r.amount <= 0:
             continue
-        rows = [r for r in (_clean_period(p) for p in lst if isinstance(p, dict)) if r]
+        out.setdefault(name, []).append(_row_dict(r))
+    for rows in out.values():
         rows.sort(key=lambda r: r['ab'])
-        if rows:
-            out[name] = rows
     return out
 
 
 def load():
     """{provider: [period, ...]} sorted by start. Runs the one-time carry-over
-    of the old flat fees on first use."""
-    data = _read()
-    if data is None:
-        data = migrate()
-    return data
+    of the old flat fees first when it has not happened yet."""
+    if AppConfig.get(KEY, None) is None:
+        migrate()
+    return _read()
+
+
+def _row(pid):
+    try:
+        return db.session.get(TariffFee, int(str(pid).strip()))
+    except (TypeError, ValueError):
+        return None
+
+
+def _write(r, p):
+    r.valid_from = date.fromisoformat(p['ab'])
+    r.valid_to = date.fromisoformat(p['bis']) if p['bis'] else None
+    r.amount = p['eur']
+    r.interval = 'month'
+    r.note = p['note'] or None
+    r.check = bool(p['check'])
 
 
 def save(data):
+    """Make the stored periods equal to ``data`` ({provider: [period]}):
+    known ids are updated, the others added, stored periods missing from
+    ``data`` removed (a provider missing from ``data`` loses all its
+    periods, as with the old whole-list storage). A yearly fee whose figures
+    are unchanged stays yearly."""
+    _store.ensure()
     clean = {}
     for op, lst in (data or {}).items():
         rows = [r for r in (_clean_period(p) for p in lst) if r]
         rows.sort(key=lambda r: r['ab'])
         if rows:
             clean[str(op).strip()] = rows
-    AppConfig.set(KEY, json.dumps(clean, ensure_ascii=False, sort_keys=True))
-    return clean
+    current = _read()
+    for op, rows in current.items():
+        keep = {r['id'] for r in clean.get(op, [])}
+        for r in rows:
+            if r['id'] not in keep:
+                db.session.delete(_row(r['id']))
+    for op, rows in clean.items():
+        t = _store.tariff_for(op, create=True)
+        old = {r['id']: r for r in current.get(op, [])}
+        for p in rows:
+            was = old.get(p['id'])
+            r = _row(p['id']) if was is not None else None
+            if r is None:
+                r = TariffFee(tariff_id=t.id)
+                db.session.add(r)
+            elif (was['interval'] == 'year' and round(was['eur'], 2) == p['eur']
+                  and (was['ab'], was['bis']) == (p['ab'], p['bis'])):
+                r.note = p['note'] or None
+                r.check = bool(p['check'])
+                continue
+            _write(r, p)
+    db.session.commit()
+    return _read()
 
 
 # ── carry-over of the old flat fees ───────────────────────────────────
@@ -174,10 +227,12 @@ def migrate(today=None):
 
     Start day = the provider's first charge, else the day of the carry-over.
     Every carried period is marked ``check`` (not counted until confirmed).
-    The old key is kept and copied to ``BACKUP_KEY``.
+    The old key is kept and copied to ``BACKUP_KEY``. ``operator_fee_periods``
+    is written as the record of this step (the tariff tables carry it over;
+    when they exist already the periods go straight into them).
     """
     if AppConfig.get(KEY, None) is not None:
-        return _read() or {}
+        return _read()
     today = today or date.today()
     legacy = _legacy_fees()
     data = {}
@@ -191,7 +246,17 @@ def migrate(today=None):
             data[name] = [{'id': uuid.uuid4().hex[:8], 'ab': first.isoformat(),
                            'bis': None, 'eur': eur, 'note': '', 'check': True}]
         logger.info('fee periods: carried over %d flat fee(s), all marked for review', len(data))
-    return save(data)
+    tables_ready = _store.is_migrated()
+    AppConfig.set(KEY, json.dumps(data, ensure_ascii=False, sort_keys=True))
+    if tables_ready and data:
+        for name, rows in data.items():
+            t = _store.tariff_for(name, create=True)
+            for p in rows:
+                r = TariffFee(tariff_id=t.id)
+                _write(r, _clean_period(p))
+                db.session.add(r)
+        db.session.commit()
+    return _read()
 
 
 # ── validation + editing ──────────────────────────────────────────────
@@ -221,6 +286,7 @@ def check_period(rows, ab, bis, eur, exclude_id=None):
 
 
 def _find(data, operator, pid):
+    pid = str(pid or '').strip()
     for r in data.get(operator, []):
         if r['id'] == pid:
             return r
@@ -237,45 +303,50 @@ def add(operator, ab, eur, bis=None, note='', today=None):
     err = check_period(data.get(operator, []), ab, bis, eur)
     if err:
         return None, err
-    p = {'id': uuid.uuid4().hex[:8], 'ab': ab.isoformat(),
-         'bis': bis.isoformat() if bis else None, 'eur': parse_eur(eur),
-         'note': note, 'check': False}
-    data.setdefault(operator, []).append(p)
-    save(data)
-    return p, None
+    t = _store.tariff_for(operator, create=True)
+    r = TariffFee(tariff_id=t.id, amount=parse_eur(eur), interval='month',
+                  valid_from=ab, valid_to=bis, note=str(note or '').strip()[:120] or None,
+                  check=False)
+    db.session.add(r)
+    db.session.commit()
+    return _row_dict(r), None
 
 
 def edit(operator, pid, ab, eur, bis=None, note=''):
     data = load()
-    r = _find(data, operator, pid)
-    if r is None:
+    p = _find(data, operator, pid)
+    if p is None:
         return None, ('fee.err_missing', {})
     ab, bis = parse_date(ab), parse_date(bis)
-    err = check_period(data[operator], ab, bis, eur, exclude_id=pid)
+    err = check_period(data[operator], ab, bis, eur, exclude_id=p['id'])
     if err:
         return None, err
-    r.update(ab=ab.isoformat(), bis=bis.isoformat() if bis else None,
-             eur=parse_eur(eur), note=str(note or '').strip()[:120], check=False)
-    save(data)
-    return r, None
+    r = _row(p['id'])
+    r.valid_from, r.valid_to = ab, bis
+    r.amount, r.interval = parse_eur(eur), 'month'
+    r.note = str(note or '').strip()[:120] or None
+    r.check = False
+    db.session.commit()
+    return _row_dict(r), None
 
 
 def end(operator, pid, first_free_day):
     """Stop (or pause) a period: the fee no longer applies from this day on,
     i.e. ``bis`` becomes the day before."""
     data = load()
-    r = _find(data, operator, pid)
+    p = _find(data, operator, pid)
     first_free_day = parse_date(first_free_day)
-    if r is None:
+    if p is None:
         return None, ('fee.err_missing', {})
     if first_free_day is None:
         return None, ('fee.err_ab_required', {})
-    ab = date.fromisoformat(r['ab'])
+    ab = date.fromisoformat(p['ab'])
     if first_free_day <= ab:
         return None, ('fee.err_end_before_start', {})
-    r['bis'] = (first_free_day - timedelta(days=1)).isoformat()
-    save(data)
-    return r, None
+    r = _row(p['id'])
+    r.valid_to = first_free_day - timedelta(days=1)
+    db.session.commit()
+    return _row_dict(r), None
 
 
 def resume(operator, from_day, eur=None, today=None):
@@ -289,30 +360,30 @@ def resume(operator, from_day, eur=None, today=None):
 
 def delete(operator, pid):
     data = load()
-    rows = data.get(operator, [])
-    keep = [r for r in rows if r['id'] != pid]
-    if len(keep) == len(rows):
+    p = _find(data, operator, pid)
+    if p is None:
         return False
-    data[operator] = keep
-    save(data)
+    db.session.delete(_row(p['id']))
+    db.session.commit()
     return True
 
 
 def confirm(operator, pid, ab=None):
     """The user looked at a carried-over period (optionally fixing its start)."""
     data = load()
-    r = _find(data, operator, pid)
-    if r is None:
+    p = _find(data, operator, pid)
+    if p is None:
         return None, ('fee.err_missing', {})
-    new_ab = parse_date(ab) if ab else date.fromisoformat(r['ab'])
-    bis = parse_date(r['bis'])
-    err = check_period(data[operator], new_ab, bis, r['eur'], exclude_id=pid)
+    new_ab = parse_date(ab) if ab else date.fromisoformat(p['ab'])
+    bis = parse_date(p['bis'])
+    err = check_period(data[operator], new_ab, bis, p['eur'], exclude_id=p['id'])
     if err:
         return None, err
-    r['ab'] = new_ab.isoformat()
-    r['check'] = False
-    save(data)
-    return r, None
+    r = _row(p['id'])
+    r.valid_from = new_ab
+    r.check = False
+    db.session.commit()
+    return _row_dict(r), None
 
 
 def to_review():

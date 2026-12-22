@@ -271,6 +271,17 @@ def create_app(config_class=Config):
         # v3.0.245: where the price per kWh came from ('tariff' = provider tariff).
         if 'price_source' not in columns:
             db.session.execute(text('ALTER TABLE charges ADD COLUMN price_source VARCHAR(16)'))
+        # Tariff tables: the tariff behind a price and where the provider of
+        # the station came from (services/tariff_store.py). All nullable, an
+        # existing row means "not known".
+        for _col, _typ in (('tariff_id', 'INTEGER'), ('tariff_price_id', 'INTEGER'),
+                           ('price_snapshot_json', 'TEXT'),
+                           ('operator_source', 'VARCHAR(24)'),
+                           ('operator_confidence', 'VARCHAR(8)')):
+            if _col not in columns:
+                db.session.execute(text(f'ALTER TABLE charges ADD COLUMN {_col} {_typ}'))
+        db.session.execute(text(
+            'CREATE INDEX IF NOT EXISTS ix_charges_tariff_id ON charges (tariff_id)'))
 
         # Migrate: needs_review flag (v3.0.18) — set on auto-detected
         # charges (car charged somewhere but the user forgot to start a
@@ -1014,6 +1025,15 @@ def create_app(config_class=Config):
             _operator_fees.migrate()
         except Exception as _fee_exc:
             logger.warning("fee periods migration skipped: %s", _fee_exc)
+        # Tariff tables: flat prices, price periods and fee periods move from
+        # app_config into tariffs / tariff_prices / tariff_fees once (marker,
+        # safety copy through the backup API, old keys stay untouched).
+        try:
+            from services import tariff_store as _tariff_store
+            _tariff_store.migrate()
+        except Exception as _tariff_exc:
+            db.session.rollback()
+            logger.warning("tariff tables migration skipped: %s", _tariff_exc)
 
         # ── v2.29.0 multi-vehicle migration ──────────────────────────
         # Goal: every Charge / VehicleSync / ParkingEvent / VehicleTrip
@@ -5750,6 +5770,8 @@ def register_routes(app):
                 charge.eur_per_kwh = _float(request.form.get('eur_per_kwh'))
                 if charge.eur_per_kwh != _prev_price:
                     charge.price_source = None   # a person set this price
+                    from services import tariff_store as _tariff_store
+                    _tariff_store.stamp_charge(charge, None, None)
                 charge.kwh_loaded = _float(request.form.get('kwh_loaded'))
                 charge.charge_type = request.form.get('charge_type', 'AC').upper()
                 charge.soc_from = _int(request.form.get('soc_from'))
@@ -5994,6 +6016,14 @@ def register_routes(app):
 
                 AppConfig.set('custom_operators', _json.dumps(custom_list))
                 AppConfig.set('operator_prices', _json.dumps(price_map))
+                # Tariff tables: the flat list is mirrored into the undated
+                # prices so the tables stay complete (services/tariff_store.py).
+                try:
+                    from services import tariff_store as _tariff_store
+                    _tariff_store.sync_flat_prices(price_map)
+                except Exception as _sync_exc:
+                    db.session.rollback()
+                    logger.warning('flat prices not mirrored into the tariffs: %s', _sync_exc)
                 flash(t('flash.operators_saved'), 'success')
 
             elif action in ('tar_add', 'tar_edit', 'tar_end', 'tar_delete',
