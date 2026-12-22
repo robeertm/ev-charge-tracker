@@ -459,3 +459,28 @@ body > footer {
     background: var(--bs-tertiary-bg); color: var(--electric-blue, #2196F3);
 }
 .pwa-ios-icon { border-radius: 13px; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+
+/* Width review W23 (390 … 2560 px) -------------------------------------- */
+/* Running text keeps a readable line length on wide screens (≤ ~90 chars). */
+p.text-muted:not(.text-center):not(.mx-auto),
+p.small:not(.text-center):not(.mx-auto) {
+    max-width: 68ch;
+}
+/* No lonely last word / unit on its own line in headings, buttons, labels. */
+h1, h2, h3, h4, h5, h6, .btn, .kpi-sub, .kpi-label, .fw-bold, .form-label {
+    text-wrap: balance;
+}
+p, span.small, .form-text { text-wrap: pretty; }
+/* A number and its unit never part (e.g. "26.468" / "mi" on two lines). */
+.kpi-value { white-space: nowrap; }
+@media (max-width: 576px) {
+    .report-kpi .kpi-value { font-size: 1.3rem; }
+}
+/* Log level filter: the longest option ("INFO+") must fit on phones. */
+
+span.small.text-muted.ms-1 { display: inline-block; text-wrap: balance; }
+/* Ultra-wide screens (≥ 2200 px): the page content stays a centred column so
+   charts, axes and KPI tiles are not stretched; the top bar stays full width. */
+@media (min-width: 2200px) {
+    main.container-fluid { max-width: 2000px; margin-left: auto; margin-right: auto; }
+}

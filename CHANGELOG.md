@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
+- Width review (390–2560 px): running text in Settings, Maintenance/OBD and Discounts is capped at ~68 characters per line on wide screens; headings, buttons and KPI sub-lines no longer leave a single word or unit alone on the last line; KPI numbers keep their unit on one line; the log level filter no longer cuts off "INFO+" on phones.
+
 ## v3.0.287 (2026-12-22)
 
 ### Changed
@@ -26,16 +30,19 @@
 
 ### Fixed
 - Report tab links reach AA contrast (4.5:1) in light mode again (darker blue); fixes `test_text_contrast_aa_light_and_dark`.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.283 (2026-12-21)
 
 ### Fixed
 - All maps (trip log, trip edit, charge location, dashboard position, home/work location in Settings) showed "Access blocked – app is not following the tile usage policy" instead of the map. The public tile servers refuse requests without a referer, and the app deliberately sends `Referrer-Policy: same-origin`. Tiles now come through a small proxy in the app (`/tiles/{z}/{x}/{y}.png`, behind the web login): the server fetches them from the tile server with an identifying user agent (app name, version, project page) and keeps them in a disk cache (7–30 days following the server's cache headers, 200 MB cap, least recently used removed first, stale copy served if a refresh fails). After a refusal (403, 429, 5xx, timeout) the proxy pauses upstream requests for 1 minute, doubling up to 15 minutes, and shows a "Map tile unavailable" tile meanwhile. Only integer z/x/y inside the tile grid are accepted and the upstream host is fixed. The OpenStreetMap credit stays on every map. The privacy table in the README is updated (the browser no longer contacts the tile servers). No new texts.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.282 (2026-12-21)
 
 ### Fixed
 - A charge at home or at work is no longer turned into "DC" because the polls that saw it were close together. The self-heal counted the power over the charging run alone (51 minutes for 47 % of the pack = 32 kW) instead of over the time since the last poll before it, like the detector does, and re-typed a correct AC charge as DC. A DC charge is never offered a wallbox reading, so the measurement was never asked for and the entry stayed "wallbox missing". Now the self-heal uses the same bracket as the detector, and at home / work the power of a poll window is only a hint (`power_unsure`); the power the car itself reports remains the proof of DC. Charges already mis-typed are corrected by the next self-heal pass, after which the open wallbox reading is asked for again and applied. No new texts.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.281 (2026-12-20)
 
@@ -46,17 +53,20 @@
 - State of health: a Kia/Hyundai sync without a native SoH stored a three-month energy counter divided by the battery size as "SoH" (80-158 % that moved with the seasons). No longer stored; existing values are cleared by a self-heal only when the stored raw answer proves it (vendor SoH empty, counter present, counter/value equals the battery size the install had configured). Every cleared value is kept in the new table `data_heal_log` (old value, row) and a database copy is taken before the first change. The SoH chart no longer caps at 100 % and no chart tile can draw outside its own frame (an out-of-axis SoH line used to land in the range tile above it).
 - Self-heal for rows of an archived car dated after its retirement: moved to the car that replaced it only with proof (exactly one active car that day and an odometer below the archived car's last reading); everything else stays and is counted. Idempotent, logged in `data_heal_log`.
 - Two leftover legacy `Query.get()` calls replaced (service banners, a wallbox test).
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.280 (2026-12-20)
 
 ### Fixed
 - Operator price unit label follows the chosen currency instead of a fixed euro sign.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.279 (2026-12-19)
 
 ### Fixed
 
 - Charge forms (add, edit, history edit window): picking an operator no longer fills the flat price from the settings over a tariff. The price comes from the new `/api/operator-price` (tariff valid on the charge day, otherwise the flat price) and is asked again when the operator or the date changes. A line under the field says where the figure comes from ("Tariff valid since ..." or "Flat price from the settings"). The settings hint now describes this correctly. All six languages.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.278 (2026-12-18)
 
@@ -64,6 +74,7 @@
 
 - Wallbox link: a reading that tells an already filed charge more completely (same end, an earlier start, more energy) no longer becomes a second, loose reading. It hangs on the charge of the older reading as a proposal, "fuller reading available", with its own badge and a "Take over" button in the open readings list (all six languages). Nothing of a taken-over or hand-confirmed charge is overwritten: only on that click the older reading takes the fuller numbers, a charge a person had saved keeps its figures until they apply them, and "Discard" keeps the proposal gone. A reading spanning several filed charges and a thinner one are never proposals. Loose readings of this kind from before are filed the same way on the next pass.
 - Taking over a measurement that brings a price now clears the stale "price unknown" review reason on the charge; entries taken over earlier are cleaned on the next pass.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.277 (2026-12-17)
 
@@ -78,6 +89,7 @@
 - Wallbox link: a reading refused as incomplete (the meter reported less energy than the battery gained) was never asked about again, so the complete reading the analyzer had later never arrived. The routine poll now reaches back to every reading that is still open and to every home charge without a reading from the last three days.
 - Wallbox link: the complete reading of a charge whose first reading lacked its start (different start, end a few seconds apart) replaces the open reading instead of becoming a second one. Only when exactly one reading overlaps and one window lies inside the other, so two real charges in a row stay two, and a matched reading is never rewritten by a thinner answer. A discarded reading also stays discarded when its end comes back rounded to the minute.
 - Wallbox link: a reading that arrives after the charge was confirmed by hand is linked (curve and measured figures visible) but no longer overwrites what was saved.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.275 (2026-12-15)
 
@@ -90,6 +102,7 @@
 - Report: a car whose trips exist only in the driving log no longer shows "0 trips" and no longest trip; the report counts the driving-log rows in the selected period
 - Dark theme: chart axis and tick text on the report and dashboard use a lighter grey (the Chart.js default was about 2.9:1 on the dark cards)
 - Maintenance log: "70 d overdue" no longer breaks between the number and its unit on narrow screens (non-breaking space in the due/overdue day texts, all six languages)
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.273 (2026-12-14)
 
@@ -101,6 +114,7 @@
 
 - Dashboard, report and energy charts on phones (WebKit, pixel density 3) sometimes showed axis labels three times too big and no line, or stayed empty until scrolled. Two causes, both measured with screenshots of the screen, not the chart's internal state (which looked healthy): (1) Chart.js draws an animated chart only inside animation-frame callbacks, which a loading or busy browser delivers late or at the wrong scale; (2) the GPU-backed canvas drew a chart redrawn from a timer or frame callback (window resized, phone turned) at pixel density x pixel density. Charts now draw without animation, on a plain canvas, and once more when the page comes back from the back/forward cache. Measured on a phone-sized WebKit, cold start, the same ways before and after (load, reload, theme switch both ways, turned to wide and back, tab hidden and shown, back navigation): before, most checks failed; after, none.
 - The small vehicle-history tiles print round axis values (for example 30 / 60 / 90 % or 120 / 270 / 420 km) instead of padded values like 103 %; percent tiles (charge level, 12 V, health) never go above 100 % or below 0, in the tile and in its fullscreen chart.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.271 (2026-12-14)
 
@@ -115,6 +129,7 @@
 ### Fixed
 
 - Dashboard vehicle card at phone width: when the car's data source reported an error, the message was written into the refresh button, which squeezed the sync chip, the message and the live button into one cramped row (message on four lines, the live button cut off at the edge). The message now has its own full-width line below the buttons; the chip and buttons wrap instead of overflowing.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.269 (2026-12-13)
 
@@ -123,18 +138,21 @@
 - Chart axes never repeat a label any more: on a small axis (for example -3 to 2 kg of CO2 savings) the tick labels were rounded to whole numbers and read "2 kg, 2 kg, 1 kg, 1 kg …". The number of decimals now follows the tick step (CO2, cost, kilometre, consumption and vehicle-history charts on the dashboard and the report page).
 - Driving log map: the count on a cluster bubble ("4", "2", "20") inherited the page text colour and was light on a pale green bubble in dark mode (about 1:1). It now uses a fixed dark text colour on the bubble.
 - Charts follow the window: a chart drawn on a wide window and then shown narrow (phone turned upright, window resized) kept its wide canvas and desktop-sized labels, so it stuck out of its card. Charts now resize on window and orientation changes and pick the phone label sizes, point sizes and tick counts for the width they have at that moment.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.268 (2026-12-13)
 
 ### Fixed
 
 - Dark mode: grey figure tiles (cycles, km from recuperation and every other `text-secondary` text) were about 3.6:1 against the card; they now use the shared muted text colour (at least 4.5:1).
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.267 (2026-12-13)
 
 ### Fixed
 
 - The ENTSO-E API takes its token as a URL parameter, and the HTTP client repeats the full URL in its error text, so a failed grid-mix request wrote the token into the application log. All ENTSO-E log lines (key test, CO2 lookups, backfill) now mask the token.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.266 (2026-12-13)
 
@@ -142,6 +160,7 @@
 
 - Driving log: the "GPS … ago" hint never shows negative minutes when a position timestamp lies slightly in the future (clamped to 0).
 - Energy card: the "driving only" figure in the calculation line now carries its unit (kWh/100 km or the miles equivalent) in all six languages.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.265 (2026-12-13)
 
@@ -151,22 +170,26 @@
 - **CO2 curve: a stray early charge no longer stretches the axis over years of empty points.** One or two charge days followed by a gap of more than six months are left off the axis; they still count in the running sum.
 - **Comparison fuel car names from the catalogue show in normal spelling** ("Kia Picanto", "Alfa Romeo Giulia", "BMW X3") instead of capitals, in the CO2 card, the chart footer and the selection dialog. Known abbreviations (BMW, VW, DS, MG, GTS, GTI, AMG ...) stay capitals. Stored data is unchanged.
 - **The automatic comparison fuel car is also chosen for archived cars.** Their old charges are part of the CO2 saving, and the comparison car applies to the whole curve, back in time.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.264 (2026-12-12)
 
 ### Fixed
 
 - Tariff card: price placeholder is now a localized example instead of `0.0000`, prices show 2–4 decimals without trailing zeros (0.39, not 0.3900), and the settings tab strip scrolls the active tab fully into view with soft edge fades instead of cutting words.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.263 (2026-12-12)
 
 ### Fixed
 - **The automatic comparison fuel car now also works for cars without an entered power.** It stayed on the EU mean for cars whose power was empty: the spec table did not know the model (some small city cars, several common compact and family models), listed several versions (the version was not asked), or the model name carried extra words ("... AWD LR 72,6 kWh MY21") that the search did not understand. Now the power comes from the value on the car, else from the spec table narrowed by what the name says (drive, "long range", battery size, whole-word model match so "Ioniq 5" no longer returns "Ioniq 6" rows), else from a built-in table of common electric cars the spec table lacks. When versions of different power remain, the weakest one is taken (a stronger comparison car would flatter the saving). Every car writes one log line: "chosen X, because ..." or "no match, because ...". Test with four cars as they exist on real installs.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.262 (2026-12-12)
 
 ### Fixed
 - **A base fee of a month nobody charged in is no longer split with a car that came later.** In the single-car view a month without a charge at that provider was shared equally between *all* cars of the database, so a second car bought years later took half of the fee of 2023 or 2025. Now only the cars that already had a charge by the end of that month count. The fleet view was always right.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.261 (2026-12-12)
 
@@ -187,11 +210,13 @@
 - **The app heals itself from a "disk I/O error".** The error now drops the whole connection pool and the session (connections other threads still hold are closed when they come back), and a failed GET/HEAD request runs once more; other requests answer 503 instead of repeating a write. "Database disk image is malformed" is only logged and counted — a new connection does not repair a file. No notification, the log and the counters are the record.
 - **`/api/health` reads the database for real** (`select 1` plus an `app_config` read, healed and asked once more) and answers 503 with `"db": "io_error"` or `"malformed"` when it cannot, so the container health check turns `unhealthy`. It also reports `db_heals` and `db_io_errors`. A test runs the image's health probe against 200, 500 and 503.
 - `python3 -m services.readonly_token status` opens the database read-only.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.259 (2026-12-12)
 
 ### Fixed
 - **No English default texts left in the German interface.** The close button of every dialog (12 places), the zoom buttons of the maps, the *Home* and *Work* placeholders, the "automatic" placeholder of the recuperation field and the error fallbacks in the scripts now come from the language files in all six languages. The page's `lang` attribute follows the interface language instead of being fixed to German. A test (`tests/test_no_untranslated_literals.py`) keeps new bare literals out of templates.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.258 (2026-12-12)
 
@@ -226,6 +251,7 @@
 
 ### Fixed
 - **A car named with its model year finds its power again.** A vehicle named like "<model> 2026 <version>" only matched the newest model-year row of the bundled EV table, which carries no power yet, so the comparison fuel-car suggestions asked for the power or stayed empty. The lookup now tries the name without year numbers when the first hit knows no power and takes the same version of the other years (power, curb weight, body).
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.252 (2026-12-12)
 
@@ -236,6 +262,7 @@
 
 ### Fixed
 - **An install without a fuel-car catalogue fetches it right after the start.** A failed attempt recorded before the fallback source existed (every EEA service answered "temporarily unavailable") set the next check a day ahead, and the new version kept to that date, so instances updated from the previous version showed no suggestions until the next day. The first round after the app starts now ignores that date while there is no table at all; with a table the monthly rhythm stays.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.250 (2026-12-12)
 
@@ -252,6 +279,8 @@
 ### Fixed
 - An unreachable source is no longer probed table by table: an HTTP error, a network error or a maintenance page ends the EEA attempt at once (it used to wait for the same error up to 40 times before giving up).
 - Settings > Vehicles: the "sync automatically" checkbox has a 44 px tap zone (the whole line), and "checking …" shows once instead of twice while the first catalogue loads.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
+
 ## v3.0.248 (2026-12-12)
 
 ### Added
@@ -260,6 +289,7 @@
 
 ### Fixed
 - **Saving a car through the wizard no longer clears its make or its comparison value.** The vehicle save wrote an empty make and an empty fuel-car value whenever the submitting form did not carry those boxes (the wizard has none for them); both are now only written when the form sends them.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.247 (2026-12-12)
 
@@ -268,11 +298,13 @@
 - **Flag and note always say the same.** Confirming an auto-detected charge in the edit form now replaces the app's own "please check" note with "confirmed" (a note somebody typed stays as it is); entries confirmed earlier are brought in line once. A charge the meter was adopted into from today on shows the meter's times instead of the poll times.
 - **Shared wallbox: a reading this car cannot have taken is named as such and never filed.** With two households' cars on one box, a reading is now refused for a car whose own readings rule it out: had it taken the energy (minus 5 kWh for preconditioning or standby), its battery would have gained at least that × 0.75 minus what the km it drove can have cost, minus 10 points. The open reading says why ("did not take it: its battery went 64 -> 58 % over 6 km"). A charge that stood at work, or under an operator never seen at this wallbox, is never matched to a home reading, however well the clock fits. Unclear readings stay open as before.
 - All 6 languages.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.246 (2026-12-12)
 
 ### Fixed
 - Reading the last-rollback notice no longer creates the updates folder or fails with a server error when the install folder is read-only; the dashboard's rollback check now answers an empty result instead, so the page settles again.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.245 (2026-12-12)
 
@@ -281,26 +313,31 @@
 ### Fixed
 - **CO₂ saving chart reaches the latest charge.** A weekly point used to carry the date of the Monday that opened its week, so the curve seemed to stop days before the newest charge. A point now stands for the end of its period (the last one for today), and the tooltip names the period ("07.12. – 12.12.2026", or the month for a monthly point).
 - **Chart numbers follow the app language.** Axis ticks and tooltips formatted numbers with the browser's default (an axis read "6,000 kg" next to "4.651 kg" in the text below). All charts now take the page language through one setting, and the few axis labels that glued a raw number to a unit (dashboard CO₂ axes, report distance, CO₂, consumption and energy axes) use the same formatter.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.244 (2026-12-12)
 
 ### Fixed
 - **A provider's base fee is now visible where you look for it.** The total-cost tile on the dashboard shows the fee line ("incl. 0.39 € base fees") whenever a fee counts, also next to the THG quota and the discount line (before, it was hidden behind them); amounts under 10 € are shown with cents. In Settings, every fee period says what it has cost so far: "this month pro rata 0.39 € (1 of 31 days)" and "total since the start 0.39 €", taken from the same calculation as all other figures. The report's "Additional costs" tile now includes the base fees that its sub-line names (it showed 0 € above "Base fees 0.39 €"). All 6 languages.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.243 (2026-12-12)
 
 ### Fixed
 - **Driving log: a drive from a thinly polled source no longer looks like a 0-minute drive.** When departure and arrival fall on the same second and the last sighting at the origin lies more than 30 minutes before, the list says "Duration unknown" with "between 07:12 and 08:40" underneath instead of nothing or an invented time; no speed, no per-hour figure. The CSV export leaves the duration empty and gets a column with the period. Other sources are unchanged. All 6 languages.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.242 (2026-12-12)
 
 ### Fixed
 - **Driving log: a car that keeps saying "Active" after it stopped no longer arrives minutes late.** Measured on a Home Assistant XPENG: after three drives on one afternoon the arrival was the poll time, 5.7 to 9.9 minutes after the odometer reached its reading and 4.7 to 8.1 minutes after the position had changed to the destination (the integration reports "Active" with speed 0.0 for minutes after parking, so the odometer rule of 3.0.238 never applied). A poll that shows a fresh position (changed after the car left its last stop, at most 15 minutes old), at least 300 m from that stop, with a reported speed of zero, now dates the arrival at the position's own stamp. It also applies when the stop opened at the poll before is carried forward to the next one. Replayed on the real afternoon: 15:35 becomes 15:27, 17:05 becomes 17:01, 18:16 becomes 18:10; every other drive since 09.12. stays as it was. The rule only dates a stop that is opened anyway: standing in a jam is counted from the poll, so a car that drives on is still carried forward and never leaves a stop behind. No stamp, no speed, a stamp from before the drive or older than 15 minutes, or a position near the old stop keep the older order (odometer stamp, then poll time); sources without a position stamp (cloud sources) are unchanged.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.241 (2026-12-11)
 
 ### Fixed
 - **Driving log map: every marker has a 44 px tap zone and the map credit no longer carries the library link.** Cluster bubbles are 44 px, single stops sit in an invisible 44 px zone around the small dot, and the trip, split and edit maps show only the OpenStreetMap credit. The layout measurement of the trips page now ends with two documented exceptions (the map tile pane, which is wider than its frame by design, and repeated place names in the trip table) instead of ten. New test keeps the map inside its frame at 390 px.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.240 (2026-12-11)
 
@@ -315,6 +352,7 @@
   - The arrival was the poll time (seven minutes late). A poll that shows the car parked now dates the arrival back to the moment the odometer reached its reading.
   - The destination stayed "place unknown". When at least three earlier drives from the same start with the same distance (±1 km, the integer odometer) all ended at one and the same place, and none of that length went elsewhere, the driving log shows that place with an approximate sign (≈) and a tooltip saying it is an estimate (all six languages); the CSV export prefixes it the same way. The drive out of the stop is checked the same way and must agree. Nothing is stored: the stop stays unknown in the database, a real position that arrives later (changed after the car stood still) names it, and the place can be set by tapping it as before.
 - **Coming back to a place after a stop without position is recognised again.** The guard against a cloud echoing the previous place ("the car cannot be back where it left") also fired when the car had driven on from the placeholder and the source said its position changed after that drive, so the evening at home stayed "place unknown" as well.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.238 (2026-12-11)
 
@@ -336,6 +374,7 @@
 - **Home Assistant: the position carries its own change stamp.** The integration's "last data update" keeps moving while the coordinate stays frozen (here the shop position stayed for hours after the car was home). The connector now records when the latitude/longitude entities last changed (`position_changed_at`); the driving log treats a position that changed before the latest odometer advance as old, however fresh the data time looks, and a position that changed after the car stood still names the stop at once, even hours later. The healing pass reads the same stamp. Sources without such entities behave exactly as before.
 - **No stop opens while the car is still driving.** A poll with the status "Active" counts as moving (like a reported speed of 5 km/h or more): a stop that opened there moves along with the car instead of becoming a stop of its own, and a +1 km step on it is the drive going on, not a catch-up.
 - Stops of about 20 minutes stay stops, traffic lights and one-poll passes stay out (short-stop rule unchanged, covered by the existing tests).
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.235 (2026-12-10)
 
@@ -346,6 +385,7 @@
 - **Settings: two selects no longer cut off their chosen text.** The wallbox "Adopt the measured values" select and the import mode select now carry short option texts in all six languages (the long explanation stays in the line below the select). The distance unit select shows just the unit name; the units (km, km/h, kWh/100 km or the mile ones) moved into the hint line. Checked in light and dark theme at phone and wide width.
 - **The driving log reads SoC and regeneration per car.** The readings behind a trip's start/end SoC, consumption and regeneration were one series for all cars, so with two active cars (switching cars, a second car) a trip could pick up a reading of the other car whenever it was closer in time. Each trip now looks only at the readings of its own car; installs with one car are unchanged.
 - Base fees tab checked in the dark theme at phone and wide width.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.234 (2026-12-10)
 
@@ -362,6 +402,7 @@
 
 ### Fixed
 - **The Report entry in the top navigation is named "Report" in every language.** In French, Spanish, Italian and Dutch it still read "Download PDF report" (from the time the entry was only the PDF), which wrapped the menu onto two lines and promised a download the page does not start. It now reads Rapport / Informe / Rapporto / Rapport.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.232 (2026-12-09)
 
@@ -397,6 +438,7 @@
 - **Renault/Dacia: the capture time of a poll is the newer of battery and position.** The position keeps the stamp of the day the car arrived, so a poll bringing the SoC of a fresh charge was stamped two days earlier. The position's own stamp stays in the raw data and still dates a stop's arrival.
 - **A car is read while it stands and while it charges.** Smart mode used to stop reading completely outside its active window; it now reads the cloud at the sync interval there (never waking the car). While a car is plugged in or charging, it is read every 15 minutes (cloud only, within the daily API budget).
 - **Charges missed in the last 30 days are filed once** on the first start of this version, from the stored readings, with the same rules. It only adds: anything already filed near a jump — typed in, corrected, measured or detected — is never touched, and a charge deleted afterwards does not come back.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ### Added
 - **Test bench for charges between two polls** (`tests/test_ladung_aus_soc_sprung.py`): the hourly polls of the real case through the sync path, the stored rows without confirmations (43.5 h), a car that moved, small rises and a dip that recovers, the wallbox reading before and after the jump, the new proof route, two linked cars with one jump, the second instance without a jump, two cars with a jump, the Renault capture time and the arrival stamp, twins told twice and stored twins, the look-back (once, never over a typed charge) and the cadence at night and while plugged in. Dates and coordinates are invented.
@@ -412,6 +454,7 @@
   - the integer odometer stepped up by 1 km minutes after parking while the car reported "Silent"/"Parked". Read as a drive, it shrank one stop to 50 seconds and split another stop in two. A 1 km step on a parked car (speed 0, parked status, no new position elsewhere) now keeps the stop;
   - after failed polls a stop ended at the last successful poll (35 min too early). When the source tells when its odometer reached the new reading, the departure is dated back from there at 20 km/h, never earlier than the last poll at the stop.
 - **The stored log is healed with the same rules** on every start (last 30 days) and after every sync (last 2 days), idempotent: two stops in a row at the same place with at most 1 km and at most an hour between them become one; a stop shorter than 3 minutes melts into the drive unless parked status, charging or a charge record proves it (only for sources that report the car while driving — a source that sends a position only when parked proves a stop by sending it); an arrival delayed by an odometer step moves back to the poll that already showed the car parked there.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ### Added
 - **Test bench for short and doubled stops** (`tests/test_kurzhalt_regel.py`): the two real cases (a commute cut in two by a mid-drive poll and a failed poll; an afternoon with a 50-second stop and a doubled stop at home), replayed live and healed from the stored log (twice, to prove nothing changes the second time), plus a real 5-minute stop, a traffic-light stop, a charging stop, a parked-only source and a car with its own trip source. Coordinates are moved and mirrored, the odometer offset, the date changed.
@@ -428,6 +471,7 @@
 - **A car with a vendor energy report prints one consumption, one recuperation and one km-by-recuperation.** The dashboard tiles showed the report's figures while the PDF export still printed the charge-based ones (e.g. 20.4 against 11.1 kWh/100 km, 71.5 against 126 kWh recovered). Dashboard, PDF and API now take them from one function; the PDF also drops the trip-estimated recuperation-by-period page for such a car, like the dashboard.
 - **`/api/stats` follows the vehicle picker** like the dashboard, report and PDF (it always answered for the whole fleet), accepts `?vehicle_id=<id>|all` and carries the report car's headline figures as `energy_report`.
 - **Fleet report: kilometres per car, added up.** In the fleet view the report page formed one kilometre span over all cars' odometers (two cars of 1 350 and 1 400 km tracked gave 1 400 km and 20.9 kWh/100 km, the dashboard said 10.6). Each car now has its own span and its own charges for the ratios; the kilometres add up.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.228 (2026-12-09)
 
@@ -438,6 +482,7 @@
   - *Polestar:* the connector still called functions the library dropped (every release since 1.3), so no value ever arrived. It now reads the library's telematics and battery (plug, power) data; the range is the distance to empty (it used to take the charging time), the charge limit is a percentage (it used to take the current in amps), and the car's own time is kept as UTC. The minimum library version is now 1.3.
   - *MG:* the answers were read under names the library does not have, and the state of charge was taken from the 12 V voltage. It now reads the traction battery's state of charge (tenths of a percent, the "no value" marker is dropped), odometer and range (tenths of a km), the plug and the charging state from the library's own status codes.
   - *Smart:* "not charging" and "waiting for charging" contain the word "charging" and read as charging. Only the exact states "charging" and "DC charging" count now; the plug comes from the connection code, and the charging power and the model name are filled in.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ### Added
 - **Figures of the other brands pinned in the test bench** (`tests/test_marken_zahlen.py`, fixtures under `tests/fixtures/marken/`): Tesla (miles to km, plug = port door AND latch), Polestar, MG, Smart, Porsche, VW group (km and miles from the library's own units), Leapmotor via Mate and the official Pleos API. Where an answer does not state a unit, zone or state (Porsche charging mode, MG charging power and time, Tesla time stamp, ...), the gap is listed with its reason in the test file instead of guessing. The library-backed tests skip where the vendor library is not installed.
@@ -454,6 +499,7 @@
 
 - **A local day takes its kilometres from one source.** The day before a vendor boundary could show too many km (e.g. 12.6 km instead of ≈ 9): the end of a charge, stored to the hour only ("17:00" for a charge that ended earlier), was read as an odometer reading at the boundary, and the day mixed the vendor's km with odometer km. Now charge times only count as odometer readings with a known minute; a vendor day with odometer readings on one side of midnight only gives that side its odometer km and the other side the rest of the vendor's distance (57.1 km in the report, 56.7 km after midnight → 0.4 km before); the km of a day are either the odometer's (when it covers the whole day) or the vendor's km of its parts, never a mix, and the parts of a vendor day never add up to more than it drove.
 - **km by recuperation names its rate.** The tile now says which consumption the km are worked out with (used + recovered per distance, i.e. without recuperation), so recovered kWh ÷ that figure gives the km shown; the average beside it is after recuperation.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.225 (2026-12-08)
 
@@ -464,6 +510,7 @@
 - **Provisional days.** A local day needs two vendor days, so it is marked *provisional* until the second one is in: odometer kilometres of the whole day straight away (live), energy so far ("up to 17:00"), no average. When the next report arrives the day recalculates itself and the mark disappears. Summaries and charts add up finished days only.
 - The report is also fetched at 23:20 (besides 07:40 and 21:40), so a vendor day written late in the evening completes yesterday the same night.
 - *Add XPENG* → *Live values*: while *Take over* is locked, a line below it says why ("First choose the files", "First tick the box"), in all six languages.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.224 (2026-12-07)
 
@@ -485,6 +532,7 @@
 - **Kilometres while tracked, not the odometer**: consumption, recuperation and "km by recuperation" divide by the km driven since the car's first odometer reading, with the energy still stored in the battery left out (state of charge at both ends). A car whose tracking began at 56 000 km showed 2.8 kWh/100 km; with too few charges between two readings the tiles show "—" with a hint instead of an impossible value. Cost per 100 km covers all recorded charges over the km they paid for. Charge cycles count the energy that reached the battery (losses left out). The odometer tile shows the newest reading, including vehicle syncs.
 - Highlights (cheapest / most expensive / biggest charge, longest trip, longest stop), the PDF report, the range calculator, the vehicle history range switch, the "my position" button and the sync status follow the vehicle picker instead of mixing in other cars, an archived one included; Report → "All" starts with the selected car's first entry. In the fleet view a month's km is each car's own odometer span.
 - Settings that only describe the primary car (the flat legacy settings) no longer answer for another car: an archived first car no longer reads the new car's values, and a second car without a capacity no longer gets the primary car's battery. A fresh install no longer shows one particular car model as its default vehicle name.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.223 (2026-12-07)
 
@@ -509,6 +557,7 @@
 - A charge's loss is always measured against the battery of the charge's own vehicle. A vehicle without a capacity entered no longer borrows the capacity of another vehicle (it used to take the first one, even an archived one): it uses the install-wide setting instead. This was the cause of a new car's first charge showing a loss of 33 % instead of about 17 %.
 - A stored loss no longer goes stale. When the kWh figure of a charge is replaced (metered value taken over from the wallbox or the entry edited), the SoC corrected, the vehicle or the charge type changed, and the loss field was not retyped, the loss is derived again from the new figures. Applies to the edit form, the spreadsheet import and the wallbox adoption (and its undo); a loss typed by hand still wins. Setting the type of several charges at once and the PV price now use each charge's own battery.
 - Charges up to 100 % on an LFP battery show their loss as "≈" with a hint: near 100 % the displayed percentage says little about the energy that went in, so the value is only a rough one.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.222 (2026-12-07)
 
@@ -532,6 +581,7 @@
   - The drive ends when the odometer stands; the destination is the first fresh fix after that, stamped onto the stop when it arrives. A position from before the drive never names a stop or a favourite place, also not in the self-heal of unknown stops.
   - When the position cannot be trusted, a stop ends at the last poll that still showed its odometer (cars without their own trip source), not hours earlier at its last fresh fix.
   - A drive whose departure sits on that last poll takes the poll's state of charge as its start value, so its consumption is measured instead of estimated when the car wrote no row for a while before.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.221 (2026-12-07)
 
@@ -567,12 +617,14 @@
 - Recuperation by period: for a car without metered regeneration from the vehicle API the "Total" column showed 0 while the periods showed the trip-based estimate; it now shows the estimate's sum too (the headline recuperation figure is unchanged, the estimate is not counted twice).
 - The range calculator no longer ends in a dash when no outside temperature is known.
 - A day with less than 1 km no longer shows a consumption of 0.0 kWh/100 km in the energy report.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.219 (2026-12-07)
 
 ### Fixed
 
 - Home Assistant connector: the vehicle card title no longer shows the raw entity prefix (`xpeng_g6`). It uses the device name from the entities' friendly names (`XPENG G6`), or a readable form of the prefix. Applies to every brand connected through Home Assistant.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.218 (2026-12-06)
 
@@ -600,6 +652,7 @@
 - README screenshots renewed against the current interface (phone table scroll shadow, full charge location in the history, contrast-corrected colours, focus ring): all desktop views and eleven phone views, re-shot on the seeded demo data in WebKit (1920x1080 and 390 px). The driving-log pictures are kept as they were.
 
 - PDF report: the driving-log table no longer runs past the right page edge (columns summed to 210 mm on a 190 mm page), chart headings no longer sit alone at the foot of a page with the chart on the next, maintenance types are translated instead of showing raw identifiers, and an unknown trip place prints as a dash. `tests/test_report_pdf_layout.py` guards all four.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ### Added
 
@@ -616,6 +669,7 @@
 - Contrast in light and dark theme: status text colours (success, warning, info, primary, danger), muted outline buttons, pagination, log timestamps and filled badges now reach AA through shared design variables in `custom.css`; vehicle badges pick black or white text from the chosen colour. The yellow/cyan charge-type badges take dark text.
 - Keyboard focus is a solid 3 px ring in both themes instead of Bootstrap's faint glow.
 - Price scatter chart tells AC, DC and PV apart by marker shape (circle, triangle, diamond) as well as by colour; the legend shows the shapes.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.214 (2026-12-01)
 
@@ -629,12 +683,14 @@
 
 - Charges, synced readings, parking events, trips and maintenance entries that carried no car (written by an older release after a rollback or by an old import) are now given the primary car on every start instead of dropping out of the per-car views.
 - The spreadsheet import file picker label no longer cuts off its text at 390 px in long languages (it wraps instead).
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.213 (2026-12-01)
 
 ### Fixed
 
 - Error and empty states now read as plain sentences with a "what now?" in all six languages: manufacturer connection unreachable / sign-in expired / rate-limited, failed file import, server unreachable, and a period without charges. No status codes, stack traces or raw JSON reach the page any more (new `services/friendly_error.py` for server messages, `evFriendly`/`evHttp` for fetch failures in the browser).
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.212 (2026-12-01)
 
@@ -654,6 +710,7 @@
 - Charge history: the location name is no longer cut short when there is room.
 - Settings: the companion app link shows "GitHub" instead of the repository path.
 - Report: chart pixel ratio is set explicitly (guards against doubly scaled charts in some WebKit builds).
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ### Docs
 
@@ -678,6 +735,7 @@
 - Settings on a phone: the SSL mode buttons wrap instead of widening the page (French and Dutch texts overflowed the card by up to 34 px); the modal close button and the narrow "All" and CO2 buttons reach 44 px.
 - Settings on iPhone (WebKit, 390 px): the page scrolled sideways by about 100 px because the "import mode" select in the database card sized itself to its longest option; it now clips inside its box.
 - Settings: the language select no longer cuts "Automatic (browser) (...)" short.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.209 (2026-11-26)
 
@@ -856,6 +914,7 @@ Leapmotor Mate's Home Assistant entities include `v2l_power` and `climate_power`
 
 - The GitHub link in Settings > About showed a link text that did not match the repository it points to and carried a personal account name. The text now shows the real repository path.
 - The "no private names" test now checks for forbidden identifiers without any local file: the repository carries only SHA-256 hashes of a few words that must never appear, and every word of every tracked file is compared against them. Previously the check depended entirely on a list kept outside the repository, so a fresh clone or CI run checked nothing and a missing entry went unnoticed. `EV_PRIVATE_NAMES_REQUIRED=1` turns a missing local list into a failure; `--hash <word>` prints the hash for a new entry.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.193 (2026-11-11)
 
@@ -3036,6 +3095,7 @@ itself on the next start. Nobody should have to notice this themselves.
 - The account name from the retiring Škoda access is cleared from the legacy
   keys as well. It no longer unlocks anything and only made the install look
   configured.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.122 (2026-09-09)
 
@@ -3166,6 +3226,7 @@ profile than a read-only API key.
   would have claimed a range no electric car has.
 - A car in motion reports no position. Reading the empty coordinates as 0/0
   would drop a pin in the Gulf of Guinea and corrupt the trip log.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.120 (2026-09-09)
 
@@ -3289,6 +3350,7 @@ behaved exactly as they do on a systemd host.
   message now. All 57 GET routes were crawled; this was the only one.
 - Five API error messages were hard-coded German and reached every language
   ("nicht eingeloggt", "Unbekanntes Paket: …"). Translated.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ### Tests
 
@@ -3332,6 +3394,7 @@ experimental, unverified" and says the same thing in all six languages.
 ### Fixed
 
 **"Copy failed" in the raw vehicle data view** was hardcoded German.
+- Ultra-wide screens (≥ 2200 px): page content stays in a centred column (max 2000 px) instead of stretching charts and tiles across the whole screen.
 
 ## v3.0.118 (2026-09-09)
 
