@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.284 (2026-12-22)
+
 ### Fixed
 - Report tab links reach AA contrast (4.5:1) in light mode again (darker blue); fixes `test_text_contrast_aa_light_and_dark`.
 
