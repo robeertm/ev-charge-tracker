@@ -2961,5 +2961,6 @@
   "arch.logs_own_lines": "Logregels over dit voertuig",
   "arch.logs_show_all": "App-log toch tonen",
   "arch.col_time": "Tijdstip",
-  "arch.no_fetch": "Gearchiveerd voertuig – het wordt niet meer bij de fabrikant opgevraagd."
+  "arch.no_fetch": "Gearchiveerd voertuig – het wordt niet meer bij de fabrikant opgevraagd.",
+  "dash.other_currency": "+ {amounts} in een andere valuta (niet omgerekend)"
 }

@@ -333,33 +333,7 @@ def stamp_charge(c):
 def fill_open_charges(battery_kwh_fn=None, efficiency_fn=None):
     """Give the tariff price to open charges that have none yet.
 
-    Only charges waiting for review, with a provider and without a price are
-    touched, so a price somebody typed or confirmed is never changed.
-    Idempotent. Returns the number of charges priced (committed here)."""
-    if not enabled():
-        return 0
-    data = load()
-    if not data:
-        return 0
-    n = 0
-    q = Charge.query.filter(Charge.needs_review.is_(True),
-                            Charge.operator.isnot(None),
-                            Charge.eur_per_kwh.is_(None))
-    for c in q.all():
-        p = price_for(c.operator, c.date, data=data)
-        if p is None:
-            continue
-        c.eur_per_kwh = p
-        c.price_source = SOURCE
-        stamp_charge(c)
-        bk = battery_kwh_fn(c.vehicle_id) if battery_kwh_fn else None
-        eff = efficiency_fn(c.vehicle_id) if efficiency_fn else None
-        c.calculate_fields(bk, eff)
-        reasons = [r for r in (c.review_reason or '').split(',')
-                   if r and r not in ('price_unknown', 'ok')]
-        c.review_reason = ','.join(reasons) if reasons else 'ok'
-        n += 1
-    if n:
-        db.session.commit()
-        logger.info('operator tariffs: priced %d open charge(s)', n)
-    return n
+    The work is done by the one price calculator
+    (services/tariff_pricing.fill_open_charges); kept here for the callers."""
+    from services import tariff_pricing as _pricing
+    return _pricing.fill_open_charges(battery_kwh_fn, efficiency_fn)

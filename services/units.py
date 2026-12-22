@@ -322,6 +322,15 @@ def money(value, nd=2, min_nd=None):
     return sign + sym + txt
 
 
+def money_in(value, code, nd=2):
+    """An amount in a given currency, written with its ISO code ("14,44 USD"):
+    for costs kept in another currency than the app's, never converted."""
+    v = _num(value)
+    if v is None:
+        return '\u2013'
+    return num(v, nd) + '\u00a0' + (str(code or '').strip().upper() or get_currency())
+
+
 def country_of(accept_languages):
     """The country in the browser's language list ("en-US" → "US"), first
     entry that names one. None when the browser names none (a script, a
@@ -442,4 +451,5 @@ def register_jinja(env):
     env.globals['cur_code'] = cur_code
     env.globals['currencies'] = CURRENCIES
     env.globals['money'] = money
+    env.globals['money_in'] = money_in
     env.globals['num'] = num

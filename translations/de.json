@@ -2961,5 +2961,6 @@
   "arch.logs_own_lines": "Protokollzeilen zu diesem Fahrzeug",
   "arch.logs_show_all": "App-Protokoll trotzdem anzeigen",
   "arch.col_time": "Zeitpunkt",
-  "arch.no_fetch": "Archiviertes Fahrzeug – es wird nicht mehr beim Hersteller abgerufen."
+  "arch.no_fetch": "Archiviertes Fahrzeug – es wird nicht mehr beim Hersteller abgerufen.",
+  "dash.other_currency": "+ {amounts} in anderer Währung (nicht umgerechnet)"
 }

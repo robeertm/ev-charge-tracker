@@ -2961,5 +2961,6 @@
   "arch.logs_own_lines": "Lignes de journal sur ce véhicule",
   "arch.logs_show_all": "Afficher quand même le journal de l'app",
   "arch.col_time": "Moment",
-  "arch.no_fetch": "Véhicule archivé – il n'est plus interrogé auprès du constructeur."
+  "arch.no_fetch": "Véhicule archivé – il n'est plus interrogé auprès du constructeur.",
+  "dash.other_currency": "+ {amounts} dans une autre devise (non converti)"
 }

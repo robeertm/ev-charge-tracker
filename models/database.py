@@ -337,6 +337,10 @@ class Charge(db.Model):
     # history | osm | register:<cc> | wallbox | place | manual; sure | guess.
     operator_source = db.Column(db.String(24))
     operator_confidence = db.Column(db.String(8))
+    # The currency the cost of this charge is in (ISO 4217): the tariff's
+    # currency when the price came from a tariff (services/tariff_pricing.py).
+    # NULL = the app's currency. Never converted; sums keep currencies apart.
+    currency = db.Column(db.String(3))
     # v3.0.232: discounts. ``total_cost`` is what the charge really cost
     # (net), so every figure built on it — cost per 100 km, €/kWh, monthly
     # cost, the report — is net without being touched. ``gross_cost`` is the
@@ -506,6 +510,7 @@ class Charge(db.Model):
             'blocking_fee_eur': self.blocking_fee_eur,
             'invoice_mark': self.invoice_mark,
             'price_source': self.price_source,
+            'currency': self.currency,
         }
 
 

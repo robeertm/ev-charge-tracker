@@ -328,8 +328,8 @@ def operator_prices() -> dict:
 def suggest_operator(lat, lon, kind=None, exclude_id=None):
     """(operator, price) from earlier CONFIRMED charges at the same spot.
 
-    The configured price of that operator wins over the old price on the
-    charge (prices change; the list in Settings is the current one)."""
+    The price is the one of that older charge; charge_place replaces it with
+    the provider's tariff for the day when there is one."""
     if not _valid(lat, lon):
         return (None, None)
     from services.trips_service import _haversine_m
@@ -349,8 +349,9 @@ def suggest_operator(lat, lon, kind=None, exclude_id=None):
         return (None, None)
     same = [c for c in near if kind and c.charge_type == kind]
     c = (same or near)[0]
-    price = operator_prices().get(c.operator) or c.eur_per_kwh
-    return (c.operator, price)
+    # the price of the provider's tariff (dated or the old flat list) is
+    # looked up by charge_place through services/tariff_pricing
+    return (c.operator, c.eur_per_kwh)
 
 
 def _fresh_fix(sync) -> bool:
@@ -412,24 +413,41 @@ def charge_place(vehicle_id, start: datetime, end: datetime, kind: str, *,
     elif kind == 'DC' or lat is not None:
         out['name'] = stop_name(kind, address)
 
-    prices = operator_prices()
     if kind != 'DC' and label == 'home':
         out['operator'] = t('set.op_home_private')
-        out['eur'] = prices.get(out['operator'])
     elif kind != 'DC' and label == 'work':
         out['operator'] = t('set.op_work')
-        out['eur'] = prices.get(out['operator'])
     elif lat is not None:
         out['operator'], out['eur'] = suggest_operator(lat, lon, kind, exclude_id)
 
-    # v3.0.245: the provider's tariff for the day of the charge wins over the
-    # flat list price and the price of an older charge (see operator_tariffs).
+    # The tariff of the day (one price calculator, services/tariff_pricing):
+    # a dated tariff wins over the price of an older charge at the same spot,
+    # the undated price of the old provider list comes next. Without any, the
+    # older charge's price stays the suggestion.
     if out['operator'] and start is not None:
-        from services import operator_tariffs as _tar
-        tp = _tar.price_for(out['operator'], start)
-        if tp is not None:
-            out['eur'] = tp
-            out['price_src'] = _tar.SOURCE
+        from services import tariff_pricing as _pricing
+        minutes = None
+        if end is not None and end > start:
+            minutes = round((end - start).total_seconds() / 60.0, 1)
+        res = _pricing.price_charge(None, day=start, operator=out['operator'], kind=kind,
+                                    label=label, duration_min=minutes)
+        out['minutes'] = minutes
+        if res['status'] == 'priced' or (res['status'] == 'open'
+                                         and res['review_reason'] == _pricing.REASON_KWH):
+            # (the kWh of the charge come later; apply() prices it again)
+            out['eur'] = res['per_kwh'] or 0.0
+            out['price_src'] = res['source']
+            out['pricing'] = res
+        elif res['status'] == 'open':
+            out['eur'] = None
+            out['price_src'] = None
+            out['pricing'] = res
+            out['reasons'].append(res['review_reason'])
+        else:
+            # not mirrored into the tariff tables (yet): the provider list
+            flat = operator_prices().get(out['operator'])
+            if flat is not None:
+                out['eur'] = flat
 
     if lat is None:
         out['reasons'].append('place_unknown')
@@ -521,10 +539,28 @@ def apply(c, *, kind, place, reasons, battery_kwh, efficiency,
     c.operator = (place.get('operator') or None)
     if c.operator:
         c.operator = c.operator[:64]
+    _drop_tariff_fees(c)
     c.eur_per_kwh = place.get('eur')
     c.price_source = place.get('price_src') if c.eur_per_kwh is not None else None
-    from services import operator_tariffs as _tar
-    _tar.stamp_charge(c)
+    res = place.get('pricing')
+    if res and res.get('status') in ('priced', 'open') and c.operator:
+        # price again now that the kWh of this charge are known
+        from services import tariff_pricing as _pricing
+        from models.database import Tariff
+        res = _pricing.price_charge(c, tariff=db.session.get(Tariff, res['tariff_id']),
+                                    operator=c.operator, kind=c.charge_type,
+                                    label=place.get('label'),
+                                    duration_min=place.get('minutes'))
+        if not _pricing.apply_price(c, res, recalc=False):
+            c.eur_per_kwh = None
+            c.price_source = None
+            c.tariff_price_id = None
+            c.price_snapshot_json = None
+            if res.get('status') == 'open':
+                reasons = list(reasons) + [res['review_reason']]
+    else:
+        from services import operator_tariffs as _tar
+        _tar.stamp_charge(c)
     if c.eur_per_kwh is None and c.start_fee_eur is None and c.blocking_fee_eur is None:
         c.total_cost = None
     c.review_reason = reason_string(reasons, place.get('reasons'), _wb)
@@ -540,6 +576,20 @@ def apply(c, *, kind, place, reasons, battery_kwh, efficiency,
         logger.debug("charge %s re-derived: %s", c.id,
                      [i for i, (x, y) in enumerate(zip(before, after)) if x != y])
     return before != after
+
+
+def _drop_tariff_fees(c):
+    """Remove the session/time and blocking fees a tariff wrote onto this
+    charge earlier (they are priced again; a fee typed by hand stays)."""
+    try:
+        snap = json.loads(c.price_snapshot_json or '{}')
+    except (TypeError, ValueError):
+        return
+    parts = {p.get('part') for p in (snap.get('parts') or []) if isinstance(p, dict)}
+    if parts & {'session', 'time'}:
+        c.start_fee_eur = None
+    if 'idle' in parts:
+        c.blocking_fee_eur = None
 
 
 def is_auto_charge(c) -> bool:

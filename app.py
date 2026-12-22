@@ -277,7 +277,8 @@ def create_app(config_class=Config):
         for _col, _typ in (('tariff_id', 'INTEGER'), ('tariff_price_id', 'INTEGER'),
                            ('price_snapshot_json', 'TEXT'),
                            ('operator_source', 'VARCHAR(24)'),
-                           ('operator_confidence', 'VARCHAR(8)')):
+                           ('operator_confidence', 'VARCHAR(8)'),
+                           ('currency', 'VARCHAR(3)')):
             if _col not in columns:
                 db.session.execute(text(f'ALTER TABLE charges ADD COLUMN {_col} {_typ}'))
         db.session.execute(text(

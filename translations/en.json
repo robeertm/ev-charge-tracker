@@ -2961,5 +2961,6 @@
   "arch.logs_own_lines": "Log lines about this vehicle",
   "arch.logs_show_all": "Show the app log anyway",
   "arch.col_time": "Time",
-  "arch.no_fetch": "Archived vehicle – it is no longer queried from the manufacturer."
+  "arch.no_fetch": "Archived vehicle – it is no longer queried from the manufacturer.",
+  "dash.other_currency": "+ {amounts} in another currency (not converted)"
 }

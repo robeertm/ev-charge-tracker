@@ -1235,6 +1235,9 @@
                 {% set mc = (chart_data.monthly_cost if chart_data else none) or [] %}
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{% if mc %}{{ t('dash.avg_per_month', amount=money((mc|sum) / (mc|length), 0)) }}{% else %}&nbsp;{% endif %}</div>
                 {% endif %}
+                {% if stats.cost_other_currencies %}
+                <div class="kpi-label mt-1" id="dashOtherCurrency" style="text-transform:none; letter-spacing:0">{% set _oc = [] %}{% for _c, _v in stats.cost_other_currencies|dictsort %}{% set _ = _oc.append(money_in(_v, _c)) %}{% endfor %}{{ t('dash.other_currency', amounts=_oc|join(' · ')) }}</div>
+                {% endif %}
                 {# the base fee shows whenever there is one, also next to THG and discount; small amounts with cents #}
                 {% if stats.total_fees > 0 %}
                 <div class="kpi-label mt-1" id="dashFeeLine" style="text-transform:none; letter-spacing:0"><a href="/settings#sec-fees" class="text-decoration-none d-flex align-items-center justify-content-center" style="min-height:44px; text-wrap:balance"><span><i class="bi bi-calendar2-check"></i> {{ t('fee.dash_incl', amount=money(stats.total_fees, 2 if stats.total_fees < 10 else 0)) }}</span></a></div>

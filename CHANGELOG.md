@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+- One price calculator for tariffs (`services/tariff_pricing.py`, `price_charge`): it picks the rule of the charging day (a price for this spot, then for this provider, then home/work, then the tariff's own network when the station belongs to the issuer or to a provider named in the tariff, else roaming; an exact AC/DC price before one for both; an undated price from the old provider list only when no dated price applies) and adds kWh × price per kWh, minutes × price per minute, the session fee and the blocking fee (minutes still plugged in after charging beyond the free minutes, at most the cap). It returns the total, the parts, the rule and the currency. A price per minute without a known start and end minute leaves the price open with the review reason `duration_unknown`; a price typed by hand or taken from an invoice is never touched.
+- Open charges are priced through it, and so is the place and price of an auto-detected charge (its own stop): session and time fees go into the start fee, the blocking fee into the blocking fee, the parts into the price snapshot.
+- Charges remember the currency of their cost (`charges.currency`, the tariff's currency; empty = the app's currency). Nothing is converted: the dashboard total counts only the app's currency, and costs in another currency are named under it ("+ 14.44 USD in another currency (not converted)"). One new text in six languages.
+
 ## v3.0.286 (2026-12-22)
 
 ### Changed

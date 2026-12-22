@@ -421,7 +421,15 @@ def get_summary_stats(vehicle_id=None):
         return {}
 
     total_kwh = sum(c.kwh_loaded or 0 for c in charges)
-    charges_cost = sum(c.total_cost or 0 for c in charges)
+    # A charge priced in another currency (a tariff abroad) is never converted:
+    # its cost is kept apart (``cost_other_currencies``) and named on the
+    # dashboard instead of being added to the sum in the app's currency.
+    from services import tariff_pricing as _pricing
+    home = [c for c in charges if _pricing.in_home_currency(c)]
+    other_cost = {k: v for k, v in _pricing.cost_by_currency(
+        [c for c in charges if not _pricing.in_home_currency(c)]).items()
+        if k != _pricing._store.default_currency() and v}
+    charges_cost = sum(c.total_cost or 0 for c in home)
     # v3.0.234: the monthly base fees of the providers (periods, one rule in
     # services.operator_fees) belong to what the charging cost.
     from services import operator_fees as _fees
@@ -434,7 +442,8 @@ def get_summary_stats(vehicle_id=None):
     total_co2 = sum(c.co2_kg or 0 for c in charges)
     ac_count = sum(1 for c in charges if c.charge_type == 'AC')
     dc_count = sum(1 for c in charges if c.charge_type == 'DC')
-    avg_eur = total_cost / total_kwh if total_kwh > 0 else 0
+    home_kwh = sum(c.kwh_loaded or 0 for c in home)
+    avg_eur = total_cost / home_kwh if home_kwh > 0 else 0
 
     # v3.0: THG-Quote rows are vehicle-scoped. Single-vehicle view
     # only counts that vehicle's payouts; fleet view sums everything.
@@ -538,6 +547,7 @@ def get_summary_stats(vehicle_id=None):
         'total_cost': round(total_cost, 2),
         'total_fees': round(total_fees, 2),
         'charges_cost': round(charges_cost, 2),
+        'cost_other_currencies': other_cost,
         'total_discount': round(total_discount, 2),
         'gross_cost': round(total_cost + total_discount, 2),
         'total_thg_eur': round(total_thg, 2),
