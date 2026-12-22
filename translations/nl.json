@@ -2962,5 +2962,9 @@
   "arch.logs_show_all": "App-log toch tonen",
   "arch.col_time": "Tijdstip",
   "arch.no_fetch": "Gearchiveerd voertuig – het wordt niet meer bij de fabrikant opgevraagd.",
-  "dash.other_currency": "+ {amounts} in een andere valuta (niet omgerekend)"
+  "dash.other_currency": "+ {amounts} in een andere valuta (niet omgerekend)",
+  "hist.legend_loss_estimated": "geschat: bij laden tot 100 % met een LFP-accu laat het percentage nauwelijks zien hoeveel energie in de accu kwam (de cellen balanceren aan het eind), dit verlies is dus maar een ruwe waarde.",
+  "hist.legend_loss_unknown_dc": "onbekend: zonder meterstand van de laadpaal heeft snelladen geen meting.",
+  "hist.legend_co2_estimated": "geschat uit je eigen historie tot de echte netwaarde beschikbaar is.",
+  "stats.loss_split": "{n} gemeten, {e} geschat (niet meegeteld)"
 }

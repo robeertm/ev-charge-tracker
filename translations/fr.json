@@ -2962,5 +2962,9 @@
   "arch.logs_show_all": "Afficher quand même le journal de l'app",
   "arch.col_time": "Moment",
   "arch.no_fetch": "Véhicule archivé – il n'est plus interrogé auprès du constructeur.",
-  "dash.other_currency": "+ {amounts} dans une autre devise (non converti)"
+  "dash.other_currency": "+ {amounts} dans une autre devise (non converti)",
+  "hist.legend_loss_estimated": "estimé : lors d'une charge jusqu'à 100 % avec une batterie LFP, le pourcentage indique à peine l'énergie arrivée dans la batterie (les cellules s'équilibrent à la fin), cette perte n'est donc qu'approximative.",
+  "hist.legend_loss_unknown_dc": "inconnue : sans le relevé du compteur de la borne, une recharge rapide n'a pas de mesure.",
+  "hist.legend_co2_estimated": "estimé d'après votre propre historique jusqu'à ce que la valeur réelle du réseau soit disponible.",
+  "stats.loss_split": "{n} mesurées, {e} estimées (non comptées)"
 }

@@ -1437,6 +1437,8 @@
                         <tr><td>{{ t('dash.avg_loss') }}</td>{% for kind in ('AC', 'DC') %}{% set l = acdc.get(kind, {}).get('avg_loss_pct', '-') %}<td>{{ nf(l, 1) if l is number else l }}</td>{% endfor %}{% if acdc.get('PV') %}{% set l = acdc.PV.avg_loss_pct %}<td>{{ nf(l, 1) if l is number else l }}</td>{% endif %}</tr>
                     </tbody>
                 </table>
+                {% set _lest = acdc.values()|sum(attribute='loss_estimated_n') %}
+                {% if _lest %}<div class="small text-muted mt-2">{{ t('dash.avg_loss') }}: {{ t('stats.loss_split', n=acdc.values()|sum(attribute='loss_measured_n'), e=_lest) }}</div>{% endif %}
                 {% endif %}
             </div>
         </div>

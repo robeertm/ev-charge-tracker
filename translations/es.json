@@ -2962,5 +2962,9 @@
   "arch.logs_show_all": "Mostrar el registro de la app igualmente",
   "arch.col_time": "Momento",
   "arch.no_fetch": "Vehículo archivado: ya no se consulta al fabricante.",
-  "dash.other_currency": "+ {amounts} en otra moneda (sin convertir)"
+  "dash.other_currency": "+ {amounts} en otra moneda (sin convertir)",
+  "hist.legend_loss_estimated": "estimado: en una carga hasta el 100 % con batería LFP el porcentaje apenas muestra cuánta energía llegó a la batería (las celdas se equilibran al final), así que esta pérdida es solo aproximada.",
+  "hist.legend_loss_unknown_dc": "desconocida: sin la lectura del contador del punto de carga, una carga rápida no tiene medición.",
+  "hist.legend_co2_estimated": "estimado a partir de tu propio historial hasta que haya un valor real de la red.",
+  "stats.loss_split": "{n} medidas, {e} estimadas (no contadas)"
 }

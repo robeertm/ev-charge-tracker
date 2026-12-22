@@ -405,6 +405,15 @@ class Charge(db.Model):
         v = db.session.get(Vehicle, self.vehicle_id)
         return bool(v is not None and (v.battery_chemistry or '').lower() == 'lfp')
 
+    @staticmethod
+    def loss_estimated_clause():
+        """SQL twin of :attr:`loss_estimated` (for averages in queries)."""
+        from sqlalchemy import and_, func as _f
+        lfp = db.session.query(Vehicle.id).filter(
+            _f.lower(_f.coalesce(Vehicle.battery_chemistry, '')) == 'lfp')
+        return and_(Charge.soc_to.isnot(None), Charge.soc_to >= 100,
+                    Charge.vehicle_id.in_(lfp.subquery().select()))
+
     def calculate_fields(self, battery_kwh=None, efficiency=None):
         """Auto-calculate derived fields.
 

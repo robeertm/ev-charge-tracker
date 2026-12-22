@@ -2962,5 +2962,9 @@
   "arch.logs_show_all": "Show the app log anyway",
   "arch.col_time": "Time",
   "arch.no_fetch": "Archived vehicle – it is no longer queried from the manufacturer.",
-  "dash.other_currency": "+ {amounts} in another currency (not converted)"
+  "dash.other_currency": "+ {amounts} in another currency (not converted)",
+  "hist.legend_loss_estimated": "estimated: on a charge up to 100 % with an LFP battery the percentage shows hardly how much energy reached the pack (the cells balance at the end), so this loss is only a rough figure.",
+  "hist.legend_loss_unknown_dc": "unknown: a fast charge has no measurement without the charging point's meter reading.",
+  "hist.legend_co2_estimated": "estimated from your own history until the real grid value is available.",
+  "stats.loss_split": "{n} measured, {e} estimated (not counted)"
 }

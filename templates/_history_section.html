@@ -170,7 +170,7 @@
                     {% if c.loss_pct is not none %}{% set _ = _mobile_bits.append('%s%.1f%% %s'|format('≈ ' if c.loss_estimated else '', c.loss_pct, t('hist.loss'))) %}{% endif %}
                     {% if c.co2_kg is not none %}{% set _ = _mobile_bits.append('%s%.1f kg CO₂'|format('≈ ' if c.co2_estimated else '', c.co2_kg)) %}{% endif %}
                     {% if _mobile_bits %}
-                    <div class="small text-muted d-md-none">{{ _mobile_bits|join(' · ') }}</div>
+                    <div class="small text-muted d-md-none"{% if '≈' in (_mobile_bits|join(' ')) %} data-loss-hint role="button"{% endif %}>{{ _mobile_bits|join(' · ') }}</div>
                     {% endif %}
                 </td>
                 <td><span class="badge bg-{{ 'success' if c.charge_type == 'AC' else ('info' if c.charge_type == 'PV' else 'warning') }}">{{ c.charge_type }}</span></td>
@@ -206,16 +206,41 @@
                     {% if c.soc_from is not none %}{{ c.soc_from }}→{{ c.soc_to }}%{% else %}—{% endif %}
                 </td>
                 <td class="text-end d-none d-md-table-cell">
-                    {% if c.loss_pct is not none %}{% if c.loss_estimated %}<span class="text-muted" title="{{ t('hist.loss_estimated') }}">≈ {{ "%.1f"|format(c.loss_pct) }}%</span>{% else %}{{ "%.1f"|format(c.loss_pct) }}%{% endif %}{% elif c.charge_type == 'DC' %}<span class="text-muted" title="{{ t('hist.loss_unknown_dc') }}">?</span>{% else %}—{% endif %}
+                    {% if c.loss_pct is not none %}{% if c.loss_estimated %}<span class="text-muted" data-loss-hint role="button" tabindex="0" title="{{ t('hist.loss_estimated') }}">≈ {{ "%.1f"|format(c.loss_pct) }}%</span>{% else %}{{ "%.1f"|format(c.loss_pct) }}%{% endif %}{% elif c.charge_type == 'DC' %}<span class="text-muted" data-loss-hint role="button" tabindex="0" title="{{ t('hist.loss_unknown_dc') }}">?</span>{% else %}—{% endif %}
                 </td>
                 <td class="text-end d-none d-md-table-cell">
-                    {% if c.co2_kg is not none %}{% if c.co2_estimated %}<span class="text-muted" title="{{ t('hist.co2_estimated') }}">≈ {{ "%.1f"|format(c.co2_kg) }} kg</span>{% else %}{{ "%.1f"|format(c.co2_kg) }} kg{% endif %}{% else %}—{% endif %}
+                    {% if c.co2_kg is not none %}{% if c.co2_estimated %}<span class="text-muted" data-loss-hint role="button" tabindex="0" title="{{ t('hist.co2_estimated') }}">≈ {{ "%.1f"|format(c.co2_kg) }} kg</span>{% else %}{{ "%.1f"|format(c.co2_kg) }} kg{% endif %}{% else %}—{% endif %}
                 </td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
 </div>
+{% set _est_loss = [] %}{% set _unk_dc = [] %}{% set _est_co2 = [] %}
+{% for c in charges.items %}{% if c.loss_pct is not none and c.loss_estimated %}{% set _ = _est_loss.append(1) %}{% elif c.loss_pct is none and c.charge_type == 'DC' %}{% set _ = _unk_dc.append(1) %}{% endif %}{% if c.co2_kg is not none and c.co2_estimated %}{% set _ = _est_co2.append(1) %}{% endif %}{% endfor %}
+{% if _est_loss or _unk_dc or _est_co2 %}
+<div id="histLossLegend" class="small text-muted mt-2 px-1">
+    {% if _est_loss %}<div>≈ {{ t('hist.legend_loss_estimated') }}</div>{% endif %}
+    {% if _unk_dc %}<div>? {{ t('hist.legend_loss_unknown_dc') }}</div>{% endif %}
+    {% if _est_co2 %}<div>≈ CO₂: {{ t('hist.legend_co2_estimated') }}</div>{% endif %}
+</div>
+<script>
+(function () {
+  var leg = document.getElementById('histLossLegend');
+  if (!leg) return;
+  function show(e) {
+    var h = e.target.closest && e.target.closest('[data-loss-hint]');
+    if (!h) return;
+    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+    leg.scrollIntoView({behavior: 'smooth', block: 'center'});
+    leg.classList.add('text-body', 'fw-semibold');
+    setTimeout(function () { leg.classList.remove('text-body', 'fw-semibold'); }, 2500);
+  }
+  document.addEventListener('click', show);
+  document.addEventListener('keydown', show);
+})();
+</script>
+{% endif %}
 
 {% if charges.pages > 1 %}
 <nav>

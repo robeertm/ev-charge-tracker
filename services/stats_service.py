@@ -1,7 +1,7 @@
 """Statistics and aggregation service."""
 import bisect
 from datetime import date, datetime, timedelta
-from sqlalchemy import func, extract
+from sqlalchemy import func, extract, case, and_
 from models.database import db, Charge, ThgQuota, AppConfig, VehicleSync
 from services.vehicle.base import plausible_percent
 
@@ -592,7 +592,9 @@ def get_monthly_stats(vehicle_id=None):
         func.sum(Charge.total_cost).label('cost'),
         func.sum(Charge.co2_kg).label('co2'),
         func.count(Charge.id).label('count'),
-        func.avg(Charge.loss_pct).label('avg_loss_pct'),
+        func.avg(case((Charge.loss_estimated_clause(), None), else_=Charge.loss_pct)).label('avg_loss_pct'),
+        func.sum(case((and_(Charge.loss_estimated_clause(), Charge.loss_pct.isnot(None)), 1), else_=0)).label('loss_est_n'),
+        func.sum(case((and_(Charge.loss_pct.isnot(None), func.not_(Charge.loss_estimated_clause())), 1), else_=0)).label('loss_meas_n'),
         func.min(Charge.odometer).label('odo_min'),
         func.max(Charge.odometer).label('odo_max'),
     )
@@ -621,9 +623,11 @@ def get_monthly_stats(vehicle_id=None):
         m['count'] += r.count
         if r.odo_min and r.odo_max and r.odo_max > r.odo_min:
             m['km'] += r.odo_max - r.odo_min
+        m['loss_est_n'] = m.get('loss_est_n', 0) + (r.loss_est_n or 0)
         if r.avg_loss_pct is not None:
-            m['loss_sum'] += r.avg_loss_pct * r.count
-            m['loss_n'] += r.count
+            n = r.loss_meas_n or 0
+            m['loss_sum'] += r.avg_loss_pct * n
+            m['loss_n'] += n
 
     # v3.0.234: base fees of the providers, month by month (a month with only
     # a fee and no charge is a month too).
@@ -649,6 +653,8 @@ def get_monthly_stats(vehicle_id=None):
             'count': m['count'],
             'km': m['km'],
             'avg_loss_pct': round(m['loss_sum'] / m['loss_n'], 1) if m['loss_n'] else 0,
+            'loss_measured_n': m['loss_n'],
+            'loss_estimated_n': m.get('loss_est_n', 0),
             'cost_per_kwh': round((m['cost'] / m['kwh']), 2) if m['cost'] and m['kwh'] > 0 else 0,
         })
     return months
@@ -713,13 +719,19 @@ def get_ac_dc_stats(vehicle_id=None):
         if charges:
             total_kwh = sum(c.kwh_loaded or 0 for c in charges)
             total_cost = sum(c.total_cost or 0 for c in charges)
+            # Losses of charges to 100 % on an LFP pack are rough estimates
+            # (balancing): they stay out of the average and are counted apart.
+            _meas = [c for c in charges if c.loss_pct and not c.loss_estimated]
+            _est_n = sum(1 for c in charges if c.loss_pct and c.loss_estimated)
             stats[ct] = {
                 'count': len(charges),
                 'total_kwh': round(total_kwh, 1),
                 'total_cost': round(total_cost, 2),
                 'avg_eur_per_kwh': round(total_cost / total_kwh, 2) if total_kwh > 0 else 0,
                 'avg_kwh_per_charge': round(total_kwh / len(charges), 1),
-                'avg_loss_pct': round(sum(c.loss_pct or 0 for c in charges if c.loss_pct) / max(sum(1 for c in charges if c.loss_pct), 1), 1),
+                'avg_loss_pct': round(sum(c.loss_pct for c in _meas) / max(len(_meas), 1), 1),
+                'loss_measured_n': len(_meas),
+                'loss_estimated_n': _est_n,
             }
     return stats
 

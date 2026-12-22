@@ -286,6 +286,7 @@
     Chart.defaults.plugins.legend.labels.font = {size: 10};
 
     const T = {
+        loss_split: {{ t('stats.loss_split', n='{n}', e='{e}')|tojson }},
         discount: {{ t('disc.rpdf_saved')|tojson }},
         fees:    {{ t('fee.report_label')|tojson }},
         kwh:     {{ t('report.lbl_kwh')|tojson }},
@@ -477,7 +478,7 @@
 
         // Secondary KPI row: Verlust / Rekup / Zusatzkosten / Ø-Preis
         document.getElementById('kpiLoss').textContent = fmtNum(s.total_loss_kwh, 1) + ' kWh';
-        document.getElementById('kpiLossSub').textContent = s.avg_loss_pct > 0 ? '∅ ' + fmtNum(s.avg_loss_pct, 1) + ' %' : '';
+        document.getElementById('kpiLossSub').textContent = (s.avg_loss_pct > 0 ? '∅ ' + fmtNum(s.avg_loss_pct, 1) + ' %' : '') + (s.loss_estimated_n > 0 ? (s.avg_loss_pct > 0 ? ' · ' : '') + T.loss_split.replace('{n}', s.loss_measured_n).replace('{e}', s.loss_estimated_n) : '');
         document.getElementById('kpiRegen').textContent = '+ ' + fmtNum(s.total_regen_kwh, 1) + ' kWh';
         document.getElementById('kpiRegenSub').textContent = (s.total_km > 0 && s.total_regen_kwh > 0)
             ? fmtNum(U.r(s.total_regen_kwh / s.total_km * 100), 2) + ' ' + U.cons : '';

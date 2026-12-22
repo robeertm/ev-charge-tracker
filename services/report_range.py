@@ -390,6 +390,11 @@ def build_report(start: date, end: date, lang: str = 'de',
     ratio_kwh = sum(_safe(c.kwh_loaded) for c in ratio_charges)
     ratio_co2_kg = sum(_safe(c.co2_kg) for c in ratio_charges)
     total_loss = sum(_safe(c.loss_kwh) for c in charges)
+    # The average leaves out estimated losses (LFP to 100 %: balancing).
+    _loss_meas = [c for c in charges if c.loss_kwh is not None and not c.loss_estimated]
+    loss_est_n = sum(1 for c in charges if c.loss_kwh is not None and c.loss_estimated)
+    _meas_kwh = sum(_safe(c.kwh_loaded) for c in _loss_meas)
+    _meas_loss = sum(_safe(c.loss_kwh) for c in _loss_meas)
     total_extras_start = sum(_safe(getattr(c, 'start_fee_eur', None)) for c in charges)
     total_extras_block = sum(_safe(getattr(c, 'blocking_fee_eur', None)) for c in charges)
     # the base fees of the providers belong to the extras tile too: its sub-line
@@ -640,7 +645,9 @@ def build_report(start: date, end: date, lang: str = 'de',
             'trip_km': round(trip_km, 1),    # GPS trips in the window (the plots' basis)
             'total_drive_min': total_drive_min,
             'total_loss_kwh': round(total_loss, 2),
-            'avg_loss_pct': round(total_loss / total_kwh * 100, 2) if total_kwh > 0 else 0,
+            'avg_loss_pct': round(_meas_loss / _meas_kwh * 100, 2) if _meas_kwh > 0 else 0,
+            'loss_measured_n': len(_loss_meas),
+            'loss_estimated_n': loss_est_n,
             'total_extras_eur': round(total_extras, 2),
             'total_start_fee_eur': round(total_extras_start, 2),
             'total_blocking_fee_eur': round(total_extras_block, 2),
