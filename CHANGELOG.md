@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+- Loss figures marked "≈" (a charge up to 100 % on an LFP battery, where the last stretch is cell balancing) and "?" (fast charge without meter reading) are now explained in plain sight: a short legend under the charge list shows whenever such values are on the page, and tapping a "≈"/"?" value (or the summary line on a phone) jumps to it. Before, the reason lived only in a hover tooltip, invisible on a phone. Texts in all six languages.
+- Average loss no longer counts the estimated values: the dashboard AC/DC table, the monthly statistics and the report average use measured charges only and say how many were left out ("n measured, e estimated (not counted)").
+
 ## v3.0.286 (2026-12-22)
 
 ### Changed

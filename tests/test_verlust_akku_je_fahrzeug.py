@@ -128,3 +128,20 @@ def test_07_lfp_bis_100_prozent_ist_geschaetzt(zwei_autos):
     pruefe('LFP auf 100 % -> geschätzt', mk(neu, 100).loss_estimated, True)
     pruefe('LFP auf 87 % -> gemessen', mk(neu, 87).loss_estimated, False)
     pruefe('NMC auf 100 % -> gemessen', mk(alt, 100).loss_estimated, False)
+
+
+def test_08_durchschnitt_laesst_geschaetzte_verluste_weg(zwei_autos):
+    from models.database import db, Charge
+    from services.stats_service import get_monthly_stats, get_ac_dc_stats
+    _, alt, neu = zwei_autos
+    d = date(2026, 12, 2)
+    for to, pct in ((80, 10.0), (85, 20.0), (100, 28.0)):
+        db.session.add(Charge(vehicle_id=neu, date=d, charge_type='AC', soc_from=40, soc_to=to,
+                              kwh_loaded=20.0, total_cost=5.0, loss_pct=pct, loss_kwh=pct / 5))
+    db.session.commit()
+    ac = get_ac_dc_stats(neu)['AC']
+    pruefe('Ø AC nur gemessene', ac['avg_loss_pct'], 15.0)
+    pruefe('AC gemessen/geschätzt', (ac['loss_measured_n'], ac['loss_estimated_n']), (2, 1))
+    m = get_monthly_stats(neu)[-1]
+    pruefe('Ø Monat nur gemessene', m['avg_loss_pct'], 15.0)
+    pruefe('Monat gemessen/geschätzt', (m['loss_measured_n'], m['loss_estimated_n']), (2, 1))
