@@ -8,6 +8,12 @@ logger = logging.getLogger(__name__)
 
 _TOKEN_IN_TEXT = re.compile(r'(securityToken=)[^&\s\'")]+', re.IGNORECASE)
 
+# v3.0.297: the client library waits forever by default. One call that hung
+# inside the vehicle sync (while its database session held the write lock)
+# stopped every poll and every write of the app for two hours (23.12.2026).
+# A late intensity is filled in by the backfill; a hanging one costs data.
+REQUEST_TIMEOUT_S = 30
+
 
 def scrub(text) -> str:
     """The ENTSO-E API takes the token as a URL parameter, and the HTTP
@@ -76,7 +82,7 @@ def get_co2_intensity(api_key: str, target_date: datetime, hour: int = None, cou
         from entsoe import EntsoePandasClient
         import pandas as pd
 
-        client = EntsoePandasClient(api_key=api_key)
+        client = EntsoePandasClient(api_key=api_key, timeout=REQUEST_TIMEOUT_S)
 
         start = pd.Timestamp(target_date.strftime('%Y-%m-%d'), tz='Europe/Berlin')
         end = start + pd.Timedelta(days=1)
@@ -159,7 +165,7 @@ def get_co2_intensity_window(api_key: str, start_dt: datetime, end_dt: datetime,
         from entsoe import EntsoePandasClient
         import pandas as pd
 
-        client = EntsoePandasClient(api_key=api_key)
+        client = EntsoePandasClient(api_key=api_key, timeout=REQUEST_TIMEOUT_S)
         # One-day buffer at both ends covers TZ slop and bucket
         # alignment so the window's edges always land inside the
         # returned series.
@@ -249,7 +255,7 @@ def test_api_key(api_key: str) -> bool:
         from entsoe import EntsoePandasClient
         import pandas as pd
 
-        client = EntsoePandasClient(api_key=api_key)
+        client = EntsoePandasClient(api_key=api_key, timeout=REQUEST_TIMEOUT_S)
         yesterday = pd.Timestamp.now(tz='Europe/Berlin') - pd.Timedelta(days=2)
         end = yesterday + pd.Timedelta(days=1)
         result = client.query_generation('DE', start=yesterday, end=end)

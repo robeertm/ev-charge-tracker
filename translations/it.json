@@ -361,6 +361,8 @@
   "chg.stop_ac": "Sosta di ricarica",
   "chg.why_dc_reported": "DC rilevata: l'auto ha indicato fino a {kw} kW di potenza di ricarica",
   "chg.why_dc_power": "DC rilevata: almeno {kw} kW in media, più di quanto eroghi un caricatore AC",
+  "chg.why_dc_peak": "DC rilevata: almeno {kw} kW tra due letture, più di quanto eroghi un caricatore AC",
+  "chg.why_dc_place": "DC presunta: le ricariche confermate precedenti in questo luogo erano ricariche rapide",
   "chg.why_dc_over_car": "DC rilevata: almeno {kw} kW in media, più di quanto gestisca il caricatore AC dell'auto (controlla la potenza di ricarica AC nelle impostazioni)",
   "chg.why_dc_unsure": "Probabilmente DC (circa {kw} kW), ma troppo breve per esserne certi",
   "chg.why_power_unsure": "Circa {kw} kW: poco più di quanto gestisca il caricatore AC dell'auto, ma troppo incerto per DC (controlla AC o DC)",

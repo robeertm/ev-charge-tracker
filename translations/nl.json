@@ -361,6 +361,8 @@
   "chg.stop_ac": "Laadstop",
   "chg.why_dc_reported": "DC herkend: de auto meldde tot {kw} kW laadvermogen",
   "chg.why_dc_power": "DC herkend: gemiddeld minstens {kw} kW, meer dan een AC-lader levert",
+  "chg.why_dc_peak": "DC herkend: minstens {kw} kW tussen twee metingen, meer dan een AC-lader levert",
+  "chg.why_dc_place": "DC aangenomen: eerdere bevestigde laadbeurten op deze plek waren snelladen",
   "chg.why_dc_over_car": "DC herkend: gemiddeld minstens {kw} kW, meer dan de AC-lader van de auto aankan (controleer het AC-laadvermogen in de instellingen)",
   "chg.why_dc_unsure": "Waarschijnlijk DC (ongeveer {kw} kW), maar te kort om zeker te zijn",
   "chg.why_power_unsure": "Ongeveer {kw} kW: iets meer dan de AC-lader van de auto aankan, maar te onzeker voor DC (controleer AC of DC)",

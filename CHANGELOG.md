@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Fixed
+- A fast charge seen only through SoC jumps stayed DC only until a late reading arrived: after a silence of two hours the next reading came from home, the window stretched to cover the silence and the drive, the average power dropped from about 100 kW to 19 kW, the stop with the longest overlap became "home", and healing turned the charge into AC at home with home-charger losses. Now the fastest step between two readings at the same odometer counts (`dc_peak`), the charging stop is the one the car stood at while the SoC rose (`charging_stop(..., during=)`), and a top SoC first seen after the car left ends the charge at the departure from the charger.
+- A spot where earlier confirmed charges were mostly DC (also corrected by hand) makes a charge there DC (`dc_place`); home and work keep their AC rule. A confirmed charge is never touched.
+- Charge notifications: one message per auto-detected charge, sent once the charge is over (not charging, SoC no longer rising and 30 minutes after its end, or the car drove on), with its final figures. Before, the message went out at the first SoC step ("29 → 45 %") while the charge went on, and every piece of a split charge sent its own.
+- The grid-intensity lookup has a 30-second time limit and no longer runs while a charge row is being changed. One lookup that hung without a limit held the database write lock: no reading was stored for two hours, the restarted sync thread failed on "database is locked" and the vehicle was reported unreachable.
+- New review reasons `dc_peak` and `dc_place` in all six languages.
+
 ## v3.0.296 (2026-12-23)
 
 ### Fixed
