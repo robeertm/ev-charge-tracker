@@ -12,6 +12,11 @@
   "Ruhigeres, moderneres Aussehen: ein einheitlicher Kartenstil, klare Überschriften, ruhigere Tabellen, Kennzahl-Kacheln oben in der Übersicht und der Ladeliste und eine Reiterleiste unten auf Handy und Tablet.",
   "Seite Akku auslesen: Das Ergebnis behält seine eigene Höhe, und kann der Browser die Zertifikatsvorschau nicht zeigen, erscheint statt einer leeren Fläche ein kurzer Hinweis mit dem Knopf „Als PDF exportieren“."
  ],
+ "3.0.287": [
+  "Ein gemeinsamer Preisrechner bepreist jetzt jede Ladung aus dem Tarif: die Regel des Ladetags, kWh, Minuten, Startgebühr und Blockiergebühr.",
+  "Ein Minutenpreis ohne bekannten Start und bekanntes Ende lässt den Preis zur Prüfung offen; ein von Hand eingetragener oder aus einer Rechnung übernommener Preis bleibt unangetastet.",
+  "Ladungen merken sich die Währung ihrer Kosten; es wird nichts umgerechnet, Kosten in anderer Währung stehen getrennt unter der Summe in der Übersicht."
+ ],
  "3.0.286": [
   "Seiten mit vielen Diagrammen öffnen sich auf dem Handy schneller und reagieren früher: Diagramme werden erst gezeichnet, wenn sie in die Nähe des Bildschirms kommen, und Pop-ups der Fahrtenkarte erst beim Öffnen eines Markers.",
   "Ladetarife haben jetzt eine eigene, solide Grundlage in der App; bisherige Preise und Grundgebühren wurden einmalig übernommen, alle Summen bleiben gleich.",

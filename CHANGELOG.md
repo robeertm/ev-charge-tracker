@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Version history data: 3.0.287 (dated the day before) had been folded into the 3.0.291 entry, which broke the check that an entry covers one day; it has its own entry again, in all six languages.
+
 ## v3.0.293 (2026-12-23)
 
 ### Added
