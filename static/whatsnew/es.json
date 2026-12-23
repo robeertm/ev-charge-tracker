@@ -12,7 +12,7 @@
   "Un aspecto más tranquilo y moderno: un único estilo de tarjeta, títulos claros, tablas más sobrias, mosaicos de cifras clave arriba en la vista general y en la lista de cargas, y una barra de pestañas abajo en móviles y tabletas.",
   "Página de lectura de la batería: el resultado conserva su propia altura y, si el navegador no puede mostrar la vista previa del certificado, aparece un breve aviso con un botón «Exportar como PDF» en lugar de un área vacía."
  ],
- "3.0.286": [
+ "3.0.287": [
   "Las páginas con muchos gráficos se abren más rápido y responden antes en el móvil: los gráficos se dibujan solo cuando se acercan a la pantalla y las ventanas emergentes del mapa de viajes se crean al abrir un marcador.",
   "Las tarifas de carga tienen ahora una base propia y sólida en la app; los precios y cuotas fijas existentes se trasladaron una sola vez y todos los totales siguen igual.",
   "Los enlaces de las pestañas del informe son más oscuros en modo claro y se leen mejor."

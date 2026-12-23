@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Version history data: the entry of 3.0.291 no longer swallows 3.0.287 (a day earlier); 3.0.287 opens its own entry with the tariff versions of 22 December, so `test_entries_cover_every_changelog_version_once` is green again. The test of the missing entry follows the renamed key.
+
 ## v3.0.293 (2026-12-23)
 
 ### Added

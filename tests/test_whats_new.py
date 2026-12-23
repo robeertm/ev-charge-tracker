@@ -61,10 +61,10 @@ def test_check_finds_a_missing_entry(tmp_path, monkeypatch):
     for f in DATA.glob('*.json'):
         (tmp_path / f.name).write_text(f.read_text(encoding='utf-8'), encoding='utf-8')
     d = json.loads((tmp_path / 'fr.json').read_text(encoding='utf-8'))
-    d.pop('3.0.286')
+    d.pop("3.0.287")
     (tmp_path / 'fr.json').write_text(json.dumps(d), encoding='utf-8')
     monkeypatch.setattr(W, 'DATA', tmp_path)
-    assert any('fr.json' in p and '3.0.286' in p for p in W.check())
+    assert any('fr.json' in p and "3.0.287" in p for p in W.check())
 
 
 def _sandbox(tmp_path, monkeypatch, new_version='3.0.999'):
