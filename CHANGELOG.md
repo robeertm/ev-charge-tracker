@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Phone (390 px): charge history, trip list and maintenance rows are at least 44 px high and the row checkboxes have a 44 px tap area; the trips and vehicle maps keep a fixed aspect ratio and clip their tile pane inside the card frame; map markers and attribution links get 44 px hit boxes.
+
 ## v3.0.294 (2026-12-23)
 
 ### Fixed

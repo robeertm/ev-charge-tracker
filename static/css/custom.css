@@ -273,6 +273,19 @@ footer {
     label.form-check-tap { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding-left: 0; cursor: pointer; }
     label.form-check-tap > .form-check-input { float: none; flex: none; margin: 0; }
     /* Map pins on settings: dot stays 18 px, the tappable box is 44 px. */
+    /* History / trips / maintenance rows: the whole row is the tap target (>= 44 px). */
+    tr.chargeRow > td, tr.maintRow > td, table.trips-table tbody tr > td { height: 44px; }
+    tr.chargeRow td.rowStop, thead th:first-child:has(> .select-all-hit) { position: relative; }
+    tr.chargeRow td.rowStop > .row-select { position: relative; z-index: 1; }
+    tr.chargeRow td.rowStop::before { content: ""; position: absolute; inset: 0 -6px; }
+    tr.chargeRow td.rowStop > .row-select::after { content: ""; position: absolute; inset: -10px; }
+    /* Maps: fixed-ratio frame that clips the tile pane; markers and zoom keep 44 px hit boxes. */
+    #tripsMap, #vhMap, #locMap { width: 100%; max-width: 100%; overflow: hidden; contain: paint; }
+    #tripsMap { height: auto !important; aspect-ratio: 4 / 3; max-height: 420px; }
+    #vhMap { height: auto !important; aspect-ratio: 16 / 9; }
+    .leaflet-container .leaflet-marker-icon:not(.loc-marker)::after { content: ""; position: absolute; inset: -10px; }
+    .leaflet-container .leaflet-control-attribution a { display: inline-block; min-height: 44px; line-height: 44px; padding: 0 .25rem; }
+    .leaflet-container .leaflet-control-attribution { max-width: 100%; }
     .leaflet-marker-icon.loc-marker { width: 44px !important; height: 44px !important; margin-left: -22px !important; margin-top: -22px !important; display: flex; align-items: center; justify-content: center; }
 }
 /* Radio/checkbox behind a button group: the button is the target, not the clipped input. */
