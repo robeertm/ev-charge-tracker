@@ -1,4 +1,7 @@
 {
+ "3.0.292": [
+  "Achter de schermen: alleen interne verbeteringen; in de app verandert niets."
+ ],
  "3.0.291": [
   "Het versienummer in de voettekst, in de bovenbalk en in de instellingen is nu een knop: die opent de versiegeschiedenis met wat er in elke versie veranderd is, de nieuwste bovenaan.",
   "Elke eerdere versie is in gewone woorden beschreven; kleine versies van één dag delen één item en oudere items worden op verzoek geladen.",

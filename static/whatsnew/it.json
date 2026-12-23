@@ -1,4 +1,7 @@
 {
+ "3.0.292": [
+  "Dietro le quinte: solo miglioramenti interni; nell'app non cambia nulla."
+ ],
  "3.0.291": [
   "Il numero di versione nel piè di pagina, nella barra superiore e nelle impostazioni è ora un pulsante: apre la cronologia delle versioni con le modifiche di ogni versione, la più recente in alto.",
   "Ogni versione precedente è descritta con parole semplici; le piccole versioni dello stesso giorno condividono una voce e quelle più vecchie si caricano su richiesta.",

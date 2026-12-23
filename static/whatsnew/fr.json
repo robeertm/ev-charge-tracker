@@ -1,4 +1,7 @@
 {
+ "3.0.292": [
+  "En coulisses : uniquement des améliorations internes ; rien ne change dans l'application."
+ ],
  "3.0.291": [
   "Le numéro de version du pied de page, de la barre supérieure et des réglages est désormais un bouton : il ouvre l'historique des versions avec les changements de chaque version, la plus récente en haut.",
   "Chaque version antérieure est décrite en mots simples ; les petites versions d'un même jour partagent une entrée et les plus anciennes se chargent à la demande.",

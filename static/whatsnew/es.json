@@ -1,4 +1,7 @@
 {
+ "3.0.292": [
+  "Entre bastidores: solo mejoras internas; en la aplicación no cambia nada."
+ ],
  "3.0.291": [
   "El número de versión del pie de página, de la barra superior y de los ajustes es ahora un botón: abre el historial de versiones con los cambios de cada versión, la más reciente arriba.",
   "Todas las versiones anteriores están descritas en palabras sencillas; las versiones pequeñas de un mismo día comparten una entrada y las más antiguas se cargan bajo demanda.",

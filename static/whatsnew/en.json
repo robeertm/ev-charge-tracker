@@ -1,4 +1,7 @@
 {
+ "3.0.292": [
+  "Behind the scenes: internal improvements only; nothing changes in the app."
+ ],
  "3.0.291": [
   "The version number in the footer, in the top bar and in the settings is now a button: it opens the version history with what changed in every version, newest first.",
   "Every earlier version is written up in plain words; small versions of one day share an entry, and older entries load on demand.",
