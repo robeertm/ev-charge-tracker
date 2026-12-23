@@ -1,4 +1,11 @@
 {
+ "3.0.291": [
+  "Die Versionsnummer in der Fußzeile, in der oberen Leiste und in den Einstellungen ist jetzt ein Knopf: Er öffnet die Versionshistorie mit den Änderungen jeder Version, die neueste oben.",
+  "Jede frühere Version ist in einfachen Worten nachgetragen; kleine Versionen desselben Tages teilen sich einen Eintrag, ältere Einträge werden bei Bedarf nachgeladen.",
+  "Jeder Reiter nutzt jetzt dieselbe Breite und dieselben Kanten links und rechts wie die Übersicht, am Handy wie am großen Bildschirm.",
+  "Ruhigeres, moderneres Aussehen: ein einheitlicher Kartenstil, klare Überschriften, ruhigere Tabellen, Kennzahl-Kacheln oben in der Übersicht und der Ladeliste und eine Reiterleiste unten auf Handy und Tablet.",
+  "Seite Akku auslesen: Das Ergebnis behält seine eigene Höhe, und kann der Browser die Zertifikatsvorschau nicht zeigen, erscheint statt einer leeren Fläche ein kurzer Hinweis mit dem Knopf „Als PDF exportieren“."
+ ],
  "3.0.286": [
   "Seiten mit vielen Diagrammen öffnen sich auf dem Handy schneller und reagieren früher: Diagramme werden erst gezeichnet, wenn sie in die Nähe des Bildschirms kommen, und Pop-ups der Fahrtenkarte erst beim Öffnen eines Markers.",
   "Ladetarife haben jetzt eine eigene, solide Grundlage in der App; bisherige Preise und Grundgebühren wurden einmalig übernommen, alle Summen bleiben gleich.",

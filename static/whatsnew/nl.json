@@ -1,4 +1,11 @@
 {
+ "3.0.291": [
+  "Het versienummer in de voettekst, in de bovenbalk en in de instellingen is nu een knop: die opent de versiegeschiedenis met wat er in elke versie veranderd is, de nieuwste bovenaan.",
+  "Elke eerdere versie is in gewone woorden beschreven; kleine versies van één dag delen één item en oudere items worden op verzoek geladen.",
+  "Elk tabblad gebruikt nu dezelfde breedte en dezelfde linker- en rechterrand als het overzicht, op de telefoon net als op een breed scherm.",
+  "Een rustiger, moderner uiterlijk: één kaartstijl, duidelijke koppen, rustigere tabellen, tegels met kerncijfers bovenaan het overzicht en de laadlijst, en een tabbalk onderaan op telefoon en tablet.",
+  "Pagina accu uitlezen: het resultaat houdt zijn eigen hoogte, en als de browser de certificaatvoorbeeldweergave niet kan tonen, staat er in plaats van een leeg vlak een korte melding met een knop “Exporteren als PDF”."
+ ],
  "3.0.286": [
   "Pagina’s met veel grafieken openen sneller en reageren eerder op de telefoon: grafieken worden pas getekend als ze in de buurt van het scherm komen en de pop-ups van de ritkaart pas als je een markering opent.",
   "Laadtarieven hebben nu een eigen, stevige basis in de app; bestaande prijzen en vaste kosten zijn eenmalig overgenomen en alle totalen blijven gelijk.",

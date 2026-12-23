@@ -1,4 +1,11 @@
 {
+ "3.0.291": [
+  "The version number in the footer, in the top bar and in the settings is now a button: it opens the version history with what changed in every version, newest first.",
+  "Every earlier version is written up in plain words; small versions of one day share an entry, and older entries load on demand.",
+  "Every tab now uses the same width and the same left and right edges as the overview, on a phone as on a wide screen.",
+  "A calmer, more modern look: one card style, clear headings, quieter tables, key-figure tiles at the top of the overview and the charge list, and a tab bar at the bottom on phones and tablets.",
+  "Battery reading page: the read result keeps its own height, and when the browser cannot show the certificate preview you get a short note with an “Export as PDF” button instead of an empty area."
+ ],
  "3.0.286": [
   "Pages with many charts open faster and react sooner on phones: charts are drawn only when they come near the screen, and trip map pop-ups are built only when you open a marker.",
   "Charging tariffs now have their own solid foundation in the app; existing prices and base fees were carried over once, and every total stays the same.",

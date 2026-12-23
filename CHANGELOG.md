@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.291 (2026-12-23)
+
 ### Changed
 - Every tab uses the full width like the dashboard. One page shell holds every page; width and side margins live in two CSS variables. The energy report, the data-export import, the XPENG assistant, the settings, the OBD page, the charge edit form and the e-mail code form no longer sit in their own narrower, centred box, so left and right edges line up on every tab at every window size (measured at 1440, 2000 and 390 px); on ultra-wide screens (≥ 2200 px) every tab shares the same centred 2000-px column. The edit form uses two columns on wide screens. A test lists every page template and checks the edges in a browser, so a new tab cannot drift again.
 - A more modern look, from one set of design tokens: 8-px spacing, cards with 12-px corners, a hairline border and a crisp 1 px shadow, transparent card headers, one page-title style, the system font (nothing loaded from the network). Key figures keep their colour in a small dot next to the label instead of a thick coloured frame. Tables have a quiet header (also where the header used to be black), faint zebra rows and tabular figures; charge-type rows are lighter with a coloured marker on the left; on wide screens the long charge and trip lists keep their header in view. Charts share one look (font, muted axes, hairline grid, rounded tooltip). Dark mode follows the same tokens.
