@@ -373,6 +373,7 @@
   "chg.why_type_unsure": "AC ou DC incertain : trop de temps entre les relevés",
   "chg.why_place_unknown": "Lieu de charge inconnu : la voiture n'a signalé aucune position actuelle pendant l'arrêt",
   "chg.why_price_unknown": "Prix inconnu : aucun tarif connu pour ce lieu",
+  "chg.why_operator_guess": "Opérateur estimé : d'après des charges proches antérieures, pas univoque",
   "hist.loss_unknown_dc": "Perte inconnue : sans le relevé du compteur de la borne, une recharge rapide n'a pas de mesure",
   "hist.per_page": "Entrées par page",
   "hist.per_page_all": "Toutes",

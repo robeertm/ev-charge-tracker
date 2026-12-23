@@ -373,6 +373,7 @@
   "chg.why_type_unsure": "AC of DC onduidelijk: er zat te veel tijd tussen de metingen",
   "chg.why_place_unknown": "Laadplek onbekend: de auto meldde tijdens de stop geen actuele positie",
   "chg.why_price_unknown": "Prijs onbekend: voor deze plek is geen tarief bekend",
+  "chg.why_operator_guess": "Exploitant geschat: uit eerdere laadbeurten in de buurt, niet eenduidig",
   "hist.loss_unknown_dc": "Verlies onbekend: zonder meterstand van de laadpaal heeft snelladen geen meting",
   "hist.per_page": "Items per pagina",
   "hist.per_page_all": "Alle",

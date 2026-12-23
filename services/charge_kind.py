@@ -326,32 +326,11 @@ def operator_prices() -> dict:
 
 
 def suggest_operator(lat, lon, kind=None, exclude_id=None):
-    """(operator, price) from earlier CONFIRMED charges at the same spot.
-
-    The price is the one of that older charge; charge_place replaces it with
-    the provider's tariff for the day when there is one."""
-    if not _valid(lat, lon):
-        return (None, None)
-    from services.trips_service import _haversine_m
-    d = 0.002   # ~220 m in latitude, generous box before the exact distance
-    q = Charge.query.filter(
-        Charge.needs_review.isnot(True),
-        Charge.operator.isnot(None),
-        Charge.location_lat.between(float(lat) - d, float(lat) + d),
-        Charge.location_lon.between(float(lon) - 2 * d, float(lon) + 2 * d),
-    )
-    if exclude_id is not None:
-        q = q.filter(Charge.id != exclude_id)
-    near = [c for c in q.order_by(Charge.date.desc()).limit(50).all()
-            if _haversine_m(float(lat), float(lon), c.location_lat, c.location_lon)
-            <= PLACE_MEMORY_M]
-    if not near:
-        return (None, None)
-    same = [c for c in near if kind and c.charge_type == kind]
-    c = (same or near)[0]
-    # the price of the provider's tariff (dated or the old flat list) is
-    # looked up by charge_place through services/tariff_pricing
-    return (c.operator, c.eur_per_kwh)
+    """(operator, price) from earlier CONFIRMED charges at the same spot
+    (kept for callers; the chain lives in services/operator_detect)."""
+    from services import operator_detect
+    r = operator_detect.from_own_charges(lat, lon, None, kind, exclude_id=exclude_id)
+    return (r['operator'], r['price']) if r else (None, None)
 
 
 def _fresh_fix(sync) -> bool:
@@ -413,12 +392,17 @@ def charge_place(vehicle_id, start: datetime, end: datetime, kind: str, *,
     elif kind == 'DC' or lat is not None:
         out['name'] = stop_name(kind, address)
 
-    if kind != 'DC' and label == 'home':
-        out['operator'] = t('set.op_home_private')
-    elif kind != 'DC' and label == 'work':
-        out['operator'] = t('set.op_work')
-    elif lat is not None:
-        out['operator'], out['eur'] = suggest_operator(lat, lon, kind, exclude_id)
+    if lat is not None or label in ('home', 'work') or start is not None:
+        from services import operator_detect
+        det = operator_detect.detect(lat, lon, None, kind, label=label, start=start,
+                                     end=end, exclude_id=exclude_id)
+        out['detect'] = det
+        if det['operator']:
+            out['operator'] = det['operator']
+            if det['source'] == 'own_charges':
+                out['eur'] = det['price']
+            if det['confidence'] == operator_detect.GUESS:
+                out['reasons'].append('operator_guess')
 
     # The tariff of the day (one price calculator, services/tariff_pricing):
     # a dated tariff wins over the price of an older charge at the same spot,

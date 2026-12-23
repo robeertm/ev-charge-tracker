@@ -373,6 +373,7 @@
   "chg.why_type_unsure": "AC or DC unclear: too much time passed between readings",
   "chg.why_place_unknown": "Charging place unknown: the car reported no current position during the stop",
   "chg.why_price_unknown": "Price unknown: no tariff is known for this place",
+  "chg.why_operator_guess": "Operator guessed: from earlier charges nearby, not unambiguous",
   "hist.loss_unknown_dc": "Loss unknown: without the charging point's meter reading a fast charge has no measurement",
   "hist.per_page": "Entries per page",
   "hist.per_page_all": "All",

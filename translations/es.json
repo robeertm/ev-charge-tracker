@@ -373,6 +373,7 @@
   "chg.why_type_unsure": "AC o DC incierto: pasó demasiado tiempo entre lecturas",
   "chg.why_place_unknown": "Lugar de carga desconocido: el coche no indicó ninguna posición actual durante la parada",
   "chg.why_price_unknown": "Precio desconocido: no hay tarifa conocida para este lugar",
+  "chg.why_operator_guess": "Operador estimado: según cargas anteriores cercanas, no es inequívoco",
   "hist.loss_unknown_dc": "Pérdida desconocida: sin la lectura del contador del punto de carga, una carga rápida no tiene medición",
   "hist.per_page": "Entradas por página",
   "hist.per_page_all": "Todas",
