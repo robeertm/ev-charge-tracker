@@ -237,6 +237,12 @@ footer {
     height: 100%;
 }
 
+/* Licence notices of the charging-station data (_station_sources.html):
+   one row per source, name first, then attribution and licence. */
+.station-sources .station-source { display: flex; flex-wrap: wrap; align-items: center; column-gap: .5rem; padding: .2rem 0; border-top: 1px solid var(--bs-border-color-translucent); }
+.station-sources .station-source:first-child { border-top: 0; }
+.station-source-meta { display: inline-flex; flex-wrap: wrap; align-items: center; column-gap: .35rem; }
+
 /* ── Phone ergonomics (v3.0.205) ────────────────────────────────────────
    Every tappable thing is at least 44 px high (Apple/WCAG touch target),
    and every text input is 16 px so iOS never zooms in on focus. Bootstrap's

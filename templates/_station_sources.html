@@ -8,9 +8,12 @@
     <ul class="list-unstyled mb-0">
         {% for s in _srcs %}
         <li class="station-source">
-            <a href="{{ s.url }}" target="_blank" rel="noopener">{{ s.name }}</a>
-            · {{ s.attribution }} ·
-            <a href="{{ s.licence_url }}" target="_blank" rel="noopener">{{ s.licence }}</a>
+            <a class="station-source-name" href="{{ s.url }}" target="_blank" rel="noopener">{{ s.name }}</a>
+            <span class="station-source-meta">
+                <span>{{ s.attribution }}</span>
+                <span aria-hidden="true">·</span>
+                <a href="{{ s.licence_url }}" target="_blank" rel="noopener">{{ s.licence }}</a>
+            </span>
         </li>
         {% endfor %}
     </ul>

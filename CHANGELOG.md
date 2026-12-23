@@ -9,6 +9,10 @@
 ### Changed
 - Open Charge Map no longer receives the exact position: it is asked for the whole tile (bounding box) like the other sources and only when an API key is set. The charge form's GPS suggestion uses the whole operator chain (own charges first, then station data). A guessed operator no longer wins over a later source that is sure.
 
+### Fixed
+- Settings on a phone: opening a section by link (e.g. `/settings#sec-entsoe`) now scrolls the tab strip so the active tab is fully in view; the strip is placed from the rendered boxes and without a half-finished smooth scroll.
+- The new settings hints name no fixed distance unit, so a page in miles never says "km".
+
 ## v3.0.298 (2026-12-24)
 
 ### Fixed

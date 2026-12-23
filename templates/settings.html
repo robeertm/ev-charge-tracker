@@ -3557,20 +3557,28 @@
     // Click suppresses scroll-spy for ~700ms so smooth-scroll into a short
     // card can't be overruled by spy latching onto the next card below it.
     let suppressSpyUntil = 0;
-    function setActive(id) {
+    // Keep the active link visible inside the scrollable nav (mobile).
+    // Scroll only the tab strip (never the page) so the active tab is fully
+    // visible, not cut off at the edge. Measured from the rendered boxes,
+    // not offsetLeft (whose reference box differs between engines), and
+    // instant unless the user just tapped: a smooth scroll that is still
+    // running when the page jumps to a deep link can stop half way.
+    function revealTab(id, smooth) {
+        const active = linkById[id];
+        if (!active || nav.scrollWidth <= nav.clientWidth) return;
+        const nr = nav.getBoundingClientRect();
+        const ar = active.getBoundingClientRect();
+        const target = nav.scrollLeft + (ar.left - nr.left) - (nav.clientWidth - ar.width) / 2;
+        const max = nav.scrollWidth - nav.clientWidth;
+        const left = Math.max(0, Math.min(max, Math.round(target)));
+        if (smooth) nav.scrollTo({left: left, behavior: 'smooth'});
+        else nav.scrollLeft = left;
+    }
+    function setActive(id, smooth) {
         if (id === currentId) return;
         currentId = id;
         links.forEach(a => a.classList.toggle('active', a.dataset.section === id));
-        const active = linkById[id];
-        if (active) {
-            // Keep the active link visible inside the scrollable nav (mobile).
-            // Scroll only the tab strip (never the page) so the active tab
-            // is fully visible, not cut off at the edge.
-            if (nav.scrollWidth > nav.clientWidth) {
-                const target = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
-                nav.scrollTo({left: Math.max(0, target), behavior: 'smooth'});
-            }
-        }
+        revealTab(id, !!smooth);
     }
 
     // "Active" = the last visible card whose top has scrolled above the nav
@@ -3611,7 +3619,7 @@
         if (!document.getElementById(id)) return;
         ev.preventDefault();
         history.replaceState(null, '', '#' + id);
-        setActive(id);
+        setActive(id, true);
         suppressSpyUntil = Date.now() + 700;
         scrollToId(id, true);
     }));
@@ -3627,9 +3635,13 @@
             setActive(id);
             suppressSpyUntil = Date.now() + 700;
             scrollToId(id, false);
+            revealTab(id, false);
         }, 0);
     }
     restoreFromHash();
+    // Late layout (web fonts, lazy cards) can shift the tabs after the
+    // first pass; place the active tab once more when the page has loaded.
+    window.addEventListener('load', () => { if (currentId) revealTab(currentId, false); });
 
     // Rewrite form actions inside every settings card so that regular POSTs
     // preserve the current card's hash. For redirecting endpoints we add a
