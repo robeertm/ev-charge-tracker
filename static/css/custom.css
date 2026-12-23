@@ -272,7 +272,13 @@ footer {
     /* Switch/checkbox rows are one label: the whole row is the tap target. */
     label.form-check-tap { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding-left: 0; cursor: pointer; }
     label.form-check-tap > .form-check-input { float: none; flex: none; margin: 0; }
-    /* Map pins on settings: dot stays 18 px, the tappable box is 44 px. */
+    /* Loss legend line in the charge list is a tap target (jumps to the legend). */
+    [data-loss-hint] { display: flex; align-items: center; min-height: 44px; }
+    /* Maintenance: compact cells so km and cost stay inside the card; cells share one line. */
+    table.maint-table th, table.maint-table td { padding-left: .35rem; padding-right: .35rem; vertical-align: middle; }
+    table.maint-table .badge { white-space: normal; }
+    #btnBackfill { white-space: nowrap; }
+    thead th.text-end { white-space: nowrap; }
     /* History / trips / maintenance rows: the whole row is the tap target (>= 44 px). */
     tr.chargeRow > td, tr.maintRow > td, table.trips-table tbody tr > td { height: 44px; }
     tr.chargeRow td.rowStop, thead th:first-child:has(> .select-all-hit) { position: relative; }
@@ -286,6 +292,7 @@ footer {
     .leaflet-container .leaflet-marker-icon:not(.loc-marker)::after { content: ""; position: absolute; inset: -10px; }
     .leaflet-container .leaflet-control-attribution a { display: inline-block; min-height: 44px; line-height: 44px; padding: 0 .25rem; }
     .leaflet-container .leaflet-control-attribution { max-width: 100%; }
+    /* Map pins on settings: dot stays 18 px, the tappable box is 44 px. */
     .leaflet-marker-icon.loc-marker { width: 44px !important; height: 44px !important; margin-left: -22px !important; margin-top: -22px !important; display: flex; align-items: center; justify-content: center; }
 }
 /* Radio/checkbox behind a button group: the button is the target, not the clipped input. */
@@ -824,3 +831,6 @@ tr.table-danger > :first-child  { border-left: 3px solid #dc3545; }
 
 /* The "≈" line under a charge on a phone opens the loss legend: a full 44-px tap target. */
 .d-md-none[data-loss-hint][role="button"] { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+
+/* Running text of unit rows stays readable on wide screens. */
+.ev-page .list-group-item > span { max-width: 80ch; }
