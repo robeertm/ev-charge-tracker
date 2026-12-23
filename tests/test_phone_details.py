@@ -30,6 +30,7 @@ def test_demo_maintenance_types_exist_in_the_form():
 
 def test_log_switches_have_44px_tap_area():
     html = _read('templates', 'logs.html')
-    assert html.count('form-switch mb-0 log-switch') == 3
+    assert html.count('form-check-tap log-switch') == 3
+    assert 'class="form-check-label small"' not in html
     css = _read('static', 'css', 'custom.css')
-    assert '.log-switch { display: flex; align-items: center; gap: .6rem; min-height: 44px;' in css
+    assert 'label.form-check-tap { display: flex; align-items: center; gap: .6rem; min-height: 44px;' in css

@@ -69,18 +69,18 @@
 <div class="card mb-3">
     <div class="card-body py-2">
         <div class="d-flex flex-wrap gap-2 align-items-center">
-            <div class="form-check form-switch mb-0 log-switch">
+            <label class="form-check form-switch mb-0 form-check-tap log-switch">
                 <input class="form-check-input" type="checkbox" id="chkAutoRefresh" checked>
-                <label class="form-check-label small" for="chkAutoRefresh">{{ t('logs.auto_refresh') }}</label>
-            </div>
-            <div class="form-check form-switch mb-0 log-switch">
+                <span class="small">{{ t('logs.auto_refresh') }}</span>
+            </label>
+            <label class="form-check form-switch mb-0 form-check-tap log-switch">
                 <input class="form-check-input" type="checkbox" id="chkAutoScroll" checked>
-                <label class="form-check-label small" for="chkAutoScroll">{{ t('logs.auto_scroll') }}</label>
-            </div>
-            <div class="form-check form-switch mb-0 log-switch">
+                <span class="small">{{ t('logs.auto_scroll') }}</span>
+            </label>
+            <label class="form-check form-switch mb-0 form-check-tap log-switch">
                 <input class="form-check-input" type="checkbox" id="chkShowRequests" {% if req_log_enabled %}checked{% endif %}>
-                <label class="form-check-label small" for="chkShowRequests">{{ t('logs.show_requests') }}</label>
-            </div>
+                <span class="small">{{ t('logs.show_requests') }}</span>
+            </label>
             <div class="input-group input-group-sm" style="min-width:200px;width:auto;flex:0 0 auto">
                 <span class="input-group-text">{{ t('logs.level') }}</span>
                 <select class="form-select form-select-sm" id="selLevel">

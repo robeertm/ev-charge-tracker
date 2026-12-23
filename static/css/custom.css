@@ -272,10 +272,7 @@ footer {
     /* Switch/checkbox rows are one label: the whole row is the tap target. */
     label.form-check-tap { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding-left: 0; cursor: pointer; }
     label.form-check-tap > .form-check-input { float: none; flex: none; margin: 0; }
-    /* Log switches: the whole row (switch + label) is a 44 px tap target. */
-    .log-switch { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding-left: 0; }
-    .log-switch > .form-check-input { float: none; flex: none; margin: 0; }
-    .log-switch > .form-check-label { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
+    /* Log switches reuse label.form-check-tap: the whole label is the 44 px tap target. */
     /* Loss legend line in the charge list is a tap target (jumps to the legend). */
     [data-loss-hint] { display: flex; align-items: center; min-height: 44px; }
     /* Maintenance: compact cells so km and cost stay inside the card; cells share one line. */
