@@ -209,7 +209,10 @@ def test_charge_place_prices_minutes_from_the_stop(app, tp, monkeypatch):
     stop = SimpleNamespace(id=7, label='other', lat=51.0, lon=14.0,
                            favorite_name=None, address='Teststrasse 1, Testort')
     monkeypatch.setattr(charge_kind, 'charging_stop', lambda *a, **k: stop)
-    monkeypatch.setattr(charge_kind, 'suggest_operator', lambda *a, **k: (OWN, 0.50))
+    from services import operator_detect
+    monkeypatch.setattr(operator_detect, 'detect', lambda *a, **k: {
+        'operator': OWN, 'source': 'own_charges', 'distance_m': 0.0,
+        'confidence': 'sure', 'power_kw': None, 'price': 0.50})
     start, end = datetime(2026, 12, 19, 10, 0), datetime(2026, 12, 19, 10, 30)
     place = charge_kind.charge_place(_vid(), start, end, 'DC')
     assert place['eur'] == 0.40 and place['price_src'] == 'tariff'

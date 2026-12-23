@@ -375,6 +375,7 @@
   "chg.why_price_unknown": "Prezzo sconosciuto: nessuna tariffa nota per questo luogo",
   "chg.why_duration_unknown": "Prezzo in sospeso: la tariffa è al minuto, ma manca il minuto di inizio o di fine della ricarica",
   "chg.why_kwh_unknown": "Prezzo in sospeso: la tariffa ha parti fisse, ma l'energia caricata non è ancora nota",
+  "chg.why_operator_guess": "Gestore stimato: da ricariche precedenti nelle vicinanze, non univoco",
   "hist.loss_unknown_dc": "Perdita sconosciuta: senza la lettura del contatore della colonnina una ricarica rapida non ha misura",
   "hist.per_page": "Voci per pagina",
   "hist.per_page_all": "Tutte",

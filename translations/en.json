@@ -375,6 +375,7 @@
   "chg.why_price_unknown": "Price unknown: no tariff is known for this place",
   "chg.why_duration_unknown": "Price open: the tariff charges per minute, but the start or end minute of the charge is missing",
   "chg.why_kwh_unknown": "Price open: the tariff has fixed parts, but the energy charged is not known yet",
+  "chg.why_operator_guess": "Operator guessed: from earlier charges nearby, not unambiguous",
   "hist.loss_unknown_dc": "Loss unknown: without the charging point's meter reading a fast charge has no measurement",
   "hist.per_page": "Entries per page",
   "hist.per_page_all": "All",

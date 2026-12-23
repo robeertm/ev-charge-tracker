@@ -375,6 +375,7 @@
   "chg.why_price_unknown": "Preis unbekannt: für diesen Ort ist kein Tarif bekannt",
   "chg.why_duration_unknown": "Preis offen: der Tarif rechnet je Minute, aber Start- oder Endminute der Ladung fehlt",
   "chg.why_kwh_unknown": "Preis offen: der Tarif hat feste Anteile, aber die geladene Energie ist noch unbekannt",
+  "chg.why_operator_guess": "Betreiber geschätzt: aus früheren Ladungen in der Nähe, nicht eindeutig",
   "hist.loss_unknown_dc": "Verlust unbekannt: beim Schnellladen gibt es ohne Zählerwert der Ladesäule keine Messung",
   "hist.per_page": "Einträge pro Seite",
   "hist.per_page_all": "Alle",

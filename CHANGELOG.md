@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Added
+- Operator detection as a chain of sources (`services/operator_detect.py`, `detect(lat, lon, country, kind)` → operator, source, distance, confidence, power). Stage 1: a wallbox measurement or a stop labelled home → private home charger, a stop labelled work → work (AC only, always sure); earlier confirmed charges within 50 m → sure when they all name the same operator, otherwise a guess (AC places keep the 150 m memory, as a guess beyond 50 m). Guessed operators carry the review reason `operator_guess` (all six languages). `charge_place` uses the chain and the tariff calculator.
+
 ## v3.0.292 (2026-12-23)
 
 ### Changed

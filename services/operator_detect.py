@@ -1,0 +1,121 @@
+# -*- coding: utf-8 -*-
+"""Which operator runs the charging point? A chain of sources, one interface.
+
+``detect(lat, lon, country, kind, ...)`` returns ``{'operator', 'source',
+'distance_m', 'confidence', 'power_kw'}`` (``operator`` None = nobody knows).
+``confidence`` is ``'sure'`` or ``'guess'``.
+
+Stage 1 (this file): our own knowledge.
+
+1. A wallbox measurement overlapping the charge, or a stop labelled "home"
+   → the private home charger (sure). A stop labelled "work" → work (sure).
+   Both only for AC: a DC charge is never at home or at work.
+2. Earlier confirmed charges within ``OWN_CHARGES_M`` of the spot: sure when
+   all of them name the same operator, else a guess (the most recent one's
+   operator wins).
+
+Later stages (open charging-point data, …) append to ``SOURCES``; the first
+source with an answer wins. No coordinates are written to the log.
+"""
+from __future__ import annotations
+
+import logging
+from typing import Optional
+
+logger = logging.getLogger(__name__)
+
+SURE, GUESS = 'sure', 'guess'
+# Earlier charges this close count as "the same charging point". (150 m stay
+# the radius of the AC place memory in charge_kind; here stage 1 is stricter.)
+OWN_CHARGES_M = 50.0
+AC_PLACE_MEMORY_M = 150.0
+
+
+def _result(operator=None, source=None, distance_m=None, confidence=None, power_kw=None):
+    return {'operator': operator, 'source': source, 'distance_m': distance_m,
+            'confidence': confidence, 'power_kw': power_kw, 'price': None}
+
+
+def _valid(lat, lon) -> bool:
+    try:
+        return (lat is not None and lon is not None
+                and -90 <= float(lat) <= 90 and -180 <= float(lon) <= 180
+                and not (float(lat) == 0 and float(lon) == 0))
+    except (TypeError, ValueError):
+        return False
+
+
+def _wallbox_overlaps(start, end) -> bool:
+    if start is None or end is None:
+        return False
+    try:
+        from models.database import WallboxCharge
+        s = int(start.timestamp())
+        e = int(end.timestamp())
+        return WallboxCharge.query.filter(WallboxCharge.start_ts <= e,
+                                          WallboxCharge.end_ts >= s).first() is not None
+    except Exception:
+        logger.debug('wallbox lookup failed', exc_info=True)
+        return False
+
+
+def from_home_work(lat, lon, country, kind, *, label=None, start=None, end=None, **_):
+    if kind == 'DC':
+        return None
+    from services.i18n import t
+    if label == 'home' or _wallbox_overlaps(start, end):
+        return _result(t('set.op_home_private'), 'home', 0.0, SURE)
+    if label == 'work':
+        return _result(t('set.op_work'), 'work', 0.0, SURE)
+    return None
+
+
+def from_own_charges(lat, lon, country, kind, *, exclude_id=None, **_):
+    """Earlier CONFIRMED charges at the same spot (the old suggest_operator)."""
+    if not _valid(lat, lon):
+        return None
+    from models.database import Charge
+    from services.trips_service import _haversine_m
+    d = 0.002   # ~220 m in latitude, generous box before the exact distance
+    q = Charge.query.filter(
+        Charge.needs_review.isnot(True),
+        Charge.operator.isnot(None),
+        Charge.location_lat.between(float(lat) - d, float(lat) + d),
+        Charge.location_lon.between(float(lon) - 2 * d, float(lon) + 2 * d),
+    )
+    if exclude_id is not None:
+        q = q.filter(Charge.id != exclude_id)
+    near = []
+    for c in q.order_by(Charge.date.desc()).limit(50).all():
+        dist = _haversine_m(float(lat), float(lon), c.location_lat, c.location_lon)
+        if dist <= AC_PLACE_MEMORY_M:
+            near.append((dist, c))
+    if not near:
+        return None
+    close = [(dist, c) for dist, c in near if dist <= OWN_CHARGES_M]
+    pool = close or ([] if kind == 'DC' else near)
+    if not pool:
+        return None
+    same = [(dist, c) for dist, c in pool if kind and c.charge_type == kind]
+    dist, c = (same or pool)[0]
+    ops = {x.operator for _, x in pool}
+    conf = SURE if close and len(ops) == 1 else GUESS
+    res = _result(c.operator, 'own_charges', round(dist, 1), conf)
+    res['price'] = c.eur_per_kwh
+    return res
+
+
+SOURCES = (from_home_work, from_own_charges)
+
+
+def detect(lat, lon, country=None, kind=None, **ctx) -> dict:
+    """First source with an answer wins; no answer → operator None."""
+    for src in SOURCES:
+        try:
+            res = src(lat, lon, country, kind, **ctx)
+        except Exception:
+            logger.warning('operator source %s failed', src.__name__, exc_info=True)
+            continue
+        if res and res.get('operator'):
+            return res
+    return _result()

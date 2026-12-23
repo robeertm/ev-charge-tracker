@@ -375,6 +375,7 @@
   "chg.why_price_unknown": "Precio desconocido: no hay tarifa conocida para este lugar",
   "chg.why_duration_unknown": "Precio pendiente: la tarifa cobra por minuto, pero falta el minuto de inicio o de fin de la carga",
   "chg.why_kwh_unknown": "Precio pendiente: la tarifa tiene partes fijas, pero la energía cargada aún no se conoce",
+  "chg.why_operator_guess": "Operador estimado: según cargas anteriores cercanas, no es inequívoco",
   "hist.loss_unknown_dc": "Pérdida desconocida: sin la lectura del contador del punto de carga, una carga rápida no tiene medición",
   "hist.per_page": "Entradas por página",
   "hist.per_page_all": "Todas",

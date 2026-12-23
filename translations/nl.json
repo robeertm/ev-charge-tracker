@@ -375,6 +375,7 @@
   "chg.why_price_unknown": "Prijs onbekend: voor deze plek is geen tarief bekend",
   "chg.why_duration_unknown": "Prijs open: het tarief rekent per minuut, maar de start- of eindminuut van de laadbeurt ontbreekt",
   "chg.why_kwh_unknown": "Prijs open: het tarief heeft vaste delen, maar de geladen energie is nog niet bekend",
+  "chg.why_operator_guess": "Exploitant geschat: uit eerdere laadbeurten in de buurt, niet eenduidig",
   "hist.loss_unknown_dc": "Verlies onbekend: zonder meterstand van de laadpaal heeft snelladen geen meting",
   "hist.per_page": "Items per pagina",
   "hist.per_page_all": "Alle",
