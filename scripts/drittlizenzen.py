@@ -105,6 +105,30 @@ licence file.
   install that imports its own xpengtoolkit set reads it at run time on the
   owner's instance.
 
+## Charging-station data
+
+The operator suggestions (`services/station_data/`) use open data that each
+install downloads for itself and keeps locally. None of it is part of the
+repository or the container image. Only a coarse 0.25° tile (about 25 km) is
+ever named in a request, never a charge's position.
+
+- **OpenStreetMap** — © OpenStreetMap contributors, available under the Open
+  Database License 1.0 (<https://www.openstreetmap.org/copyright>,
+  <https://opendatacommons.org/licenses/odbl/1-0/>). Charging stations
+  (`amenity=charging_station`) per tile through the Overpass API.
+- **Ladesäulenregister** of the Bundesnetzagentur (Germany) — Creative Commons
+  Attribution 4.0 (<https://creativecommons.org/licenses/by/4.0/>), source:
+  Bundesnetzagentur (<https://www.bundesnetzagentur.de/ladesaeulenkarte>).
+  Downloaded at most once a month, only after a charge lies in Germany.
+- **Base nationale des IRVE** on data.gouv.fr (France) — Licence Ouverte 2.0
+  (<https://www.etalab.gouv.fr/licence-ouverte-open-licence/>), source:
+  data.gouv.fr. Downloaded at most once a month, only after a charge lies in
+  France.
+- **Open Charge Map** (optional, only with the owner's own API key) — Creative
+  Commons Attribution-ShareAlike 4.0
+  (<https://creativecommons.org/licenses/by-sa/4.0/>), © Open Charge Map
+  contributors (<https://openchargemap.org>).
+
 ## Container image
 
 The container image (see `Dockerfile`) is based on the official `python` image:

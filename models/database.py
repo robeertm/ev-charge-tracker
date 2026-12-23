@@ -1099,6 +1099,29 @@ class OcmCache(db.Model):
     fetched_at = db.Column(db.DateTime, default=datetime.now)
 
 
+class StationCache(db.Model):
+    """Charging stations of one coarse tile, from one open data source.
+
+    ``tile_key`` is a 0.25° grid cell ("48.25:11.50", the south-west
+    corner) — the only place information that ever leaves the install
+    (services/station_data). ``stations_json`` is the compact station list
+    of that cell: ``[{"lat", "lon", "operator", "name", "power_kw",
+    "kind", "capacity"}]``. ``status`` is ``ok`` / ``empty`` / ``error``
+    (an error row only throttles the next attempt)."""
+    __tablename__ = 'station_cache'
+    __table_args__ = (
+        db.UniqueConstraint('source', 'tile_key', name='uq_station_cache_tile'),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    source = db.Column(db.String(32), nullable=False)
+    tile_key = db.Column(db.String(16), nullable=False, index=True)
+    fetched_at = db.Column(db.DateTime, nullable=False, default=datetime.now)
+    status = db.Column(db.String(8), nullable=False, default='ok')
+    count = db.Column(db.Integer, default=0)
+    stations_json = db.Column(db.Text)
+
+
 class WeatherCache(db.Model):
     """Daily mean temperature cache from Open-Meteo, keyed by date+coords."""
     __tablename__ = 'weather_cache'

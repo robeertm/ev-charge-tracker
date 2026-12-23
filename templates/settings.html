@@ -1941,6 +1941,20 @@
                     </div>
                 </form>
                 <hr>
+                <form method="POST" id="stationDataForm">
+                    <input type="hidden" name="action" value="save_station_data">
+                    <input type="hidden" name="return_section" value="sec-entsoe">
+                    <input type="hidden" name="station_data" value="0">
+                    <label class="form-check form-switch mb-0 form-check-tap" for="stationData">
+                        <input class="form-check-input" type="checkbox" role="switch" id="stationData"
+                               name="station_data" value="1" {% if station_data_on %}checked{% endif %}
+                               onchange="this.form.submit()">
+                        <span class="form-check-label">{{ t('set.station_data_load') }}</span>
+                    </label>
+                    <div class="form-text">{{ t('set.station_data_hint') }}</div>
+                </form>
+                {% if station_data_on %}{% include '_station_sources.html' %}{% endif %}
+                <hr>
                 <form method="POST">
                     <div class="mb-3">
                         <label for="ocm_key" class="form-label">{{ t('set.ocm_key') }}</label>

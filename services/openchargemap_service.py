@@ -9,47 +9,27 @@ the moment of charging and reverse-geocode it via Nominatim — OCM lets us
 take that same coordinate and derive *which CPO* the charge happened at,
 so the operator field (and thus the price auto-fill) can be pre-filled.
 
-Design mirrors ``geocode_service.py`` deliberately:
-  * process-wide rate limiter (OCM asks apps to be gentle),
-  * permanent DB cache keyed by rounded lat/lon (``OcmCache``),
-  * every failure path degrades to ``None`` — the charge form must never
-    break because a third-party API is down or unkeyed.
-
-OCM now gates its API behind a (free) API key. Without a key the service
-returns ``None`` and the UI simply doesn't offer a suggestion; the key is
-configured in Settings and stored in ``AppConfig['ocm_api_key']``.
+The lookup goes through ``services.station_data`` (national
+registers, OpenStreetMap, and Open Charge Map only when a key is set), always
+for a whole coarse tile — the exact position never leaves the install. The
+old per-position cache (``OcmCache``) is no longer read or written. This
+module keeps the pure helpers that read an OCM POI (used by
+``services/station_data/ocm.py``) and ``nearest_operator`` for the charge
+form. Open Charge Map data is CC BY-SA 4.0; its key is optional and stored in
+``AppConfig['ocm_api_key']``.
 """
 from __future__ import annotations
 
 import json
 import logging
 import math
-import time
-import urllib.parse
-import urllib.request
 from typing import Optional
-
-from models.database import db, OcmCache, AppConfig
 
 logger = logging.getLogger(__name__)
 
-OCM_BASE = 'https://api.openchargemap.io/v3/poi/'
-USER_AGENT = 'EV-Charge-Tracker (self-hosted; https://github.com/robeertm/ev-charge-tracker)'
-
-_LAST_REQUEST_TS = 0.0
-_MIN_INTERVAL_S = 1.0          # be a good citizen against the shared OCM API
-_SEARCH_RADIUS_KM = 1.0        # widen the net; the caller decides how close is "at the station"
-# Default: only *suggest* an operator when the picked station is this close
-# to the query point. A public charger's registered coord and the car's
-# reported GPS rarely agree to the metre, but 150 m keeps us from grabbing
-# the CPO across the street.
+# Only *suggest* an operator when the picked station is this close. The
+# station search itself stops at 50 m (services/station_data/base.MATCH_M).
 DEFAULT_MAX_DISTANCE_M = 150
-
-
-def _key(value: float) -> str:
-    """Round to 4 decimals (~11 m) so nearby coords share a cache row —
-    identical scheme to geocode_service so the two caches age alike."""
-    return f'{value:.4f}'
 
 
 def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -148,82 +128,30 @@ def pick_nearest(pois: list, lat: float, lon: float) -> Optional[dict]:
     }
 
 
-def _fetch_ocm(lat: float, lon: float, api_key: str) -> Optional[list]:
-    """One rate-limited call to the OCM POI API. Returns the parsed POI
-    list or ``None`` on any failure (network, non-JSON, 4xx/5xx)."""
-    global _LAST_REQUEST_TS
-    now = time.time()
-    delay = _MIN_INTERVAL_S - (now - _LAST_REQUEST_TS)
-    if delay > 0:
-        time.sleep(delay)
-    _LAST_REQUEST_TS = time.time()
-
-    params = {
-        'output': 'json',
-        'latitude': f'{lat:.5f}',
-        'longitude': f'{lon:.5f}',
-        'distance': _SEARCH_RADIUS_KM,
-        'distanceunit': 'KM',
-        'maxresults': 8,
-        'compact': 'true',      # trims payload; OperatorInfo stays expanded
-        'verbose': 'false',
-        'key': api_key,
-    }
-    url = OCM_BASE + '?' + urllib.parse.urlencode(params)
-    try:
-        req = urllib.request.Request(url, headers={
-            'User-Agent': USER_AGENT,
-            'X-API-Key': api_key,       # OCM accepts the key as header too
-        })
-        with urllib.request.urlopen(req, timeout=8.0) as resp:
-            data = json.loads(resp.read().decode())
-        return data if isinstance(data, list) else None
-    except Exception as e:
-        logger.warning(f"OCM lookup failed for {lat},{lon}: {e}")
-        return None
-
-
 def nearest_operator(lat: float, lon: float,
                      max_distance_m: int = DEFAULT_MAX_DISTANCE_M) -> Optional[dict]:
-    """Return ``{'operator', 'title', 'distance_m', 'power_kw'}`` for the
-    charging station nearest to (lat, lon), or ``None``.
+    """Return ``{'operator', 'title', 'distance_m', 'power_kw', 'source',
+    'confidence', 'station_kind'}`` for the charging station nearest to
+    (lat, lon), or ``None``.
 
-    ``None`` is returned when: no OCM API key is configured, the API is
-    unreachable, no station is found, or the nearest station is farther
-    than ``max_distance_m`` (so a suggestion is only made when we're
-    reasonably sure the car is actually *at* that charger).
-
-    Results are cached permanently in ``OcmCache`` keyed by rounded coord.
-    A cached miss (no station nearby) is stored too, so we don't re-hit
-    OCM every time the user logs a home charge.
+    This no longer asks Open Charge Map for the exact position.
+    It goes through ``services.station_data``: national registers,
+    OpenStreetMap and — only with a key — Open Charge Map, each asked for a
+    whole coarse tile (0.25°) and kept locally. A person waits for this answer
+    (the GPS button of the charge form), so a missing tile is fetched right
+    away. Stations farther than ``min(max_distance_m, 50 m)`` are no match.
     """
-    lat_k, lon_k = _key(lat), _key(lon)
-    cached = OcmCache.query.filter_by(lat_key=lat_k, lon_key=lon_k).first()
-    if cached is not None:
-        return _apply_distance_gate(cached, max_distance_m)
-
-    api_key = (AppConfig.get('ocm_api_key', '') or '').strip()
-    if not api_key:
-        return None  # not configured — no cache row, so it works once keyed
-
-    pois = _fetch_ocm(lat, lon, api_key)
-    if pois is None:
-        return None  # transient failure — don't poison the cache
-
-    picked = pick_nearest(pois, lat, lon)
-    entry = OcmCache(
-        lat_key=lat_k, lon_key=lon_k,
-        operator=(picked or {}).get('operator'),
-        title=(picked or {}).get('title'),
-        distance_m=(picked or {}).get('distance_m'),
-        raw_json=json.dumps((picked or {}).get('poi')) if picked else None,
-    )
-    db.session.add(entry)
-    db.session.commit()
-    return _apply_distance_gate(entry, max_distance_m)
+    from services import station_data
+    hit = station_data.lookup(lat, lon, None, fetch='sync')
+    if not hit or hit['distance_m'] > max_distance_m:
+        return None
+    return {'operator': hit['operator'], 'title': hit.get('name'),
+            'distance_m': int(round(hit['distance_m'])), 'power_kw': hit.get('power_kw'),
+            'source': hit['source'], 'confidence': hit['confidence'],
+            'station_kind': hit.get('station_kind')}
 
 
-def _apply_distance_gate(row: 'OcmCache', max_distance_m: int) -> Optional[dict]:
+def _apply_distance_gate(row, max_distance_m: int) -> Optional[dict]:
     """Turn a cache row into the public result dict, honouring the
     caller's distance gate. A station outside the gate still counts as a
     resolved lookup (we don't refetch) but yields ``None``."""
