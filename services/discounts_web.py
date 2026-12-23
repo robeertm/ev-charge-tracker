@@ -35,14 +35,14 @@ def register(app, *, active_vehicle_id, t):
     from services import discounts as D
 
     def _back():
-        return redirect(url_for('discounts_page'))
+        return redirect(url_for('pricing_page', tab='discounts'))
 
     def _fail(e):
         flash(t('disc.err.' + e.code, **{k: v for k, v in e.params.items()}),
               'danger')
 
-    @app.route('/discounts')
-    def discounts_page():
+    def page_context():
+        """What the tab "Discounts" of the page /pricing shows."""
         vid = active_vehicle_id()
         rows = D.overview()
         for r in rows:
@@ -51,10 +51,14 @@ def register(app, *, active_vehicle_id, t):
                             Charge.query.filter(Charge.operator.isnot(None)).all()
                             if (c.operator or '').strip()}
                            | {r['d'].operator for r in rows})
-        return render_template(
-            'discounts.html', rows=rows, today=date.today(),
-            savings=D.savings(vid if isinstance(vid, int) else None),
-            operators=operators, warn_days=D.EXPIRY_WARN_DAYS)
+        return dict(rows=rows, today=date.today(),
+                    savings=D.savings(vid if isinstance(vid, int) else None),
+                    operators=operators, warn_days=D.EXPIRY_WARN_DAYS)
+
+    @app.route('/discounts')
+    def discounts_page():
+        # The page moved into "Charging & prices" (tab Discounts).
+        return redirect(url_for('pricing_page', tab='discounts'))
 
     @app.route('/discounts/new', methods=['POST'])
     def discounts_new():
@@ -205,3 +209,5 @@ def register(app, *, active_vehicle_id, t):
             db.session.rollback()
             _fail(e)
         return _back()
+
+    return page_context

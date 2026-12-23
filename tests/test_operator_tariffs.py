@@ -192,11 +192,12 @@ def test_settings_page_flow(client, tar, lang):
     _charge(D('2026-12-13'))
     r = _post(client, action='tar_add', operator=OP, eur_kwh='0,39', ab='2026-12-12', bis='', note='')
     html = r.get_data(as_text=True)
-    assert 'id="sec-tariffs"' in html
-    card = html.split('id="sec-tariffs"')[1].split('id="sec-fees"')[0]
-    assert '12.12.2026' in card
-    assert not re.search(r'>\s*tar\.[a-z_]+\s*<', card)
-    assert 'tar.' not in re.sub(r'<[^>]+>', ' ', card)
+    # Settings only link to the page now; the periods live in Laden & Preise
+    assert 'id="sec-tariffs"' in html and '/pricing?tab=tariffs' in html
+    page = client.get('/pricing?tab=tariffs').get_data(as_text=True)
+    assert '12.12.2026' in page
+    assert not re.search(r'>\s*(tar|pr)\.[a-z_]+\s*<', page)
+    assert 'tar.' not in re.sub(r'<[^>]+>', ' ', page)
     from models.database import Charge
     c = Charge.query.filter_by(operator=OP).first()
     assert c.eur_per_kwh == 0.39 and c.price_source == 'tariff'

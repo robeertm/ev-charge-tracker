@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The tariff card in Settings and the tag in the history, in a real browser (v3.0.245).
+"""The tariff cards on Laden & Preise and the tag in the history, in a real browser (v3.0.245).
 
 A real instance with the demo dataset, opened in WebKit (iPhone profile at
 390 px, and wide at 1440). Checks: no sideways scrolling, nothing tappable
@@ -162,15 +162,15 @@ def test_tariff_card_and_tag_in_webkit(live, width, theme):
         page.goto(base + '/', wait_until='load')
         if theme == 'dark':
             page.evaluate("() => { localStorage.setItem('ev_theme', 'dark'); document.documentElement.setAttribute('data-bs-theme', 'dark'); }")
-        page.goto(base + '/settings#sec-tariffs', wait_until='load', timeout=60000)
+        page.goto(base + '/pricing?tab=tariffs', wait_until='load', timeout=60000)
         page.evaluate("document.fonts.ready.then(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))))")
         page.evaluate(CLOSE_WIZARD)
         # the closed edit/end forms count too: open them, so the audit sees their inputs
-        page.evaluate("document.querySelectorAll('#sec-tariffs details').forEach(d => d.open = true)")
-        r = page.evaluate(AUDIT, '#sec-tariffs')
+        page.evaluate("document.querySelectorAll('.pr-grid details').forEach(d => d.open = true)")
+        r = page.evaluate(AUDIT, '.pr-grid')
         if not r['styled']:
             pytest.skip('Bootstrap stylesheet (CDN) not reachable')
-        card = page.locator('#sec-tariffs')
+        card = page.locator('.pr-grid')
         assert card.is_visible()
         text = card.inner_text()
         assert 'tar.' not in text
@@ -179,7 +179,7 @@ def test_tariff_card_and_tag_in_webkit(live, width, theme):
         if SHOTS:
             os.makedirs(SHOTS, exist_ok=True)
             card.screenshot(path=os.path.join(SHOTS, f'einstellungen-tarife-{width}-{theme}-karte.png'))
-        _shot(page, f'einstellungen-{width}-{theme}', '#sec-tariffs', full=width != 390)
+        _shot(page, f'einstellungen-{width}-{theme}', '.pr-grid', full=width != 390)
         assert r['overflow'] <= 1, r
         assert not r['cut'], r
         if width == 390:

@@ -1071,7 +1071,7 @@
                 {% if stats.total_thg_eur > 0 %}
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.net') }}: {{ money(stats.net_cost, 0) }} ({{ t('dash.thg') }} −{{ money(stats.total_thg_eur, 0) }})</div>
                 {% elif stats.total_discount > 0 %}
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0"><a href="/discounts" class="text-decoration-none text-success"><i class="bi bi-ticket-perforated"></i> {{ t('disc.dash_saved') }}: −{{ money(stats.total_discount, 0) }}</a></div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0"><a href="/pricing?tab=discounts" class="text-decoration-none text-success"><i class="bi bi-ticket-perforated"></i> {{ t('disc.dash_saved') }}: −{{ money(stats.total_discount, 0) }}</a></div>
                 {% elif not (stats.total_fees > 0) %}
                 {# v3.0.222: a sub-line like its neighbours — the same monthly mean as the cost chart's Ø line #}
                 {% set mc = (chart_data.monthly_cost if chart_data else none) or [] %}
@@ -1082,7 +1082,7 @@
                 {% endif %}
                 {# the base fee shows whenever there is one, also next to THG and discount; small amounts with cents #}
                 {% if stats.total_fees > 0 %}
-                <div class="kpi-label mt-1" id="dashFeeLine" style="text-transform:none; letter-spacing:0"><a href="/settings#sec-fees" class="text-decoration-none d-flex align-items-center justify-content-center" style="min-height:44px; text-wrap:balance"><span><i class="bi bi-calendar2-check"></i> {{ t('fee.dash_incl', amount=money(stats.total_fees, 2 if stats.total_fees < 10 else 0)) }}</span></a></div>
+                <div class="kpi-label mt-1" id="dashFeeLine" style="text-transform:none; letter-spacing:0"><a href="/pricing?tab=month" class="text-decoration-none d-flex align-items-center justify-content-center" style="min-height:44px; text-wrap:balance"><span><i class="bi bi-calendar2-check"></i> {{ t('fee.dash_incl', amount=money(stats.total_fees, 2 if stats.total_fees < 10 else 0)) }}</span></a></div>
                 {% endif %}
             </div>
         </div>
@@ -1316,7 +1316,7 @@
 <div class="alert alert-warning py-2 small mb-3" id="dashDiscountExpiring">
     <i class="bi bi-hourglass-split"></i> <strong>{{ t('disc.expiring_title') }}:</strong>
     {% for r in discount_expiring %}{{ r.d.operator }}{% if r.d.label %} · {{ r.d.label }}{% endif %} ({% if r.days_left == 0 %}{{ t('disc.expires_today') }}{% else %}{{ t('disc.expires_in', n=r.days_left) }}{% endif %}){% if not loop.last %}; {% endif %}{% endfor %}
-    — <a href="/discounts" class="alert-link">{{ t('disc.title') }}</a>
+    — <a href="/pricing?tab=discounts" class="alert-link">{{ t('disc.title') }}</a>
 </div>
 {% endif %}
 

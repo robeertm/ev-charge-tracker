@@ -440,6 +440,8 @@ def test_pages_render_and_options_api(app):
     _new('points', value=100, points_eur=0.01, operator='Beta')
     cl = app.test_client()
     r = cl.get('/discounts')
+    assert r.status_code == 302 and '/pricing?tab=discounts' in r.headers['Location']
+    r = cl.get('/pricing?tab=discounts')
     assert r.status_code == 200
     html = r.get_data(as_text=True)
     assert 'Welcome' in html and 'discSavings' in html
@@ -514,7 +516,7 @@ def test_templates_only_use_existing_keys():
     with open(os.path.join(ROOT, 'translations', 'en.json'), encoding='utf-8') as fh:
         en = json.load(fh)
     used = set()
-    for name in ('discounts.html', '_discount_block.html'):
+    for name in ('_discounts_body.html', '_discount_block.html'):
         src = open(os.path.join(ROOT, 'templates', name), encoding='utf-8').read()
         used |= set(re.findall(r"t\('(disc\.[a-z_.]*[a-z])'", src))
         # keys built from a kind or status

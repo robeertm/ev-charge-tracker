@@ -43,7 +43,7 @@ PAGES = {
     'report.html': '/report',
     'energy_days.html': '/report/energy',
     'maintenance.html': '/maintenance',
-    'discounts.html': '/discounts',
+    'pricing.html': '/pricing',
     'obd.html': '/obd',
     'logs.html': '/logs',
     'settings.html': '/settings',
