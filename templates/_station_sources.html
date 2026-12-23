@@ -1,0 +1,18 @@
+{# Licence notices of the charging-station data in use (services/station_data).
+   Included in Settings and in the "Places & operators" view. #}
+{% set _srcs = station_sources() %}
+{% if _srcs %}
+<div class="station-sources small text-muted mt-2" data-station-sources>
+    <div class="fw-semibold">{{ t('st.sources_title') }}</div>
+    <p class="mb-1">{{ t('st.sources_hint') }}</p>
+    <ul class="list-unstyled mb-0">
+        {% for s in _srcs %}
+        <li class="station-source">
+            <a href="{{ s.url }}" target="_blank" rel="noopener">{{ s.name }}</a>
+            · {{ s.attribution }} ·
+            <a href="{{ s.licence_url }}" target="_blank" rel="noopener">{{ s.licence }}</a>
+        </li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}

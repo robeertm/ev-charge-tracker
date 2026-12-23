@@ -4286,6 +4286,10 @@ def register_routes(app):
     # v3.0.245: a home charge whose wallbox reading is on its way.
     from services.charge_kind import waits_for_wallbox as _waits_wb
     app.jinja_env.globals['charge_waits_for_wallbox'] = _waits_wb
+    # Charging-station data: the sources in use, for their licence notices
+    # (Settings, and the "Places & operators" view).
+    from services.station_data import attribution as _station_sources
+    app.jinja_env.globals['station_sources'] = _station_sources
 
     @app.context_processor
     def inject_globals():
@@ -5980,6 +5984,11 @@ def register_routes(app):
                 AppConfig.set('ocm_api_key', key)
                 flash(t('flash.ocm_saved'), 'success')
 
+            elif action == 'save_station_data':
+                on = '1' in request.form.getlist('station_data')
+                AppConfig.set('station_data_enabled', 'true' if on else 'false')
+                flash(t('flash.station_data_saved'), 'success')
+
             elif action == 'save_units':
                 # v3.0.155: what the pages show — never what is stored
                 unit = request.form.get('distance_unit', 'auto')
@@ -6595,6 +6604,7 @@ def register_routes(app):
                                region_cfg=_region_cfg(),
                                entsoe_key=AppConfig.get('entsoe_api_key', ''),
                                ocm_key=AppConfig.get('ocm_api_key', ''),
+                               station_data_on=AppConfig.get('station_data_enabled', 'true') != 'false',
                                novnc_url=os.environ.get('NOVNC_URL', ''),
                                no_car_configured=_no_car_configured,
                                wiz_connect=_wiz_connect,
@@ -9327,24 +9337,30 @@ def register_routes(app):
 
     @app.route('/api/locations/operator')
     def api_locations_operator():
-        """Suggest the charging operator (CPO) at a coordinate via Open
-        Charge Map. Read-only; returns ``{operator: null}`` when no key is
-        configured, OCM is unreachable, or no station is close enough, so
-        the charge form can call it unconditionally and degrade silently."""
+        """Suggest the charging operator (CPO) at a coordinate for the charge
+        form: own earlier charges first, then open charging-station data
+        (registers, OpenStreetMap, Open Charge Map with a key) — asked per
+        coarse 0.25° tile, never for this position. Read-only for the charge;
+        returns ``{operator: null}`` when nothing is close enough, so the form
+        can call it unconditionally and degrade silently."""
         try:
             lat = float(request.args.get('lat'))
             lon = float(request.args.get('lon'))
         except (TypeError, ValueError):
             return jsonify({'error': 'invalid_coords'}), 400
-        from services.openchargemap_service import nearest_operator
+        kind = request.args.get('kind') if request.args.get('kind') in ('AC', 'DC') else None
+        from services import operator_detect
         try:
-            hit = nearest_operator(lat, lon)
+            hit = operator_detect.detect(lat, lon, None, kind, fetch='sync')
         except Exception as e:
-            logger.warning(f"OCM operator lookup failed: {e}")
+            logger.warning(f"operator lookup failed: {type(e).__name__}")
             hit = None
-        if not hit:
+        if not hit or not hit.get('operator'):
             return jsonify({'operator': None})
-        return jsonify(hit)
+        return jsonify({'operator': hit['operator'], 'title': hit.get('station_name'),
+                        'distance_m': hit.get('distance_m'), 'power_kw': hit.get('power_kw'),
+                        'source': hit.get('source'), 'confidence': hit.get('confidence'),
+                        'station_kind': hit.get('station_kind')})
 
     @app.route('/api/vehicles/spec_search')
     def api_vehicles_spec_search():

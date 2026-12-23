@@ -269,6 +269,8 @@ footer {
     .leaflet-touch .leaflet-bar a.leaflet-control-zoom-in,
     .leaflet-touch .leaflet-bar a.leaflet-control-zoom-out { width: 44px !important; height: 44px !important; line-height: 44px !important; }
     .cert-pdf-link { display: inline-flex; align-items: center; min-height: 44px; }
+    /* Licence notices of the charging-station data: each link a 44 px target. */
+    .station-source a { display: inline-flex; align-items: center; min-height: 44px; }
     /* Switch/checkbox rows are one label: the whole row is the tap target. */
     label.form-check-tap { display: flex; align-items: center; gap: .6rem; min-height: 44px; padding-left: 0; cursor: pointer; }
     label.form-check-tap > .form-check-input { float: none; flex: none; margin: 0; }

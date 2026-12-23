@@ -14,8 +14,13 @@ Stage 1 (this file): our own knowledge.
    all of them name the same operator, else a guess (the most recent one's
    operator wins).
 
-Later stages (open charging-point data, …) append to ``SOURCES``; the first
-source with an answer wins. No coordinates are written to the log.
+Stage 2: open charging-station data (``services/station_data``: national
+registers, OpenStreetMap, optionally Open Charge Map), kept locally; only a
+coarse 0.25° tile ever leaves the install. Nearest station with an operator
+within 50 m; its power tells AC/DC (≥ 50 kW or a DC plug = DC).
+
+The first source with a sure answer wins; a guess only stands when no later
+source is sure. No coordinates are written to the log.
 """
 from __future__ import annotations
 
@@ -105,11 +110,30 @@ def from_own_charges(lat, lon, country, kind, *, exclude_id=None, **_):
     return res
 
 
-SOURCES = (from_home_work, from_own_charges)
+def from_station_data(lat, lon, country, kind, *, fetch='async', **_):
+    """Open charging-station data (stage 2). ``fetch='sync'`` only where a
+    person waits for the answer; otherwise missing data is fetched in the
+    background and this source answers next time."""
+    if not _valid(lat, lon):
+        return None
+    from services import station_data
+    hit = station_data.lookup(lat, lon, kind, fetch=fetch)
+    if not hit:
+        return None
+    res = _result(hit['operator'], hit['source'], hit['distance_m'], hit['confidence'],
+                  hit.get('power_kw'))
+    res['station_kind'] = hit.get('station_kind')
+    res['station_name'] = hit.get('name')
+    return res
+
+
+SOURCES = (from_home_work, from_own_charges, from_station_data)
 
 
 def detect(lat, lon, country=None, kind=None, **ctx) -> dict:
-    """First source with an answer wins; no answer → operator None."""
+    """First source with a sure answer wins; a guess stands only when no later
+    source is sure. No answer → operator None."""
+    first_guess = None
     for src in SOURCES:
         try:
             res = src(lat, lon, country, kind, **ctx)
@@ -117,5 +141,7 @@ def detect(lat, lon, country=None, kind=None, **ctx) -> dict:
             logger.warning('operator source %s failed', src.__name__, exc_info=True)
             continue
         if res and res.get('operator'):
-            return res
-    return _result()
+            if res.get('confidence') != GUESS:
+                return res
+            first_guess = first_guess or res
+    return first_guess or _result()
