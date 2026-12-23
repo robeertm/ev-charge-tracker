@@ -14,7 +14,8 @@ Two layers:
     (.container, a wrapper with max-width and margin auto, a centred column),
     and the shell variables exist in custom.css.
   * browser, where Playwright is available: a demo instance, every page at
-    1440, 2000 and 390 px. The left and right edge of the content (the union
+    1440, 2000, 2400 and 390 px (from 2200 px one centred column of at most
+    2000 px). The left and right edge of the content (the union
     of everything visible in <main>, clipped to scroll containers) equal the
     dashboard's within 1 px, and no page scrolls sideways.
 """
@@ -52,7 +53,7 @@ PAGES = {
     'edit.html': '/edit/1',
     'vehicle_code.html': None,   # only for a car waiting for an e-mail code; static checks cover it
 }
-WIDTHS = (1440, 2000, 390)
+WIDTHS = (1440, 2000, 2400, 390)   # 2400: the ultra-wide centred column (>= 2200 px)
 
 EDGE_JS = r"""() => {
   const main = document.querySelector('main');
@@ -221,6 +222,10 @@ def test_every_page_has_the_dashboard_edges(demo_app):
                     problems.append(f'{width} {url}: page scrolls sideways by {m["overflow"]} px')
                 if ref is None:
                     ref = m
+                    if width >= 2200 and (m['r'] - m['l'] > 2000 + 1
+                                          or abs(m['l'] - (width - m['r'])) > 1):
+                        problems.append(f'{width} /: content {m["l"]:.0f}/{m["r"]:.0f} is not '
+                                        'one centred column of at most 2000 px')
                     continue
                 if abs(m['l'] - ref['l']) > 1 or abs(m['r'] - ref['r']) > 1:
                     problems.append(f'{width} {url}: content edges {m["l"]:.0f}/{m["r"]:.0f}, '

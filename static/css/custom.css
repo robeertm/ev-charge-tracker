@@ -808,3 +808,6 @@ tr.table-danger > :first-child  { border-left: 3px solid #dc3545; }
 .ev-pdf-fallback { padding: var(--ev-s3); color: var(--bs-secondary-color); }
 .ev-pdf-nopreview { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ev-s2); }
 .ev-pdf-nopreview .ev-pdf-export { min-height: 44px; display: inline-flex; align-items: center; gap: 6px; }
+
+/* The "≈" line under a charge on a phone opens the loss legend: a full 44-px tap target. */
+.d-md-none[data-loss-hint][role="button"] { display: flex; align-items: center; min-height: 44px; cursor: pointer; }
