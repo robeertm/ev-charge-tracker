@@ -26,3 +26,10 @@ def test_demo_maintenance_types_exist_in_the_form():
     import re
     for typ in re.findall(r'\("([a-z0-9_]+)", "[A-Z]', seed.split('WARTUNG = [')[1].split(']')[0]):
         assert 'value="%s"' % typ in form, typ
+
+
+def test_log_switches_have_44px_tap_area():
+    html = _read('templates', 'logs.html')
+    assert html.count('form-switch mb-0 log-switch') == 3
+    css = _read('static', 'css', 'custom.css')
+    assert '.log-switch { display: flex; align-items: center; gap: .6rem; min-height: 44px;' in css
