@@ -1990,41 +1990,6 @@ def _fee_date_text(v):
         return v
 
 
-def _fee_periods_view():
-    """The base fee periods for the settings page: {operator: [period + status
-    + the first day without fee]}."""
-    from services import operator_fees as _fees
-    data = _fees.load()
-    today = date.today()
-    out = {}
-    for op, rows in data.items():
-        out[op] = [dict(r, status=_fees.status(r, today),
-                        fig=_fees.period_figures(op, r, today=today),
-                        after=((date.fromisoformat(r['bis']) + timedelta(days=1)).isoformat()
-                               if r['bis'] else ''))
-                   for r in rows]
-    return out
-
-
-def _tariff_enabled():
-    from services import operator_tariffs as _tar
-    return _tar.enabled()
-
-
-def _tariff_periods_view():
-    """The price periods for the settings page: {operator: [period + status
-    + the first day after it]}."""
-    from services import operator_tariffs as _tar
-    today = date.today()
-    out = {}
-    for op, rows in _tar.load().items():
-        out[op] = [dict(r, status=_tar.status(r, today),
-                        after=((date.fromisoformat(r['bis']) + timedelta(days=1)).isoformat()
-                               if r['bis'] else ''))
-                   for r in rows]
-    return out
-
-
 def _get_last_rollback():
     """Read LAST_ROLLBACK.json if present so the settings page can
     surface a banner explaining the auto-rollback to the user. Returns
@@ -5925,6 +5890,11 @@ def register_routes(app):
         # Only whitelisted `sec-*` ids make it into the redirect to keep
         # response-splitting/open-redirect attacks off the table.
         def _settings_url_with_section():
+            # Sections that moved to "Charging & prices" send you back there.
+            _moved = {'pricing_tariffs': 'tariffs', 'pricing_places': 'places'}
+            _tab = _moved.get((request.form.get('return_to') or '').strip())
+            if _tab:
+                return url_for('pricing_page', tab=_tab)
             sec = (request.form.get('return_section') or '').strip()
             base = url_for('settings')
             if sec.startswith('sec-') and all(c.isalnum() or c in '-_' for c in sec):
@@ -6642,14 +6612,10 @@ def register_routes(app):
                                operators_builtin=get_default_operators(),
                                operators_custom=_get_custom_operators(),
                                operator_prices=_get_operator_prices(),
-                               fee_periods=_fee_periods_view(),
-                               tariff_periods=_tariff_periods_view(),
-                               tariff_auto=_tariff_enabled(),
                                fee_today=date.today().isoformat(),
                                _json_logical_field_labels=_json_logical_field_labels_for_ui(),
                                last_rollback=_get_last_rollback(),
                                wallbox=_wallbox_settings_ctx(),
-                               invoice_import=_invoice_import_ctx(),
                                app_version=Config.APP_VERSION)
 
     # ══ WALLBOX LINK ═══════════════════════════════════════════
@@ -9934,7 +9900,26 @@ def register_routes(app):
 
     # Discounts (vouchers, credit, free kWh, points), v3.0.232
     from services import discounts_web as _discounts_web
-    _discounts_web.register(app, active_vehicle_id=_active_vehicle_id, t=t)
+    _discounts_ctx = _discounts_web.register(app, active_vehicle_id=_active_vehicle_id, t=t)
+
+    # Charging & prices: tariffs, month, places, discounts, invoices (one page)
+    from services import pricing_web as _pricing_web
+
+    def _fill_open_charges():
+        from services import operator_tariffs as _tar_fill
+        return _tar_fill.fill_open_charges(
+            lambda vid: _get_battery_kwh(vehicle_id=vid),
+            lambda vid: _get_charge_efficiency(vehicle_id=vid))
+
+    def _pricing_operators_ctx():
+        return dict(operators_builtin=get_default_operators(),
+                    operators_custom=_get_custom_operators(),
+                    operator_prices=_get_operator_prices())
+
+    _pricing_web.register(
+        app, active_vehicle_id=_active_vehicle_id, t=t,
+        invoice_ctx=_invoice_import_ctx, discounts_ctx=_discounts_ctx,
+        operators_ctx=_pricing_operators_ctx, fill_fn=_fill_open_charges)
 
     # Comparison fuel car: suggestions, catalogue search and status
     from services import ice_web as _ice_web

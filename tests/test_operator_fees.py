@@ -310,11 +310,11 @@ def test_settings_page_flow(client, fees, lang):
     assert r.status_code == 200
     r = _post(client, action='fee_add', operator=OP, eur='4,99', ab='2027-07-01')
     html = r.get_data(as_text=True)
-    assert 'id="sec-fees"' in html
-    assert '01.01.2027 – 31.03.2027' in html and '01.07.2027' in html
-    card = html.split('id="sec-fees"')[1].split('id="sec-syncaudit"')[0]
+    assert 'id="sec-fees"' in html and '/pricing?tab=tariffs' in html     # Settings link to the page
+    page = client.get('/pricing?tab=tariffs').get_data(as_text=True)
+    assert '01.01.2027–31.03.2027' in page and '01.07.2027' in page
     import re
-    assert not re.search(r'>\s*fee\.[a-z_]+\s*<', card)      # no bare translation key shown
+    assert not re.search(r'>\s*(fee|pr)\.[a-z_]+\s*<', page)      # no bare translation key shown
     assert len(fees.load()[OP]) == 2
     # overlap shows an error, nothing saved
     r = _post(client, action='fee_add', operator=OP, eur='5', ab='2027-02-01')
@@ -337,10 +337,13 @@ def test_review_banner_and_confirm_in_the_page(client, fees, app):
     AppConfig.set('operator_monthly_fees', json.dumps({OP: 4.99}))
     AppConfig.query.filter_by(key=fees.KEY).delete()
     db.session.commit()
-    html = client.get('/settings').get_data(as_text=True)
+    html = client.get('/pricing?tab=tariffs').get_data(as_text=True)
     assert 'id="feeReview"' in html and 'Please check the start date' in html
     pid = fees.load()[OP][0]['id']
-    r = _post(client, action='fee_confirm', operator=OP, period_id=pid, ab='2027-01-01')
+    r = client.post('/settings', data={'action': 'fee_confirm', 'operator': OP, 'period_id': pid,
+                                       'ab': '2027-01-01', 'return_to': 'pricing_tariffs'},
+                    follow_redirects=True)
+    assert r.request.path == '/pricing'
     assert 'id="feeReview"' not in r.get_data(as_text=True)
     assert fees.load()[OP][0]['ab'] == '2027-01-01'
 
@@ -418,30 +421,21 @@ def test_dashboard_without_fee_has_no_fee_line(client, fees):
 
 
 @pytest.mark.parametrize('lang', ['de', 'en', 'fr', 'es', 'it', 'nl'])
-def test_settings_shows_what_has_been_counted(client, fees, lang):
+def test_month_tab_shows_what_has_been_counted(client, fees, lang):
     import re
     from calendar import monthrange
     from models.database import AppConfig
     AppConfig.set('app_language', lang)
     today = date.today()
-    fees.add(OP, today.isoformat(), 11.99)
-    html = client.get('/settings').get_data(as_text=True)
-    card = html.split('id="sec-fees"')[1].split('id="sec-syncaudit"')[0]
+    fees.add(OP, today.replace(day=1).isoformat(), 11.99)
+    _charge(today.replace(day=1))
+    html = client.get('/pricing?tab=month').get_data(as_text=True)
+    text = re.sub(r'<[^>]+>', ' ', html)
     dim = monthrange(today.year, today.month)[1]
-    month = card.split('fee-fig-month">')[1].split('</span>')[0]
-    since = card.split('fee-fig-since">')[1].split('</span>')[0]
-    cents = f'{round(11.99 / dim, 2):.2f}'
-    assert (cents.replace('.', ',') if lang != 'en' else cents) in month
-    assert re.search(rf'\b1\b.*\b{dim}\b', month)
-    assert (cents.replace('.', ',') if lang != 'en' else cents) in since
-    assert not re.search(r'fee\.fig_', card)
-    # the monthly amount goes through the app's money formatter like every other figure
-    nb = '\u00a0'
-    expect = {'de': '11,99' + nb + '\u20ac/Monat', 'en': '\u20ac11.99/month', 'fr': '11,99' + nb + '\u20ac/mois',
-              'es': '11,99' + nb + '\u20ac/mes', 'it': '11,99' + nb + '\u20ac/mese',
-              'nl': '\u20ac' + nb + '11,99/maand'}[lang]
-    assert expect in card
-    assert '11.99 ' not in card or lang == 'en'
+    counted = round(11.99 * today.day / dim, 2)
+    cents = f'{counted:.2f}'
+    assert (cents.replace('.', ',') if lang != 'en' else cents) in text
+    assert not re.search(r'\b(fee|pr)\.[a-z_]+\b', text)
 
 
 def test_report_extras_tile_contains_the_base_fee(client, fees):

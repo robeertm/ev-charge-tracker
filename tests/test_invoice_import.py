@@ -520,9 +520,11 @@ def test_settings_card(client, token, lang):
     _charge(date(2026, 10, 12), 15, 20, 15, 50, 20.0)
     _charge(date(2026, 10, 12), 15, 30, 16, 10, 21.0)
     _send(client, token, _doc([_item('2026-10-12T15:25:00', '2026-10-12T16:00:00', 20.5, 10.0)]))
-    html = client.get('/settings').get_data(as_text=True)
-    assert 'id="sec-invoices"' in html and 'href="#sec-invoices"' in html
-    card = html.split('id="sec-invoices"')[1].split('HTTPS / Sicherheit')[0]
+    sett = client.get('/settings').get_data(as_text=True)          # Settings link to the page
+    assert 'id="sec-invoices"' in sett and 'href="#sec-invoices"' in sett and '/pricing?tab=invoices' in sett
+    html = client.get('/pricing?tab=invoices').get_data(as_text=True)
+    assert 'id="sec-invoices"' in html
+    card = html.split('id="sec-invoices"')[1]
     assert 'https://github.com/robeertm/Postwache' in card
     assert '/api/import/charging-invoice' in card
     assert 'data-act="assign"' in card and 'data-act="create"' in card
@@ -759,11 +761,11 @@ def test_card_shows_run_pages_reasons_and_undo(client, lang):
     _hand(date(2025, 3, 3), 18.5, 12.0)
     _line(date(2025, 3, 3), 18.5, 9.07)
     _settle()
-    html = client.get('/settings').get_data(as_text=True)
-    card = html.split('id="sec-invoices"')[1].split('HTTPS / Sicherheit')[0]
+    html = client.get('/pricing?tab=invoices').get_data(as_text=True)
+    card = html.split('id="sec-invoices"')[1]
     assert 'inv_page=2' in card and 'data-act="undo"' in card
     assert 'id="invAuto"' in card and 'inv.' not in card.replace('inv.title', '')
-    page2 = client.get('/settings?inv_page=2').get_data(as_text=True)
+    page2 = client.get('/pricing?tab=invoices&inv_page=2').get_data(as_text=True)
     assert 'inv_page=1' in page2.split('id="sec-invoices"')[1]
 
 
@@ -783,8 +785,8 @@ def test_card_numbers_follow_the_language(client, lang, sep):
     _hand(date(2024, 5, 15), 55.3, 30.0)
     _line(date(2024, 5, 15), 55.3, 26.95)
     _settle()
-    html = client.get('/settings').get_data(as_text=True)
-    card = html.split('id="sec-invoices"')[1].split('HTTPS / Sicherheit')[0]
+    html = client.get('/pricing?tab=invoices').get_data(as_text=True)
+    card = html.split('id="sec-invoices"')[1]
     kwh = re.findall(r'(\d+)([.,])(\d) kWh', card)
     assert len(kwh) >= 4, card
     assert {m[1] for m in kwh} == {sep}

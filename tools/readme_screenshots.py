@@ -26,7 +26,7 @@ DESKTOP = [
     ('vehicle', '/vehicle/raw', 'light'), ('vehicle-dark', '/vehicle/raw', 'dark'),
     ('trips', '/trips', 'light'), ('input', '/input', 'light'), ('history', '/history', 'light'),
     ('report', '/report', 'light'), ('report-energy', '/report/energy', 'light'),
-    ('maintenance', '/maintenance', 'light'), ('discounts', '/discounts', 'light'),
+    ('maintenance', '/maintenance', 'light'), ('discounts', '/pricing?tab=discounts', 'light'),
     ('obd', '/obd', 'light'), ('logs', '/logs', 'light'), ('settings', '/settings', 'light'),
 ]
 MOBILE = [
@@ -35,7 +35,7 @@ MOBILE = [
     ('vehicle-dark', '/vehicle/raw', 'dark'), ('report', '/report', 'light'),
     ('report-energy', '/report/energy', 'light'), ('maintenance', '/maintenance', 'light'),
     ('settings', '/settings', 'light'), ('obd', '/obd', 'light'), ('logs', '/logs', 'light'),
-    ('discounts', '/discounts', 'light'),
+    ('discounts', '/pricing?tab=discounts', 'light'),
 ]
 CLEAN_JS = """() => {
   document.querySelectorAll('.modal.show').forEach(m => { m.classList.remove('show'); m.style.display = 'none'; });

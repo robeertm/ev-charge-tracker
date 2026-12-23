@@ -1,13 +1,8 @@
-{% extends "base.html" %}
-{% block title %}{{ t('disc.title') }} — EV Charge Tracker{% endblock %}
-
-{% block content %}
 {# v3.0.232: vouchers, credit, free kWh, percentage coupons and points of the
    charging providers. A charge redeems one in its dialog; the saving shown
    here is read from the charges, so it stays right for imported rows. #}
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h4 class="ev-page-title mb-0"><i class="bi bi-ticket-perforated"></i> {{ t('disc.title') }}</h4>
+<div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-3">
     <div class="d-flex flex-wrap gap-2">
         <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#discNewModal" id="btnNewDisc">
             <i class="bi bi-plus-circle"></i> {{ t('disc.new') }}
@@ -268,9 +263,6 @@
     </div>
   </div>
 </div>
-{% endblock %}
-
-{% block scripts %}
 <script>
 (function(){
   var kind = document.getElementById('discKind');
@@ -289,4 +281,3 @@
   kind.addEventListener('change', sync); sync();
 })();
 </script>
-{% endblock %}

@@ -1,0 +1,405 @@
+{% extends "base.html" %}
+{% block title %}{{ t('pr.title') }} — EV Charge Tracker{% endblock %}
+
+{% macro dmy(d) %}{% if d %}{{ d.strftime('%d.%m.%Y') }}{% endif %}{% endmacro %}
+
+{% macro scope_text(p) -%}
+{%- if p.scope == 'own' %}{{ t('pr.scope_own') }}
+{%- elif p.scope == 'roaming' %}{{ t('pr.scope_roaming') }}
+{%- elif p.scope == 'home' %}{{ t('pr.scope_home') }}
+{%- elif p.scope == 'work' %}{{ t('pr.scope_work') }}
+{%- elif p.scope.startswith('operator:') %}{{ t('pr.scope_operator', name=p.scope[9:]) }}
+{%- else %}{{ t('pr.scope_place') }}{% endif -%}
+{%- if p.kind == 'ac' %}&nbsp;·&nbsp;AC{% elif p.kind == 'dc' %}&nbsp;·&nbsp;DC{% endif -%}
+{%- endmacro %}
+
+{# the fields of a price (new or edit); p = the price row or none #}
+{% macro price_fields(p, edit) %}
+<div class="row g-2">
+    <div class="col-6 col-md-4"><label class="form-label small mb-1">{{ t('pr.f_from') }}
+        <input type="date" class="form-control" name="valid_from" value="{{ p.valid_from.isoformat() if p and p.valid_from else today_iso }}" required></label></div>
+    {% if edit %}
+    <div class="col-6 col-md-4"><label class="form-label small mb-1">{{ t('pr.f_to') }}
+        <input type="date" class="form-control" name="valid_to" value="{{ p.valid_to.isoformat() if p and p.valid_to else '' }}"></label></div>
+    {% endif %}
+    <div class="col-6 col-md-4"><label class="form-label small mb-1">{{ t('pr.f_scope') }}
+        <select class="form-select" name="scope">
+            {% for sc in scopes %}<option value="{{ sc }}" {% if p and p.scope == sc %}selected{% endif %}>{{ t('pr.scope_' ~ sc) }}</option>{% endfor %}
+        </select></label></div>
+    <div class="col-6 col-md-4"><label class="form-label small mb-1">{{ t('pr.f_kind') }}
+        <select class="form-select" name="kind">
+            {% for k in ('any', 'ac', 'dc') %}<option value="{{ k }}" {% if p and p.kind == k %}selected{% endif %}>{{ t('pr.kind_' ~ k) }}</option>{% endfor %}
+        </select></label></div>
+    <div class="col-6 col-md-4"><label class="form-label small mb-1">{{ t('pr.f_kwh') }}
+        <input type="text" inputmode="decimal" class="form-control" name="per_kwh" value="{{ ('%g' % p.per_kwh) if p and p.per_kwh else '' }}"></label></div>
+    <div class="col-6 col-md-4"><label class="form-label small mb-1">{{ t('pr.f_min') }}
+        <input type="text" inputmode="decimal" class="form-control" name="per_min" value="{{ ('%g' % p.per_min) if p and p.per_min else '' }}"></label></div>
+    <div class="col-6 col-md-4"><label class="form-label small mb-1">{{ t('pr.f_session') }}
+        <input type="text" inputmode="decimal" class="form-control" name="per_session" value="{{ ('%g' % p.per_session) if p and p.per_session else '' }}"></label></div>
+    <div class="col-12"><details class="pr-sub" {% if p and p.idle_per_min %}open{% endif %}>
+        <summary>{{ t('pr.f_idle') }}</summary>
+        <div class="row g-2 mt-1">
+            <div class="col-4"><label class="form-label small mb-1">{{ t('pr.f_idle_min') }}
+                <input type="text" inputmode="decimal" class="form-control" name="idle_per_min" value="{{ ('%g' % p.idle_per_min) if p and p.idle_per_min else '' }}"></label></div>
+            <div class="col-4"><label class="form-label small mb-1">{{ t('pr.f_idle_after') }}
+                <input type="text" inputmode="numeric" class="form-control" name="idle_after_min" value="{{ p.idle_after_min if p and p.idle_after_min is not none else '' }}"></label></div>
+            <div class="col-4"><label class="form-label small mb-1">{{ t('pr.f_idle_cap') }}
+                <input type="text" inputmode="decimal" class="form-control" name="idle_cap" value="{{ ('%g' % p.idle_cap) if p and p.idle_cap else '' }}"></label></div>
+        </div>
+    </details></div>
+    <div class="col-12"><label class="form-label small mb-1">{{ t('fee.note') }}
+        <input type="text" maxlength="120" class="form-control" name="note" value="{{ p.note if p and p.note and p.note != 'legacy_flat' else '' }}"></label></div>
+</div>
+{% endmacro %}
+
+{# the fields of a tariff (new or edit) #}
+{% macro tariff_fields(tr) %}
+<div class="row g-2">
+    <div class="col-12 col-md-6"><label class="form-label small mb-1">{{ t('pr.f_name') }}
+        <input type="text" maxlength="120" class="form-control" name="name" value="{{ tr.name if tr else '' }}" required></label></div>
+    <div class="col-12 col-md-6"><label class="form-label small mb-1">{{ t('pr.f_issuer') }}
+        <input type="text" maxlength="64" class="form-control" name="issuer" value="{{ tr.issuer if tr and tr.issuer else '' }}"></label></div>
+    <div class="col-6"><label class="form-label small mb-1">{{ t('pr.f_currency') }}
+        <select class="form-select" name="currency">
+            {% for cc in currencies %}<option value="{{ cc }}" {% if (tr.currency if tr else default_currency) == cc %}selected{% endif %}>{{ cc }}</option>{% endfor %}
+        </select></label></div>
+    <div class="col-6"><label class="form-label small mb-1">{{ t('pr.f_tax') }}
+        <input type="text" maxlength="200" class="form-control" name="tax_note" value="{{ tr.tax_note if tr and tr.tax_note else '' }}"></label></div>
+</div>
+<p class="small text-muted mt-2 mb-0 pr-note">{{ t('pr.f_issuer_hint') }}</p>
+{% endmacro %}
+
+{% macro price_text(p, code) -%}
+{%- set bits = [] -%}
+{%- if p.per_kwh %}{% set _ = bits.append(t('pr.per_kwh', p=rate(p.per_kwh, code))) %}{% endif -%}
+{%- if p.per_min %}{% set _ = bits.append(t('pr.per_min', p=rate(p.per_min, code))) %}{% endif -%}
+{%- if p.per_session %}{% set _ = bits.append(t('pr.per_session', p=rate(p.per_session, code))) %}{% endif -%}
+{%- if p.idle_per_min %}{% set _ = bits.append(t('pr.idle_text', n=p.idle_after_min or 0, p=rate(p.idle_per_min, code))) %}{% endif -%}
+{{ bits|join('\n') }}
+{%- endmacro %}
+
+{% block content %}
+<style>
+    .pr-tabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; margin-bottom: 1rem; }
+    .pr-tabs::-webkit-scrollbar { display: none; }
+    .pr-tabs .nav-link { white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; }
+    .pr-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: stretch; margin-bottom: 1rem; }
+    @media (min-width: 768px) {
+        .pr-grid { grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); }
+        .pr-grid.span-last > :last-child { grid-column: 1 / -1; }
+    }
+    .pr-grid > .card { margin: 0; }
+    .pr-card .card-body { display: flex; flex-direction: column; }
+    .pr-card .pr-actions { margin-top: auto; padding-top: .75rem; display: flex; flex-wrap: wrap; gap: .5rem; }
+    .pr-btn { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .3rem; }
+    .pr-card details > summary { list-style: none; cursor: pointer; }
+    .pr-card details > summary::-webkit-details-marker { display: none; }
+    .pr-card details[open] { flex: 1 1 100%; }
+    .pr-card details > form, .pr-card details > .pr-pane { margin-top: .5rem; border: 1px solid var(--bs-border-color); border-radius: .5rem; padding: .75rem; }
+    .pr-sub > summary { cursor: pointer; color: var(--bs-primary); min-height: 44px; display: flex; align-items: center; }
+    .pr-table { width: 100%; font-size: .9rem; }
+    .pr-table th { font-size: .75rem; color: var(--bs-secondary-color); font-weight: 600; }
+    .pr-table th, .pr-table td { padding: .4rem .35rem; border-bottom: 1px solid var(--bs-border-color-translucent); vertical-align: top; text-align: left; }
+    .pr-table .r { text-align: right; white-space: nowrap; }
+    .pr-nw { white-space: nowrap; }
+    .pr-table .pr-price { white-space: pre-line; }
+    .pr-line { display: flex; justify-content: space-between; gap: .75rem; padding: .35rem 0; border-bottom: 1px solid var(--bs-border-color-translucent); }
+    .pr-line.pr-total { font-weight: 700; border-top: 2px solid var(--bs-body-color); border-bottom: 0; padding-top: .5rem; }
+    .pr-big { font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .pr-chip { display: inline-flex; align-items: center; border-radius: 999px; padding: .1rem .6rem; font-size: .75rem; font-weight: 600; white-space: nowrap; }
+    .pr-note { max-width: 68ch; }
+    .pr-month { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: 1rem; }
+    .pr-month .form-select { width: auto; min-height: 44px; max-width: 100%; }
+    @media (max-width: 575.98px) {
+        .pr-card .form-control, .pr-card .form-select { min-height: 44px; }
+        .pr-hide-s { display: none; }
+    }
+</style>
+
+<div class="pr-head mb-3">
+    <h4 class="ev-page-title mb-1"><i class="bi bi-tags"></i> {{ t('pr.title') }}</h4>
+    <p class="text-muted small mb-0 pr-note">{{ t('pr.intro') }}</p>
+</div>
+
+<nav class="nav nav-tabs pr-tabs" id="prTabs" aria-label="{{ t('pr.title') }}">
+    {% for k in tabs %}
+    <a class="nav-link {% if tab == k %}active{% endif %}" {% if tab == k %}aria-current="page"{% endif %} href="/pricing?tab={{ k }}">{{ t('pr.tab_' ~ k) }}</a>
+    {% endfor %}
+</nav>
+
+{# ─────────────────────────── month ─────────────────────────── #}
+{% if tab == 'month' %}
+{% set mo = mo %}
+<div class="pr-month">
+    <a class="btn btn-outline-secondary pr-btn" href="/pricing?tab=month&m={{ '%04d-%02d' % mo.prev }}" aria-label="{{ t('pr.month_prev') }}"><i class="bi bi-chevron-left"></i></a>
+    <form method="get" action="/pricing" class="m-0">
+        <input type="hidden" name="tab" value="month">
+        <select class="form-select" name="m" onchange="this.form.submit()" aria-label="{{ t('pr.month_pick') }}">
+            {% for key in month_options %}
+            <option value="{{ key }}" {% if key == month_key %}selected{% endif %}>{{ t('pr.m' ~ (key[5:]|int)) }} {{ key[:4] }}</option>
+            {% endfor %}
+            {% if month_key not in month_options %}<option value="{{ month_key }}" selected>{{ t('pr.m' ~ mo.month) }} {{ mo.year }}</option>{% endif %}
+        </select>
+    </form>
+    {% if mo.has_next %}<a class="btn btn-outline-secondary pr-btn" href="/pricing?tab=month&m={{ '%04d-%02d' % mo.next }}" aria-label="{{ t('pr.month_next') }}"><i class="bi bi-chevron-right"></i></a>{% endif %}
+</div>
+
+{% if not mo.n and not mo.fee_total %}
+<div class="card"><div class="card-body text-center text-muted py-4">{{ t('pr.month_empty') }}</div></div>
+{% else %}
+<div class="pr-grid pr-card">
+    <section class="card"><div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+            <h2 class="h5 mb-0">{{ t('pr.m' ~ mo.month) }} {{ mo.year }}</h2>
+            {% if mo.partial %}<span class="text-muted small">{{ t('pr.until', d=dmy(mo.upto)) }}</span>{% endif %}
+        </div>
+        <div class="pr-big">{{ money(mo.total, 2) }}</div>
+        <p class="text-muted small mb-2">
+            {% if mo.eff is not none %}{{ t('pr.eff', p=money(mo.eff, 2)) }} · {% endif %}{{ t('pr.kwh_n', kwh=num(mo.kwh, 1), n=mo.n) }}
+        </p>
+        <div class="pr-line"><span>{{ t('pr.cost') }}</span><span class="pr-nw">{{ money(mo.cost, 2) }}</span></div>
+        {% for f in mo.fee_lines %}
+        <div class="pr-line"><span>{{ t('pr.fee_line', name=f.provider) }}{% if f.days and f.days < f.dim %} <span class="text-muted pr-nw">{{ t('pr.fee_days', d=f.days, n=f.dim) }}</span>{% endif %}</span><span class="pr-nw">+ {{ money(f.eur, 2) }}</span></div>
+        {% endfor %}
+        {% if mo.discount %}
+        <div class="pr-line text-muted"><span>{{ t('pr.discount') }}</span><span class="pr-nw">− {{ money(mo.discount, 2) }}</span></div>
+        {% endif %}
+        <div class="pr-line pr-total"><span>{{ t('pr.sum') }}</span><span class="pr-nw">{{ money(mo.total, 2) }}</span></div>
+        {% if mo.other %}
+        {% set _oc = [] %}{% for _c, _v in mo.other|dictsort %}{% set _ = _oc.append(money_in(_v, _c)) %}{% endfor %}
+        <p class="text-muted small mt-2 mb-0">{{ t('dash.other_currency', amounts=_oc|join(' · ')) }}</p>
+        {% endif %}
+    </div></section>
+
+    <section class="card"><div class="card-body">
+        <h2 class="h5">{{ t('pr.per_tariff') }}</h2>
+        <table class="pr-table">
+            <thead><tr>
+                <th>{{ t('pr.col_tariff') }}</th>
+                <th class="r pr-hide-s">kWh</th>
+                <th class="r">{{ t('pr.col_charging') }}</th>
+                <th class="r">{{ t('pr.col_fee') }}</th>
+                <th class="r">{{ t('pr.col_eff') }}</th>
+            </tr></thead>
+            <tbody>
+            {% for g in mo.rows %}
+            <tr>
+                <td>{{ g.label or t('pr.no_tariff') }}</td>
+                <td class="r pr-hide-s">{{ num(g.kwh, 1) }}</td>
+                <td class="r">{{ money(g.cost, 2) }}</td>
+                <td class="r">{% if g.fee %}{{ money(g.fee, 2) }}{% else %}–{% endif %}</td>
+                <td class="r"><b>{{ money(g.eff, 2) if g.eff is not none else '–' }}</b></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% for w in mo.worth %}
+        <p class="text-muted small mt-2 mb-0 pr-note">{{ t('pr.worth', name=w.label, fee=money(w.fee, 2), kwh=num(w.kwh, 0), roaming=rate(w.roaming, w.tariff.currency), own=rate(w.own, w.tariff.currency), used=num(w.used, 0)) }}</p>
+        {% endfor %}
+    </div></section>
+</div>
+{% endif %}
+
+{# ─────────────────────────── tariffs ─────────────────────────── #}
+{% elif tab == 'tariffs' %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pr-card">
+    <form method="POST" action="/settings" class="m-0">
+        <input type="hidden" name="action" value="tar_switch">
+        <input type="hidden" name="return_to" value="pricing_tariffs">
+        <input type="hidden" name="tariff_auto" value="0">
+        <label class="form-check form-switch mb-0 form-check-tap" for="tarAuto">
+            <input class="form-check-input" type="checkbox" role="switch" id="tarAuto" name="tariff_auto" value="1" {% if tariff_auto %}checked{% endif %} onchange="this.form.submit()">
+            <span class="form-check-label">{{ t('tar.switch') }}</span>
+        </label>
+    </form>
+    <details class="pr-newtariff">
+        <summary class="btn btn-primary pr-btn"><i class="bi bi-plus-lg"></i> {{ t('pr.new_tariff') }}</summary>
+        <form method="POST" action="/pricing/tariff/new" class="mt-2 border rounded p-3">
+            {{ tariff_fields(none) }}
+            <button type="submit" class="btn btn-primary pr-btn mt-2"><i class="bi bi-save"></i> {{ t('fee.save') }}</button>
+        </form>
+    </details>
+</div>
+
+{% set ns = namespace(review=0) %}
+{% for c in cards %}{% for f in c.fees %}{% if f.row.check %}{% set ns.review = ns.review + 1 %}{% endif %}{% endfor %}{% endfor %}
+{% if ns.review %}
+<div class="alert alert-warning small" id="feeReview">
+    <div class="fw-semibold mb-1"><i class="bi bi-exclamation-triangle"></i> {{ t('fee.review_title') }}</div>
+    <div class="mb-2 pr-note">{{ t('fee.review_text') }}</div>
+    {% for c in cards %}{% for f in c.fees %}{% if f.row.check %}
+    <form method="POST" action="/settings" class="border rounded bg-body p-2 mb-2">
+        <input type="hidden" name="action" value="fee_confirm">
+        <input type="hidden" name="return_to" value="pricing_tariffs">
+        <input type="hidden" name="operator" value="{{ c.tariff.issuer or c.tariff.name }}">
+        <input type="hidden" name="period_id" value="{{ f.row.id }}">
+        <div class="fw-semibold">{{ c.tariff.name }} · {{ money_in(f.row.amount, c.tariff.currency) }} {{ t('pr.per_' ~ f.row.interval) }}</div>
+        <div class="row g-2 align-items-end mt-0">
+            <div class="col-12 col-sm-6">
+                <label class="form-label small mb-1">{{ t('fee.valid_from') }}</label>
+                <input type="date" class="form-control" name="ab" value="{{ f.row.valid_from.isoformat() }}" required>
+            </div>
+            <div class="col-12 col-sm-6 d-flex gap-2">
+                <button type="submit" class="btn btn-primary pr-btn flex-grow-1"><i class="bi bi-check-lg"></i> {{ t('fee.confirm') }}</button>
+            </div>
+        </div>
+    </form>
+    {% endif %}{% endfor %}{% endfor %}
+</div>
+{% endif %}
+
+{% if not cards %}
+<div class="card"><div class="card-body text-center text-muted py-4">{{ t('pr.no_tariffs') }}</div></div>
+{% else %}
+{% set _n = cards|length %}
+{% set _cols = 3 if (_n % 3 == 0 and _n > 1) else 2 %}
+<div class="pr-grid {% if _cols == 2 and _n % 2 == 1 %}span-last{% endif %}" style="--cols: {{ _cols }}">
+{% for c in cards %}
+{% set tr = c.tariff %}
+<section class="card pr-card" id="t{{ tr.id }}">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+        <h2 class="h5 mb-0 text-break">{{ tr.name }}</h2>
+        {% if tr.archived %}<span class="pr-chip bg-secondary-subtle text-secondary-emphasis">{{ t('pr.archived_chip') }}</span>
+        {% else %}<span class="pr-chip bg-success-subtle text-success-emphasis">{{ t('pr.active_chip') }}</span>{% endif %}
+    </div>
+    <p class="text-muted small mb-2">
+        {{ tr.currency }}{% if tr.issuer and tr.issuer != tr.name %} · {{ tr.issuer }}{% endif %} ·
+        {% if c.running_fee %}{{ t('pr.fee_running', amount=money_in(c.running_fee.row.amount, tr.currency), per=t('pr.per_' ~ c.running_fee.row.interval), d=dmy(c.running_fee.row.valid_from)) }}
+        {% else %}{{ t('pr.no_fee') }}{% endif %}
+    </p>
+    {% if c.prices %}
+    <table class="pr-table">
+        <thead><tr><th>{{ t('pr.col_valid') }}</th><th>{{ t('pr.col_where') }}</th><th class="r">{{ t('pr.col_price') }}</th></tr></thead>
+        <tbody>
+        {% for e in c.prices %}{% set p = e.row %}
+        <tr>
+            <td>{% if not p.valid_from %}<span class="text-muted">{{ t('pr.undated') }}</span>
+                {% elif p.valid_to %}<span class="pr-nw">{{ dmy(p.valid_from) }}–</span> <span class="pr-nw">{{ dmy(p.valid_to) }}</span>
+                {% else %}<span class="pr-nw">{{ t('pr.since', d=dmy(p.valid_from)) }}</span>{% endif %}
+                {% if e.status == 'upcoming' %}<br><span class="pr-chip bg-info-subtle text-info-emphasis">{{ t('fee.st_upcoming') }}</span>{% endif %}</td>
+            <td data-layout-ok="table cell: column width follows its content">{{ scope_text(p) }}</td>
+            <td class="r pr-price {% if e.status == 'running' %}fw-bold{% endif %}">{{ price_text(p, tr.currency) }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="text-muted small">{{ t('pr.no_prices') }}</p>
+    {% endif %}
+
+    <div class="pr-actions">
+        {% if not tr.archived %}
+        <details>
+            <summary class="btn btn-primary pr-btn"><i class="bi bi-plus-lg"></i> {{ t('pr.new_price') }}</summary>
+            <form method="POST" action="/pricing/tariff/{{ tr.id }}/price/new">
+                <p class="small text-muted">{{ t('pr.new_price_hint') }}</p>
+                {{ price_fields(none, false) }}
+                <button type="submit" class="btn btn-primary pr-btn mt-2"><i class="bi bi-save"></i> {{ t('fee.save') }}</button>
+            </form>
+        </details>
+        <details>
+            <summary class="btn btn-outline-secondary pr-btn"><i class="bi bi-calendar2-check"></i> {{ t('pr.fee_new') }}</summary>
+            <div class="pr-pane">
+                {% for f in c.fees %}
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-1 border-bottom">
+                    <span class="small">{{ t('pr.since', d=dmy(f.row.valid_from)) if not f.row.valid_to else (dmy(f.row.valid_from) ~ '–' ~ dmy(f.row.valid_to)) }} · <b>{{ money_in(f.row.amount, tr.currency) }}</b> {{ t('pr.per_' ~ f.row.interval) }}{% if f.row.check %} · <span class="text-warning-emphasis">{{ t('fee.st_review') }}</span>{% endif %}</span>
+                    <form method="POST" action="/pricing/fee/{{ f.row.id }}/delete" class="m-0" onsubmit="return confirm({{ t('fee.delete_confirm')|tojson|forceescape }});">
+                        <button type="submit" class="btn btn-outline-danger btn-sm pr-btn" aria-label="{{ t('fee.delete') }}"><i class="bi bi-trash"></i></button>
+                    </form>
+                </div>
+                {% endfor %}
+                <form method="POST" action="/pricing/tariff/{{ tr.id }}/fee/new" class="mt-2 border-0 p-0">
+                    <div class="row g-2">
+                        <div class="col-6"><label class="form-label small mb-1">{{ t('fee.valid_from') }}
+                            <input type="date" class="form-control" name="valid_from" value="{{ today_iso }}" required></label></div>
+                        <div class="col-6"><label class="form-label small mb-1">{{ t('pr.f_interval') }}
+                            <select class="form-select" name="interval"><option value="month">{{ t('pr.per_month') }}</option><option value="year">{{ t('pr.per_year') }}</option></select></label></div>
+                        <div class="col-6"><label class="form-label small mb-1">{{ t('pr.f_amount') }} ({{ tr.currency }})
+                            <input type="text" inputmode="decimal" class="form-control" name="amount" required></label></div>
+                        <div class="col-6"><label class="form-label small mb-1">{{ t('fee.note') }}
+                            <input type="text" maxlength="120" class="form-control" name="note"></label></div>
+                    </div>
+                    <p class="small text-muted mt-2 mb-0">{{ t('pr.fee_hint') }}</p>
+                    <button type="submit" class="btn btn-primary pr-btn mt-2"><i class="bi bi-save"></i> {{ t('fee.save') }}</button>
+                </form>
+            </div>
+        </details>
+        {% endif %}
+        <details>
+            <summary class="btn btn-outline-secondary pr-btn"><i class="bi bi-pencil"></i> {{ t('fee.edit') }}</summary>
+            <div class="pr-pane">
+                <form method="POST" action="/pricing/tariff/{{ tr.id }}/edit" class="border-0 p-0 mt-0">
+                    {{ tariff_fields(tr) }}
+                    <button type="submit" class="btn btn-primary pr-btn mt-2"><i class="bi bi-save"></i> {{ t('fee.save') }}</button>
+                </form>
+                {% for e in c.prices %}{% set p = e.row %}
+                <details class="pr-sub mt-2">
+                    <summary>{% if p.valid_from %}{{ dmy(p.valid_from) }}{% else %}{{ t('pr.undated') }}{% endif %} · {{ scope_text(p) }}</summary>
+                    <form method="POST" action="/pricing/price/{{ p.id }}/edit" class="border-0 p-0">
+                        {{ price_fields(p, true) }}
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            <button type="submit" class="btn btn-primary pr-btn"><i class="bi bi-save"></i> {{ t('fee.save') }}</button>
+                            <button type="submit" formaction="/pricing/price/{{ p.id }}/delete" class="btn btn-outline-danger pr-btn" onclick="return confirm({{ t('fee.delete_confirm')|tojson|forceescape }});"><i class="bi bi-trash"></i> {{ t('fee.delete') }}</button>
+                        </div>
+                    </form>
+                </details>
+                {% endfor %}
+            </div>
+        </details>
+        <form method="POST" action="/pricing/tariff/{{ tr.id }}/archive" class="m-0">
+            <button type="submit" class="btn btn-outline-secondary pr-btn"><i class="bi bi-archive"></i> {{ t('pr.restore') if tr.archived else t('pr.archive') }}</button>
+        </form>
+    </div>
+  </div>
+</section>
+{% endfor %}
+</div>
+{% endif %}
+<p class="text-muted small pr-note">{{ t('tar.rule_help') }}</p>
+
+{# ─────────────────────────── places ─────────────────────────── #}
+{% elif tab == 'places' %}
+<section class="card mb-3 pr-card"><div class="card-body">
+    <h2 class="h5">{{ t('pr.places_title') }}</h2>
+    <p class="text-muted small pr-note">{{ t('pr.places_hint') }}</p>
+    {% if places %}
+    <table class="pr-table">
+        <thead><tr><th>{{ t('pr.col_place') }}</th><th>{{ t('pr.col_operator') }}</th><th>{{ t('pr.col_source') }}</th><th class="r pr-hide-s">{{ t('pr.col_charges') }}</th></tr></thead>
+        <tbody>
+        {% for g in places %}
+        <tr>
+            <td>{{ g.place or '–' }}</td>
+            <td>{{ g.operator or '–' }}</td>
+            <td>
+                {% if g.confidence == 'guess' %}<span class="pr-chip bg-warning-subtle text-warning-emphasis">{{ t('pr.guess') }}</span>
+                {% elif g.source %}<span class="pr-chip bg-primary-subtle text-primary-emphasis">{% if g.source.startswith('register:') %}{{ t('pr.src_register', cc=g.source[9:]|upper) }}{% elif g.source in ('history', 'osm', 'wallbox', 'place', 'manual') %}{{ t('pr.src_' ~ g.source) }}{% else %}{{ t('pr.src_manual') }}{% endif %}</span>
+                {% else %}<span class="text-muted">–</span>{% endif %}
+            </td>
+            <td class="r pr-hide-s">{{ g.n }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <p class="text-muted mb-0">{{ t('pr.places_empty') }}</p>
+    {% endif %}
+</div></section>
+{% include '_pricing_operators.html' %}
+
+{# ─────────────────────────── discounts ─────────────────────────── #}
+{% elif tab == 'discounts' %}
+{% include '_discounts_body.html' %}
+
+{# ─────────────────────────── invoices ─────────────────────────── #}
+{% elif tab == 'invoices' %}
+{% include '_pricing_invoices.html' %}
+{% endif %}
+
+<script>
+(function(){
+    var a = document.querySelector('#prTabs .nav-link.active');
+    if (a && a.scrollIntoView) { try { a.scrollIntoView({block: 'nearest', inline: 'center'}); } catch (e) {} }
+})();
+</script>
+{% endblock %}

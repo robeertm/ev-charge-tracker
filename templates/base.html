@@ -59,7 +59,7 @@
 </head>
 <body>
 {% include '_errfriendly.html' %}
-    <nav class="navbar navbar-expand-lg navbar-dark bg-navy sticky-top ev-topbar">
+    <nav class="navbar navbar-expand-xxl navbar-dark bg-navy sticky-top ev-topbar">
         <div class="container-fluid ev-page-x">
             <a class="navbar-brand fw-bold" href="/">
                 <i class="bi bi-ev-front"></i> EV Tracker
@@ -90,8 +90,8 @@
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {% if request.endpoint == 'discounts_page' %}active{% endif %}" href="/discounts">
-                            <i class="bi bi-ticket-perforated"></i> {{ t('nav.discounts') }}
+                        <a class="nav-link {% if request.endpoint in ('pricing_page', 'discounts_page') %}active{% endif %}" href="/pricing">
+                            <i class="bi bi-tags"></i> {{ t('nav.pricing') }}
                         </a>
                     </li>
                     <li class="nav-item">
