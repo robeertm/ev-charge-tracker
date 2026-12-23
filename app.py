@@ -372,6 +372,16 @@ def create_app(config_class=Config):
         except Exception:
             pass  # fresh install — create_all() built them correctly already
 
+        # Tariff network (services/tariff_pricing.py): further providers whose
+        # stations count as the tariff's own network. NULL = only the issuer.
+        try:
+            _tariff_columns = [c['name'] for c in inspector.get_columns('tariffs')]
+            if _tariff_columns and 'network' not in _tariff_columns:
+                db.session.execute(text('ALTER TABLE tariffs ADD COLUMN network TEXT'))
+                db.session.commit()
+        except Exception:
+            db.session.rollback()   # fresh install — create_all() built it already
+
         # Migrate: add last_seen_at to parking_events
         try:
             parking_columns = [c['name'] for c in inspector.get_columns('parking_events')]

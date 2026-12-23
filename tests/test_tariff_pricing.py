@@ -231,3 +231,44 @@ def test_sums_keep_currencies_apart(tp):
     s = stats_service.get_summary_stats()
     assert s['charges_cost'] == 4.0 and s['cost_other_currencies'] == {'USD': 5.0}
     assert s['avg_eur_per_kwh'] == 0.40
+
+
+# ── network list and blocking minutes from the stop ───────────────────
+def test_network_list_counts_as_own(tp):
+    from models.database import db
+    t = _tariff()
+    own = _price(t, '2026-01-01', scope='own', per_kwh=0.39)
+    roam = _price(t, '2026-01-01', scope='roaming', per_kwh=0.59)
+    c = _charge('2026-12-19', operator=OTHER, kwh=10.0, tariff_id=t.id)
+    assert tp.price_charge(c)['rule_id'] == roam.id
+    t.network = 'Nachbarnetz\n' + OTHER.lower()
+    db.session.commit()
+    assert tp.price_charge(c)['rule_id'] == own.id
+    assert tp.is_own_network(t, 'nachbarnetz')
+    t.network = json.dumps(['Listennetz'])
+    db.session.commit()
+    assert tp.network_of(t) == [OWN, 'Listennetz']
+    assert tp.network_list('a, b; c') == ['a', 'b', 'c']
+
+
+def test_blocking_minutes_from_the_departure(tp):
+    from models.database import ParkingEvent, db
+    t = _tariff()
+    _price(t, '2026-01-01', per_kwh=0.50, idle_per_min=0.40, idle_after_min=10)
+    c = _charge('2026-12-20', kwh=10.0, hours=((10, 0), (11, 5)))
+    db.session.add(ParkingEvent(vehicle_id=c.vehicle_id, lat=51.0, lon=14.0,
+                                arrived_at=datetime(2026, 12, 20, 9, 55),
+                                departed_at=datetime(2026, 12, 20, 11, 30)))
+    db.session.commit()
+    assert tp.idle_minutes(c) == 25.0
+    r = tp.price_charge(c)
+    assert {p['part']: p['amount'] for p in r['parts']} == {'energy': 5.0, 'idle': 6.0}
+    assert r['total'] == 11.0 and 'idle_unknown' not in r['notes']
+
+
+def test_open_reasons_are_translated():
+    for lang in ('de', 'en', 'fr', 'es', 'it', 'nl'):
+        with open(os.path.join(ROOT, 'translations', lang + '.json'), encoding='utf-8') as f:
+            data = json.load(f)
+        for code in ('duration_unknown', 'kwh_unknown'):
+            assert data.get('chg.why_' + code), (lang, code)
