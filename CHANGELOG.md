@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+- New page "Charging & prices" (`/pricing`, main menu) with five tabs. **Month**: charging cost + base fee = sum, the effective price per kWh including the base fee, a table per tariff, a month picker, and "is the base fee worth it" (fee ÷ (roaming price − own price), only when both prices exist). **Tariffs**: one card per tariff with its price history (valid / where / price), the running base fee, "New price from …" (ends the running price of the same kind the day before; charges that already carry a price keep it), edit, archive and "+ tariff". **Places & operators**: where charges happened and which operator they were assigned to (sure or guess), plus the charging-network list. **Discounts** and **Invoices** embed the former discounts page and the invoice import. Base fees that were carried over and still need a check are confirmed in the Tariffs tab. All six languages.
+
+### Changed
+- Settings: the sections "Charging network providers", "Price per kWh by period", "Base fees" and the invoice import are now one line each with a link to the new page; their forms post to the same handlers as before. `/discounts` redirects to `/pricing?tab=discounts`.
+- Top bar: entries never wrap; the menu opens as a list below 1400 px (it was 992 px) so the longer entry fits on one line.
+
 ## v3.0.299 (2026-12-24)
 
 ### Added
