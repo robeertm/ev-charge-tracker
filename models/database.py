@@ -806,6 +806,10 @@ class Tariff(db.Model):
     # The provider that issues the card. A charge at a station of the issuer
     # is "own network", anywhere else "roaming".
     issuer = db.Column(db.String(64), index=True)
+    # Further providers whose stations count as the tariff's own network
+    # (one name per line, comma separated or a JSON list). NULL = only the
+    # issuer and the operator:<name> prices (services/tariff_pricing.py).
+    network = db.Column(db.Text)
     currency = db.Column(db.String(3), nullable=False, default='EUR')  # ISO 4217
     tax_note = db.Column(db.String(200))
     # No longer offered for new charges. History keeps counting: its prices

@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+- Price calculator: a tariff can name further providers as its own network (`tariffs.network`, one name per line, comma separated or a JSON list); their stations get the tariff's own price instead of roaming.
+- The blocking fee is now worked out from the charging stop: the minutes the car still stood there after charging ended (start and end minute and a departure are needed); without a departure no blocking fee is added.
+- The review reasons "price open, start or end minute missing" and "price open, energy not known yet" now have their texts in all six languages.
+
 ## v3.0.291 (2026-12-23)
 
 ### Changed

@@ -373,6 +373,8 @@
   "chg.why_type_unsure": "AC o DC incierto: pasó demasiado tiempo entre lecturas",
   "chg.why_place_unknown": "Lugar de carga desconocido: el coche no indicó ninguna posición actual durante la parada",
   "chg.why_price_unknown": "Precio desconocido: no hay tarifa conocida para este lugar",
+  "chg.why_duration_unknown": "Precio pendiente: la tarifa cobra por minuto, pero falta el minuto de inicio o de fin de la carga",
+  "chg.why_kwh_unknown": "Precio pendiente: la tarifa tiene partes fijas, pero la energía cargada aún no se conoce",
   "hist.loss_unknown_dc": "Pérdida desconocida: sin la lectura del contador del punto de carga, una carga rápida no tiene medición",
   "hist.per_page": "Entradas por página",
   "hist.per_page_all": "Todas",

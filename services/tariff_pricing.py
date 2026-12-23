@@ -105,10 +105,35 @@ def duration_minutes(c):
     return (end - start) or None
 
 
+def idle_minutes(c):
+    """Minutes the car still stood at the charging stop after the charge
+    ended (departure from the stop minus end of charging). None when unknown:
+    start and end minute and a departure are needed."""
+    if c is None or getattr(c, 'vehicle_id', None) is None:
+        return None
+    if getattr(c, 'charge_start_min', None) is None or getattr(c, 'charge_end_min', None) is None:
+        return None
+    try:
+        from services.charge_kind import charge_window, charging_stop
+        start, end = charge_window(c)
+        if start is None or end is None:
+            return None
+        stop = charging_stop(c.vehicle_id, start, end)
+        dep = getattr(stop, 'departed_at', None) if stop is not None else None
+        if dep is None:
+            return None
+        return max((dep - end).total_seconds() / 60.0, 0.0)
+    except Exception as exc:   # a stop lookup never breaks a price
+        logger.debug('idle minutes unknown: %s', exc)
+        return None
+
+
 # ── the rule ──────────────────────────────────────────────────────────
 def network_of(tariff):
-    """Provider names that count as the tariff's own network: the issuer and
-    every ``operator:<name>`` scope of its prices."""
+    """Provider names that count as the tariff's own network: the issuer,
+    every ``operator:<name>`` scope of its prices and every name of the
+    tariff's network list (``Tariff.network``: one per line, comma or
+    semicolon separated, or a JSON list)."""
     names = [_store.provider_of(tariff)] if tariff is not None else []
     if tariff is not None:
         for p in TariffPrice.query.filter(TariffPrice.tariff_id == tariff.id,
@@ -116,7 +141,28 @@ def network_of(tariff):
             n = _scope_name(p.scope, 'operator:')
             if n:
                 names.append(n)
-    return [n for n in names if n]
+        names.extend(network_list(getattr(tariff, 'network', None)))
+    out = []
+    for n in names:
+        if n and not any(_store.same(n, x) for x in out):
+            out.append(n)
+    return out
+
+
+def network_list(raw):
+    """The names of a stored network list (see :func:`network_of`)."""
+    raw = (raw or '').strip()
+    if not raw:
+        return []
+    items = None
+    if raw.startswith('['):
+        try:
+            items = [str(x) for x in json.loads(raw)]
+        except (TypeError, ValueError):
+            items = None
+    if items is None:
+        items = raw.replace(';', '\n').replace(',', '\n').splitlines()
+    return [n.strip() for n in items if n and n.strip()]
 
 
 def is_own_network(tariff, operator):
@@ -221,7 +267,8 @@ def price_charge(charge, tariff=None, day=None, *, operator=None, kind=None,
     keywords). Keywords override what the charge says: ``operator`` (station's
     provider), ``kind`` ('AC'/'DC'), ``label`` ('home'/'work'), ``place_id``,
     ``kwh``, ``duration_min`` and ``idle_min`` (minutes still plugged in after
-    charging ended; unknown = no blocking fee, noted in ``notes``).
+    charging ended; default: from the charging stop's departure, unknown = no
+    blocking fee, noted in ``notes``).
     ``dated``: use dated prices (default: the tariff switch in Settings)."""
     if charge is not None and is_locked(charge):
         return _empty('skip')
@@ -266,6 +313,8 @@ def price_charge(charge, tariff=None, day=None, *, operator=None, kind=None,
                       'rate': per_session, 'amount': round(per_session, 4)})
     idle_rate = _num(rule.idle_per_min)
     if idle_rate:
+        if idle_min is None:
+            idle_min = idle_minutes(charge)
         if idle_min is None:
             out['notes'].append('idle_unknown')
         else:
