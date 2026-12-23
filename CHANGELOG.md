@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Version history index: 3.0.287 (22 Dec) was grouped under the 23 Dec entry; it now sits with the entry of its own day, so the date check in the version-history tests passes again.
+
 ## v3.0.293 (2026-12-23)
 
 ### Added
