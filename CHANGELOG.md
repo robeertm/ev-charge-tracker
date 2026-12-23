@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.296 (2026-12-23)
+
 ### Fixed
 - Phone (390 px): the three switches on the Logs page (auto refresh, auto scroll, show requests) are full 44 px tap targets; the label belongs to the target.
 
