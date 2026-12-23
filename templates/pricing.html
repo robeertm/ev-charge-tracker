@@ -384,6 +384,8 @@
     {% else %}
     <p class="text-muted mb-0">{{ t('pr.places_empty') }}</p>
     {% endif %}
+    {# source notices of the station data (ODbL, CC BY, ...): block comes with the station-data step #}
+    {% if station_sources is defined %}{% include '_station_sources.html' ignore missing %}{% endif %}
 </div></section>
 {% include '_pricing_operators.html' %}
 
