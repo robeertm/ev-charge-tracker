@@ -12,6 +12,9 @@
   "Un aspect plus calme et plus moderne : un seul style de carte, des titres clairs, des tableaux plus sobres, des tuiles de chiffres clés en haut de la vue d'ensemble et de la liste des recharges, et une barre d'onglets en bas sur téléphone et tablette.",
   "Page de lecture de la batterie : le résultat garde sa propre hauteur et, si le navigateur ne peut pas afficher l'aperçu du certificat, une courte note avec un bouton « Exporter en PDF » remplace la zone vide."
  ],
+ "3.0.287": [
+  "Un calculateur de prix unique pour les tarifs : les recharges sont facturées selon la règle du jour de charge (prix du lieu, du fournisseur, domicile/travail ou réseau propre du tarif, sinon itinérance), avec frais de session, de durée et de blocage ; les coûts dans une autre devise sont indiqués sans conversion."
+ ],
  "3.0.286": [
   "Les pages avec beaucoup de graphiques s’ouvrent plus vite et réagissent plus tôt sur mobile : les graphiques ne sont dessinés que lorsqu’ils approchent de l’écran, et les bulles de la carte des trajets ne sont créées qu’à l’ouverture d’un repère.",
   "Les tarifs de recharge disposent désormais de leur propre base solide dans l’appli ; les prix et abonnements existants ont été repris une seule fois, et tous les totaux restent identiques.",

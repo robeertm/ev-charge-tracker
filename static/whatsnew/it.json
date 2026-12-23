@@ -12,6 +12,9 @@
   "Un aspetto più calmo e moderno: un unico stile di scheda, titoli chiari, tabelle più sobrie, riquadri con le cifre chiave in cima alla panoramica e all'elenco delle ricariche e una barra delle schede in basso su telefono e tablet.",
   "Pagina di lettura della batteria: il risultato mantiene la propria altezza e, se il browser non può mostrare l'anteprima del certificato, al posto di un'area vuota compare una breve nota con il pulsante «Esporta come PDF»."
  ],
+ "3.0.287": [
+  "Un unico calcolatore di prezzi per le tariffe: le ricariche sono valutate secondo la regola del giorno di ricarica (prezzo del luogo, del fornitore, casa/lavoro o rete propria della tariffa, altrimenti roaming), con costi di sessione, di tempo e di blocco; i costi in un'altra valuta sono indicati senza conversione."
+ ],
  "3.0.286": [
   "Le pagine con molti grafici si aprono più in fretta e rispondono prima sul telefono: i grafici vengono disegnati solo quando si avvicinano allo schermo e i popup della mappa dei viaggi vengono creati solo all’apertura di un marcatore.",
   "Le tariffe di ricarica hanno ora una base propria e solida nell’app; i prezzi e i canoni esistenti sono stati riportati una sola volta e tutti i totali restano uguali.",

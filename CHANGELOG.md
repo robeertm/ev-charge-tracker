@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Version history: 3.0.287 (22 Dec) had been folded into the 3.0.291 entry of another day, which turned `test_entries_cover_every_changelog_version_once` red; it now has its own entry with a sentence in six languages.
+
 ## v3.0.293 (2026-12-23)
 
 ### Added

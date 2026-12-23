@@ -12,6 +12,9 @@
   "A calmer, more modern look: one card style, clear headings, quieter tables, key-figure tiles at the top of the overview and the charge list, and a tab bar at the bottom on phones and tablets.",
   "Battery reading page: the read result keeps its own height, and when the browser cannot show the certificate preview you get a short note with an “Export as PDF” button instead of an empty area."
  ],
+ "3.0.287": [
+  "One price calculator for tariffs: charges are priced by the rule of the charging day (a price for the spot, the provider, home/work or the tariff's own network, else roaming), including session, time and blocking fees; costs in another currency are named and not converted."
+ ],
  "3.0.286": [
   "Pages with many charts open faster and react sooner on phones: charts are drawn only when they come near the screen, and trip map pop-ups are built only when you open a marker.",
   "Charging tariffs now have their own solid foundation in the app; existing prices and base fees were carried over once, and every total stays the same.",

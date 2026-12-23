@@ -12,6 +12,9 @@
   "Un aspecto más tranquilo y moderno: un único estilo de tarjeta, títulos claros, tablas más sobrias, mosaicos de cifras clave arriba en la vista general y en la lista de cargas, y una barra de pestañas abajo en móviles y tabletas.",
   "Página de lectura de la batería: el resultado conserva su propia altura y, si el navegador no puede mostrar la vista previa del certificado, aparece un breve aviso con un botón «Exportar como PDF» en lugar de un área vacía."
  ],
+ "3.0.287": [
+  "Una calculadora de precios única para las tarifas: las cargas se valoran según la regla del día de carga (precio del lugar, del proveedor, casa/trabajo o la red propia de la tarifa, si no itinerancia), con tarifa de sesión, de tiempo y de bloqueo; los costes en otra moneda se indican sin convertir."
+ ],
  "3.0.286": [
   "Las páginas con muchos gráficos se abren más rápido y responden antes en el móvil: los gráficos se dibujan solo cuando se acercan a la pantalla y las ventanas emergentes del mapa de viajes se crean al abrir un marcador.",
   "Las tarifas de carga tienen ahora una base propia y sólida en la app; los precios y cuotas fijas existentes se trasladaron una sola vez y todos los totales siguen igual.",

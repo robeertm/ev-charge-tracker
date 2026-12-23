@@ -12,6 +12,9 @@
   "Een rustiger, moderner uiterlijk: één kaartstijl, duidelijke koppen, rustigere tabellen, tegels met kerncijfers bovenaan het overzicht en de laadlijst, en een tabbalk onderaan op telefoon en tablet.",
   "Pagina accu uitlezen: het resultaat houdt zijn eigen hoogte, en als de browser de certificaatvoorbeeldweergave niet kan tonen, staat er in plaats van een leeg vlak een korte melding met een knop “Exporteren als PDF”."
  ],
+ "3.0.287": [
+  "Eén prijsrekenaar voor tarieven: laadbeurten worden geprijsd volgens de regel van de laaddag (prijs voor de plek, de aanbieder, thuis/werk of het eigen netwerk van het tarief, anders roaming), inclusief sessie-, tijd- en blokkeerkosten; kosten in een andere valuta worden vermeld en niet omgerekend."
+ ],
  "3.0.286": [
   "Pagina’s met veel grafieken openen sneller en reageren eerder op de telefoon: grafieken worden pas getekend als ze in de buurt van het scherm komen en de pop-ups van de ritkaart pas als je een markering opent.",
   "Laadtarieven hebben nu een eigen, stevige basis in de app; bestaande prijzen en vaste kosten zijn eenmalig overgenomen en alle totalen blijven gelijk.",
