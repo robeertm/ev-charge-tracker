@@ -361,6 +361,8 @@
   "chg.stop_ac": "Charging stop",
   "chg.why_dc_reported": "DC detected: the car reported up to {kw} kW charging power",
   "chg.why_dc_power": "DC detected: at least {kw} kW on average, more than an AC charger delivers",
+  "chg.why_dc_peak": "DC detected: at least {kw} kW between two readings, more than an AC charger delivers",
+  "chg.why_dc_place": "DC assumed: earlier confirmed charges at this place were fast charges",
   "chg.why_dc_over_car": "DC detected: at least {kw} kW on average, more than the car's AC charger manages (please check the AC charging power in Settings)",
   "chg.why_dc_unsure": "Probably DC (about {kw} kW), but too short to be sure",
   "chg.why_power_unsure": "About {kw} kW: slightly more than the car's AC charger manages, but too uncertain for DC (check AC or DC)",

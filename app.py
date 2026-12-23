@@ -2426,6 +2426,11 @@ def _save_vehicle_sync(status, battery_kwh, raw_json='', vehicle_id=None):
         db.session.rollback()
         logger.warning(f"auto-charge healing failed: {e}")
 
+    # v3.0.297: a queued charge notice goes out once the charge is over —
+    # on every poll, also an unchanged one (that is what shows it is over).
+    if result is not None:
+        _release_charge_notices(vehicle_id, result, now=_poll_time)
+
     return result
 
 
@@ -2485,6 +2490,28 @@ def _push_charge_notice(c, how):
         )
     except Exception as e:
         logger.debug(f"charge notice not sent: {e}")
+
+
+def _queue_charge_notice(c):
+    """v3.0.297: an auto charge gets ONE push, when it is over — not at its
+    first step (services/charge_notice.py). Never raises."""
+    try:
+        from services import charge_notice as _cn
+        _cn.queue(c)
+    except Exception as e:      # noqa: BLE001
+        logger.debug(f"charge notice not queued: {e}")
+
+
+def _release_charge_notices(vehicle_id, latest, now=None):
+    """Send the queued charge notices of a car whose charge is over."""
+    try:
+        from services import charge_notice as _cn
+        return _cn.release(vehicle_id, latest,
+                           push=lambda c: _push_charge_notice(c, 'charge detected'),
+                           now=now)
+    except Exception as e:      # noqa: BLE001
+        logger.debug(f"charge notices not released: {e}")
+        return 0
 
 
 def _wallbox_warten(c):
@@ -2654,12 +2681,16 @@ def _detect_auto_charge(end_sync):
                                         and soc_from == _pre_soc)
            else start_ts)
     _minutes = (end_sync.timestamp - _t0).total_seconds() / 60.0
-    _stop = _ck.charging_stop(vid, start_ts, end_sync.timestamp)
+    # v3.0.297: the stop the car stood at when it was first seen charging.
+    # (No peak step here: the run is the charge itself, and a cloud that
+    # caches its SoC — Kia/Hyundai — can jump between two charging polls.)
+    _stop = _ck.charging_stop(vid, start_ts, end_sync.timestamp, during=start_ts)
     _cls = _ck.classify(soc_from, soc_to, bk, _minutes, reported_max_kw=max_kw,
                         place_label=_stop.label if _stop else None,
                         ac_place=_ck.known_ac_place(_stop),
                         samples=len(charging_rows) + 1,
-                        ac_limit=_ck.ac_limit_kw(vid), bracketed=False)
+                        ac_limit=_ck.ac_limit_kw(vid), bracketed=False,
+                        dc_place=_ck.known_dc_place(_stop))
     charge_type = _cls['type']
 
     # Reconcile with existing same-day charges. A single physical charge
@@ -2705,7 +2736,7 @@ def _detect_auto_charge(end_sync):
     # v3.0.231: place, operator and price from the stop the charge happened
     # at — never from a frozen coordinate or the stop before.
     place = _ck.charge_place(vid, start_ts, end_sync.timestamp, charge_type,
-                             fallback_sync=start_row)
+                             fallback_sync=start_row, during=start_ts)
 
     # v3.0.64: live CO2 for the actual charging window. Time-weighted
     # average across [start_ts, end_sync.timestamp] from ENTSO-E. We
@@ -2762,7 +2793,7 @@ def _detect_auto_charge(end_sync):
         _mstart = _ck.charge_window(merge_target)[0] or start_ts
         _mplace = _ck.charge_place(vid, min(_mstart, start_ts), end_sync.timestamp,
                                    merge_kind, fallback_sync=start_row,
-                                   exclude_id=merge_target.id)
+                                   exclude_id=merge_target.id, during=start_ts)
         _ck.apply(merge_target, kind=merge_kind, place=_mplace,
                   reasons=_cls['reasons'], battery_kwh=bk, efficiency=eff)
         db.session.commit()
@@ -2799,7 +2830,7 @@ def _detect_auto_charge(end_sync):
     if _wartet:
         _wallbox_wecken()
     else:
-        _push_charge_notice(c, 'charge detected')
+        _queue_charge_notice(c)
 
 
 # Higher than _AUTO_CHARGE_MIN_SOC_GAIN because the SoC-rise path has no
@@ -3019,6 +3050,20 @@ def _detect_auto_charge_from_soc_rise(end_sync, heal=False):
     _cap = getattr(peak, 'captured_at', None)
     if isinstance(_cap, datetime) and t0 < _cap < t1:
         t1 = _cap
+    from services import charge_kind as _ck
+    # v3.0.297: the polls of the rise (valley .. top), the moment the car
+    # demonstrably charged, and the stop it stood at then. A top SoC that only
+    # showed up after the car had left (two hours without a poll, then one at
+    # home, 23.12.2026) ends the charge at the departure from the charger —
+    # the car does not charge while it drives.
+    _rise_rows = [s for s in recent if valley.timestamp <= s.timestamp <= peak.timestamp]
+    _during = _ck.rise_moment(_rise_rows)
+    _peak_kw = _ck.peak_power_kw(_rise_rows, bk)
+    _rise_stop = (_ck.charging_stop(vid, t0, t1, during=_during)
+                  if _during is not None else None)
+    if (_rise_stop is not None and valley.odometer_km is not None
+            and _peak_odo is not None and _peak_odo != valley.odometer_km):
+        t1 = _ck.end_at_departure(_rise_stop, t1, _rise_rows)
     extra_reasons = ['soc_jump']
     metered = None
     try:
@@ -3044,7 +3089,6 @@ def _detect_auto_charge_from_soc_rise(end_sync, heal=False):
     # Anchor the date on the start of the window (the "before charge" side).
     charge_date = t0.date()
 
-    from services import charge_kind as _ck
     _days = {valley.timestamp.date(), end_sync.timestamp.date(),
              t0.date(), t1.date()}
     existing = Charge.query.filter(
@@ -3104,23 +3148,31 @@ def _detect_auto_charge_from_soc_rise(end_sync, heal=False):
                 and abs((t_end_old - t1).total_seconds()) < 60):
             return None
         minutes = (t1 - t_start).total_seconds() / 60.0
-        stop = _ck.charging_stop(vid, t_start, t1)
         _in = [s for s in recent if t_start <= s.timestamp <= t1]
+        _m_during = _ck.rise_moment(_in) or _during
+        stop = _ck.charging_stop(vid, t_start, t1, during=_m_during)
         cls = _ck.classify(new_from, new_to, bk, minutes,
                            place_label=stop.label if stop else None,
                            ac_place=_ck.known_ac_place(stop),
                            samples=samples, ac_limit=_ck.ac_limit_kw(vid),
-                           max_gap_min=_ck.max_gap_minutes(_in))
+                           max_gap_min=_ck.max_gap_minutes(_in),
+                           peak_kw=_ck.peak_power_kw(_in, bk),
+                           dc_place=_ck.known_dc_place(stop))
         kind = 'DC' if merge_target.charge_type == 'DC' else cls['type']
         place = _ck.charge_place(vid, t_start, t1, kind,
-                                 fallback_sync=peak, exclude_id=merge_target.id)
+                                 fallback_sync=peak, exclude_id=merge_target.id,
+                                 during=_m_during)
+        # v3.0.297: the grid intensity is a network call — fetch it while the
+        # session is clean. Asked after the row below was changed, the next
+        # query flushed it, the call hung (no timeout) and held the database's
+        # write lock: two hours without a single stored poll (23.12.2026).
+        co2 = _co2_for(t_start, t1)
         merge_target.soc_from = new_from
         merge_target.soc_to = new_to
         merge_target.odometer = _peak_odo
         merge_target.created_at = end_sync.timestamp
         merge_target.charge_end_hour = t1.hour  # v3.0.64
         merge_target.charge_end_min = t1.minute
-        co2 = _co2_for(t_start, t1)
         if co2 is not None:
             merge_target.co2_g_per_kwh = co2
             merge_target.co2_estimated = False
@@ -3136,7 +3188,7 @@ def _detect_auto_charge_from_soc_rise(end_sync, heal=False):
         return merge_target
 
     minutes = (t1 - t0).total_seconds() / 60.0
-    stop = _ck.charging_stop(vid, t0, t1)
+    stop = _ck.charging_stop(vid, t0, t1, during=_during)
     _in = [s for s in recent if t0 <= s.timestamp <= t1]
     cls = _ck.classify(soc_from, soc_to, bk, minutes,
                        place_label=stop.label if stop else None,
@@ -3144,9 +3196,12 @@ def _detect_auto_charge_from_soc_rise(end_sync, heal=False):
                        samples=samples, ac_limit=_ck.ac_limit_kw(vid),
                        bracketed=metered is None,
                        max_gap_min=(_ck.max_gap_minutes(_in) if metered is None
-                                    else minutes))
+                                    else minutes),
+                       peak_kw=_peak_kw if metered is None else None,
+                       dc_place=_ck.known_dc_place(stop))
     charge_type = cls['type']
-    place = _ck.charge_place(vid, t0, t1, charge_type, fallback_sync=peak)
+    place = _ck.charge_place(vid, t0, t1, charge_type, fallback_sync=peak,
+                             during=_during)
 
     c = Charge(
         vehicle_id=vid, date=charge_date, charge_hour=t0.hour,
@@ -3177,7 +3232,7 @@ def _detect_auto_charge_from_soc_rise(end_sync, heal=False):
     if _wartet:
         _wallbox_wecken()
     elif not heal:
-        _push_charge_notice(c, 'charge detected')
+        _queue_charge_notice(c)
     return c
 
 

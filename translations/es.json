@@ -361,6 +361,8 @@
   "chg.stop_ac": "Parada de carga",
   "chg.why_dc_reported": "DC detectado: el coche indicó hasta {kw} kW de potencia de carga",
   "chg.why_dc_power": "DC detectado: al menos {kw} kW de media, más de lo que da un cargador AC",
+  "chg.why_dc_peak": "DC detectado: al menos {kw} kW entre dos lecturas, más de lo que da un cargador AC",
+  "chg.why_dc_place": "DC supuesto: las cargas confirmadas anteriores en este lugar fueron cargas rápidas",
   "chg.why_dc_over_car": "DC detectado: al menos {kw} kW de media, más de lo que admite el cargador AC del coche (revisa la potencia de carga AC en Ajustes)",
   "chg.why_dc_unsure": "Probablemente DC (unos {kw} kW), pero demasiado corto para asegurarlo",
   "chg.why_power_unsure": "Unos {kw} kW: algo más de lo que admite el cargador AC del coche, pero demasiado incierto para DC (revisa AC o DC)",

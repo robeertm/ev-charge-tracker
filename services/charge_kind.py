@@ -30,6 +30,21 @@ Rules (one function each, used by both detectors and by the healing pass):
 * Every auto charge carries ``review_reason`` codes; the history shows them
   translated, in every language.
 
+v3.0.297 (a fast charge of 23.12.2026, read every ten minutes: 29 → 45 → 76
+→ 95 %, then two hours without a poll, the next one at home with 99 %):
+
+* ``peak_power_kw``: the fastest step between two polls at the same odometer
+  is proof of its own. A later poll after a long silence stretches the window
+  and dilutes the average (100 kW became 19 kW) — it never turns a proven DC
+  charge back into AC.
+* ``charging_stop(..., during=)``: the stop is the one the car stood at while
+  the SoC rose, not the stop it reached after the charge (home, where the
+  late poll came from — that gave the home label, and with it AC).
+* ``known_dc_place``: a spot where earlier confirmed charges were mostly DC
+  (also corrected by hand) makes a charge there DC.
+* ``end_at_departure``: a charge ends when the car left the charger, not at
+  the first poll after a silence that found it at home.
+
 No coordinates, place names or addresses are written to the log.
 """
 from __future__ import annotations
@@ -59,6 +74,9 @@ PLACE_MEMORY_M = 150.0
 # A stop that begins this soon before the first poll of the charge is still
 # "the charging stop" (a stop edited by hand is rounded to the minute).
 STOP_START_TOLERANCE = timedelta(minutes=2)
+# v3.0.297: a step between two polls shorter than this does not count for the
+# peak power (two polls a few seconds apart, one SoC step = absurd kW).
+PEAK_MIN_STEP = timedelta(minutes=3)
 # Driving consumption used to correct the SoC for km driven inside a window.
 DRIVE_KWH_PER_100KM = 18.0
 # Healing looks this far back.
@@ -153,7 +171,8 @@ def ac_limit_kw(vehicle_id) -> float:
 
 def classify(soc_from, soc_to, battery_kwh, minutes, *, reported_max_kw=None,
              place_label=None, samples=None, ac_limit=AC_DEFAULT_MAX_KW,
-             bracketed=True, max_gap_min=None, ac_place=None) -> dict:
+             bracketed=True, max_gap_min=None, ac_place=None,
+             peak_kw=None, dc_place=False) -> dict:
     """AC or DC from the power the charge needed.
 
     ``minutes`` is the time between the polls that bracket the charge — the
@@ -166,6 +185,13 @@ def classify(soc_from, soc_to, battery_kwh, minutes, *, reported_max_kw=None,
     earlier confirmed AC charges there). There only a power no AC point can
     deliver turns a charge into DC; a cached SoC (Kia/Hyundai clouds lag) or
     a jump near 100 % can fake a few kW too many.
+    ``peak_kw`` (v3.0.297): the fastest step between two polls of the charge
+    at the same odometer, counted conservatively (see :func:`peak_power_kw`).
+    Above what any AC point delivers it is DC, however long the whole window
+    — except at home / work, where (as for the window) only the car's own
+    reading proves DC.
+    ``dc_place`` (v3.0.297): earlier confirmed charges at this spot were DC
+    (:func:`known_dc_place`) — a rise there is DC.
 
     Returns ``{'type', 'avg_kw', 'reasons'}``; reasons are codes such as
     ``dc_power:106`` (see :func:`review_texts`).
@@ -214,6 +240,18 @@ def classify(soc_from, soc_to, battery_kwh, minutes, *, reported_max_kw=None,
                   and (minutes if max_gap_min is None else max_gap_min) > LONG_WINDOW_MIN
                   and place_label not in ('home', 'work', 'favorite')):
                 reasons.append('type_unsure')
+        # v3.0.297: one fast step is proof, a diluted average is not doubt.
+        if kind != 'DC' and place_label not in ('home', 'work'):
+            if peak_kw is not None and peak_kw > thr_abs:
+                kind = 'DC'
+                reasons = [r for r in reasons
+                           if r.split(':')[0] not in ('power_unsure', 'type_unsure')]
+                reasons.append(f'dc_peak:{int(round(peak_kw))}')
+            elif dc_place:
+                kind = 'DC'
+                reasons = [r for r in reasons
+                           if r.split(':')[0] not in ('power_unsure', 'type_unsure')]
+                reasons.append('dc_place')
     if kind == 'DC':
         if samples is not None and samples <= 2:
             reasons.append('few_samples')
@@ -223,14 +261,11 @@ def classify(soc_from, soc_to, battery_kwh, minutes, *, reported_max_kw=None,
             'reasons': reasons}
 
 
-def known_ac_place(stop) -> bool:
-    """Home, work, or a spot where earlier confirmed charges were AC."""
-    if stop is None:
-        return False
-    if stop.label in ('home', 'work'):
-        return True
-    if stop.label == 'unknown' or not _valid(stop.lat, stop.lon):
-        return False
+def _place_votes(stop) -> tuple:
+    """(AC, DC) count of earlier CONFIRMED charges within ``PLACE_MEMORY_M``
+    of a stop — a charge somebody corrected by hand counts with its new type."""
+    if stop is None or stop.label == 'unknown' or not _valid(stop.lat, stop.lon):
+        return (0, 0)
     from services.trips_service import _haversine_m
     d = 0.002
     near = [c for c in Charge.query.filter(
@@ -241,7 +276,87 @@ def known_ac_place(stop) -> bool:
             ).limit(50).all()
             if _haversine_m(stop.lat, stop.lon, c.location_lat, c.location_lon)
             <= PLACE_MEMORY_M]
-    return bool(near) and sum(1 for c in near if c.charge_type == 'AC') > len(near) / 2
+    n_ac = sum(1 for c in near if c.charge_type == 'AC')
+    return (n_ac, len(near) - n_ac)
+
+
+def known_ac_place(stop) -> bool:
+    """Home, work, or a spot where earlier confirmed charges were AC."""
+    if stop is None:
+        return False
+    if stop.label in ('home', 'work'):
+        return True
+    n_ac, n_dc = _place_votes(stop)
+    return (n_ac + n_dc) > 0 and n_ac > (n_ac + n_dc) / 2
+
+
+def known_dc_place(stop) -> bool:
+    """v3.0.297: a spot (never home / work) where earlier confirmed charges
+    were mostly DC — a fast charger the car has used before."""
+    if stop is None or stop.label in ('home', 'work'):
+        return False
+    n_ac, n_dc = _place_votes(stop)
+    return n_dc > 0 and n_dc > (n_ac + n_dc) / 2
+
+
+def peak_power_kw(rows, battery_kwh) -> Optional[float]:
+    """v3.0.297: the fastest charging step between two consecutive polls.
+
+    Only steps where the SoC rose and the odometer did not move (the car stood
+    at the charger), at least ``PEAK_MIN_STEP`` apart; the SoC counted two
+    steps smaller, as in :func:`classify`. A poll after a long silence still
+    gives its slow step — the maximum keeps the fast ones."""
+    if not battery_kwh or battery_kwh <= 0:
+        return None
+    pts = sorted((r for r in rows
+                  if getattr(r, 'timestamp', None) is not None
+                  and getattr(r, 'soc_percent', None) is not None),
+                 key=lambda r: r.timestamp)
+    best = None
+    for a, b in zip(pts, pts[1:]):
+        dt = b.timestamp - a.timestamp
+        if dt < PEAK_MIN_STEP:
+            continue
+        if (a.odometer_km is not None and b.odometer_km is not None
+                and a.odometer_km != b.odometer_km):
+            continue
+        rise = b.soc_percent - a.soc_percent - SOC_STEP
+        if rise <= 0:
+            continue
+        kw = rise / 100.0 * battery_kwh / (dt.total_seconds() / 3600.0)
+        if best is None or kw > best:
+            best = kw
+    return round(best, 1) if best is not None else None
+
+
+def rise_moment(rows) -> Optional[datetime]:
+    """v3.0.297: the first poll that showed the SoC higher than the poll before
+    it while the odometer stood still — a moment the car was at its charger."""
+    pts = sorted((r for r in rows
+                  if getattr(r, 'timestamp', None) is not None
+                  and getattr(r, 'soc_percent', None) is not None),
+                 key=lambda r: r.timestamp)
+    for a, b in zip(pts, pts[1:]):
+        if b.soc_percent > a.soc_percent and (
+                a.odometer_km is None or b.odometer_km is None
+                or a.odometer_km == b.odometer_km):
+            return b.timestamp
+    return None
+
+
+def end_at_departure(stop, end: datetime, rows) -> datetime:
+    """v3.0.297: the end of a charge whose top SoC only showed up after the
+    car had left the charger (a silence, then a poll somewhere else). The car
+    does not charge while it drives: the charge was over when it left — the
+    departure of the charging stop, never before the last poll there."""
+    if stop is None or end is None or stop.departed_at is None or stop.departed_at >= end:
+        return end
+    at_stop = [r.timestamp for r in rows
+               if getattr(r, 'timestamp', None) is not None
+               and stop.arrived_at - STOP_START_TOLERANCE <= r.timestamp <= stop.departed_at]
+    if not at_stop:
+        return end
+    return max(stop.departed_at, max(at_stop))
 
 
 # ── place ─────────────────────────────────────────────────────────────
@@ -254,13 +369,22 @@ def _valid(lat, lon) -> bool:
         return False
 
 
-def charging_stop(vehicle_id, start: datetime, end: datetime) -> Optional[ParkingEvent]:
+def charging_stop(vehicle_id, start: datetime, end: datetime,
+                  during: Optional[datetime] = None) -> Optional[ParkingEvent]:
     """The stop of the driving log the charge happened at, or None.
 
-    Preferred: a stop that lies inside the charge window (the car arrived at
-    the first poll of the charge at the earliest and left by its last one).
-    Otherwise the stop with the largest overlap. A stop that ended before the
-    charge began is never it — that is the "previous stop" of the old bug."""
+    ``during`` (v3.0.297): a moment the car was demonstrably charging (the
+    first poll with a higher SoC at an unchanged odometer, or the first
+    ``is_charging`` poll). The stop the car stood at then is the charging
+    stop — whatever the window looks like. Without it the window stretched
+    over a silence and the drive home picked the home stop: the longer
+    overlap, and AC with it.
+
+    Otherwise preferred: a stop that lies inside the charge window (the car
+    arrived at the first poll of the charge at the earliest and left by its
+    last one). Otherwise the stop with the largest overlap. A stop that ended
+    before the charge began is never it — that is the "previous stop" of the
+    old bug."""
     if start is None or end is None:
         return None
     if end < start:
@@ -274,6 +398,12 @@ def charging_stop(vehicle_id, start: datetime, end: datetime) -> Optional[Parkin
     cands = q.all()
     if not cands:
         return None
+    if during is not None:
+        at = [pe for pe in cands
+              if pe.arrived_at - STOP_START_TOLERANCE <= during
+              and (pe.departed_at is None or pe.departed_at >= during)]
+        if at:
+            return max(at, key=lambda pe: pe.arrived_at)
     inside = [pe for pe in cands
               if pe.arrived_at >= start - STOP_START_TOLERANCE
               and pe.departed_at is not None and pe.departed_at <= end]
@@ -351,7 +481,8 @@ def _fresh_fix(sync) -> bool:
 
 
 def charge_place(vehicle_id, start: datetime, end: datetime, kind: str, *,
-                 fallback_sync=None, exclude_id=None) -> dict:
+                 fallback_sync=None, exclude_id=None,
+                 during: Optional[datetime] = None) -> dict:
     """Place, operator and price of a charge — from its own stop.
 
     Returns ``{'lat', 'lon', 'name', 'operator', 'eur', 'label', 'stop_id',
@@ -361,7 +492,7 @@ def charge_place(vehicle_id, start: datetime, end: datetime, kind: str, *,
     out = {'lat': None, 'lon': None, 'name': None, 'operator': None,
            'eur': None, 'label': None, 'stop_id': None, 'reasons': [],
            'price_src': None}
-    stop = charging_stop(vehicle_id, start, end)
+    stop = charging_stop(vehicle_id, start, end, during=during)
     label = fav = address = None
     lat = lon = None
     if stop is not None:
@@ -490,7 +621,8 @@ def _type_set_by_user(c) -> bool:
     r = c.review_reason or ''
     if not r:
         return False
-    ours_dc = any(x.split(':')[0] in ('dc_reported', 'dc_power', 'dc_over_car', 'dc_unsure')
+    ours_dc = any(x.split(':')[0] in ('dc_reported', 'dc_power', 'dc_over_car', 'dc_unsure',
+                                       'dc_peak', 'dc_place')
                   for x in r.split(','))
     return (c.charge_type == 'DC') != ours_dc
 
@@ -691,8 +823,21 @@ def heal_auto_charges(vehicle_id=None, days: float = HEAL_DAYS, *,
                 samples = sum(1 for s in rows if valley.timestamp <= s.timestamp
                               <= peak.timestamp)
         powers = [p for p in (reported_kw(s) for s in rows) if p is not None]
+        # v3.0.297: the stop the car stood at while the SoC rose, and a charge
+        # whose top SoC was only seen after the car had left ends at the
+        # departure from the charger (23.12.2026: 13:19–16:13 at "home").
+        _charging = [s for s in rows if getattr(s, 'is_charging', False)]
+        during = (_charging[0].timestamp if _charging and not soc_rise
+                  else rise_moment(rows))
+        stop = charging_stop(vid, start, end, during=during)
+        if soc_rise and stop is not None and during is not None:
+            _end = end_at_departure(stop, end, rows)
+            if _end < end:
+                end = _end
+                if (c.charge_end_hour, c.charge_end_min) != (end.hour, end.minute):
+                    c.charge_end_hour = end.hour
+                    c.charge_end_min = end.minute
         minutes = (end - (pre_start or start)).total_seconds() / 60.0
-        stop = charging_stop(vid, start, end)
         cls = classify(c.soc_from, c.soc_to, bk, minutes,
                        reported_max_kw=max(powers) if powers else None,
                        place_label=(stop.label if stop is not None else None),
@@ -700,12 +845,14 @@ def heal_auto_charges(vehicle_id=None, days: float = HEAL_DAYS, *,
                        samples=samples, ac_limit=ac_limit_kw(vid),
                        bracketed=soc_rise,
                        max_gap_min=max_gap_minutes([s for s in rows
-                                                    if start <= s.timestamp <= end]))
+                                                    if start <= s.timestamp <= end]),
+                       peak_kw=peak_power_kw(rows, bk) if soc_rise else None,
+                       dc_place=known_dc_place(stop))
         keep = _type_set_by_user(c)
         kind = c.charge_type if keep else cls['type']
         if c.charge_type == 'DC' and kind == 'AC' and not c.review_reason:
             kind = 'DC'      # a DC from reported power before this version stays
-        place = charge_place(vid, start, end, kind, exclude_id=c.id)
+        place = charge_place(vid, start, end, kind, exclude_id=c.id, during=during)
         was_ac = c.charge_type == 'AC'
         if apply(c, kind=kind, place=place, reasons=list(cls['reasons']) + _keep,
                  battery_kwh=bk, efficiency=eff, keep_type=keep):

@@ -361,6 +361,8 @@
   "chg.stop_ac": "Ladehalt",
   "chg.why_dc_reported": "DC erkannt: das Auto meldete bis zu {kw} kW Ladeleistung",
   "chg.why_dc_power": "DC erkannt: im Mittel mindestens {kw} kW, mehr als ein AC-Lader liefert",
+  "chg.why_dc_peak": "DC erkannt: zwischen zwei Abfragen mindestens {kw} kW, mehr als ein AC-Lader liefert",
+  "chg.why_dc_place": "DC angenommen: an diesem Ort waren frühere bestätigte Ladungen Schnellladungen",
   "chg.why_dc_over_car": "DC erkannt: im Mittel mindestens {kw} kW, mehr als der AC-Lader des Autos schafft (bitte die AC-Ladeleistung in den Einstellungen prüfen)",
   "chg.why_dc_unsure": "Wahrscheinlich DC (rund {kw} kW), aber zu kurz für eine sichere Aussage",
   "chg.why_power_unsure": "Rund {kw} kW: knapp mehr als der AC-Lader des Autos schafft, für DC aber zu unsicher (AC oder DC prüfen)",
