@@ -1,21 +1,21 @@
 {
  "date": "2026-12-23",
  "de": [
-  "Der Betreiber einer Ladung wird jetzt auch aus offenen Ladesäulen-Daten erkannt (OpenStreetMap, amtliche Register in Deutschland und Frankreich). Nach außen geht dafür nur eine grobe Kachel von etwa 25 km, nie die genaue Position; abschaltbar in den Einstellungen."
+  "Der Betreiber einer Ladung wird jetzt auch aus offenen Ladesäulen-Daten erkannt (OpenStreetMap, amtliche Register in Deutschland und Frankreich). Nach außen geht dafür nur eine grobe Kachel, nie die genaue Position; abschaltbar in den Einstellungen."
  ],
  "en": [
-  "The operator of a charge is now also recognised from open charging-station data (OpenStreetMap, official registers in Germany and France). Only a coarse tile of about 25 km is sent for this, never the exact position; you can switch it off in Settings."
+  "The operator of a charge is now also recognised from open charging-station data (OpenStreetMap, official registers in Germany and France). Only a coarse tile is sent for this, never the exact position; you can switch it off in Settings."
  ],
  "es": [
-  "El operador de una carga ahora también se reconoce a partir de datos abiertos de puntos de carga (OpenStreetMap, registros oficiales de Alemania y Francia). Para ello solo se envía una cuadrícula aproximada de unos 25 km, nunca la posición exacta; se puede desactivar en Ajustes."
+  "El operador de una carga ahora también se reconoce a partir de datos abiertos de puntos de carga (OpenStreetMap, registros oficiales de Alemania y Francia). Para ello solo se envía una cuadrícula aproximada, nunca la posición exacta; se puede desactivar en Ajustes."
  ],
  "fr": [
-  "L'opérateur d'une charge est désormais aussi reconnu à partir de données ouvertes sur les bornes (OpenStreetMap, registres officiels en Allemagne et en France). Seule une tuile grossière d'environ 25 km est envoyée, jamais la position exacte ; désactivable dans les Réglages."
+  "L'opérateur d'une charge est désormais aussi reconnu à partir de données ouvertes sur les bornes (OpenStreetMap, registres officiels en Allemagne et en France). Seule une tuile grossière est envoyée, jamais la position exacte ; désactivable dans les Réglages."
  ],
  "it": [
-  "Il gestore di una ricarica ora viene riconosciuto anche dai dati aperti sulle colonnine (OpenStreetMap, registri ufficiali di Germania e Francia). Viene inviata solo una cella approssimativa di circa 25 km, mai la posizione esatta; si può disattivare nelle Impostazioni."
+  "Il gestore di una ricarica ora viene riconosciuto anche dai dati aperti sulle colonnine (OpenStreetMap, registri ufficiali di Germania e Francia). Viene inviata solo una cella approssimativa, mai la posizione esatta; si può disattivare nelle Impostazioni."
  ],
  "nl": [
-  "De exploitant van een laadbeurt wordt nu ook herkend uit open laadpaalgegevens (OpenStreetMap, officiële registers in Duitsland en Frankrijk). Daarvoor wordt alleen een grove tegel van ongeveer 25 km verstuurd, nooit de exacte positie; uit te zetten in Instellingen."
+  "De exploitant van een laadbeurt wordt nu ook herkend uit open laadpaalgegevens (OpenStreetMap, officiële registers in Duitsland en Frankrijk). Daarvoor wordt alleen een grove tegel verstuurd, nooit de exacte positie; uit te zetten in Instellingen."
  ]
 }
