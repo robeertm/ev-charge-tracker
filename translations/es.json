@@ -1256,6 +1256,7 @@
   "trips.home": "Casa",
   "trips.home_work": "Trayectos casa-trabajo",
   "trips.list_title": "Viajes",
+  "trips.show_more": "Mostrar más ({shown} de {total})",
   "trips.map_title": "Mapa de todas las ubicaciones",
   "trips.regen_estimated": "Estimado a partir de distancia × tasa de recuperación (sin medición disponible)",
   "trips.resolving": "Resolviendo dirección…",

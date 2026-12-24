@@ -828,10 +828,10 @@ def create_app(config_class=Config):
             _vdh_r = _vdh.run(backup_fn=_vdh_backup)
             if (_vdh_r['after_retirement']['moved'] or _vdh_r['derived_soh']['cleared']
                     or _vdh_r['after_retirement']['unclear']):
-                logger.info("v3.0.280 data heal: %s" % _vdh_r)
+                logger.info("v%s data heal: %s" % (Config.APP_VERSION, _vdh_r))
         except Exception as _e:
             db.session.rollback()
-            logger.warning(f"v3.0.280 data heal failed: {_e}")
+            logger.warning(f"v{Config.APP_VERSION} data heal failed: {_e}")
 
         # ── Charging invoices: lines that are clear settle themselves ──────
         # Open lines whose charge is unambiguous (one free charge that day,
@@ -8339,7 +8339,16 @@ def register_routes(app):
         # v2.29 fleet picker
         _picker = _active_vehicle_id()
         _vid = _picker if isinstance(_picker, int) else None
-        trips = get_trips(limit=200, vehicle_id=_vid)
+        # v3.0.300: the list renders in steps (a phone page of 200 trips was
+        # 13 000 px tall); "show more" asks for the next step (?n=).
+        trips_all = get_trips(limit=200, vehicle_id=_vid)
+        _step = 40
+        try:
+            _n = int(request.args.get('n', _step))
+        except (TypeError, ValueError):
+            _n = _step
+        _n = max(_step, min(_n, 200))
+        trips = trips_all[:_n]
         events = get_parking_events(limit=200, vehicle_id=_vid)
         summary = get_trip_summary(vehicle_id=_vid)
         locations = _load_locations()
@@ -8376,7 +8385,9 @@ def register_routes(app):
                                gps_freshness=gps_freshness,
                                position_age_min=_pos_age,
                                vehicle_brand=_brand_tp,
-                               trips=trips, trip_rows=trip_rows, events=[
+                               trips=trips, trip_rows=trip_rows,
+                               trips_total=len(trips_all), trips_shown=len(trips),
+                               trips_next=min(len(trips) + _step, 200), events=[
                                    {'id': e.id, 'arrived_at': e.arrived_at.isoformat(),
                                     'departed_at': e.departed_at.isoformat() if e.departed_at else None,
                                     'lat': e.lat, 'lon': e.lon, 'label': e.label,

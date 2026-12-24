@@ -263,6 +263,13 @@
             </table>
         </div>
     </div>
+    {% if trips_total > trips_shown %}
+    <div class="card-footer bg-white text-center" id="tripsMore">
+        <a class="btn btn-outline-secondary" style="min-height:44px;display:inline-flex;align-items:center;gap:.4rem" href="{{ url_for('trips_page', n=trips_next) }}#tripsMore">
+            <i class="bi bi-chevron-down"></i> {{ t('trips.show_more', shown=trips_shown, total=trips_total) }}
+        </a>
+    </div>
+    {% endif %}
 </div>
 
 <!-- Edit Modal ─────────────────────────────────────────────────── -->

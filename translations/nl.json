@@ -1256,6 +1256,7 @@
   "trips.home": "Thuis",
   "trips.home_work": "Woon-werk",
   "trips.list_title": "Ritten",
+  "trips.show_more": "Meer tonen ({shown} van {total})",
   "trips.map_title": "Kaart van alle locaties",
   "trips.regen_estimated": "Geschat uit afstand × recuperatietempo (geen meting beschikbaar)",
   "trips.resolving": "Adres ophalen…",

@@ -1256,6 +1256,7 @@
   "trips.home": "Zuhause",
   "trips.home_work": "Pendelweg",
   "trips.list_title": "Fahrten",
+  "trips.show_more": "Mehr anzeigen ({shown} von {total})",
   "trips.map_title": "Karte aller Standorte",
   "trips.regen_estimated": "Geschätzt aus Strecke × Rekuperationsrate (kein Messwert vorhanden)",
   "trips.resolving": "Adresse wird ermittelt…",

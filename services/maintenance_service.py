@@ -63,6 +63,12 @@ def list_entries(vehicle_id: Optional[int] = None):
     return q.order_by(MaintenanceEntry.date.desc()).all()
 
 
+def _archived_vehicle_ids() -> set:
+    """Ids of archived cars (they have no due services, v3.0.300)."""
+    from models.database import Vehicle
+    return {r[0] for r in db.session.query(Vehicle.id).filter(Vehicle.is_archived.is_(True)).all()}
+
+
 def get_due_items(current_odo_km: Optional[int] = None,
                   vehicle_id: Optional[int] = None):
     """Return items due within the next 30 days or 1500 km.
@@ -74,7 +80,11 @@ def get_due_items(current_odo_km: Optional[int] = None,
     _q = MaintenanceEntry.query
     if vehicle_id is not None:
         _q = _q.filter_by(vehicle_id=vehicle_id)
+    # An archived car has no due dates: its history stays, reminders go.
+    _archived = _archived_vehicle_ids()
     for entry in _q.all():
+        if entry.vehicle_id in _archived:
+            continue
         severity = None
         reasons = []
 
