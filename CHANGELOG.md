@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Report "saved vs. a combustion car": the money comparison no longer uses a fixed 7 L × 1.65 per litre. It uses the comparison car of the vehicle: litres per 100 km from its WLTP CO2 and fuel (petrol 23.8, diesel 26.5, LPG, CNG; hybrids as their base fuel; an own value in L/100 km wins) times the fuel price (setting `fuel_price_fallback`, default 1.65). The sub-line names the assumption. A former custom `ice_cost_per_100km` stays in force until a price is set.
+
 ## v3.0.306 (2026-12-24)
 
 ### Added

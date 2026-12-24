@@ -3129,5 +3129,7 @@
   "input.your_tariff": "Tu tarifa",
   "input.tariff_auto": "Automática (tarifa del operador)",
   "tar.badge_invoice": "Precio de la factura",
-  "tar.badge_manual": "Precio a mano"
+  "tar.badge_manual": "Precio a mano",
+  "report.fossil_assumption": "{l} L/100 km × {price}/L",
+  "report.fossil_assumption_fixed": "(valor fijo)"
 }

@@ -3129,5 +3129,7 @@
   "input.your_tariff": "Your tariff",
   "input.tariff_auto": "Automatic (the operator's tariff)",
   "tar.badge_invoice": "Price from invoice",
-  "tar.badge_manual": "Price set by hand"
+  "tar.badge_manual": "Price set by hand",
+  "report.fossil_assumption": "{l} L/100 km × {price}/L",
+  "report.fossil_assumption_fixed": "(fixed value)"
 }

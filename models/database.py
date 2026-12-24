@@ -142,6 +142,10 @@ class Vehicle(db.Model):
     # from: 'catalog' | 'manual' | NULL (never chosen → default/EU mean).
     fossil_ref_label = db.Column(db.String(120))
     fossil_ref_source = db.Column(db.String(16))
+    # Fuel of that car (petrol/diesel/lpg/cng) and an optional own consumption
+    # in L/100 km; both NULL = derived from the CO2 figure as petrol.
+    fossil_ref_fuel = db.Column(db.String(12))
+    fossil_l_per_100km = db.Column(db.Float)
     # The electric car's system power and curb weight - what the comparison
     # suggestion matches on. NULL = taken from the spec table when needed.
     power_kw = db.Column(db.Float)

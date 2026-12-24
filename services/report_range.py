@@ -406,6 +406,7 @@ def build_report(start: date, end: date, lang: str = 'de',
     # ICE comparison: user-configurable fossil CO2/km (default 164 g)
     # v2.29: per-vehicle fossil reference when scoped, else AppConfig.
     fossil_co2_per_km = 164.0
+    _vrow = None
     try:
         from models.database import db as _db, Vehicle as _V
         _vrow = None
@@ -424,11 +425,16 @@ def build_report(start: date, end: date, lang: str = 'de',
             fossil_co2_per_km = float(AppConfig.get('fossil_co2_per_km', '164'))
     except (ValueError, TypeError, Exception):
         pass
-    # ICE fuel equivalent: a modest ICE uses ~7 L/100km * ~1.65 €/L = ~11.55 €/100km
+    # ICE fuel cost: the comparison car's litres per 100 km (WLTP CO2 / fuel
+    # factor, or typed) x the fuel price (setting; old flat cost as fallback).
+    ice_model = {'cost_per_100km': 11.55, 'l_per_100km': 7.0, 'price': 1.65,
+                 'fuel': 'petrol', 'source': 'default'}
     try:
-        ice_cost_per_100km = float(AppConfig.get('ice_cost_per_100km', '11.55'))
-    except (TypeError, ValueError):
-        ice_cost_per_100km = 11.55
+        from services.vehicle_figures import ice_cost_model
+        ice_model = ice_cost_model(_vrow)
+    except Exception:  # noqa: BLE001
+        pass
+    ice_cost_per_100km = ice_model['cost_per_100km']
 
     ice_co2_kg = total_km * fossil_co2_per_km / 1000
     co2_saved_kg = max(ice_co2_kg - ratio_co2_kg, 0)
@@ -660,6 +666,9 @@ def build_report(start: date, end: date, lang: str = 'de',
             'ice_co2_kg': round(ice_co2_kg, 1),
             'co2_saved_kg': round(co2_saved_kg, 1),
             'ice_cost_eur': round(ice_cost, 2),
+            'ice_l_per_100km': round(ice_model['l_per_100km'], 1),
+            'ice_fuel_price': round(ice_model['price'], 2),
+            'ice_cost_source': ice_model['source'],
             'cost_saved_eur': round(cost_saved_eur, 2),
         },
         'series': {

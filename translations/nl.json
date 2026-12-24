@@ -3129,5 +3129,7 @@
   "input.your_tariff": "Jouw tarief",
   "input.tariff_auto": "Automatisch (tarief van de exploitant)",
   "tar.badge_invoice": "Prijs van factuur",
-  "tar.badge_manual": "Prijs met de hand"
+  "tar.badge_manual": "Prijs met de hand",
+  "report.fossil_assumption": "{l} L/100 km × {price}/L",
+  "report.fossil_assumption_fixed": "(vaste waarde)"
 }

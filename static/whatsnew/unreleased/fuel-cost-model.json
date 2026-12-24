@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-24",
+  "de": [
+    "Der Geldvergleich mit dem Verbrenner rechnet jetzt mit dem eingestellten Vergleichsauto: Verbrauch aus dem WLTP-CO₂ und dem Kraftstoff, mal dem Literpreis (Standard 1,65 € je Liter); die Annahme steht unter dem Betrag."
+  ],
+  "en": [
+    "The money comparison with a combustion car now uses the chosen comparison car: consumption derived from its WLTP CO₂ and fuel, times the fuel price (default 1.65 per litre); the assumption is shown under the amount."
+  ],
+  "es": [
+    "La comparación de costes con un coche de combustión usa ahora el coche de referencia elegido: consumo derivado de su CO₂ WLTP y combustible, por el precio del litro (1,65 por defecto); la hipótesis aparece bajo el importe."
+  ],
+  "fr": [
+    "La comparaison des coûts avec un thermique utilise désormais la voiture de référence choisie : consommation déduite de son CO₂ WLTP et du carburant, multipliée par le prix au litre (1,65 par défaut) ; l'hypothèse est indiquée sous le montant."
+  ],
+  "it": [
+    "Il confronto dei costi con un'auto termica usa ora l'auto di riferimento scelta: consumo ricavato dal CO₂ WLTP e dal carburante, per il prezzo al litro (1,65 predefinito); l'ipotesi è indicata sotto l'importo."
+  ],
+  "nl": [
+    "De kostenvergelijking met een brandstofauto gebruikt nu de gekozen vergelijkingsauto: verbruik afgeleid uit de WLTP-CO₂ en de brandstof, maal de literprijs (standaard 1,65 per liter); de aanname staat onder het bedrag."
+  ]
+}

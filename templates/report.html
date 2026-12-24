@@ -296,6 +296,8 @@
         charges: {{ t('report.lbl_charges')|tojson }},
         avg:     {{ t('report.lbl_avg')|tojson }},
         fossil_eur: {{ t('report.lbl_vs_fossil_eur')|tojson }},
+        fossil_assumption: {{ t('report.fossil_assumption')|tojson }},
+        fossil_assumption_fixed: {{ t('report.fossil_assumption_fixed')|tojson }},
         fossil_co2: {{ t('report.lbl_vs_fossil_co2')|tojson }},
         eff_unit: {{ t('report.lbl_eff_unit')|tojson }},
         bucket_day: {{ t('report.bucket_day')|tojson }},
@@ -447,7 +449,11 @@
         document.getElementById('kpiCo2Sub').textContent = (s.ice_co2_kg > 0 ? T.fossil_co2 + ' ' + fmtNum(s.ice_co2_kg, 1) + ' kg' : '');
 
         document.getElementById('hlCostSaved').textContent = U.money(s.cost_saved_eur, 2);
-        document.getElementById('hlCostSavedSub').textContent = T.fossil_eur + ' ' + U.money(s.ice_cost_eur, 2);
+        document.getElementById('hlCostSavedSub').textContent = T.fossil_eur + ' ' + U.money(s.ice_cost_eur, 2)
+            + (s.ice_l_per_100km > 0 && s.ice_cost_source !== 'legacy'
+                ? ' · ' + T.fossil_assumption.replace('{l}', fmtNum(s.ice_l_per_100km, 1)).replace('{price}', U.money(s.ice_fuel_price, 2))
+                    + (s.ice_cost_source === 'default' ? ' ' + T.fossil_assumption_fixed : '')
+                : '');
 
         const hl = data.highlights || {};
         const bc = hl.biggest_charge;
