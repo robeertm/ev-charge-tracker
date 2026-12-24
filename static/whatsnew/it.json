@@ -1,4 +1,8 @@
 {
+ "3.0.300": [
+  "Nuova pagina «Ricarica e prezzi» nel menu principale: il mese con i costi di ricarica più il canone base e il vero prezzo per kWh, ogni tariffa con il suo storico prezzi, dove hai ricaricato, i tuoi sconti e le tue fatture in un unico posto.",
+  "Un nuovo prezzo vale dal giorno che scegli e termina quello in corso il giorno prima; le ricariche che hanno già un prezzo lo mantengono. Le vecchie sezioni nelle impostazioni ora rimandano soltanto alla pagina."
+ ],
  "3.0.299": [
   "Il gestore di una ricarica ora viene riconosciuto anche dai dati aperti sulle colonnine (OpenStreetMap, registri ufficiali di Germania e Francia). Viene inviata solo una cella approssimativa, mai la posizione esatta; si può disattivare nelle Impostazioni."
  ],

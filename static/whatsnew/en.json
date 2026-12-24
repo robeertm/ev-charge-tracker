@@ -1,4 +1,8 @@
 {
+ "3.0.300": [
+  "New page \"Charging & prices\" in the main menu: the month with charging costs plus base fee and the real price per kWh, every tariff with its price history, where you charged, your discounts and your invoices - in one place.",
+  "A new price starts on a day you choose and ends the running one the day before; charges that already have a price keep it. The old sections in the settings now just link to the page."
+ ],
  "3.0.299": [
   "The operator of a charge is now also recognised from open charging-station data (OpenStreetMap, official registers in Germany and France). Only a coarse tile is sent for this, never the exact position; you can switch it off in Settings."
  ],

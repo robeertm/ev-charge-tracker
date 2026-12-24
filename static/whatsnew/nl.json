@@ -1,4 +1,8 @@
 {
+ "3.0.300": [
+  "Nieuwe pagina \"Laden & prijzen\" in het hoofdmenu: de maand met laadkosten plus basisbedrag en de echte prijs per kWh, elk tarief met zijn prijsverloop, waar je geladen hebt, je kortingen en je facturen op één plek.",
+  "Een nieuwe prijs gaat in op een dag naar keuze en beëindigt de lopende prijs de dag ervoor; laadsessies die al een prijs hebben, houden die. De oude onderdelen in de instellingen verwijzen nu alleen nog naar de pagina."
+ ],
  "3.0.299": [
   "De exploitant van een laadbeurt wordt nu ook herkend uit open laadpaalgegevens (OpenStreetMap, officiële registers in Duitsland en Frankrijk). Daarvoor wordt alleen een grove tegel verstuurd, nooit de exacte positie; uit te zetten in Instellingen."
  ],
