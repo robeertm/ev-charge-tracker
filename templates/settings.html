@@ -149,6 +149,34 @@
                     <div class="form-text small">{{ t('set.currency_hint') }}</div>
                     <div class="form-text small text-muted">{{ t('set.region_detected', browser=region_cfg.browser, country=region_cfg.country) }}</div>
                 </form>
+                {# Home country/region: the answer for a charge without a coordinate #}
+                <hr class="my-3">
+                <div class="fw-semibold small mb-2"><i class="bi bi-geo-alt"></i> {{ t('set.home_region_title') }}</div>
+                <form method="POST">
+                    <input type="hidden" name="action" value="save_home_region">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <label class="small text-muted mb-0" for="home_country">{{ t('set.home_country') }}</label>
+                        <input class="form-control form-control-sm" style="max-width:110px" type="text" name="home_country" id="home_country"
+                               maxlength="2" pattern="[A-Za-z]{2}" list="home_country_list" autocomplete="off"
+                               value="{{ region_cfg.home_country }}" placeholder="{{ region_cfg.home_suggest }}">
+                        <label class="small text-muted mb-0" for="home_region">{{ t('set.home_region') }}</label>
+                        <input class="form-control form-control-sm" style="max-width:130px" type="text" name="home_region" id="home_region"
+                               maxlength="6" pattern="[A-Za-z]{2}-[A-Za-z0-9]{1,3}" list="home_region_list" autocomplete="off"
+                               value="{{ region_cfg.home_region }}">
+                        <button type="submit" class="btn btn-outline-primary btn-sm">{{ t('set.home_region_save') }}</button>
+                    </div>
+                    <datalist id="home_country_list">{% for c in region_cfg.home_countries %}<option value="{{ c }}">{% endfor %}</datalist>
+                    <datalist id="home_region_list">{% for code, name in region_cfg.home_regions %}<option value="{{ code }}">{{ name }}</option>{% endfor %}</datalist>
+                    <div class="form-text small">{{ t('set.home_region_hint') }}</div>
+                    {% if region_cfg.home_suggest %}
+                    <div class="form-text small">{{ t('set.home_region_suggest', country=region_cfg.home_suggest) }}</div>
+                    {% endif %}
+                    <div class="form-text small text-muted">
+                        {% if region_cfg.borders.ready and region_cfg.borders.layer == 'adm1' %}{{ t('set.geo_borders_adm1', n=region_cfg.borders.features, c=region_cfg.borders.countries) }}
+                        {% elif region_cfg.borders.ready %}{{ t('set.geo_borders_adm0', c=region_cfg.borders.countries) }}
+                        {% else %}{{ t('set.geo_borders_none') }}{% endif %}
+                    </div>
+                </form>
                 {% if unit_vehicles %}
                 <div class="mt-3">
                     <div class="small fw-semibold">{{ t('set.unit_history_title') }}</div>

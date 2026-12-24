@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+- Country and region of a charge are worked out on the device (`services/geo_region.py`, `region_of(charge)` -> country, region, how): first from a Nominatim answer already in the geocode cache (no new request), then by point-in-polygon against a local border file, then - for a charge without a coordinate - from the home settings. No coordinate is sent to anyone.
+- The border file is Natural Earth Admin-1 (public domain), simplified to about 1 km, fetched by the app itself into the data folder like the fuel-car table (checked before the swap, the old file stays on a failed check, never part of the image); countries-only fallback from Natural Earth Admin-0 110m. Switch in the environment with `EV_GEO_BORDERS=off`.
+- Settings: "Home country and region" (suggested from the browser language and the currency, only stored when saved) in all six languages. It answers for charges at home or at work and for any charge without a coordinate.
+- `country_of_point(lat, lon)` is the one place for "country from a coordinate", for the charging-station files per country as well.
+
 ## v3.0.306 (2026-12-24)
 
 ### Added

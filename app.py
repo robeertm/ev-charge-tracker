@@ -963,6 +963,16 @@ def create_app(config_class=Config):
         except Exception as _e:
             logger.warning(f"XPENG energy report loop could not start: {_e}")
 
+        # ── Country/region of a charge: a public border file (Natural Earth)
+        # is fetched once and kept in the data folder; off in Settings or
+        # with EV_GEO_BORDERS=off. Nothing about a charge is sent.
+        try:
+            from services import geo_region as _gr0
+            if _gr0.start_loop(app):
+                logger.info("Border file for charge regions: check started")
+        except Exception as _e:
+            logger.warning(f"Border file loop could not start: {_e}")
+
         # ── Comparison fuel car: the catalogue is fetched by the app, not
         # shipped in the image. Checked monthly, downloaded only when the
         # source lists newer data; off in Settings or with EV_ICE_CATALOG=off.
@@ -6087,6 +6097,18 @@ def register_routes(app):
                     _units.set_currency(code)
                 return redirect(_settings_url_with_section())
 
+            elif action == 'save_home_region':
+                # Home country/region: used for charges without a coordinate
+                # (services/geo_region.py). Codes only; nothing is guessed.
+                from services import geo_region as _gr
+                try:
+                    _gr.set_home(request.form.get('home_country', ''),
+                                 request.form.get('home_region', ''))
+                    flash(t('flash.home_region_saved'), 'success')
+                except ValueError:
+                    flash(t('flash.home_region_invalid'), 'warning')
+                return redirect(_settings_url_with_section())
+
             elif action in ('units_convert', 'units_undo'):
                 # v3.0.155: a car's history recorded in miles → km (or back)
                 from models.database import Vehicle as _UVeh
@@ -10222,6 +10244,24 @@ def _region_cfg():
         'country': country or '—',
         'auto_language': detect_language() or 'de',
         'auto_unit': _units.unit_for(country) if country else 'km',
+        **_home_region_cfg(langs),
+    }
+
+
+def _home_region_cfg(langs):
+    """Home country/region card: what is saved, what would be suggested,
+    which codes the local border file knows, and the file's state."""
+    from services import geo_region as _gr
+    cc, reg = _gr.get_home()
+    st = _gr.status()
+    shown = cc or _gr.suggest_home(langs, AppConfig.get('currency') or _units.get_currency())
+    return {
+        'home_country': cc or '',
+        'home_region': reg or '',
+        'home_suggest': '' if cc else (shown or ''),
+        'home_countries': _gr.countries(),
+        'home_regions': _gr.regions_of(shown) if shown else [],
+        'borders': st,
     }
 
 
