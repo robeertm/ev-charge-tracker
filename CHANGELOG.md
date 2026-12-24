@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Demo data: the demo vehicle carries no connector brand or credentials and has auto-sync off, so the demo no longer shows "Unknown vehicle brand" errors.
+
 ## v3.0.299 (2026-12-24)
 
 ### Added

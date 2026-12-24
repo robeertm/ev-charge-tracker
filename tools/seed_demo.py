@@ -120,6 +120,12 @@ def baue(app):
             recuperation_kwh_per_km=0.03,
             first_registered_at=start, acquired_at=start,
             notes="Fictional vehicle — demo data only.",
+            # A demo car must never look like a connected one. The reused
+            # placeholder may carry a connector brand (e.g. from a fresh
+            # install), and the sync loop would then raise
+            # "Unknown vehicle brand" on a car that has no account at all.
+            api_brand=None, api_username=None, api_password=None,
+            api_pin=None, api_region=None, api_vin=None, auto_sync=False,
         )
         auto = Vehicle.query.first()          # reuse the placeholder if present
         if auto is None:
