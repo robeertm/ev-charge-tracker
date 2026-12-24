@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Charge, Driving Log and history on wide screens: the list no longer sits in its own scroll box (which cut off the last row and added a second scrollbar); the page scrolls and the table head stays in view below the top bar.
+
 ## v3.0.304 (2026-12-24)
 
 ### Fixed
