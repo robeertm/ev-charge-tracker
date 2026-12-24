@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.304 (2026-12-24)
+
 ### Fixed
 - An archived car has no due services: the maintenance page, the service banner from the vendor data and the "due" counters show nothing for it, while its maintenance history stays visible.
 - OBD page on a phone: the per-cell voltage strip of a large pack (about 100 cells and more) was wider than the screen and made the page scroll sideways; the bars now shrink with the cell count and the header line wraps.
