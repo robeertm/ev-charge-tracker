@@ -718,10 +718,11 @@ tr.table-success > :first-child { border-left: 3px solid #198754; }
 tr.table-info > :first-child    { border-left: 3px solid #0aa2c0; }
 tr.table-warning > :first-child { border-left: 3px solid #e0a800; }
 tr.table-danger > :first-child  { border-left: 3px solid #dc3545; }
-/* Long lists on wide screens: the head stays in view (own scroll area). */
+/* Long lists on wide screens: the page scrolls (no inner scroll box, no cut-off last row);
+   the head sticks below the top bar. overflow-x: clip keeps it from becoming a scroll container. */
 @media (min-width: 992px) {
-    .ev-sticky-head { max-height: 78vh; overflow-y: auto; }
-    .ev-sticky-head > table > thead > tr > th { position: sticky; top: 0; z-index: 2; }
+    .ev-sticky-head { max-height: none; overflow-x: clip; overflow-y: visible; }
+    .ev-sticky-head > table > thead > tr > th { position: sticky; top: var(--ev-topbar-h, 56px); z-index: 2; }
 }
 
 /* Top bar: links as soft pills, the active tab clearly marked. */
