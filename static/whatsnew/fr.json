@@ -1,4 +1,8 @@
 {
+ "3.0.297": [
+  "Nouvelle page « Recharge et prix » dans le menu principal : le mois avec les frais de recharge plus l'abonnement et le vrai prix par kWh, chaque tarif avec son historique de prix, où tu as rechargé, tes remises et tes factures au même endroit.",
+  "Un nouveau prix commence le jour de ton choix et termine le prix en cours la veille ; les recharges qui ont déjà un prix le gardent. Les anciennes sections des réglages renvoient désormais simplement vers cette page."
+ ],
  "3.0.296": [
   "En coulisses : uniquement des améliorations internes ; rien ne change dans l'application."
  ],
