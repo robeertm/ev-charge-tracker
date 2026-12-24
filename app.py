@@ -348,7 +348,9 @@ def create_app(config_class=Config):
             # someone picks one.
             for _col, _ddl in (('power_kw', 'FLOAT'), ('curb_kg', 'FLOAT'),
                                ('fossil_ref_label', 'VARCHAR(120)'),
-                               ('fossil_ref_source', 'VARCHAR(16)')):
+                               ('fossil_ref_source', 'VARCHAR(16)'),
+                               ('fossil_ref_fuel', 'VARCHAR(12)'),
+                               ('fossil_l_per_100km', 'FLOAT')):
                 if _col not in veh_columns:
                     db.session.execute(text(
                         'ALTER TABLE vehicles ADD COLUMN %s %s' % (_col, _ddl)))

@@ -164,6 +164,105 @@ def fossil_g_per_km(vehicle) -> float:
     return fossil_reference(vehicle)['g']
 
 
+# ── fuel car: litres per 100 km and the cost of them ──────────────────
+# g CO2/km per (L/100 km), tank-to-wheel: petrol 2.35 kg/L, diesel 2.65 kg/L,
+# LPG 1.66 kg/L, CNG 2.7 kg/kg (shown against L-equivalent).
+FOSSIL_G_PER_L100 = {'petrol': 23.8, 'diesel': 26.5, 'lpg': 16.6, 'cng': 27.0}
+FOSSIL_FUELS = tuple(FOSSIL_G_PER_L100)
+# 7 L x 1.65 per L: the former fixed comparison, kept as the fallback.
+LEGACY_ICE_COST_PER_100KM = 11.55
+LEGACY_ICE_LITRES = 7.0
+FUEL_PRICE_DEFAULT = round(LEGACY_ICE_COST_PER_100KM / LEGACY_ICE_LITRES, 2)  # 1.65
+
+
+def normalize_fuel(raw) -> str:
+    """Catalogue fuel code → one of FOSSIL_FUELS. Hybrids count as their
+    base fuel; unknown/empty → petrol."""
+    f = str(raw or '').strip().lower()
+    if f.startswith('hybrid_'):
+        f = f[7:]
+    return f if f in FOSSIL_G_PER_L100 else 'petrol'
+
+
+def fossil_fuel(vehicle) -> str:
+    """Fuel of the comparison car: the stored ``fossil_ref_fuel``; for a car
+    chosen before it was stored, looked up once by name in the catalogue
+    (then stored); else petrol."""
+    stored = getattr(vehicle, 'fossil_ref_fuel', None)
+    if stored:
+        return normalize_fuel(stored)
+    label = (getattr(vehicle, 'fossil_ref_label', None) or '').strip()
+    if label and getattr(vehicle, 'fossil_ref_source', None) in ('catalog', 'auto'):
+        try:
+            from services import ice_catalog as IC
+            for r in IC.search(label, limit=30):
+                if (r.get('label') or '').strip().lower() == label.lower():
+                    fuel = normalize_fuel(r.get('fuel'))
+                    try:
+                        vehicle.fossil_ref_fuel = fuel
+                        from models.database import db
+                        db.session.commit()
+                    except Exception:  # noqa: BLE001
+                        pass
+                    return fuel
+        except Exception:  # noqa: BLE001
+            pass
+    return 'petrol'
+
+
+def fossil_l_per_100km(vehicle) -> dict:
+    """Litres per 100 km of the comparison car: the car's own typed value
+    (``fossil_l_per_100km``) wins, else WLTP CO2 divided by the fuel's
+    factor. ``source`` is ``typed`` or ``co2``."""
+    typed = getattr(vehicle, 'fossil_l_per_100km', None)
+    try:
+        if typed and float(typed) > 0:
+            return {'l': float(typed), 'source': 'typed', 'fuel': fossil_fuel(vehicle)}
+    except (TypeError, ValueError):
+        pass
+    fuel = fossil_fuel(vehicle)
+    return {'l': round(fossil_g_per_km(vehicle) / FOSSIL_G_PER_L100[fuel], 1),
+            'source': 'co2', 'fuel': fuel}
+
+
+def fuel_price() -> tuple[float, str]:
+    """(price per litre, source). ``fuel_price_fallback`` when set; else the
+    old ``ice_cost_per_100km`` when the user changed it (price = that / 7 L);
+    else 1.65."""
+    from models.database import AppConfig
+    try:
+        raw = AppConfig.get('fuel_price_fallback')
+        if raw not in (None, ''):
+            v = float(str(raw).replace(',', '.'))
+            if v > 0:
+                return v, 'setting'
+    except (TypeError, ValueError):
+        pass
+    try:
+        old = AppConfig.get('ice_cost_per_100km')
+        if old not in (None, '') and abs(float(old) - LEGACY_ICE_COST_PER_100KM) > 0.005:
+            return float(old) / LEGACY_ICE_LITRES, 'legacy'
+    except (TypeError, ValueError):
+        pass
+    return FUEL_PRICE_DEFAULT, 'default'
+
+
+def ice_cost_model(vehicle) -> dict:
+    """What a km in the comparison car costs: ``cost_per_100km`` plus the
+    assumption (litres, price) for the report's sub-line."""
+    price, psrc = fuel_price()
+    lit = fossil_l_per_100km(vehicle) if vehicle is not None else {
+        'l': LEGACY_ICE_LITRES, 'source': 'default', 'fuel': 'petrol'}
+    if psrc == 'legacy':
+        # an old explicit per-100-km cost stays authoritative as before
+        from models.database import AppConfig
+        per100 = float(AppConfig.get('ice_cost_per_100km'))
+        return {'cost_per_100km': per100, 'l_per_100km': lit['l'], 'price': price,
+                'fuel': lit['fuel'], 'source': 'legacy'}
+    return {'cost_per_100km': lit['l'] * price, 'l_per_100km': lit['l'], 'price': price,
+            'fuel': lit['fuel'], 'source': lit['source'] if psrc == 'setting' else lit['source']}
+
+
 # ── recuperation from the vendor's daily energy report ─────────────────
 AUTO_RECUP_KEY = 'recup_rate_auto_v{vid}'
 REPORT_MAX_KWH_PER_KM = 0.25   # a day above this is a reporting glitch

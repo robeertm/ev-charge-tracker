@@ -217,6 +217,7 @@ def auto_pick(vehicle) -> bool:
     vehicle.fossil_co2_per_km = float(top['co2_g_km'])
     vehicle.fossil_ref_label = top['label'][:120]
     vehicle.fossil_ref_source = 'auto'
+    vehicle.fossil_ref_fuel = VF.normalize_fuel(top.get('fuel'))
     logger.info('comparison car for vehicle %s (%s): chosen %s, %s g/km (was %s g/km), '
                 'because the car has %s kW (%s) and this is its closest fuel car (%s kW)',
                 vehicle.id, name, top['label'], top['co2_g_km'], int(was), int(kw0), how,
@@ -357,6 +358,9 @@ def register(app):
         veh.fossil_co2_per_km = round(g, 0)
         veh.fossil_ref_label = label
         veh.fossil_ref_source = 'catalog'
+        from services.vehicle_figures import normalize_fuel
+        veh.fossil_ref_fuel = normalize_fuel(d.get('fuel')) if d.get('fuel') else None
+        veh.fossil_l_per_100km = None
         AppConfig.set(HINT_KEY % veh.id, datetime.now().isoformat(timespec='seconds'))
         db.session.commit()
         _mirror(veh)
@@ -381,6 +385,7 @@ def register(app):
         veh.fossil_co2_per_km = None
         veh.fossil_ref_label = None
         veh.fossil_ref_source = None
+        veh.fossil_ref_fuel = None
         AppConfig.set(HINT_KEY % veh.id, datetime.now().isoformat(timespec='seconds'))
         db.session.commit()
         _mirror(veh)
