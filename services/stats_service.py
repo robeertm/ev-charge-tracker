@@ -515,6 +515,8 @@ def get_summary_stats(vehicle_id=None):
     dc_count = sum(1 for c in charges if c.charge_type == 'DC')
     home_kwh = sum(c.kwh_loaded or 0 for c in home)
     avg_eur = total_cost / home_kwh if home_kwh > 0 else 0
+    # v3.0.306: the same price without the base fees (the fee shown apart).
+    avg_eur_ex_fees = charges_cost / home_kwh if home_kwh > 0 else 0
 
     # v3.0: THG-Quote rows are vehicle-scoped. Single-vehicle view
     # only counts that vehicle's payouts; fleet view sums everything.
@@ -614,6 +616,7 @@ def get_summary_stats(vehicle_id=None):
         'fossil_co2_kg': round(fossil_co2_kg, 2),
         'co2_savings_pct': round((1 - total_co2 / fossil_co2_kg) * 100, 1) if fossil_co2_kg > 0 and total_co2 > 0 else 0,
         'avg_eur_per_kwh': round(avg_eur, 2),
+        'avg_eur_per_kwh_ex_fees': round(avg_eur_ex_fees, 2),
         'ac_count': ac_count,
         'dc_count': dc_count,
         'first_charge': min(c.date for c in charges) if charges else None,
@@ -1106,6 +1109,7 @@ def get_chart_data(vehicle_id=None):
     return {
         'monthly_labels': [m['label'] for m in monthly],
         'monthly_cost': [m['cost'] for m in monthly],
+        'monthly_fees': [m['fees'] for m in monthly],
         'monthly_kwh': [m['kwh'] for m in monthly],
         'monthly_co2': [m['co2'] for m in monthly],
         'monthly_count': [m['count'] for m in monthly],

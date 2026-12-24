@@ -1093,6 +1093,7 @@
                 <div class="kpi-label">{{ t('dash.total_kwh') }}</div>
                 <div class="kpi-value text-info">{{ nf(stats.total_kwh, 0) }} kWh</div>
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ stats.total_charges }}× · Ø {{ money(stats.avg_eur_per_kwh, 2) }}/kWh</div>
+                {% if stats.total_fees > 0 %}<div class="kpi-label mt-1" id="dashAvgExFees" style="text-transform:none; letter-spacing:0">{{ t('fee.dash_avg_ex', amount=money(stats.avg_eur_per_kwh_ex_fees, 2)) }}</div>{% endif %}
             </div>
         </div>
     </div>
@@ -1628,6 +1629,8 @@
 <script>
 const T = {
     chart_cost_eur: '{{ t("dash.chart_cost_eur") }}',
+    chart_charges_eur: '{{ t("fee.chart_charges") }}',
+    chart_fee_eur: '{{ t("fee.chart_fee") }}',
     chart_kwh_loaded: '{{ t("dash.chart_kwh_loaded") }}',
     chart_co2_kg: '{{ t("dash.chart_co2_kg") }}',
     chart_savings: '{{ t("dash.chart_savings") }}',
@@ -1732,17 +1735,27 @@ function openDashFullscreen(canvasId) {
 
 // Monthly Cost Chart
 const monthlyCostData = {{ chart_data.monthly_cost | tojson }};
+const monthlyFeeData = {{ chart_data.monthly_fees | tojson }};
+const monthlyChargeData = monthlyCostData.map((v, i) => Math.round((v - (monthlyFeeData[i] || 0)) * 100) / 100);
+const monthlyHasFees = monthlyFeeData.some(v => v > 0);
 const monthlyCostAvg = monthlyCostData.reduce((a, b) => a + b, 0) / (monthlyCostData.length || 1);
 makeExpandableChart('chartMonthlyCost', {
     type: 'bar',
     data: {
         labels: labels,
         datasets: [{
-            label: T.chart_cost_eur,
-            data: monthlyCostData,
+            label: monthlyHasFees ? T.chart_charges_eur : T.chart_cost_eur,
+            data: monthlyHasFees ? monthlyChargeData : monthlyCostData,
             backgroundColor: chartColors.primary,
             borderRadius: isMobile ? 2 : 4,
-        }, {
+            stack: 'cost',
+        }, ...(monthlyHasFees ? [{
+            label: T.chart_fee_eur,
+            data: monthlyFeeData,
+            backgroundColor: chartColors.warning || '#ffb300',
+            borderRadius: isMobile ? 2 : 4,
+            stack: 'cost',
+        }] : []), {
             label: 'Ø ' + U.money(monthlyCostAvg, 2),
             data: Array(labels.length).fill(monthlyCostAvg),
             type: 'line',
@@ -1756,8 +1769,8 @@ makeExpandableChart('chartMonthlyCost', {
     options: {
         plugins: { legend: mobileLegend },
         scales: {
-            x: { ticks: mobileBarTicks },
-            y: { beginAtZero: true, ticks: { ...mobileYTicks, callback: evAxisTick((v, d) => U.money(v, d), 0) } }
+            x: { ticks: mobileBarTicks, stacked: monthlyHasFees },
+            y: { beginAtZero: true, stacked: monthlyHasFees, ticks: { ...mobileYTicks, callback: evAxisTick((v, d) => U.money(v, d), 0) } }
         }
     }
 }, T.chart_cost_eur);
