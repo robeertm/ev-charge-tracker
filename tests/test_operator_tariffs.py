@@ -234,4 +234,4 @@ def test_history_marks_the_tariff_price_and_edit_clears_it(client, tar):
     assert db.session.get(Charge, c.id).price_source == 'tariff'    # price untouched
     client.post(f'/edit/{c.id}', data=dict(form, eur_per_kwh='0.4500'))
     db.session.expire_all()
-    assert db.session.get(Charge, c.id).price_source is None
+    assert db.session.get(Charge, c.id).price_source == 'manual'

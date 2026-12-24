@@ -3117,5 +3117,16 @@
   "pr.err_range": "El final no puede ser anterior al inicio.",
   "pr.err_amount": "Introduce un precio o un importe mayor que cero.",
   "pr.err_same_day": "Ya hay algo que empieza ese día. Edítalo en su lugar.",
-  "pr.err_overlap": "Esto se solaparía con otro precio del mismo tipo."
+  "pr.err_overlap": "Esto se solaparía con otro precio del mismo tipo.",
+  "opp.own_tariff": "tu tarifa, vigente desde {date}",
+  "opp.flat_short": "precio fijo",
+  "opp.detected": "detectado en la ubicación",
+  "opp.guess": "supuesto",
+  "opp.confirm": "Correcto",
+  "opp.other": "Otro operador",
+  "input.price_only_this": "Solo esta carga es distinta",
+  "input.your_tariff": "Tu tarifa",
+  "input.tariff_auto": "Automática (tarifa del operador)",
+  "tar.badge_invoice": "Precio de la factura",
+  "tar.badge_manual": "Precio a mano"
 }

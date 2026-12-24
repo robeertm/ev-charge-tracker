@@ -3117,5 +3117,16 @@
   "pr.err_range": "Das Ende darf nicht vor dem Beginn liegen.",
   "pr.err_amount": "Bitte einen Preis oder Betrag über null eingeben.",
   "pr.err_same_day": "An diesem Tag beginnt schon etwas. Bearbeite es stattdessen.",
-  "pr.err_overlap": "Das würde sich mit einem anderen Preis derselben Art überschneiden."
+  "pr.err_overlap": "Das würde sich mit einem anderen Preis derselben Art überschneiden.",
+  "opp.own_tariff": "dein Tarif, gültig seit {date}",
+  "opp.flat_short": "Pauschalpreis",
+  "opp.detected": "erkannt am Standort",
+  "opp.guess": "vermutet",
+  "opp.confirm": "Stimmt",
+  "opp.other": "Anderer Betreiber",
+  "input.price_only_this": "Nur diese Ladung anders",
+  "input.your_tariff": "Dein Tarif",
+  "input.tariff_auto": "Automatisch (Tarif des Betreibers)",
+  "tar.badge_invoice": "Preis aus Rechnung",
+  "tar.badge_manual": "Preis von Hand"
 }

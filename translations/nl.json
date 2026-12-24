@@ -3117,5 +3117,16 @@
   "pr.err_range": "Het einde mag niet vóór het begin liggen.",
   "pr.err_amount": "Voer een prijs of een bedrag boven nul in.",
   "pr.err_same_day": "Op die dag begint al iets. Bewerk dat liever.",
-  "pr.err_overlap": "Dit overlapt met een andere prijs van dezelfde soort."
+  "pr.err_overlap": "Dit overlapt met een andere prijs van dezelfde soort.",
+  "opp.own_tariff": "jouw tarief, geldig sinds {date}",
+  "opp.flat_short": "vaste prijs",
+  "opp.detected": "herkend op de locatie",
+  "opp.guess": "vermoed",
+  "opp.confirm": "Klopt",
+  "opp.other": "Andere exploitant",
+  "input.price_only_this": "Alleen deze lading is anders",
+  "input.your_tariff": "Jouw tarief",
+  "input.tariff_auto": "Automatisch (tarief van de exploitant)",
+  "tar.badge_invoice": "Prijs van factuur",
+  "tar.badge_manual": "Prijs met de hand"
 }

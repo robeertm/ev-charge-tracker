@@ -3117,5 +3117,16 @@
   "pr.err_range": "La fin ne peut pas précéder le début.",
   "pr.err_amount": "Saisis un prix ou un montant supérieur à zéro.",
   "pr.err_same_day": "Quelque chose commence déjà ce jour-là. Modifie-le plutôt.",
-  "pr.err_overlap": "Cela chevaucherait un autre prix du même type."
+  "pr.err_overlap": "Cela chevaucherait un autre prix du même type.",
+  "opp.own_tariff": "votre tarif, valable depuis le {date}",
+  "opp.flat_short": "prix forfaitaire",
+  "opp.detected": "détecté sur place",
+  "opp.guess": "supposé",
+  "opp.confirm": "Exact",
+  "opp.other": "Autre opérateur",
+  "input.price_only_this": "Seule cette recharge diffère",
+  "input.your_tariff": "Votre tarif",
+  "input.tariff_auto": "Automatique (tarif de l'opérateur)",
+  "tar.badge_invoice": "Prix de la facture",
+  "tar.badge_manual": "Prix saisi à la main"
 }
