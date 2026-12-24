@@ -1,4 +1,7 @@
 {
+ "3.0.299": [
+  "The operator of a charge is now also recognised from open charging-station data (OpenStreetMap, official registers in Germany and France). Only a coarse tile is sent for this, never the exact position; you can switch it off in Settings."
+ ],
  "3.0.298": [
   "A fast charge stays DC even when no reading came for a long time afterwards and the car is already at home; places where you fast-charged before count as fast-charging places.",
   "Each charge now sends a single notification, once it is over, with the final figures."

@@ -1,4 +1,7 @@
 {
+ "3.0.299": [
+  "Il gestore di una ricarica ora viene riconosciuto anche dai dati aperti sulle colonnine (OpenStreetMap, registri ufficiali di Germania e Francia). Viene inviata solo una cella approssimativa, mai la posizione esatta; si può disattivare nelle Impostazioni."
+ ],
  "3.0.298": [
   "Una ricarica rapida resta DC anche se dopo non è arrivata alcuna lettura per molto tempo e l'auto è già a casa; i luoghi dove hai già ricaricato in rapida contano come punti di ricarica rapida.",
   "Ogni ricarica invia ora una sola notifica, a ricarica finita, con i valori finali."

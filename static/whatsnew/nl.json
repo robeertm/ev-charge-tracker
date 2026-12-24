@@ -1,4 +1,7 @@
 {
+ "3.0.299": [
+  "De exploitant van een laadbeurt wordt nu ook herkend uit open laadpaalgegevens (OpenStreetMap, officiële registers in Duitsland en Frankrijk). Daarvoor wordt alleen een grove tegel verstuurd, nooit de exacte positie; uit te zetten in Instellingen."
+ ],
  "3.0.298": [
   "Een snellaadbeurt blijft DC, ook als er daarna lang geen meting kwam en de auto al thuis staat; plekken waar je eerder snel laadde, tellen als snellaadpunt.",
   "Elke laadbeurt stuurt nu één melding, als ze voorbij is, met de eindstand."

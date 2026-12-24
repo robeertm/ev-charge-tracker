@@ -1,4 +1,7 @@
 {
+ "3.0.299": [
+  "El operador de una carga ahora también se reconoce a partir de datos abiertos de puntos de carga (OpenStreetMap, registros oficiales de Alemania y Francia). Para ello solo se envía una cuadrícula aproximada, nunca la posición exacta; se puede desactivar en Ajustes."
+ ],
  "3.0.298": [
   "Una carga rápida sigue siendo DC aunque después no llegara ninguna lectura durante mucho tiempo y el coche ya esté en casa; los lugares donde ya cargaste rápido cuentan como puntos de carga rápida.",
   "Cada carga envía ahora una sola notificación, cuando ha terminado, con los valores finales."

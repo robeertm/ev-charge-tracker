@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.299 (2026-12-24)
+
 ### Added
 - Charging-station data as stage 2 of the operator detection (`services/station_data/`): one adapter per source with name, licence, attribution, URL and whether a key is needed. OpenStreetMap (ODbL) worldwide through Overpass, always for a whole 0.25° tile (about 25 km, key with two decimals), never the charge's position; tiles are kept 90 days in the new table `station_cache`. National registers as local country files: Germany (Bundesnetzagentur, CC BY 4.0) and France (IRVE consolidation on data.gouv.fr, Licence Ouverte 2.0), downloaded at most once a month and only after a charge lies in that country, then searched locally. Netherlands, Great Britain, United States and Norway are described but stay off (licence or format not verified, the registry closed, or a key needed); OpenStreetMap covers them. The nearest station with an operator within 50 m names the operator (sure when every station in reach agrees, otherwise a guess) and, by its power, AC or DC (50 kW or a DC plug = DC). Fetching runs in one background worker; a lookup never writes to the database and without network the chain falls back to stage 1.
 - Settings: switch "Load charging-station data" (default on; off = only own earlier charges, home and work) with the licence notices of the sources in use (all six languages). The notices are a partial (`_station_sources.html`) for the "Places & operators" view as well. THIRD-PARTY-NOTICES.md names the data sources and their licences.

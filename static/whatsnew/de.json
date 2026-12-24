@@ -1,4 +1,7 @@
 {
+ "3.0.299": [
+  "Der Betreiber einer Ladung wird jetzt auch aus offenen Ladesäulen-Daten erkannt (OpenStreetMap, amtliche Register in Deutschland und Frankreich). Nach außen geht dafür nur eine grobe Kachel, nie die genaue Position; abschaltbar in den Einstellungen."
+ ],
  "3.0.298": [
   "Eine Schnellladung bleibt DC, auch wenn nach der Ladung lange keine Abfrage kam und das Auto schon zu Hause steht; Orte, an denen du früher schnell geladen hast, zählen als Schnelllade-Ort.",
   "Pro Ladung kommt nur noch eine Benachrichtigung, und zwar wenn die Ladung vorbei ist, mit dem Endstand."
