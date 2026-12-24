@@ -617,6 +617,24 @@ body { font-family: var(--ev-font); background-color: var(--ev-bg); }
 .card-footer { background-color: var(--ev-surface-2); border-top-color: var(--ev-border); }
 .list-group { --bs-list-group-border-color: var(--ev-border); --bs-list-group-bg: var(--ev-surface); }
 .modal { --bs-modal-border-radius: var(--ev-radius); --bs-modal-bg: var(--ev-surface); }
+.modal-header, .modal-footer { border-color: var(--ev-border); }
+.modal-footer { flex-wrap: wrap; gap: .5rem; }
+.modal-footer > * { margin: 0; }
+/* Phone: every dialog and sheet shares one look and one width (inset 0.5 rem,
+   rounded), small controls reach 44 px, the button row wraps instead of
+   squeezing, long forms scroll inside the sheet in light and dark mode. */
+@media (max-width: 767.98px) {
+    .modal .modal-dialog:not(.modal-fullscreen) { margin: .5rem; max-width: none; }
+    .modal .modal-dialog.modal-fullscreen-md-down { width: auto; max-width: none; height: calc(100% - 1rem); margin: .5rem; }
+    .modal .modal-dialog.modal-fullscreen-md-down .modal-content { height: 100%; border: var(--bs-modal-border-width) solid var(--bs-modal-border-color); border-radius: var(--bs-modal-border-radius); }
+    .modal .modal-dialog.modal-fullscreen-md-down .modal-header,
+    .modal .modal-dialog.modal-fullscreen-md-down .modal-footer { border-radius: 0; }
+    .modal-body { overflow-wrap: anywhere; }
+    .modal-content :is(.form-control, .form-select, .form-control-sm, .form-select-sm):not(textarea):not([type="color"]) { min-height: 44px; }
+    .modal-content .btn { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: .35rem; }
+    .modal-content .btn.btn-link { padding-left: .5rem; padding-right: .5rem; }
+    .modal-footer > .btn { flex: 1 1 auto; }
+}
 .dropdown-menu { --bs-dropdown-border-radius: var(--ev-radius-sm); --bs-dropdown-bg: var(--ev-surface);
     --bs-dropdown-border-color: var(--ev-border); box-shadow: 0 8px 24px rgba(16, 24, 40, .12); }
 

@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Dialogs and sheets on a phone (edit charge, edit trip, split trip, maintenance, new discount, new charge, car wizard, confirmations): all share one look and width (inset, rounded; the long edit forms no longer run edge to edge), inputs, selects and buttons reach 44 px, the button row wraps with an even gap instead of squeezing, long words wrap inside the sheet, and header and footer lines follow the theme in dark mode.
+
 ## v3.0.301 (2026-12-24)
 
 ### Fixed
