@@ -891,6 +891,18 @@ def create_app(config_class=Config):
             db.session.rollback()
             logger.warning(f"auto-charge healing failed: {_e}")
 
+        # ── v3.0.306: open auto charges never run through the operator chain ──
+        # ONCE per install: only needs_review charges without a price.
+        try:
+            if AppConfig.get('operator_backfill_v3_0_306', '') != 'done':
+                from services.charge_kind import backfill_open_operators
+                _bo = backfill_open_operators(_get_battery_kwh, _get_charge_efficiency)
+                AppConfig.set('operator_backfill_v3_0_306', 'done')
+                logger.info("v3.0.306: operator + tariff for %d open auto charge(s)" % _bo)
+        except Exception as _e:
+            db.session.rollback()
+            logger.warning(f"operator backfill failed (will retry): {_e}")
+
         # ── v3.0.231: charges nobody filed, from SoC jumps of the last 30 days ──
         # ONCE per install (done-flag): a charge somebody deletes afterwards
         # must not come back on the next start. Only adds; anything already
@@ -5938,6 +5950,11 @@ def register_routes(app):
                         charge.review_reason = ','.join(
                             r for r in charge.review_reason.split(',')
                             if r and r not in WALLBOX_REASONS) or 'ok'
+                if charge.needs_review and charge.operator:
+                    # v3.0.306: a confirmed operator is certain and feeds
+                    # the detection of the next charge at this spot.
+                    charge.operator_source = 'manual-confirmed'
+                    charge.operator_confidence = 'sure'
                 charge.needs_review = False
                 _bk_e = _get_battery_kwh(vehicle_id=charge.vehicle_id)
                 _eff_e = _get_charge_efficiency(vehicle_id=charge.vehicle_id)

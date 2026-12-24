@@ -67,3 +67,36 @@ def test_wallbox_measurement_means_home(app):
     db.session.commit()
     r = od.detect(None, None, None, 'AC', start=s, end=e)
     assert r['source'] == 'home' and r['confidence'] == 'sure'
+
+
+def test_apply_stores_source_and_guess_reason(app):
+    from services import charge_kind as ck
+    from models.database import db
+    _add(app, 'Alpha', 51.0, 14.0)
+    _add(app, 'Beta', 51.0001, 14.0)
+    c = _add(app, 'Zed', 51.0, 14.0, review=True)
+    c.operator = None
+    from services import operator_detect as od
+    det = od.detect(51.0, 14.0, None, 'DC')
+    ck.apply(c, kind='DC', place={'lat': 51.0, 'lon': 14.0, 'operator': det['operator'], 'detect': det,
+                                  'reasons': ['operator_guess'], 'eur': None},
+             reasons=[], battery_kwh=60.0, efficiency=0.9, keep_type=True, measured=True)
+    assert c.operator_source == 'own_charges' and c.operator_confidence == 'guess'
+    assert 'operator_guess' in c.review_reason
+    # a confirmed name is not overwritten
+    c.operator_source = ck.CONFIRMED_SOURCE
+    ck.apply(c, kind='DC', place={'operator': c.operator, 'detect': {'operator': c.operator, 'source': 'home',
+             'confidence': 'sure'}, 'reasons': []}, reasons=[], battery_kwh=60.0, efficiency=0.9,
+             keep_type=True, measured=True)
+    assert c.operator_source == ck.CONFIRMED_SOURCE
+    db.session.rollback()
+
+
+def test_backfill_skips_confirmed_and_priced(app):
+    from services import charge_kind as ck
+    c1 = _add(app, 'Alpha', 51.0, 14.0, review=True)
+    c1.eur_per_kwh = 0.5
+    c2 = _add(app, 'Alpha', 51.0, 14.0, review=False)
+    from models.database import db
+    db.session.commit()
+    assert ck.backfill_open_operators(lambda v: 60.0, lambda v: 0.9) == 0

@@ -87,6 +87,7 @@ KEEP_REASONS = ('soc_jump', 'time_window', 'wallbox_pending', 'wallbox_missing')
 # v3.0.245: where the wallbox measurement stands. They describe the state of
 # the measurement, not the charge, so re-deriving type and place never drops
 # them (see ``apply``).
+CONFIRMED_SOURCE = 'manual-confirmed'
 WALLBOX_REASONS = ('wallbox_pending', 'wallbox_missing')
 
 AUTO_NOTE_PREFIX = 'Automatisch erkannt'
@@ -655,6 +656,17 @@ def apply(c, *, kind, place, reasons, battery_kwh, efficiency,
     c.operator = (place.get('operator') or None)
     if c.operator:
         c.operator = c.operator[:64]
+    # v3.0.306: where the operator came from (home/work/own charges/station
+    # data) and how sure that was; a name a person confirmed stays confirmed.
+    _det = place.get('detect') or {}
+    if c.operator and c.operator_source == CONFIRMED_SOURCE:
+        pass
+    elif c.operator and _det.get('operator') == c.operator:
+        c.operator_source = (_det.get('source') or '')[:24] or None
+        c.operator_confidence = (_det.get('confidence') or '')[:8] or None
+    else:
+        c.operator_source = None
+        c.operator_confidence = None
     _drop_tariff_fees(c)
     c.eur_per_kwh = place.get('eur')
     c.price_source = place.get('price_src') if c.eur_per_kwh is not None else None
@@ -873,6 +885,43 @@ def heal_auto_charges(vehicle_id=None, days: float = HEAL_DAYS, *,
     except Exception as exc:
         logger.warning('tariff fill skipped: %s', exc)
     return out
+
+
+def backfill_open_operators(battery_kwh_fn, efficiency_fn) -> int:
+    """Once: auto charges that wait for review, have no price and were never
+    run through the operator chain get operator, tariff and price now.
+
+    Never touches a confirmed charge, a charge with a price or one tied to a
+    wallbox measurement. Returns how many changed."""
+    q = Charge.query.filter(Charge.needs_review.is_(True),
+                            Charge.wallbox_charge_id.is_(None),
+                            Charge.eur_per_kwh.is_(None),
+                            Charge.total_cost.is_(None),
+                            Charge.operator_source.is_(None))
+    n = 0
+    for c in q.all():
+        if not is_auto_charge(c) or c.operator_source == CONFIRMED_SOURCE:
+            continue
+        start, end = charge_window(c)
+        if start is None:
+            continue
+        kind = c.charge_type if c.charge_type in ('AC', 'DC') else None
+        if kind is None:
+            continue
+        keep = [r for r in (c.review_reason or '').split(',')
+                if r and r not in ('ok', 'operator_guess', 'place_unknown', 'price_unknown')
+                and r not in ('duration_unknown', 'kwh_unknown')]
+        place = charge_place(c.vehicle_id, start, end, kind, exclude_id=c.id)
+        if apply(c, kind=kind, place=place, reasons=keep,
+                 battery_kwh=battery_kwh_fn(c.vehicle_id),
+                 efficiency=efficiency_fn(c.vehicle_id), keep_type=True,
+                 measured=c.kwh_loaded is not None and not c.soc_from):
+            n += 1
+    if n:
+        db.session.commit()
+    else:
+        db.session.rollback()
+    return n
 
 
 def heal_stop_soc(stop) -> int:

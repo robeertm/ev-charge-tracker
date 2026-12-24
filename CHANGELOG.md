@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+- Automatically detected charges now go through the operator chain: operator, matching tariff and price are filled in; an unsure operator is marked "guessed" for review. The source and confidence of the operator are stored; confirming a charge marks its operator as confirmed, and it feeds the detection of the next charge at that spot.
+- Once, open auto charges without a price that never ran through the chain get operator, tariff and price (confirmed or priced charges are never touched).
+
 ## v3.0.305 (2026-12-24)
 
 ### Fixed
