@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.303 (2026-12-24)
+
 ### Added
 - Charge forms (new charge, edit page, edit window): the operator of the station and "Your tariff" sit together, followed by one line with everything that decides the price, e.g. "Operator · place · 0,37 €/kWh (your tariff, valid since 16.12.2026) · detected at the position". A suggestion that is only a guess shows a "guess" badge with "Correct" / "Other operator". The price field is locked while it comes from the tariff; "Only this charge differs" opens it and stores the price as set by hand (`price_source` = manual). The price column of the history shows a symbol for tariff, invoice or hand. All six languages.
 
