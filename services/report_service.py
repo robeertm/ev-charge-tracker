@@ -395,6 +395,13 @@ def generate_report(vehicle_id=None, car_name=None):
             (_t('fee.report_label'), f"{_U.cur_code()} {stats['total_fees']:,.2f}", ''),
             (_t('fee.report_charges'), f"{_U.cur_code()} {stats['charges_cost']:,.2f}", ''),
         ])
+        # v3.0.306: one line "charging cost + base fee = total".
+        kpi_rows.append([
+            (_t('fee.sum_label'), _t('fee.sum_line').format(
+                charges=f"{_U.cur_code()} {stats['charges_cost']:,.2f}",
+                fees=f"{_U.cur_code()} {stats['total_fees']:,.2f}",
+                sum=f"{_U.cur_code()} {stats['total_cost']:,.2f}"), ''),
+        ])
     if stats.get('total_discount', 0) > 0:
         # v3.0.232: the figures above are net of discounts; say what came off.
         kpi_rows.append([

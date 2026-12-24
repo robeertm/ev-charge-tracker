@@ -409,7 +409,7 @@ def test_dashboard_shows_the_fee_next_to_thg(client, fees, app):
     assert 'id="dashFeeLine"' in html
     dim = monthrange(today.year, today.month)[1]
     line = html.split('id="dashFeeLine"')[1].split('</div>')[0]
-    assert _de_money(round(11.99 / dim, 2)) in line and 'Grundgebühren' in line
+    assert _de_money(round(11.99 / dim, 2)) in line and 'davon Grundgebühr' in line
     assert 'Netto' in html                                   # the THG line is still there
 
 
