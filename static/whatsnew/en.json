@@ -1,4 +1,7 @@
 {
+ "3.0.301": [
+  "Behind the scenes: internal improvements only; nothing changes in the app."
+ ],
  "3.0.300": [
   "New page \"Charging & prices\" in the main menu: the month with charging costs plus base fee and the real price per kWh, every tariff with its price history, where you charged, your discounts and your invoices - in one place.",
   "A new price starts on a day you choose and ends the running one the day before; charges that already have a price keep it. The old sections in the settings now just link to the page."

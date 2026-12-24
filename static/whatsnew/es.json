@@ -1,4 +1,7 @@
 {
+ "3.0.301": [
+  "Entre bastidores: solo mejoras internas; en la aplicación no cambia nada."
+ ],
  "3.0.300": [
   "Nueva página «Carga y precios» en el menú principal: el mes con los costes de carga más la cuota base y el precio real por kWh, cada tarifa con su historial de precios, dónde has cargado, tus descuentos y tus facturas en un solo lugar.",
   "Un precio nuevo rige desde el día que elijas y termina el vigente el día anterior; las cargas que ya tienen precio lo conservan. Las secciones antiguas de los ajustes ahora solo enlazan a la página."
