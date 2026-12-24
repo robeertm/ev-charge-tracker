@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+### Fixed
+- An archived car has no due services: the maintenance page, the service banner from the vendor data and the "due" counters show nothing for it, while its maintenance history stays visible.
+- OBD page on a phone: the per-cell voltage strip of a large pack (about 100 cells and more) was wider than the screen and made the page scroll sideways; the bars now shrink with the cell count and the header line wraps.
+- Recuperation: the "by period" card, the dashboard tile and the report use one total (energy on the kilometres before the vendor counter started plus the counter itself, or tracked km x rate without a counter); a period (year, 30 days, ...) can no longer exceed it ("year 934 kWh, total 722 kWh" before).
+- The start-up data-repair log line carries the running version instead of a fixed label.
+
+### Changed
+- Driving log: the list shows 40 trips first with a "show more" button (steps of 40, up to 200); a phone page of 200 trips was about 13 000 px tall.
+
 ## v3.0.303 (2026-12-24)
 
 ### Added

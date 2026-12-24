@@ -1243,6 +1243,7 @@
   "trips.home": "Home",
   "trips.home_work": "Commute",
   "trips.list_title": "Trips",
+  "trips.show_more": "Show more ({shown} of {total})",
   "trips.map_title": "Map of all locations",
   "trips.regen_estimated": "Estimated from distance × recuperation rate (no measurement available)",
   "trips.resolving": "Resolving address…",

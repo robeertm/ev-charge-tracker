@@ -1256,6 +1256,7 @@
   "trips.home": "Casa",
   "trips.home_work": "Pendolarismo",
   "trips.list_title": "Viaggi",
+  "trips.show_more": "Mostra altri ({shown} di {total})",
   "trips.map_title": "Mappa di tutte le posizioni",
   "trips.regen_estimated": "Stimato da distanza × tasso di recupero (nessuna misura disponibile)",
   "trips.resolving": "Ricerca indirizzo…",

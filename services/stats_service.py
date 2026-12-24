@@ -294,6 +294,51 @@ def _regen_cumulative_at(rows_sorted, ts):
     return rows_sorted[idx][1]
 
 
+def regen_parts(vid, basis_b) -> dict:
+    """The recuperation of ONE car, one rule for every place that shows it
+    (dashboard tile, "recuperation by period" card, report PDF).
+
+    With a vendor counter: what the car recuperated on the kilometres tracked
+    before the counter's first reading (km x its static rate) PLUS the
+    counter's own lifetime value. Without a counter: every tracked km x its
+    rate. ``known`` is False when neither is possible.
+    """
+    from services.vehicle_figures import static_recup_rate as _static
+    if vid is None:
+        srate = _appconfig_value('recuperation_kwh_per_km', 0.086)
+    else:
+        srate = _static(vid)[0]
+    out = {'historical': 0.0, 'historical_km': 0.0, 'measured': 0.0,
+           'estimated': 0.0, 'counter': False, 'known': False, 'rate': srate}
+    q = _rdb_session().query(VehicleSync.regen_cumulative_kwh).filter(
+        VehicleSync.regen_cumulative_kwh.isnot(None))
+    q = q.filter(VehicleSync.vehicle_id.is_(None) if vid is None
+                 else VehicleSync.vehicle_id == vid)
+    cums = [r[0] for r in q.order_by(VehicleSync.timestamp.asc()).all()]
+    if cums:
+        out['counter'] = out['known'] = True
+        out['measured'] = round(cums[-1] - cums[0], 2)
+        first_sync = (VehicleSync.query
+                      .filter(VehicleSync.vehicle_id == vid,
+                              VehicleSync.regen_cumulative_kwh.isnot(None),
+                              VehicleSync.odometer_km.isnot(None))
+                      .order_by(VehicleSync.timestamp.asc()).first()) if vid is not None else None
+        pre_km = 0.0
+        if basis_b and basis_b.get('ok') and first_sync is not None and basis_b.get('start_odo') is not None:
+            pre_km = max(float(first_sync.odometer_km) - basis_b['start_odo'], 0.0)
+        out['historical_km'] = pre_km
+        out['historical'] = pre_km * srate
+    elif basis_b and basis_b.get('ok'):
+        out['known'] = True
+        out['estimated'] = basis_b['km'] * srate
+    return out
+
+
+def _rdb_session():
+    from models.database import db as _d
+    return _d.session
+
+
 def get_regen_stats(vehicle_id=None):
     """Return recuperation aggregated by time period.
 
@@ -370,16 +415,42 @@ def get_regen_stats(vehicle_id=None):
     if not rows:
         lifetime = round(sum(kwh for _ts, kwh in trip_regens), 2)
 
+    # v3.0.300: ONE total for the card, the dashboard tile and the report — the
+    # same ``regen_parts`` the tile uses (pre-counter estimate + counter, or
+    # tracked km x rate). A period can never exceed it: the buckets come from
+    # the trip log (km x rate where a trip carries no measurement), the total
+    # from the counter, and the two disagreed ("year 934, total 722").
+    total = None
+    parts_sum = {'historical': 0.0, 'measured': 0.0, 'estimated': 0.0}
+    try:
+        _basis = tracked_basis(vehicle_id)
+        known = False
+        for _vid in _charge_groups(vehicle_id):
+            _p = regen_parts(_vid, _basis['per_vehicle'].get(_vid))
+            known = known or _p['known']
+            for _k in parts_sum:
+                parts_sum[_k] += _p[_k]
+        if known:
+            total = round(sum(parts_sum.values()), 2)
+    except Exception:                                   # pragma: no cover
+        total = None
+    if total is not None:
+        lifetime = total
+
     # Estimated km via recup rate — so "X kWh ≈ Y km range-equivalent"
     rate, _ = get_recup_rate_kwh_per_km(vehicle_id=vehicle_id)
 
+    def _capped(start):
+        v = _bucket(start)
+        return round(min(v, total), 2) if total is not None else v
+
     stats = {
-        'today': _bucket(today_start),
-        'this_week': _bucket(week_start),
-        'this_month': _bucket(month_start),
-        'last_30d': _bucket(d30_start),
-        'last_90d': _bucket(d90_start),
-        'this_year': _bucket(year_start),
+        'today': _capped(today_start),
+        'this_week': _capped(week_start),
+        'this_month': _capped(month_start),
+        'last_30d': _capped(d30_start),
+        'last_90d': _capped(d90_start),
+        'this_year': _capped(year_start),
         'lifetime': lifetime,
         'lifetime_estimated': not rows,
         'first_sync': first_sync_iso,
@@ -488,28 +559,15 @@ def get_summary_stats(vehicle_id=None):
     estimated_regen = 0.0     # cars without a counter: tracked km × rate
     static_recup_rate = None
     for vid, b in basis['per_vehicle'].items():
-        rate_v, _src = get_recup_rate_kwh_per_km(vehicle_id=vid) if vid is not None else (
-            _appconfig_value('recuperation_kwh_per_km', 0.086), 'configured')
         from services.vehicle_figures import static_recup_rate as _static
-        srate = _static(vid)[0] if vid is not None else rate_v
+        srate = _static(vid)[0] if vid is not None else _appconfig_value('recuperation_kwh_per_km', 0.086)
         if static_recup_rate is None:
             static_recup_rate = srate
-        rs = get_regen_stats(vehicle_id=vid) if vid is not None else None
-        counter = bool(rs) and not rs.get('lifetime_estimated') and rs.get('sync_count')
-        if counter:
-            first_sync = (VehicleSync.query
-                          .filter(VehicleSync.vehicle_id == vid,
-                                  VehicleSync.regen_cumulative_kwh.isnot(None),
-                                  VehicleSync.odometer_km.isnot(None))
-                          .order_by(VehicleSync.timestamp.asc()).first())
-            pre_km = 0.0
-            if b['ok'] and first_sync is not None and b['start_odo'] is not None:
-                pre_km = max(float(first_sync.odometer_km) - b['start_odo'], 0.0)
-            historical_km += pre_km
-            historical_regen += pre_km * srate
-            measured_regen += rs.get('lifetime', 0) or 0
-        elif b['ok']:
-            estimated_regen += b['km'] * srate
+        _p = regen_parts(vid, b)        # the one rule (also the period card's total)
+        historical_km += _p['historical_km']
+        historical_regen += _p['historical']
+        measured_regen += _p['measured']
+        estimated_regen += _p['estimated']
     if static_recup_rate is None:
         static_recup_rate = _vehicle_field(vehicle_id, 'recuperation_kwh_per_km',
                                            'recuperation_kwh_per_km', 0.086)

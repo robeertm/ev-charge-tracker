@@ -363,6 +363,14 @@ def _data(vid, v: dict, odo, now: datetime) -> Optional[dict]:
             'creds_ok': creds, 'odometer': odo, 'entered': entered}
 
 
+def _is_archived(vehicle_id) -> bool:
+    try:
+        from services import vehicle_archive
+        return vehicle_archive.is_archived(vehicle_id)
+    except Exception:                                   # pragma: no cover
+        return False
+
+
 def view(vehicle_id, now: Optional[datetime] = None) -> Optional[dict]:
     """What the page shows for one car, or None when the source delivers nothing."""
     if vehicle_id is None:
@@ -382,7 +390,9 @@ def view(vehicle_id, now: Optional[datetime] = None) -> Optional[dict]:
     except ValueError:
         at = None
     out = {
-        'service': _service(vehicle_id, v, odo, now.date()),
+        # an archived car has no due service (v3.0.300): history only
+        'service': (None if _is_archived(vehicle_id)
+                    else _service(vehicle_id, v, odo, now.date())),
         'tyres': _tyres(v),
         'aux': {'volts': v['aux_v'], 'low': v['aux_v'] < AUX_LOW_V} if 'aux_v' in v else None,
         'battery_temp': v.get('battery_temp_c'),
