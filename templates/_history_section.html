@@ -197,7 +197,7 @@
                     </div>
                     {% endif %}
                 </td>
-                <td class="text-end text-nowrap">{{ "%.2f"|format(c.eur_per_kwh or 0) }}{% if c.price_source == 'tariff' %} <i class="bi bi-tags text-muted price-tariff" title="{{ t('tar.badge_hint') }}" aria-label="{{ t('tar.badge_hint') }}"></i>{% endif %}</td>
+                <td class="text-end text-nowrap">{{ "%.2f"|format(c.eur_per_kwh or 0) }}{% if c.price_source == 'tariff' %} <i class="bi bi-tags text-muted price-tariff" title="{{ t('tar.badge_hint') }}" aria-label="{{ t('tar.badge_hint') }}"></i>{% elif c.price_source == 'invoice' %} <i class="bi bi-receipt text-muted price-invoice" title="{{ t('tar.badge_invoice') }}" aria-label="{{ t('tar.badge_invoice') }}"></i>{% elif c.price_source == 'manual' %} <i class="bi bi-pencil text-muted price-manual" title="{{ t('tar.badge_manual') }}" aria-label="{{ t('tar.badge_manual') }}"></i>{% endif %}</td>
                 <td class="text-end fw-bold">{{ money(c.total_cost or 0, 2) }}{% if c.discount_eur %}<div class="small fw-normal text-success" title="{{ t('disc.edit_gross_net', gross=money(c.gross_total or 0, 2), eur=money(c.discount_eur, 2), net=money(c.total_cost or 0, 2)) }}"><i class="bi bi-ticket-perforated"></i> −{{ money(c.discount_eur, 2) }}</div>{% endif %}{% if c.invoice_mark %}<div class="small fw-normal text-body-secondary"><i class="bi bi-receipt"></i> {{ t('inv.mark_price') if c.invoice_mark == 'price' else t('inv.mark_new') }}</div>{% endif %}</td>
                 <td class="text-end d-none d-md-table-cell rowStop">
                     <span class="editable-km" data-id="{{ c.id }}" data-km="{{ c.odometer if c.odometer else '' }}" role="button" title="{{ t('hist.click_edit_km') }}"
@@ -377,6 +377,10 @@
                      step="0.0001" min="0" max="2" inputmode="decimal">
               <div class="form-text small d-none" id="chgEditEurSource"></div>
               <div class="form-text small d-none" id="chgEditEurTariff"><i class="bi bi-tags"></i> {{ t('tar.badge_hint') }}</div>
+              <input type="hidden" name="price_manual" id="chgEditPriceManual" value="">
+              <button type="button" class="btn btn-sm btn-outline-secondary mt-1 d-none" id="chgEditPriceBtn">
+                <i class="bi bi-pencil"></i> {{ t('input.price_only_this') }}
+              </button>
             </div>
           </div>
 
@@ -395,6 +399,17 @@
                    placeholder="{{ t('input.operator_ph') }}" autocomplete="off" style="display:none">
             <input type="hidden" name="operator" id="chgEditOperator">
           </div>
+
+          {% set _tcs = tariff_choices() %}
+          {% if _tcs %}
+          <div class="mb-2">
+            <label class="form-label small mb-0 fw-semibold"><i class="bi bi-tags"></i> {{ t('input.your_tariff') }}</label>
+            <select class="form-select form-select-sm" name="tariff_id" id="chgEditTariff">
+              <option value="">{{ t('input.tariff_auto') }}</option>
+              {% for tc in _tcs %}<option value="{{ tc.id }}">{{ tc.name }}</option>{% endfor %}
+            </select>
+          </div>
+          {% endif %}
 
           <div class="mb-2">
             <label class="form-label small mb-0 fw-semibold">
@@ -624,11 +639,16 @@
         // already shows the old price, so without ``force`` the auto-fill
         // would always bail on the "value already present" guard.
         const eurHint = document.getElementById('chgEditEurSource');
+        const editPc = window.EVOperatorPrice && window.EVOperatorPrice.controls({
+            price: F.eur, flag: document.getElementById('chgEditPriceManual'),
+            btn: document.getElementById('chgEditPriceBtn'),
+            tariff: document.getElementById('chgEditTariff')});
+        if (window.EVOperatorPrice) window.EVOperatorPrice.state.placeEl = F.locName;
         function tryAutoFillEditPrice(name, opts) {
             if (!F.eur || !name || !window.EVOperatorPrice) return;
             window.EVOperatorPrice.lookup(name, F.date ? F.date.value : '').then(res => {
-                if (!res) { window.EVOperatorPrice.show(eurHint, null); return; }
-                F.eur.value = Number(res.eur_kwh).toFixed(4).replace(/\.?0+$/, '');
+                if (!res) { editPc.none(); window.EVOperatorPrice.show(eurHint, null); return; }
+                editPc.fill(res);
                 window.EVOperatorPrice.show(eurHint, res);
             });
         }
@@ -699,6 +719,9 @@
                 F.socTo.value   = d.soc_to   != null ? d.soc_to   : '';
                 F.kwh.value     = d.kwh_loaded != null ? d.kwh_loaded : '';
                 F.eur.value     = d.eur_per_kwh != null ? d.eur_per_kwh : '';
+                if (editPc) editPc.reset();
+                const tSel = document.getElementById('chgEditTariff');
+                if (tSel) tSel.value = d.tariff_id != null ? String(d.tariff_id) : '';
                 const tarHint = document.getElementById('chgEditEurTariff');
                 if (tarHint) tarHint.classList.toggle('d-none', d.price_source !== 'tariff');
                 F.locName.value = d.location_name || '';

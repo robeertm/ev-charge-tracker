@@ -519,6 +519,7 @@ class Charge(db.Model):
             'blocking_fee_eur': self.blocking_fee_eur,
             'invoice_mark': self.invoice_mark,
             'price_source': self.price_source,
+            'tariff_id': self.tariff_id,
             'currency': self.currency,
         }
 

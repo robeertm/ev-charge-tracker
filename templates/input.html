@@ -200,6 +200,10 @@
                                    placeholder="0.30" inputmode="decimal"
                                    value="{{ pre_charge.eur_per_kwh if pre_charge and pre_charge.eur_per_kwh is not none else (auto_loc.eur_per_kwh if auto_loc and auto_loc.eur_per_kwh is not none else '') }}">
                             <div class="form-text small d-none" id="eurPriceSource"></div>
+                            <input type="hidden" name="price_manual" id="priceManual" value="">
+                            <button type="button" class="btn btn-sm btn-outline-secondary mt-1 d-none" id="btnPriceManual">
+                                <i class="bi bi-pencil"></i> {{ t('input.price_only_this') }}
+                            </button>
                         </div>
                         <div class="col-6">
                             <label for="kwh_loaded" class="form-label fw-bold">
@@ -311,7 +315,27 @@
                                value="{% if pre_op and not pre_op_in_list %}{{ pre_op }}{% endif %}"
                                placeholder="{{ t('input.operator_ph') }}" autocomplete="off">
                         <input type="hidden" name="operator" id="operator" value="{{ pre_op }}">
+                        <div class="d-none" id="opGuess"><div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                            <span class="badge text-bg-warning">{{ t('opp.guess') }}</span>
+                            <button type="button" class="btn btn-sm btn-outline-success" id="opGuessOk">{{ t('opp.confirm') }}</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="opGuessOther">{{ t('opp.other') }}</button>
+                        </div></div>
                     </div>
+
+                    {% set _tcs = tariff_choices() %}
+                    {% if _tcs %}
+                    <div class="mb-3">
+                        <label for="tariffSelect" class="form-label">
+                            <i class="bi bi-tags"></i> {{ t('input.your_tariff') }}
+                        </label>
+                        <select class="form-select" id="tariffSelect" name="tariff_id">
+                            <option value="">{{ t('input.tariff_auto') }}</option>
+                            {% for tc in _tcs %}
+                            <option value="{{ tc.id }}" {% if pre_charge and pre_charge.tariff_id == tc.id %}selected{% endif %}>{{ tc.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
 
                     <!-- Standort der Ladung -->
                     <div class="mb-3">
@@ -631,7 +655,7 @@ document.getElementById('btnFetchCo2').addEventListener('click', async () => {
             if (!r.ok) return;
             const d = await r.json();
             if (d && d.operator && typeof window.__suggestOperator === 'function') {
-                if (window.__suggestOperator(d.operator)) {
+                if (window.__suggestOperator(d.operator, d.confidence)) {
                     setStatus(LOC.operator_set + ' ' + d.operator);
                 }
             }
@@ -736,16 +760,21 @@ document.getElementById('btnFetchCo2').addEventListener('click', async () => {
     // the "don't clobber what the user typed" guard.
     const dateIn = document.getElementById('date');
     const hint = document.getElementById('eurPriceSource');
+    const OPP = window.EVOperatorPrice;
+    const pc = OPP && OPP.controls({price: priceIn, flag: document.getElementById('priceManual'),
+                                    btn: document.getElementById('btnPriceManual'),
+                                    tariff: document.getElementById('tariffSelect')});
+    if (OPP) OPP.state.placeEl = document.getElementById('location_name');
     function tryAutoFillPrice(name, opts) {
         const force = !!(opts && opts.force);
         if (!priceIn || !name || !window.EVOperatorPrice) return;
         window.EVOperatorPrice.lookup(name, dateIn ? dateIn.value : '').then(res => {
-            if (!res) { window.EVOperatorPrice.show(hint, null); return; }
+            if (!res) { pc.none(); window.EVOperatorPrice.show(hint, null); return; }
             if (!force) {
                 const current = (priceIn.value || '').trim();
-                if (current && current !== lastAutoFilled) return;
+                if (current && current !== lastAutoFilled && !priceIn.readOnly) return;
             }
-            priceIn.value = Number(res.eur_kwh).toFixed(4).replace(/\.?0+$/, '');
+            pc.fill(res);
             lastAutoFilled = priceIn.value;
             window.EVOperatorPrice.show(hint, res);
             if (typeof updateCalcPrice === 'function') updateCalcPrice();
@@ -796,9 +825,24 @@ document.getElementById('btnFetchCo2').addEventListener('click', async () => {
     // derived from Open Charge Map without reaching into this IIFE's
     // private state. Only fills when the operator field is still empty —
     // a manual pick always wins. Returns true when a value was applied.
-    window.__suggestOperator = function(name) {
+    const guessBox = document.getElementById('opGuess');
+    function showGuess(on) { if (guessBox) guessBox.classList.toggle('d-none', !on); }
+    const gOk = document.getElementById('opGuessOk');
+    const gOther = document.getElementById('opGuessOther');
+    if (gOk) gOk.addEventListener('click', () => showGuess(false));
+    if (gOther) gOther.addEventListener('click', () => {
+        showGuess(false);
+        if (OPP) OPP.state.detected = false;
+        sel.value = '';
+        custom.style.display = 'none';
+        commit('', {force: true});
+        sel.focus();
+    });
+    window.__suggestOperator = function(name, confidence) {
         if (!name) return false;
         if ((hidden.value || '').trim()) return false;
+        if (OPP) OPP.state.detected = true;
+        showGuess(confidence === 'guess');
         const lower = String(name).toLowerCase();
         let matched = null;
         for (const opt of sel.options) {

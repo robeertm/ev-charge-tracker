@@ -88,6 +88,10 @@
                             <input type="number" class="form-control" name="eur_per_kwh"
                                    value="{{ charge.eur_per_kwh }}" step="0.0001">
                             <div class="form-text small d-none" id="eurPriceSource"></div>
+                            <input type="hidden" name="price_manual" id="priceManual" value="">
+                            <button type="button" class="btn btn-sm btn-outline-secondary mt-1 d-none" id="btnPriceManual">
+                                <i class="bi bi-pencil"></i> {{ t('input.price_only_this') }}
+                            </button>
                         </div>
                         <div class="col-6">
                             <label class="form-label">{{ t('edit.kwh_loaded') }}</label>
@@ -174,6 +178,19 @@
                                placeholder="{{ t('edit.operator_ph') }}" autocomplete="off">
                         <input type="hidden" name="operator" id="operator" value="{{ current_op }}">
                     </div>
+
+                    {% set _tcs = tariff_choices() %}
+                    {% if _tcs %}
+                    <div class="mb-3">
+                        <label for="tariffSelect" class="form-label"><i class="bi bi-tags"></i> {{ t('input.your_tariff') }}</label>
+                        <select class="form-select" id="tariffSelect" name="tariff_id">
+                            <option value="">{{ t('input.tariff_auto') }}</option>
+                            {% for tc in _tcs %}
+                            <option value="{{ tc.id }}" {% if charge.tariff_id == tc.id %}selected{% endif %}>{{ tc.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% endif %}
 
                     <!-- Ladeort -->
                     <div class="mb-3">
@@ -360,11 +377,15 @@
     // silently leave the old price in place.
     const dateIn = document.getElementById('date');
     const hint = document.getElementById('eurPriceSource');
+    const OPP = window.EVOperatorPrice;
+    const pc = OPP && OPP.controls({price: priceIn, flag: document.getElementById('priceManual'),
+                                    btn: document.getElementById('btnPriceManual'),
+                                    tariff: document.getElementById('tariffSelect')});
     function tryAutoFillPrice(name, opts) {
         if (!priceIn || !name || !window.EVOperatorPrice) return;
         window.EVOperatorPrice.lookup(name, dateIn ? dateIn.value : '').then(res => {
-            if (!res) { window.EVOperatorPrice.show(hint, null); return; }
-            priceIn.value = Number(res.eur_kwh).toFixed(4).replace(/\.?0+$/, '');
+            if (!res) { pc.none(); window.EVOperatorPrice.show(hint, null); return; }
+            pc.fill(res);
             window.EVOperatorPrice.show(hint, res);
         });
     }

@@ -3117,5 +3117,16 @@
   "pr.err_range": "The end must not be before the start.",
   "pr.err_amount": "Please enter a price or an amount above zero.",
   "pr.err_same_day": "Something already starts on that day. Edit it instead.",
-  "pr.err_overlap": "That would overlap another price of the same kind."
+  "pr.err_overlap": "That would overlap another price of the same kind.",
+  "opp.own_tariff": "your tariff, valid since {date}",
+  "opp.flat_short": "flat price",
+  "opp.detected": "detected at the position",
+  "opp.guess": "guess",
+  "opp.confirm": "Correct",
+  "opp.other": "Other operator",
+  "input.price_only_this": "Only this charge differs",
+  "input.your_tariff": "Your tariff",
+  "input.tariff_auto": "Automatic (the operator's tariff)",
+  "tar.badge_invoice": "Price from invoice",
+  "tar.badge_manual": "Price set by hand"
 }

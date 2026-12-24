@@ -2049,6 +2049,71 @@ def _get_operator_list(selected=None):
     return favs + generics_rest + priced
 
 
+def _apply_tariff_choice(charge, form):
+    """"Your tariff" of the charge form: the tariff the charge is priced
+    under (empty = the one of the station's provider)."""
+    from models.database import Tariff
+    raw = (form.get('tariff_id') or '').strip()
+    if not raw:
+        return
+    try:
+        tid = int(raw)
+    except ValueError:
+        return
+    if db.session.get(Tariff, tid) is not None:
+        charge.tariff_id = tid
+
+
+def _apply_price_choice(charge, form):
+    """Tariff choice + "only this charge differs": a price that was set by
+    hand through that button is kept as source ``manual``."""
+    _apply_tariff_choice(charge, form)
+    if form.get('price_manual') == '1' and charge.eur_per_kwh is not None:
+        charge.price_source = 'manual'
+        charge.tariff_price_id = None
+        charge.price_snapshot_json = None
+
+
+def _tariff_choices():
+    """The tariffs offered in the charge forms ("Your tariff"): not archived."""
+    from models.database import Tariff
+    try:
+        return [{'id': t_.id, 'name': t_.name, 'issuer': (t_.issuer or '')}
+                for t_ in Tariff.query.filter_by(archived=False)
+                .order_by(Tariff.id.asc()).all()]
+    except Exception:
+        return []
+
+
+def _form_operators(selected=None):
+    """Operators for the charge forms. With a tariff the list is the networks
+    of the tariffs (plus Home/Work and the one selected); the old provider
+    list is only the fallback when there is no tariff at all."""
+    from models.database import Tariff
+    try:
+        tariffs = Tariff.query.filter_by(archived=False).all()
+    except Exception:
+        tariffs = []
+    old = _get_operator_list(selected=selected)
+    if not tariffs:
+        return old
+    from services import tariff_pricing as _tp
+    from services.i18n import t as _t
+    generic = {_t('set.op_home_private').lower(), _t('set.op_work').lower()}
+    names = []
+    for n in old:
+        if n.lower() in generic:
+            names.append(n)
+    for tf in tariffs:
+        for n in _tp.network_of(tf):
+            if n and n.lower() not in {x.lower() for x in names}:
+                names.append(n)
+    sel = (selected or '').strip()
+    if sel and sel.lower() not in {x.lower() for x in names}:
+        names.append(sel)
+    return names
+
+
 def _calc_soh_percent(status, battery_kwh):
     """The car's own SoH, or None.
 
@@ -4290,6 +4355,7 @@ def register_routes(app):
     # (Settings, and the "Places & operators" view).
     from services.station_data import attribution as _station_sources
     app.jinja_env.globals['station_sources'] = _station_sources
+    app.jinja_env.globals['tariff_choices'] = _tariff_choices
 
     @app.context_processor
     def inject_globals():
@@ -5466,6 +5532,7 @@ def register_routes(app):
                 charge.operator = request.form.get('operator', '').strip() or None
                 charge.start_fee_eur = _float(request.form.get('start_fee_eur'))
                 charge.blocking_fee_eur = _float(request.form.get('blocking_fee_eur'))
+                _apply_price_choice(charge, request.form)
                 # v2.29 multi-vehicle: stamp the active vehicle on every
                 # NEW charge. Updates keep whatever vehicle_id was
                 # already set so a stale picker doesn't accidentally
@@ -5656,7 +5723,7 @@ def register_routes(app):
                                work_lat=AppConfig.get('work_lat', ''),
                                work_lon=AppConfig.get('work_lon', ''),
                                work_label=AppConfig.get('work_label', ''),
-                               operators=_get_operator_list(
+                               operators=_form_operators(
                                    selected=((pre_charge.operator if pre_charge else None)
                                              or (auto_loc.get('operator') if auto_loc else None))),
                                operator_prices=_get_operator_prices(),
@@ -5795,7 +5862,7 @@ def register_routes(app):
                                overview=_overview_tiles(),
                                charge_type=charge_type, year=year, years=years,
                                per_page=per_page_raw,
-                               operators=_get_operator_list(),
+                               operators=_form_operators(),
                                operator_prices=_get_operator_prices(),
                                wallbox_readings=_wallbox_readings_for(charges),
                                battery_kwh=_get_battery_kwh(_picked_int()))
@@ -5822,10 +5889,11 @@ def register_routes(app):
                 charge.odometer = _units.km_input(request.form.get('odometer'),
                                                   request.form.get('odometer__km'))
                 charge.eur_per_kwh = _float(request.form.get('eur_per_kwh'))
-                if charge.eur_per_kwh != _prev_price:
-                    charge.price_source = None   # a person set this price
+                if charge.eur_per_kwh != _prev_price or request.form.get('price_manual') == '1':
+                    charge.price_source = 'manual'   # a person set this price
                     from services import tariff_store as _tariff_store
                     _tariff_store.stamp_charge(charge, None, None)
+                _apply_tariff_choice(charge, request.form)
                 charge.kwh_loaded = _float(request.form.get('kwh_loaded'))
                 charge.charge_type = request.form.get('charge_type', 'AC').upper()
                 charge.soc_from = _int(request.form.get('soc_from'))
@@ -5888,7 +5956,7 @@ def register_routes(app):
                 flash(t('flash.error', error=_fe.describe(e, context='generic')), 'danger')
 
         return render_template('edit.html', charge=charge,
-                               operators=_get_operator_list(
+                               operators=_form_operators(
                                    selected=charge.operator),
                                operator_prices=_get_operator_prices(),
                                home_lat=AppConfig.get('home_lat', ''),
@@ -6746,6 +6814,14 @@ def register_routes(app):
         day = _tar.parse_date(request.args.get('date')) or date.today()
         if not op:
             return jsonify({'ok': True, 'eur_kwh': None, 'source': None, 'ab': ''})
+
+        def _tid_of(name):
+            from services import tariff_store as _ts2
+            for _tf in _ts2.Tariff.query.filter_by(archived=False).order_by(_ts2.Tariff.id.asc()).all():
+                from services import tariff_pricing as _tp2
+                if _tp2.is_own_network(_tf, name):
+                    return _tf.id
+            return None
         price = _tar.price_for(op, day)
         if price is not None:
             ab = ''
@@ -6755,14 +6831,22 @@ def register_routes(app):
                         r_to = date.fromisoformat(r['bis']) if r['bis'] else date.max
                         if date.fromisoformat(r['ab']) <= day <= r_to:
                             ab = r['ab']
-            return jsonify({'ok': True, 'eur_kwh': price, 'source': 'tariff', 'ab': ab})
+            from services import tariff_store as _ts
+            _tn = ''
+            for _tf in _ts.Tariff.query.order_by(_ts.Tariff.id.asc()).all():
+                if _ts.same(_ts.provider_of(_tf), op):
+                    _tn = _tf.name or ''
+                    break
+            return jsonify({'ok': True, 'eur_kwh': price, 'source': 'tariff', 'ab': ab,
+                            'tariff': _tn, 'tariff_id': _tid_of(op)})
         flat = _get_operator_prices()
         val = flat.get(op)
         if val is None:
             low = op.lower()
             val = next((v for k, v in flat.items() if k.lower() == low), None)
         return jsonify({'ok': True, 'eur_kwh': val,
-                        'source': 'flat' if val is not None else None, 'ab': ''})
+                        'source': 'flat' if val is not None else None, 'ab': '',
+                        'tariff_id': _tid_of(op)})
 
     @app.route('/api/wallbox/charge/<int:charge_id>')
     def api_wallbox_charge(charge_id):

@@ -3117,5 +3117,16 @@
   "pr.err_range": "La fine non può precedere l'inizio.",
   "pr.err_amount": "Inserisci un prezzo o un importo superiore a zero.",
   "pr.err_same_day": "In quel giorno inizia già qualcosa. Modificalo invece.",
-  "pr.err_overlap": "Si sovrapporrebbe a un altro prezzo dello stesso tipo."
+  "pr.err_overlap": "Si sovrapporrebbe a un altro prezzo dello stesso tipo.",
+  "opp.own_tariff": "la tua tariffa, valida dal {date}",
+  "opp.flat_short": "prezzo forfettario",
+  "opp.detected": "rilevato sul posto",
+  "opp.guess": "ipotizzato",
+  "opp.confirm": "Giusto",
+  "opp.other": "Altro gestore",
+  "input.price_only_this": "Solo questa ricarica è diversa",
+  "input.your_tariff": "La tua tariffa",
+  "input.tariff_auto": "Automatica (tariffa del gestore)",
+  "tar.badge_invoice": "Prezzo dalla fattura",
+  "tar.badge_manual": "Prezzo a mano"
 }
