@@ -1,4 +1,8 @@
 {
+ "3.0.298": [
+  "Una ricarica rapida resta DC anche se dopo non è arrivata alcuna lettura per molto tempo e l'auto è già a casa; i luoghi dove hai già ricaricato in rapida contano come punti di ricarica rapida.",
+  "Ogni ricarica invia ora una sola notifica, a ricarica finita, con i valori finali."
+ ],
  "3.0.297": [
   "Nuova pagina «Ricarica e prezzi» nel menu principale: il mese con i costi di ricarica più il canone base e il vero prezzo per kWh, ogni tariffa con il suo storico prezzi, dove hai ricaricato, i tuoi sconti e le tue fatture in un unico posto.",
   "Un nuovo prezzo vale dal giorno che scegli e termina quello in corso il giorno prima; le ricariche che hanno già un prezzo lo mantengono. Le vecchie sezioni nelle impostazioni ora rimandano soltanto alla pagina."

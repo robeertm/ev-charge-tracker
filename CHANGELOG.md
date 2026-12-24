@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## v3.0.298 (2026-12-24)
+
 ### Fixed
 - A fast charge seen only through SoC jumps stayed DC only until a late reading arrived: after a silence of two hours the next reading came from home, the window stretched to cover the silence and the drive, the average power dropped from about 100 kW to 19 kW, the stop with the longest overlap became "home", and healing turned the charge into AC at home with home-charger losses. Now the fastest step between two readings at the same odometer counts (`dc_peak`), the charging stop is the one the car stood at while the SoC rose (`charging_stop(..., during=)`), and a top SoC first seen after the car left ends the charge at the departure from the charger.
 - A spot where earlier confirmed charges were mostly DC (also corrected by hand) makes a charge there DC (`dc_place`); home and work keep their AC rule. A confirmed charge is never touched.

@@ -1,4 +1,8 @@
 {
+ "3.0.298": [
+  "Eine Schnellladung bleibt DC, auch wenn nach der Ladung lange keine Abfrage kam und das Auto schon zu Hause steht; Orte, an denen du früher schnell geladen hast, zählen als Schnelllade-Ort.",
+  "Pro Ladung kommt nur noch eine Benachrichtigung, und zwar wenn die Ladung vorbei ist, mit dem Endstand."
+ ],
  "3.0.297": [
   "Neue Seite \"Laden & Preise\" im Hauptmenü: der Monat mit Ladekosten plus Grundgebühr und dem echten Preis je kWh, jeder Tarif mit seinem Preisverlauf, wo du geladen hast, deine Rabatte und deine Rechnungen an einem Ort.",
   "Ein neuer Preis gilt ab einem Tag deiner Wahl und beendet den laufenden am Vortag; Ladungen, die schon einen Preis haben, behalten ihn. Die alten Abschnitte in den Einstellungen verweisen jetzt nur noch auf die Seite."

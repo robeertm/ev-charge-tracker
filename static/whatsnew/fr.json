@@ -1,4 +1,8 @@
 {
+ "3.0.298": [
+  "Une recharge rapide reste en DC même si aucun relevé n'est arrivé longtemps après et que la voiture est déjà à la maison ; les lieux où vous avez déjà rechargé rapidement comptent comme bornes rapides.",
+  "Chaque recharge n'envoie plus qu'une seule notification, une fois terminée, avec les valeurs finales."
+ ],
  "3.0.297": [
   "Nouvelle page « Recharge et prix » dans le menu principal : le mois avec les frais de recharge plus l'abonnement et le vrai prix par kWh, chaque tarif avec son historique de prix, où tu as rechargé, tes remises et tes factures au même endroit.",
   "Un nouveau prix commence le jour de ton choix et termine le prix en cours la veille ; les recharges qui ont déjà un prix le gardent. Les anciennes sections des réglages renvoient désormais simplement vers cette page."

@@ -1,4 +1,8 @@
 {
+ "3.0.298": [
+  "A fast charge stays DC even when no reading came for a long time afterwards and the car is already at home; places where you fast-charged before count as fast-charging places.",
+  "Each charge now sends a single notification, once it is over, with the final figures."
+ ],
  "3.0.297": [
   "New page \"Charging & prices\" in the main menu: the month with charging costs plus base fee and the real price per kWh, every tariff with its price history, where you charged, your discounts and your invoices - in one place.",
   "A new price starts on a day you choose and ends the running one the day before; charges that already have a price keep it. The old sections in the settings now just link to the page."
