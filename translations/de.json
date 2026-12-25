@@ -2813,6 +2813,7 @@
   "ice.cat_status": "{rows} Typen von {makes} Marken · Zulassungsjahre {years} · geladen am {date}",
   "ice.cat_checked": "Zuletzt geprüft am {date}",
   "ice.cat_error": "Letzter Versuch fehlgeschlagen ({err}). Die bisherige Fassung bleibt, neuer Versuch in 24 h.",
+  "ice.cat_error_net": "Keine Verbindung zum Katalog-Server. Die bisherige Fassung bleibt, neuer Versuch in 24 h.",
   "ice.cat_auto": "Monatlich auf neue Daten prüfen",
   "ice.cat_check": "Jetzt prüfen",
   "ice.cat_running": "Prüfe … (kann einige Minuten dauern)",
