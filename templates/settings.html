@@ -184,7 +184,7 @@
                     <ul class="list-group list-group-flush">
                     {% for uv in unit_vehicles %}
                         <li class="list-group-item px-0 py-2 small d-flex flex-wrap gap-2 align-items-center justify-content-between">
-                            <span style="max-width: 88ch;">
+                            <span style="max-width: 80ch;">
                                 <span class="fw-semibold">{{ uv.name }}</span>
                                 <span class="text-muted">
                                     · {% if uv.source_unit %}{{ t('set.unit_reports', unit=uv.source_unit) }}{% else %}{{ t('set.unit_reports_unknown') }}{% endif %}

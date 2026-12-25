@@ -2813,7 +2813,7 @@
   "ice.cat_status": "{rows} types van {makes} merken · registratiejaren {years} · geladen op {date}",
   "ice.cat_checked": "Laatst gecontroleerd op {date}",
   "ice.cat_error": "Laatste poging mislukt ({err}). De huidige versie blijft; nieuwe poging over 24 u.",
-  "ice.cat_error_net": "Geen verbinding met de catalogusserver. De huidige versie blijft, nieuwe poging over 24 uur.",
+  "ice.cat_error_net": "Geen verbinding met de catalogusserver, nieuwe poging over 24 uur.",
   "ice.cat_auto": "Maandelijks op nieuwe gegevens controleren",
   "ice.cat_check": "Nu controleren",
   "ice.cat_running": "Controleren … (kan enkele minuten duren)",
