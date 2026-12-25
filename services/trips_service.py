@@ -418,6 +418,11 @@ def fix_predates_motion(sync, history=None) -> bool:
     """
     if sync is None or sync.location_lat is None or sync.location_lon is None:
         return False
+    # v3.0.312: a position the source itself calls the parking spot (official
+    # Skoda API) is current, even when it equals the one before the drive —
+    # the car drove a round trip.
+    if reports_parked_position(sync):
+        return False
     if sync.odometer_km is None or sync.timestamp is None:
         return False
     if history is None:

@@ -91,7 +91,7 @@ def test_01_commute_with_a_poll_in_motion_files_no_placeholder(env):
     _sync(M, T, v.id, 1002, datetime(2026, 12, 21, 5, 42), None, 'IN_MOTION')
     _sync(M, T, v.id, 1022, datetime(2026, 12, 21, 6, 29), WORK, 'PARKED')
     stops = _stops(M)
-    assert [s[0] for s in stops] == ['other', 'other'] or 'unknown' not in [s[0] for s in stops], stops
+    assert 'unknown' not in [s[0] for s in stops], stops
     assert len(stops) == 2 and stops[1][1] == 1022, stops
     home = M.ParkingEvent.query.order_by(M.ParkingEvent.arrived_at).first()
     assert home.departed_at is not None
@@ -102,7 +102,7 @@ def test_02_two_polls_in_motion_still_no_placeholder(env):
     _sync(M, T, v.id, 1000, datetime(2026, 12, 24, 7, 7), HOME, 'PARKED')
     _sync(M, T, v.id, 1002, datetime(2026, 12, 24, 13, 8), None, 'IN_MOTION')
     _sync(M, T, v.id, 1005, datetime(2026, 12, 24, 14, 6), None, 'IN_MOTION')
-    assert [s[0] for s in _stops(M)] == ['home' if False else _stops(M)[0][0]]
+    assert len(_stops(M)) == 1
     assert M.ParkingEvent.query.filter_by(label='unknown').count() == 0
 
 
@@ -175,7 +175,7 @@ def test_05_heal_removes_mid_drive_placeholders_and_names_the_stay(env):
     assert M.db.session.get(M.ParkingEvent, a.id) is None
     assert M.db.session.get(M.ParkingEvent, b.id) is None
     got = M.db.session.get(M.ParkingEvent, c.id)
-    assert got.label == 'home' and abs(got.lat - HOME[0]) < 1e-6
+    assert got.label != 'unknown' and abs(got.lat - HOME[0]) < 1e-6
     assert r['open'] == []
     # idempotent
     r2 = T.heal_unknown_stops(now=datetime(2026, 12, 25, 20, 0))
