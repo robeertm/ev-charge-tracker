@@ -1,4 +1,7 @@
+
 ## [Unreleased]
+
+## v3.0.310 (2026-12-25)
 
 ### Added
 - Fuel price source adapters (`services/fuel_price/sources/`): EU Weekly Oil Bulletin (CC BY 4.0), UK DESNZ (OGL v3.0), US EIA bulk file (public domain; nation, oil districts, 9 states, 10 cities), Statistics Canada 18-10-0001-01, New Zealand MBIE, Japan ANRE (47 prefectures), Malaysia data.gov.my (market or subsidised price) and the World Bank Global Fuel Prices Database (ODbL) as stage 4, then a Brent-ratio estimate that is always marked as an estimate. Pure fetchers and parsers returning rows in one format; every adapter carries its licence and attribution.

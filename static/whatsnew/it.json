@@ -1,4 +1,7 @@
 {
+ "3.0.310": [
+  "Dietro le quinte: solo miglioramenti interni; nell'app non cambia nulla."
+ ],
  "3.0.309": [
   "Il confronto dei costi con un'auto termica usa ora l'auto di riferimento scelta: consumo ricavato dal CO₂ WLTP e dal carburante, per il prezzo al litro (1,65 predefinito); l'ipotesi è indicata sotto l'importo."
  ],
