@@ -1,6 +1,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Driving log, official Skoda API: "Unknown location" stops are gone. A poll while the car drives (state `IN_MOTION`, no position) no longer files a placeholder stop in the middle of the drive; the stop ends there and the first parked poll opens the real one. The parked position of this API is also no longer taken for a cache echo when the car drives back to a place it just left (the evening at home stayed unknown). The boot/after-sync self-heal now removes such mid-drive placeholders and names stays whose parked polls carry the position.
+
 ## v3.0.311 (2026-12-25)
 
 ### Added
