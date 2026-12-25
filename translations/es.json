@@ -2813,6 +2813,7 @@
   "ice.cat_status": "{rows} tipos de {makes} marcas · años {years} · cargada el {date}",
   "ice.cat_checked": "Última comprobación el {date}",
   "ice.cat_error": "El último intento falló ({err}). Se mantiene la versión actual; nuevo intento en 24 h.",
+  "ice.cat_error_net": "Sin conexión con el servidor del catálogo. Se mantiene la versión actual, nuevo intento en 24 h.",
   "ice.cat_auto": "Comprobar cada mes si hay datos nuevos",
   "ice.cat_check": "Comprobar ahora",
   "ice.cat_running": "Comprobando … (puede tardar unos minutos)",

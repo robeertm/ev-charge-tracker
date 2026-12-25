@@ -184,7 +184,7 @@
                     <ul class="list-group list-group-flush">
                     {% for uv in unit_vehicles %}
                         <li class="list-group-item px-0 py-2 small d-flex flex-wrap gap-2 align-items-center justify-content-between">
-                            <span>
+                            <span style="max-width: 88ch;">
                                 <span class="fw-semibold">{{ uv.name }}</span>
                                 <span class="text-muted">
                                     · {% if uv.source_unit %}{{ t('set.unit_reports', unit=uv.source_unit) }}{% else %}{{ t('set.unit_reports_unknown') }}{% endif %}
@@ -737,7 +737,7 @@
             if (!box) return;
             const T = {
                 none: {{ t('ice.cat_none')|tojson }}, status: {{ t('ice.cat_status')|tojson }},
-                checked: {{ t('ice.cat_checked')|tojson }}, error: {{ t('ice.cat_error')|tojson }},
+                checked: {{ t('ice.cat_checked')|tojson }}, error: {{ t('ice.cat_error')|tojson }}, error_net: {{ t('ice.cat_error_net')|tojson }},
                 running: {{ t('ice.cat_running')|tojson }}, env_off: {{ t('ice.cat_env_off')|tojson }},
                 status_fb: {{ t('ice.cat_status_fallback')|tojson }},
                 source: {{ t('ice.source')|tojson }}, source_fb: {{ t('ice.source_fallback')|tojson }}
@@ -758,7 +758,7 @@
                 $('iceCatChecked').textContent = st.running ? (st.available ? T.running : '')
                     : (st.checked_at ? fill(T.checked, {date: day(st.checked_at)}) : '');
                 $('iceCatError').hidden = !st.last_error || st.running;
-                $('iceCatError').textContent = st.last_error ? fill(T.error, {err: st.last_error}) : '';
+                $('iceCatError').textContent = st.last_error ? (/urlopen|resolution|timed out|refused|unreachable|ssl/i.test(st.last_error) ? T.error_net : fill(T.error, {err: st.last_error})) : '';
                 $('iceCatAuto').checked = !!st.auto;
                 $('iceCatAuto').disabled = !!st.env_disabled;
                 if (st.env_disabled) $('iceCatChecked').textContent = T.env_off;

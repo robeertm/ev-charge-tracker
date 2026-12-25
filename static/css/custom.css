@@ -254,6 +254,7 @@ footer {
     .navbar-brand { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; }
     .navbar .nav-link, .settings-sidebar .nav-link { gap: .4rem; }
     .navbar-toggler { min-height: 44px; min-width: 44px; }
+    .navbar .dropdown-menu .dropdown-item { display: flex; align-items: center; gap: .4rem; min-height: 44px; }
     .navbar .nav-link,
     .settings-sidebar .nav-link { display: flex; align-items: center; min-height: 44px; }
     .btn, .btn-sm,

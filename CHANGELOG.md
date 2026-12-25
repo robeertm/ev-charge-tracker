@@ -1,6 +1,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Safari walk-through (390 / 1440 / 2000 px): vehicle picker entries are 44 px tap targets on the phone, the unit list in settings no longer runs past ~90 characters per line, and a failed fuel-car catalogue check with no network shows a plain sentence instead of the raw error text (six languages).
+
 ## v3.0.309 (2026-12-25)
 
 ### Fixed
