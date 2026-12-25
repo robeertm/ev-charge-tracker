@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+- Fuel price source adapters (`services/fuel_price/sources/`): EU Weekly Oil Bulletin (CC BY 4.0), UK DESNZ (OGL v3.0), US EIA bulk file (public domain; nation, oil districts, 9 states, 10 cities), Statistics Canada 18-10-0001-01, New Zealand MBIE, Japan ANRE (47 prefectures), Malaysia data.gov.my (market or subsidised price) and the World Bank Global Fuel Prices Database (ODbL) as stage 4, then a Brent-ratio estimate that is always marked as an estimate. Pure fetchers and parsers returning rows in one format; every adapter carries its licence and attribution.
+- Weekly check with a random offset, only for the countries charged in plus the home country, checked before the swap (rows, plausible 0.3-4 EUR per litre, not suddenly smaller); a failed fetch keeps the old data. Switch `fuel_prices_auto` in Settings or `EV_FUEL_PRICES=off`. Excluded sources and the known limits are in `docs/fuel-prices.md`.
+
 ## v3.0.307 (2026-12-24)
 
 ### Added
