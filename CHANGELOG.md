@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+- Data-path map: the summary figures now read `vehicle_syncs` through `vehicle_figures._readings`; `last_data_at` and `_tables` are listed as `vehicle_trips` touchers (docs/data_paths.json, docs/data-paths.md).
+
 ## v3.0.311 (2026-12-25)
 
 ### Added

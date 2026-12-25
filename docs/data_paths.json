@@ -46,10 +46,16 @@
      "fn": "services/stats_service.py:get_summary_stats",
      "tables": [
       "charges",
-      "vehicle_syncs",
       "thg_quotas"
      ],
      "why": ""
+    },
+    {
+     "fn": "services/vehicle_figures.py:_readings",
+     "tables": [
+      "vehicle_syncs"
+     ],
+     "why": "odometer and tracked-km basis behind the summary figures"
     },
     {
      "fn": "services/stats_service.py:get_chart_data",
@@ -237,10 +243,16 @@
      "fn": "services/stats_service.py:get_summary_stats",
      "tables": [
       "charges",
-      "vehicle_syncs",
       "thg_quotas"
      ],
      "why": ""
+    },
+    {
+     "fn": "services/vehicle_figures.py:_readings",
+     "tables": [
+      "vehicle_syncs"
+     ],
+     "why": "odometer and tracked-km basis behind the summary figures"
     },
     {
      "fn": "services/energy_days.py:all_rows",
@@ -465,6 +477,8 @@
   "app.py:api_trip_sdk_create_pes",
   "services/data_act_apply.py:make_plan",
   "services/trips_service.py:_records_own_trips",
-  "services/vehicle/capabilities.py:observed"
+  "services/vehicle/capabilities.py:observed",
+  "services/vehicle_archive.py:last_data_at",
+  "services/vehicle_data_heal.py:_tables"
  ]
 }

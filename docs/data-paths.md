@@ -24,7 +24,8 @@ Read this as: page or API, the function that serves it, then the functions that 
 
 | Page / API | Route function | Reading function | Tables |
 |---|---|---|---|
-| `/` | `app.py:dashboard` | `services/stats_service.py:get_summary_stats` | `charges`, `vehicle_syncs`, `thg_quotas` |
+| `/` | `app.py:dashboard` | `services/stats_service.py:get_summary_stats` | `charges`, `thg_quotas` |
+|  |  | `services/vehicle_figures.py:_readings` | `vehicle_syncs` |
 |  |  | `services/stats_service.py:get_chart_data` | `charges` |
 |  |  | `services/stats_service.py:get_ac_dc_stats` | `charges` |
 |  |  | `services/stats_service.py:get_yearly_stats` | `charges`, `thg_quotas` |
@@ -42,7 +43,8 @@ Read this as: page or API, the function that serves it, then the functions that 
 |  |  | `services/report_range.py:_km_basis` | `charges`, `vehicle_syncs`, `vehicle_trips` |
 | `/report/export.pdf` | `app.py:report_export_pdf` | `services/report_service.py:generate_report` | `energy_days` |
 | `/report/energy` | `services/energy_days_web.py:energy_days_page` | `services/energy_days.py:all_rows` | `energy_days` |
-| `/api/stats` | `app.py:api_stats` | `services/stats_service.py:get_summary_stats` | `charges`, `vehicle_syncs`, `thg_quotas` |
+| `/api/stats` | `app.py:api_stats` | `services/stats_service.py:get_summary_stats` | `charges`, `thg_quotas` |
+|  |  | `services/vehicle_figures.py:_readings` | `vehicle_syncs` |
 |  |  | `services/energy_days.py:all_rows` | `energy_days` |
 | `/api/highlights` | `app.py:api_highlights` | `services/highlights_service.py:get_highlights` | `charges`, `parking_events` |
 | `/api/vehicle/history` | `app.py:api_vehicle_history` | `services/stats_service.py:get_vehicle_history` | `vehicle_syncs` |
@@ -92,6 +94,8 @@ Other functions that touch `vehicle_trips` without serving a page or a brand fee
 - `services/data_act_apply.py:make_plan`
 - `services/trips_service.py:_records_own_trips`
 - `services/vehicle/capabilities.py:observed`
+- `services/vehicle_archive.py:last_data_at`
+- `services/vehicle_data_heal.py:_tables`
 
 ## Legacy tables
 
