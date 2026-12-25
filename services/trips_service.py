@@ -252,6 +252,31 @@ def _arrived_moving(evt) -> bool:
     return _moving_at_poll(_arrival_sync(evt))
 
 
+def reports_in_motion(sync) -> bool:
+    """Does the source itself say the car is driving at this poll?
+
+    The official Skoda API names the parking state (``IN_MOTION`` / ``PARKED``)
+    and sends no position while the car is in motion. A poll in that state
+    is no stop, whatever the odometer shows (v3.0.312)."""
+    return str(_raw_dict(sync).get('parking_state') or '').upper() == 'IN_MOTION'
+
+
+def reports_parked_position(sync) -> bool:
+    """Is the position of this poll the car's current parking spot, said so
+    by the source itself?
+
+    The official Skoda API sends a position only while the car is parked and
+    names that state; it never re-serves an older spot as a cache echo, and it
+    sends no fix time we could check instead. Such a position needs no
+    freshness or teleport guard — a car driving home again really is home
+    again (v3.0.312). Sources without a named parking state: always False."""
+    if sync is None or sync.location_lat is None or sync.location_lon is None:
+        return False
+    if not sync.location_lat and not sync.location_lon:
+        return False
+    return str(_raw_dict(sync).get('parking_state') or '').upper() == 'PARKED'
+
+
 def _odo_tick_while_standing(open_evt, sync) -> bool:
     """Is a +1 km step on ``sync`` the odometer catching up on a parked car?
 
@@ -1120,6 +1145,26 @@ def update_parking_from_sync(sync, seen_at=None, seen_sync=None) -> Optional[Par
             and sync.odometer_km is not None
             and (brand == 'hyundai' or not _is_fresh_gps())):
         last_odo = open_evt.odometer_departed or open_evt.odometer_arrived
+        if (last_odo is not None and sync.odometer_km - last_odo >= 1
+                and reports_in_motion(sync) and not _is_fresh_gps()):
+            # v3.0.312: the source says the car is driving and sends no
+            # position. The stop ends here; a placeholder opened at this poll
+            # would be a "stop" in the middle of the drive that stays
+            # "unknown" for good (ev-mike: 5 of 14 stops a week). The first
+            # parked poll with a position opens the real stop.
+            open_evt.departed_at = _abfahrt_anker(open_evt, sync)
+            recompute_pe_soc(open_evt)
+            db.session.commit()
+            try:
+                from services.vehicle.sync_service import (
+                    request_force_refresh, request_post_move_reconcile,
+                )
+                request_force_refresh(reason='odo_advance_in_motion',
+                                      vehicle_id=veh_id)
+                request_post_move_reconcile()
+            except Exception:
+                pass
+            return None
         if last_odo is not None and sync.odometer_km - last_odo >= 1:
             # v3.0.222: the odometer is still climbing and the car was never
             # seen standing at this stop — it is driving, not parking.
@@ -1215,7 +1260,7 @@ def update_parking_from_sync(sync, seen_at=None, seen_sync=None) -> Optional[Par
         if prev_labelled is not None:
             d = _haversine_m(prev_labelled.lat, prev_labelled.lon,
                              new_lat, new_lon)
-            if d <= SAME_PLACE_M:
+            if d <= SAME_PLACE_M and not reports_parked_position(sync):
                 this_odo = open_evt.odometer_arrived or sync.odometer_km
                 prev_odo = prev_labelled.odometer_departed or prev_labelled.odometer_arrived
                 if (this_odo is not None and prev_odo is not None
@@ -3168,6 +3213,7 @@ def heal_unknown_stops(vehicle_id=None, days: float = HEAL_UNKNOWN_DAYS,
     now = now or datetime.now()
     out = {'checked': 0, 'healed': 0, 'healed_fix': 0, 'healed_update': 0,
            'healed_trusted_feed': 0, 'healed_positioned': 0,
+           'removed_in_motion': 0,
            'no_proof': 0, 'disagree': 0, 'echo': 0, 'open': []}
     q = (ParkingEvent.query
          .filter(ParkingEvent.label == 'unknown',
@@ -3234,6 +3280,7 @@ def heal_unknown_stops(vehicle_id=None, days: float = HEAL_UNKNOWN_DAYS,
         if pe.vehicle_id is not None:
             sq = sq.filter(VehicleSync.vehicle_id == pe.vehicle_id)
         fresh, feed = [], []
+        _confirmed = []     # v3.0.312: positions the source itself calls parked
         _rows = sq.all()
         _hist = (_sync_history(pe.vehicle_id, _rows[-1].timestamp,
                                since=pe.arrived_at - timedelta(hours=MOTION_LOOKBACK_H))
@@ -3254,6 +3301,12 @@ def heal_unknown_stops(vehicle_id=None, days: float = HEAL_UNKNOWN_DAYS,
             pos = (float(s.location_lat), float(s.location_lon))
             if raw_is_newer_feed(s.raw_json):
                 feed.append(pos)
+                continue
+            # v3.0.312: a source that names the parked state itself (official
+            # Skoda API) needs no fix time: its position is the parking spot.
+            if reports_parked_position(s):
+                fresh.append(pos)
+                _confirmed.append(pos)
                 continue
             # The raw dump first: rows written before v3.0.196 stored a fix
             # time the app had mis-read (the forced GPS feed's UTC clock
@@ -3312,7 +3365,7 @@ def heal_unknown_stops(vehicle_id=None, days: float = HEAL_UNKNOWN_DAYS,
                 out['no_proof'] += 1
                 out['open'].append((pe.id, 'no_proof'))
                 continue
-        if _echo(pe, lat, lon):
+        if not (fresh and len(_confirmed) == len(fresh)) and _echo(pe, lat, lon):
             out['echo'] += 1
             out['open'].append((pe.id, 'echo'))
             continue
@@ -3325,6 +3378,27 @@ def heal_unknown_stops(vehicle_id=None, days: float = HEAL_UNKNOWN_DAYS,
         db.session.commit()
         out['healed'] += 1
         out[kind] += 1
+
+    # v3.0.312: a placeholder opened by a poll the source called IN_MOTION and
+    # that no later poll at the same odometer reading ever named was never a
+    # stop — the car was driving. Old versions filed one for every such poll
+    # (ev-mike: 5 of 14 stops in the week of 21.12.2026). It goes; the drive
+    # then runs from the stop before to the stop after.
+    for pe_id, reason in list(out['open']):
+        if reason != 'no_proof':
+            continue
+        pe = db.session.get(ParkingEvent, pe_id)
+        if pe is None or pe.label != 'unknown' or pe.lat != 0.0 or pe.lon != 0.0:
+            continue
+        if not reports_in_motion(_arrival_sync(pe)):
+            continue
+        logger.info("v3.0.312: removing mid-drive placeholder stop %s "
+                    "(vehicle %s, %s .. %s, odometer %s)", pe.id, pe.vehicle_id,
+                    pe.arrived_at, pe.departed_at, pe.odometer_arrived)
+        db.session.delete(pe)
+        db.session.commit()
+        out['removed_in_motion'] += 1
+        out['open'].remove((pe_id, reason))
     return out
 
 
