@@ -1352,3 +1352,99 @@ class VendorAccount(db.Model):
     run_requested_at = db.Column(db.DateTime)
     created_at = db.Column(db.DateTime, default=datetime.now)
     updated_at = db.Column(db.DateTime, default=datetime.now)
+
+
+# ── fuel prices for the combustion-car comparison (services/fuel_price) ──
+class FuelPrice(db.Model):
+    """One published fuel price: a station, an area around a point, a
+    region, a country or a world/estimate figure for one period.
+
+    Filled only by the fetch loops of the sources (``FuelSource``
+    adapters); read offline by ``services.fuel_price.core.resolve``.
+    ``region`` is an ISO 3166-2 code or the source's own code (PADD,
+    département, province); ``station_key`` is set only for one station.
+    ``lat``/``lon`` are the station or the centre of an area (``station``
+    and ``area`` rows only, never a charge's coordinate). ``price`` is per
+    ``unit`` (l, gal or kg) in ``currency`` (ISO 4217), as published.
+    A day is ``period_start == period_end``; a week or month spans it.
+    """
+    __tablename__ = 'fuel_prices'
+
+    id = db.Column(db.Integer, primary_key=True)
+    source = db.Column(db.String(32), nullable=False)
+    country = db.Column(db.String(2), nullable=False)
+    region = db.Column(db.String(16))
+    station_key = db.Column(db.String(64))
+    fuel = db.Column(db.String(8), nullable=False)       # petrol|diesel|lpg|cng
+    grade = db.Column(db.String(8), nullable=False)      # e5|e10|regular|premium|diesel|lpg|cng
+    period_start = db.Column(db.Date, nullable=False)
+    period_end = db.Column(db.Date, nullable=False)
+    price = db.Column(db.Float, nullable=False)
+    currency = db.Column(db.String(3), nullable=False)
+    unit = db.Column(db.String(3), nullable=False, default='l')  # l|gal|kg
+    level = db.Column(db.String(8), nullable=False)      # station|area|region|country|world|estimate
+    lat = db.Column(db.Float)
+    lon = db.Column(db.Float)
+    fetched_at = db.Column(db.DateTime, default=datetime.now)
+
+
+# The natural key. SQLite treats NULLs in a UNIQUE constraint as distinct,
+# so the key reads region/station_key through IFNULL.
+db.Index('uq_fuel_prices_key', FuelPrice.source, FuelPrice.country,
+         db.func.ifnull(FuelPrice.region, ''), db.func.ifnull(FuelPrice.station_key, ''),
+         FuelPrice.grade, FuelPrice.period_start, unique=True)
+db.Index('ix_fuel_prices_lookup', FuelPrice.country, FuelPrice.fuel, FuelPrice.level,
+         FuelPrice.period_start)
+
+
+class FxRate(db.Model):
+    """A reference exchange rate: 1 ``base`` = ``rate`` ``currency`` on
+    ``day`` (ECB euro reference rates, working days only)."""
+    __tablename__ = 'fx_rates'
+    __table_args__ = (
+        db.UniqueConstraint('day', 'base', 'currency', 'source', name='uq_fx_rates_day'),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    day = db.Column(db.Date, nullable=False, index=True)
+    base = db.Column(db.String(3), nullable=False, default='EUR')
+    currency = db.Column(db.String(3), nullable=False)
+    rate = db.Column(db.Float, nullable=False)
+    source = db.Column(db.String(16), nullable=False, default='ecb')
+
+
+class ChargeFuelRef(db.Model):
+    """The fuel price a charge is compared with, as last worked out by
+    ``services.fuel_price.core.resolve``: the value, where it came from and
+    how exact it is. One row per charge; ``inputs_hash`` tells whether the
+    inputs (charge, car, settings, price data) changed since.
+
+    ``price_local`` is per ``unit`` (l or kg; gallons converted) in
+    ``currency``; ``price_app`` the same in the app's currency (``fx_day`` =
+    day of the exchange rate used, NULL when no conversion was needed).
+    ``stage`` 1-5 of the cascade, ``level`` station|area|region|country|
+    world|estimate|fixed. ``future`` marks a value from after the charge
+    day (allowed only for stage 4 and 5)."""
+    __tablename__ = 'charge_fuel_ref'
+
+    charge_id = db.Column(db.Integer, db.ForeignKey('charges.id', ondelete='CASCADE'),
+                          primary_key=True)
+    fuel = db.Column(db.String(8), nullable=False)
+    grade = db.Column(db.String(8))
+    price_local = db.Column(db.Float, nullable=False)
+    currency = db.Column(db.String(3), nullable=False)
+    unit = db.Column(db.String(3), nullable=False, default='l')
+    price_app = db.Column(db.Float)
+    app_currency = db.Column(db.String(3))
+    fx_day = db.Column(db.Date)
+    stage = db.Column(db.Integer, nullable=False)
+    level = db.Column(db.String(8), nullable=False)
+    source = db.Column(db.String(32), nullable=False)
+    country = db.Column(db.String(2))
+    region = db.Column(db.String(16))
+    period_start = db.Column(db.Date)
+    period_end = db.Column(db.Date)
+    distance_km = db.Column(db.Float)
+    future = db.Column(db.Boolean, default=False, nullable=False)
+    computed_at = db.Column(db.DateTime, default=datetime.now)
+    inputs_hash = db.Column(db.String(64))
