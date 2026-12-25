@@ -180,6 +180,14 @@ def create_app(config_class=Config):
         except Exception as _e:
             logger.warning(f'database guard not installed (continuing): {_e}')
 
+        # Fuel-price tables (services/fuel_price): one consistent copy of
+        # the live database before create_all() adds them to an install.
+        try:
+            from services.fuel_price import schema as _fp_schema
+            _fp_schema.backup_before_create(db)
+        except Exception as _e:
+            logger.warning(f"fuel-price tables: safety copy step failed (continuing): {_e}")
+
         db.create_all()
         # Migrate: add charge_hour column if missing
         from sqlalchemy import inspect, text
@@ -905,6 +913,16 @@ def create_app(config_class=Config):
             db.session.rollback()
             logger.warning(f"operator backfill failed (will retry): {_e}")
 
+        # ── fuel-price cascade: tables + key, after the migrations above ──
+        try:
+            from services.fuel_price import schema as _fp_schema2
+            _fp_made = _fp_schema2.finish(db)
+            if _fp_made:
+                logger.info("fuel-price tables created: %s" % ', '.join(_fp_made))
+        except Exception as _e:
+            db.session.rollback()
+            logger.warning(f"fuel-price tables check failed: {_e}")
+
         # ── v3.0.231: charges nobody filed, from SoC jumps of the last 30 days ──
         # ONCE per install (done-flag): a charge somebody deletes afterwards
         # must not come back on the next start. Only adds; anything already
@@ -974,6 +992,16 @@ def create_app(config_class=Config):
                 logger.info("Border file for charge regions: check started")
         except Exception as _e:
             logger.warning(f"Border file loop could not start: {_e}")
+
+        # ── Exchange rates (ECB euro reference rates) for fuel prices in
+        # another currency: fetched daily into fx_rates; off with
+        # EV_FX_RATES=off. Nothing about a charge is sent.
+        try:
+            from services.fuel_price import fx as _fx0
+            if _fx0.start_loop(app):
+                logger.info("Exchange rates: daily check started")
+        except Exception as _e:
+            logger.warning(f"Exchange-rate loop could not start: {_e}")
 
         # ── Comparison fuel car: the catalogue is fetched by the app, not
         # shipped in the image. Checked monthly, downloaded only when the

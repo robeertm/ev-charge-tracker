@@ -1,5 +1,9 @@
-
 ## [Unreleased]
+
+### Added
+- Groundwork for real fuel prices in the combustion-car comparison (not shown in the report yet). Three new tables: `fuel_prices` (a cache of published prices per source, country, region or source code, station, grade and period, with level station/area/region/country/world/estimate), `fx_rates` (ECB euro reference rates) and `charge_fuel_ref` (the price a charge is compared with, its stage, level, source, period, distance and an inputs hash). Before the tables are added to an existing install, one consistent copy of the database is taken with SQLite's online backup API.
+- `services/fuel_price/core.py`: `resolve(charge, vehicle)` picks the best value from the local cache: stations/area around the charge on the charge day, then region (day/week), country (week), world figure or estimate (month), then the fixed price of the user. Daily data is the mean of the charge day; weekly/monthly data is the period containing the day, else the last one published before it, at most 21 days old. A value from after the charge day is only used for the world/estimate stage and is flagged. Prices in another currency are converted with the ECB rate of the day (fallback: last rate at most 7 days old); gallons become litres. `resolve` never uses the network. A `FuelSource` adapter interface (name, licence, attribution, link, key needed, levels, countries, history start, `fetch`, `region_keys`) is ready for the sources.
+- ECB exchange rates are fetched once a day (history only back to the first charge); switch off with `EV_FX_RATES=off`. Source: European Central Bank.
 
 ## v3.0.310 (2026-12-25)
 
