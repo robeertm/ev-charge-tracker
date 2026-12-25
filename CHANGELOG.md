@@ -1,4 +1,7 @@
+
 ## [Unreleased]
+
+## v3.0.311 (2026-12-25)
 
 ### Added
 - Groundwork for real fuel prices in the combustion-car comparison (not shown in the report yet). Three new tables: `fuel_prices` (a cache of published prices per source, country, region or source code, station, grade and period, with level station/area/region/country/world/estimate), `fx_rates` (ECB euro reference rates) and `charge_fuel_ref` (the price a charge is compared with, its stage, level, source, period, distance and an inputs hash). Before the tables are added to an existing install, one consistent copy of the database is taken with SQLite's online backup API.
