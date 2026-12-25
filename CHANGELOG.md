@@ -1,6 +1,10 @@
 
 ## [Unreleased]
 
+### Added
+- Station-level fuel price sources for the combustion-car comparison (not shown in the report yet): France (prix-carburants.gouv.fr, Licence Ouverte 2.0, yearly files since 2007 and daily files), Spain (MITECO, per province and day) and Italy (MIMIT Osservaprezzi, IODL 2.0, quarterly archive since 2015). Only countries and days the user charged in are loaded; each file is condensed while it is read into the median of the stations within 5 km of the charge (15 km as a fallback) and the median per département / province and day, then deleted. The position of a charge stays on the device (bulk files, no request carries a position). About 2.2 KB per charge day in the database.
+- Germany: live price from Tankerkönig (CC BY 4.0), only with the user's own key and the switch turned on (both off by default): one request per new charge, 1-10 minutes after it was saved at random, never faster than one per minute, position rounded to 0.05 degree, radius 10 km, fuel of the comparison car, no history. The key is never logged. Each source carries its attribution and link.
+
 ## v3.0.311 (2026-12-25)
 
 ### Added

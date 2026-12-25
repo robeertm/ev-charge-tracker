@@ -24,17 +24,21 @@ Row format (one dict per price, all keys always present):
                 is not ISO ("PADD1", "PADD5XCA" for the US oil districts)
   station_key   "" for statistics; the city name for city rows
   fuel          "petrol" | "diesel" | "lpg"
-  grade         petrol: "ron91" "ron95" "ron97" "ron98" or the US/JP names
-                "regular" "midgrade" "premium"; diesel/lpg: "standard"
+  grade         petrol: "ron91" "ron95" "ron97" "ron98", "e10" (95 with up to
+                10 % ethanol, where it is published apart from "ron95") or the
+                US/JP names "regular" "midgrade" "premium"; diesel/lpg: "standard"
   period_start  ISO date, first day the price counts for
   period_end    ISO date, last day (week: start + 6, month: last day)
   price         number, per ``unit``, in the MAJOR currency unit (GBP, not
                 pence; CAD, not cents; EUR per litre, not per 1000 l)
   currency      ISO 4217
   unit          "L" or "gal_us" (the EIA publishes dollars per US gallon)
-  level         "country" | "region" | "city"
+  level         "country" | "region" | "city" | "area"
+                ("area" = the median of the stations around a point, with the
+                extra keys ``lat``/``lon``; see ``stations.py``)
 
-Optional extra keys: ``derived`` (True = computed from other published
+Optional extra keys: ``lat``/``lon`` (area rows, the rounded centre),
+``stations`` (how many stations a median is made of), ``derived`` (True = computed from other published
 rows, e.g. the mean of the cities of a province), ``estimated`` (True =
 not published, a Brent-based estimate).
 """
@@ -59,7 +63,7 @@ HISTORY_YEARS = 10           # how far back the adapters go
 LITRES_PER_US_GALLON = 3.785411784
 
 FUELS = ('petrol', 'diesel', 'lpg')
-LEVELS = ('country', 'region', 'city')
+LEVELS = ('country', 'region', 'city', 'area')
 ROW_KEYS = ('source', 'country', 'region', 'station_key', 'fuel', 'grade',
             'period_start', 'period_end', 'price', 'currency', 'unit', 'level')
 

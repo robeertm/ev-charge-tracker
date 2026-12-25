@@ -69,6 +69,92 @@ attribution line to show next to the numbers.
   `fx` function, and moves one to one with Brent, which over-states swings
   because taxes dilute them.
 
+## Station history (France, Spain, Italy) and Tankerkönig live
+
+Stage 1 sources at station level: `services/fuel_price/sources/fr_prix_carburants.py`,
+`es_miteco.py`, `it_mimit.py`, shared pieces in `stations.py`. They are not part
+of the weekly country loop (`ADAPTERS`): they need the places and days of the
+user's charges, so they are listed in `STATION_ADAPTERS` and called as
+`fetch(countries, get, since, points=[Point(day, lat, lon), ...], report=None)`
+(`stations.points_from_charges` builds the points). Rows are in the format above
+with `level` `area` (extra keys `lat`/`lon`, `stations`) or `region`. The caller
+(S5) stores them and maps the grade names (`ron95` = Super 95, `ron98`, `e10`,
+`standard`) onto those of the cache.
+
+| Country | Source | Licence | History | Raw files |
+|---|---|---|---|---|
+| France | prix-carburants.gouv.fr: yearly ZIP (`opendata/annee/<year>`, from 2007) and daily ZIP (`opendata/jour/<yyyymmdd>`, last 28 days) | Licence Ouverte 2.0 | since 2007 | yearly ZIP 32-36 MB (about 400 MB of XML, read as a stream), daily ZIP 1.1 MB |
+| Spain | MITECO REST `EstacionesTerrestresHist` (per province and day, whole-day file as a fallback) | public sector information, reuse with attribution | on request per day | JSON per province and day |
+| Italy | MIMIT Osservaprezzi `prezzo_alle_8`: quarterly tar.gz archive (from 2015) and the file of the latest extraction; the separator is `\|` since 2026-02-10, `;` before | IODL 2.0 | since 2015, a quarter only once it is over | quarter about 50 MB, today's file 4 MB, station list 3.6 MB |
+
+What is kept: while a file is read, the prices are condensed at once around the
+user's charges - **area** = median of the stations within 5 km of the charge
+position on the charge day (15 km when there is none within 5 km), stored with
+the centre of a 0.01 degree cell, not the exact position; **region** = median
+of all stations of the département / province that day. The downloaded files
+are written to a private spool folder and deleted when the run is over (also on
+errors); nothing else is kept. The position of a charge never leaves the
+device: the bulk files are downloaded as they are and searched locally, no
+request carries a position. Only countries and days the user has charged in are
+loaded. `report` (a dict) receives `days_done`, `days_missing`, `errors`,
+`downloaded_bytes` and `peak_raw_bytes`.
+
+Space (measured): about 2.2 KB in the database per charge day (about 10 rows of
+220 bytes: area and region for up to five grades); on disk during a run at most
+one raw file at a time (France yearly: 31.7 MB measured, Italy quarter 50 MB,
+Italy today 3.9 MB), gone afterwards. One France year of XML took 10 min on a
+heavily loaded Pi (niced, load 45); the memory stays small because the XML is
+streamed and only stations around a charge or in the charge's département are
+kept.
+
+Notes and limits:
+
+* France: a station reports each price change; the price of a day is the last
+  change on or before that day, not older than 14 days. Overseas départements
+  are read like the others. E85 is left out.
+* Italy: the self-service price is used, the served price only when there is no
+  other; only "Benzina", "Gasolio" and "GPL" (special brands left out). The
+  station register is the current one for every day (the quarterly archive of
+  it is 110 MB each): a station that has since closed is missing. The register
+  holds some stations with a wrong position (e.g. exactly the centre of a
+  city); the region of a charge is therefore the one most stations around it
+  belong to, not the nearest station's. A quarter is archived only after it is
+  over: for the running quarter only the latest extraction is available, other
+  days are reported in `days_missing` and found on a later run.
+* Spain: the province of a charge is not known before the download, so the 3
+  provinces whose capital is nearest are asked for per charge day (a pause of
+  0.4 s between requests). The service answered HTTP 503 from the build host
+  when this was written, so the JSON layout (`Latitud`, `Longitud (WGS84)`,
+  `IDProvincia`, `Precio Gasolina 95 E5`, ...) is from the published
+  description and covered by tests only; a failed fetch keeps the old data.
+* A median of a few stations is as good as the register: `stations` says how
+  many it is made of.
+
+### Tankerkönig (Germany, live, off)
+
+`tankerkoenig.py`: the Tankerkönig data (Markttransparenzstelle für Kraftstoffe,
+CC BY 4.0) is available with an API key per user (one request per minute, no
+regular mass requests not triggered by the user). So it is **off** unless the
+user enters their own key (Settings `tankerkoenig_key`) AND turns on
+`tankerkoenig_enabled`; `EV_TANKERKOENIG=off` overrides. For each NEW charge
+`schedule(charge_id, day)` books ONE `list.php` request 1-10 minutes later at
+random; `tick(describe, sink)` (called by the background loop) runs at most one
+due job and never faster than one per minute (also at most 30 per day). The
+position is rounded to 0.05 degree (about 5 km), radius 10 km, only the fuel of
+the comparison car (`e5`/`e10`/`diesel`); the median of the open stations is one
+`area` row for the charge day, marked `live`: "live from the charge day". A
+charge older than yesterday gets nothing (no history), a failed request is not
+repeated. The key is never logged, never returned by `status()`, never part of
+an error text or of the state file. The Tankerkönig archive is CC BY-NC-SA and
+only for checked accounts, so it is not used (option O2).
+
+Attribution per source: the `META['attribution']` line of each module, to be
+shown with a link next to the numbers.
+
+### Not built (option O1)
+
+Australia (NSW CC BY-SA, WA, QLD) as stage 1 area/region sources.
+
 ## Excluded sources
 
 Not used, because the licence is unclear, needs payment or only allows
