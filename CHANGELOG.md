@@ -1,11 +1,12 @@
+
 ## [Unreleased]
+
+## v3.0.308 (2026-12-25)
 
 ### Added
 - Base fee shown the same way everywhere: dashboard tile line "of which base fee" (links to the monthly view), average price per kWh also without the base fee, monthly cost chart with the fee as its own stacked part, and report/PDF line "charging cost + base fee = total". All from the one source `operator_fees.by_month`.
 
 # Changelog
-
-## [Unreleased]
 
 ## v3.0.307 (2026-12-24)
 
