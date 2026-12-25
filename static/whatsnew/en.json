@@ -1,4 +1,7 @@
 {
+ "3.0.309": [
+  "The money comparison with a combustion car now uses the chosen comparison car: consumption derived from its WLTP CO₂ and fuel, times the fuel price (default 1.65 per litre); the assumption is shown under the amount."
+ ],
  "3.0.308": [
   "Behind the scenes: internal improvements only; nothing changes in the app."
  ],

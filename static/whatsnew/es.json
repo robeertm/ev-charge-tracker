@@ -1,4 +1,7 @@
 {
+ "3.0.309": [
+  "La comparación de costes con un coche de combustión usa ahora el coche de referencia elegido: consumo derivado de su CO₂ WLTP y combustible, por el precio del litro (1,65 por defecto); la hipótesis aparece bajo el importe."
+ ],
  "3.0.308": [
   "Entre bastidores: solo mejoras internas; en la aplicación no cambia nada."
  ],

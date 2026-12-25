@@ -1,4 +1,7 @@
 {
+ "3.0.309": [
+  "Der Geldvergleich mit dem Verbrenner rechnet jetzt mit dem eingestellten Vergleichsauto: Verbrauch aus dem WLTP-CO₂ und dem Kraftstoff, mal dem Literpreis (Standard 1,65 € je Liter); die Annahme steht unter dem Betrag."
+ ],
  "3.0.308": [
   "Hinter den Kulissen: nur interne Verbesserungen; in der App ändert sich nichts."
  ],

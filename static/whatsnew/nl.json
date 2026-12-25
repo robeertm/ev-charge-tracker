@@ -1,4 +1,7 @@
 {
+ "3.0.309": [
+  "De kostenvergelijking met een brandstofauto gebruikt nu de gekozen vergelijkingsauto: verbruik afgeleid uit de WLTP-CO₂ en de brandstof, maal de literprijs (standaard 1,65 per liter); de aanname staat onder het bedrag."
+ ],
  "3.0.308": [
   "Achter de schermen: alleen interne verbeteringen; in de app verandert niets."
  ],

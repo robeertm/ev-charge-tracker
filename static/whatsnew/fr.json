@@ -1,4 +1,7 @@
 {
+ "3.0.309": [
+  "La comparaison des coûts avec un thermique utilise désormais la voiture de référence choisie : consommation déduite de son CO₂ WLTP et du carburant, multipliée par le prix au litre (1,65 par défaut) ; l'hypothèse est indiquée sous le montant."
+ ],
  "3.0.308": [
   "En coulisses : uniquement des améliorations internes ; rien ne change dans l'application."
  ],
