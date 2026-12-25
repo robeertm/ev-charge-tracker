@@ -2813,7 +2813,7 @@
   "ice.cat_status": "{rows} types de {makes} marques · années {years} · chargée le {date}",
   "ice.cat_checked": "Dernière vérification le {date}",
   "ice.cat_error": "Dernière tentative échouée ({err}). La version actuelle reste ; nouvel essai dans 24 h.",
-  "ice.cat_error_net": "Pas de connexion au serveur du catalogue. La version actuelle est conservée, nouvel essai dans 24 h.",
+  "ice.cat_error_net": "Pas de connexion au serveur du catalogue, nouvel essai dans 24 h.",
   "ice.cat_auto": "Vérifier chaque mois les nouvelles données",
   "ice.cat_check": "Vérifier maintenant",
   "ice.cat_running": "Vérification … (peut prendre quelques minutes)",

@@ -2813,7 +2813,7 @@
   "ice.cat_status": "{rows} types from {makes} makes · registration years {years} · loaded {date}",
   "ice.cat_checked": "Last checked {date}",
   "ice.cat_error": "Last attempt failed ({err}). The current version stays; next try in 24 h.",
-  "ice.cat_error_net": "No connection to the catalogue server. The current version stays, next try in 24 h.",
+  "ice.cat_error_net": "No connection to the catalogue server, next try in 24 h.",
   "ice.cat_auto": "Check monthly for new data",
   "ice.cat_check": "Check now",
   "ice.cat_running": "Checking … (may take a few minutes)",

@@ -2813,7 +2813,7 @@
   "ice.cat_status": "{rows} tipi di {makes} marche · anni {years} · caricato il {date}",
   "ice.cat_checked": "Ultimo controllo il {date}",
   "ice.cat_error": "Ultimo tentativo fallito ({err}). Resta la versione attuale; nuovo tentativo tra 24 h.",
-  "ice.cat_error_net": "Nessuna connessione al server del catalogo. Resta la versione attuale, nuovo tentativo tra 24 h.",
+  "ice.cat_error_net": "Nessuna connessione al server del catalogo, nuovo tentativo tra 24 h.",
   "ice.cat_auto": "Controlla ogni mese nuovi dati",
   "ice.cat_check": "Controlla ora",
   "ice.cat_running": "Controllo … (può richiedere alcuni minuti)",
