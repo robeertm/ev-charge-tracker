@@ -1,6 +1,9 @@
 
 ## [Unreleased]
 
+### Added
+- Import test bench (`tests/test_import_pruefstand.py`, sample files in `tests/daten/import/`): one table of every import path (own backup, legacy CSV, charge sheet, invoice, Data Act, app import, Mate) against its failure cases: wrong columns, decimal comma/point, zone-offset dates, duplicates, empty/binary files, all-or-nothing on apply, rejected backups leaving the live database untouched, and the error messages present in all six languages. Two known gaps (hard-coded German texts in the backup import and CSV row errors) are pinned as non-strict xfail findings.
+
 ## v3.0.312 (2026-12-26)
 
 - Data-path map: the summary figures now read `vehicle_syncs` through `vehicle_figures._readings`; `last_data_at` and `_tables` are listed as `vehicle_trips` touchers (docs/data_paths.json, docs/data-paths.md).
