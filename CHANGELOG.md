@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.0.315 (2026-12-26)
+
 ### Added
 - Test `tests/test_zeitzuordnung.py`: charges over midnight, month end, year end, leap day and the two clock-change nights are counted exactly once, in the month/year of their start (monthly, yearly and total sums against a hand calculation); UTC timestamps are converted to the server zone (zone set by the test, not by the machine). Finding, unchanged: the charge window uses the wall clock, so a duration derived from it is one hour off on the two clock-change nights; kWh and cost come from the meter and are not affected.
 
