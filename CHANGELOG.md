@@ -1,4 +1,7 @@
+
 ## [Unreleased]
+
+## v3.0.314 (2026-12-26)
 
 ### Added
 - Test `tests/test_sicherung_rund.py`: a backup made through the app's own path (SQLite online backup, never a file copy) is restored into a fresh instance and compared table by table (all tables filled, count and content); a backup from before the newest tables and columns is restored, the current version boots on it and its migrations lose no row.
