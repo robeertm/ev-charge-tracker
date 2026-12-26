@@ -1,4 +1,7 @@
+
 ## [Unreleased]
+
+## v3.0.316 (2026-12-26)
 
 ### Added
 - Test `tests/test_kennzahlen.py`: consumption per 100 km, cost per 100 km, charging loss and CO2 pinned against hand-worked fixed series (gapless odometer, gap, backward reading, partial charge, foreign charge without price, other currency, missing or too short distance). No code change: every case already behaved correctly.
