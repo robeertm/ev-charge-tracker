@@ -1,6 +1,9 @@
 
 ## [Unreleased]
 
+### Added
+- Test `tests/test_sicherung_rund.py`: a backup made through the app's own path (SQLite online backup, never a file copy) is restored into a fresh instance and compared table by table (all tables filled, count and content); a backup from before the newest tables and columns is restored, the current version boots on it and its migrations lose no row.
+
 ## v3.0.312 (2026-12-26)
 
 - Data-path map: the summary figures now read `vehicle_syncs` through `vehicle_figures._readings`; `last_data_at` and `_tables` are listed as `vehicle_trips` touchers (docs/data_paths.json, docs/data-paths.md).
