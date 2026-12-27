@@ -7302,6 +7302,20 @@ def register_routes(app):
         data['preset'] = preset
         return jsonify(data)
 
+    @app.route('/report/year')
+    def report_year():
+        """Year in review (a page of yearly figures, shareable as an image)."""
+        has_any = bool(Charge.query.first())
+        return render_template('year_review.html', has_any_data=has_any)
+
+    @app.route('/api/report/year')
+    def api_report_year():
+        from services import year_review as _yr
+        _p = _active_vehicle_id()
+        _vid = _p if isinstance(_p, int) else None
+        y = request.args.get('year', type=int)
+        return jsonify(_yr.build(y, vehicle_id=_vid))
+
     @app.route('/report/export.pdf')
     def report_export_pdf():
         """Legacy PDF export, kept for users who want a printable copy.

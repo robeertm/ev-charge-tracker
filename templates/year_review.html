@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% block title %}{{ t('yr.title') }} — EV Charge Tracker{% endblock %}
+
+{% block head %}
+<script src="{{ url_for('static', filename='vendor/chartjs-4.4.6/chart.umd.js') }}"></script>
+<script src="{{ url_for('static', filename='js/chart-setup.js') }}"></script>
+<style>
+.yr-grid{display:grid;gap:.75rem;margin-bottom:.75rem}
+.yr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.yr-facts{grid-template-columns:minmax(0,1fr)}
+@media (min-width:768px){.yr-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1200px){.yr-kpis{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .yr-facts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.yr-card{background:var(--ev-surface);border:1px solid var(--ev-border);border-radius:var(--ev-radius);
+  box-shadow:var(--ev-shadow);padding:.75rem 1rem;min-width:0}
+.yr-card h6{font-size:.72rem;color:var(--bs-secondary-color);margin:0 0 .25rem;text-transform:uppercase;letter-spacing:.04em}
+.yr-card .v{font-size:1.6rem;font-weight:700;line-height:1.1}
+.yr-card .u{font-size:.85rem;font-weight:500;color:var(--bs-secondary-color)}
+.yr-card .sub{font-size:.78rem;color:var(--bs-secondary-color);min-height:1.2em}
+.yr-up{color:var(--bs-danger)} .yr-down{color:var(--bs-success)}
+.yr-card ol{margin:0;padding-left:1.2rem}
+.yr-card li{overflow-wrap:anywhere}
+.yr-chart{position:relative;height:280px}
+.yr-controls .btn,.yr-controls .form-select{min-height:44px}
+.yr-links a{display:inline-block;min-height:44px;line-height:44px;margin-right:1rem}
+@media print{.ev-topbar,.report-tabs,.yr-controls,.yr-links,.ev-tabbar,footer{display:none !important}}
+</style>
+{% endblock %}
+
+{% block content %}
+{% include '_report_tabs.html' %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3 yr-controls">
+    <h4 class="ev-page-title mb-0"><i class="bi bi-calendar-check"></i> {{ t('yr.title') }}</h4>
+    <select id="yrYear" class="form-select form-select-sm w-auto" aria-label="{{ t('yr.year') }}"></select>
+    <span class="ms-auto d-flex gap-2">
+        <button type="button" class="btn btn-outline-primary btn-sm" id="yrPng"><i class="bi bi-image"></i> {{ t('yr.png') }}</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="yrPdf"><i class="bi bi-file-earmark-pdf"></i> {{ t('yr.pdf') }}</button>
+    </span>
+</div>
+
+<div id="yrEmpty" class="text-center py-5" hidden>
+    <i class="bi bi-calendar-check display-1 text-muted"></i>
+    <h3 class="mt-3 text-muted">{{ t('yr.empty') }}</h3>
+    <p class="text-muted">{{ t('yr.empty_hint') }}</p>
+    <a href="/input" class="btn btn-primary"><i class="bi bi-plus-circle"></i> {{ t('report.first_charge') }}</a>
+</div>
+
+<div id="yrBody" hidden>
+    <div class="yr-grid yr-kpis" id="yrKpis"></div>
+    <div class="yr-grid yr-facts">
+        <div class="yr-card" id="yrCheap"></div>
+        <div class="yr-card" id="yrDear"></div>
+        <div class="yr-card" id="yrPlaces"></div>
+    </div>
+    <div class="yr-card mb-3">
+        <h6>{{ t('yr.months') }}</h6>
+        <div class="yr-chart"><canvas id="yrChart"></canvas></div>
+    </div>
+    <div class="yr-links small">
+        <a href="/report">{{ t('yr.link_ice') }}</a>
+        <a href="/pricing">{{ t('yr.link_tariffs') }}</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function(){
+  var T = {
+    km: {{ t('yr.km')|tojson }}, kwh: {{ t('yr.kwh')|tojson }}, cost: {{ t('yr.cost')|tojson }},
+    co2: {{ t('yr.co2')|tojson }}, charges: {{ t('yr.charges')|tojson }}, perKwh: {{ t('yr.cost_per_kwh')|tojson }},
+    vs: {{ t('yr.vs_prev', year='{year}')|tojson }}, cheap: {{ t('yr.cheapest')|tojson }},
+    dear: {{ t('yr.dearest')|tojson }}, places: {{ t('yr.places')|tojson }},
+    n: {{ t('yr.n_charges', n='{n}')|tojson }}, none: {{ t('yr.none')|tojson }},
+    share: {{ t('yr.share_title', year='{year}')|tojson }}, mon: {{ t('yr.months')|tojson }}
+  };
+  var sel = document.getElementById('yrYear'), data = null, chart = null;
+  function esc(s){ var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
+  function pct(d){
+    if (d == null) return '';
+    var up = d > 0, cls = up ? 'yr-up' : (d < 0 ? 'yr-down' : '');
+    return '<span class="' + cls + '">' + (up ? '+' : '') + U.fmt(d, 1) + ' %</span>';
+  }
+  function figures(){
+    var t = data.totals, km = U.d(t.km, 0);
+    return [
+      {k: 'km', l: T.km, v: U.fmt(km, 0), u: U.dist},
+      {k: 'kwh', l: T.kwh, v: U.fmt(t.kwh, 0), u: 'kWh'},
+      {k: 'cost', l: T.cost, v: U.money(t.cost, 0), u: ''},
+      {k: 'co2', l: T.co2, v: U.fmt(t.co2, 0), u: 'kg'},
+      {k: 'count', l: T.charges, v: U.fmt(t.count, 0), u: ''},
+      {k: 'perKwh', l: T.perKwh, v: t.cost_per_kwh == null ? '–' : U.money(t.cost_per_kwh, 2), u: '/kWh'}
+    ];
+  }
+  function fact(el, label, c){
+    if (!c) { el.innerHTML = '<h6>' + esc(label) + '</h6><div class="sub">' + esc(T.none) + '</div>'; return; }
+    el.innerHTML = '<h6>' + esc(label) + '</h6><div class="v">' + U.money(c.eur_per_kwh, 2) +
+      ' <span class="u">/kWh</span></div><div class="sub">' + esc(c.date) + ' · ' + U.fmt(c.kwh, 1) + ' kWh' +
+      (c.type ? ' · ' + esc(c.type) : '') + (c.place ? ' · ' + esc(c.place) : '') + '</div>';
+  }
+  function render(){
+    var empty = !data || data.empty;
+    document.getElementById('yrEmpty').hidden = !empty;
+    document.getElementById('yrBody').hidden = empty;
+    if (empty) return;
+    var prev = data.previous, d = data.delta || {}, html = '';
+    figures().forEach(function(f){
+      var sub = (prev && d[f.k] != null) ? pct(d[f.k]) + ' ' + esc(T.vs.replace('{year}', prev.year)) : '';
+      html += '<div class="yr-card"><h6>' + esc(f.l) + '</h6><div class="v">' + f.v +
+        (f.u ? ' <span class="u">' + esc(f.u) + '</span>' : '') + '</div><div class="sub">' + sub + '</div></div>';
+    });
+    document.getElementById('yrKpis').innerHTML = html;
+    fact(document.getElementById('yrCheap'), T.cheap, data.cheapest);
+    fact(document.getElementById('yrDear'), T.dear, data.dearest);
+    var p = '<h6>' + esc(T.places) + '</h6>';
+    if (data.places.length) {
+      p += '<ol>' + data.places.map(function(x){
+        return '<li>' + esc(x.place) + ' <span class="text-muted">· ' + esc(T.n.replace('{n}', x.count)) + ' · ' + U.fmt(x.kwh, 0) + ' kWh</span></li>';
+      }).join('') + '</ol>';
+    } else p += '<div class="sub">' + esc(T.none) + '</div>';
+    document.getElementById('yrPlaces').innerHTML = p;
+    var labels = [], vals = [];
+    for (var m = 1; m <= 12; m++) {
+      labels.push(new Date(2000, m - 1, 1).toLocaleString(U.lang, {month: 'short'}));
+      var row = data.months.filter(function(x){ return x.month === m; })[0];
+      vals.push(row ? row.kwh : 0);
+    }
+    if (chart) chart.destroy();
+    chart = new Chart(document.getElementById('yrChart'), {
+      type: 'bar', data: {labels: labels, datasets: [{label: 'kWh', data: vals, backgroundColor: 'rgba(33,150,243,0.85)'}]},
+      options: {maintainAspectRatio: false, plugins: {legend: {display: false}}}
+    });
+  }
+  function load(y){
+    fetch('/api/report/year' + (y ? '?year=' + y : '')).then(function(r){ return r.json(); }).then(function(j){
+      data = j;
+      sel.innerHTML = (j.years || []).slice().reverse().map(function(yy){
+        return '<option value="' + yy + '"' + (yy === j.year ? ' selected' : '') + '>' + yy + '</option>'; }).join('');
+      sel.hidden = !(j.years || []).length;
+      render();
+    });
+  }
+  sel.addEventListener('change', function(){ load(sel.value); });
+  document.getElementById('yrPdf').addEventListener('click', function(){ window.print(); });
+
+  // Image for sharing, drawn here from the figures: no service, nothing leaves the device.
+  document.getElementById('yrPng').addEventListener('click', function(){
+    if (!data || data.empty) return;
+    var W = 1080, H = 1350, cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var g = cv.getContext('2d'), dark = document.documentElement.getAttribute('data-bs-theme') === 'dark';
+    var bg = dark ? '#0d1117' : '#ffffff', fg = dark ? '#e6edf3' : '#1f2328', mu = dark ? '#9da7b3' : '#59636e';
+    var font = '-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#0d6efd'; g.fillRect(0, 0, W, 14);
+    g.fillStyle = fg; g.font = '700 72px ' + font; g.textBaseline = 'alphabetic';
+    g.fillText(T.share.replace('{year}', data.year), 60, 130);
+    var fs = figures(), cw = 460, ch = 190, x0 = 60, y0 = 190, gap = 40;
+    fs.forEach(function(f, i){
+      var x = x0 + (i % 2) * (cw + gap), y = y0 + Math.floor(i / 2) * (ch + gap);
+      g.fillStyle = dark ? '#161b22' : '#f4f6f8'; g.fillRect(x, y, cw, ch);
+      g.fillStyle = mu; g.font = '500 26px ' + font; g.fillText(f.l.toUpperCase(), x + 28, y + 52);
+      g.fillStyle = fg; g.font = '700 58px ' + font; g.fillText(f.v, x + 28, y + 120);
+      var w = g.measureText(f.v).width;
+      g.fillStyle = mu; g.font = '500 28px ' + font; if (f.u) g.fillText(f.u, x + 28 + w + 12, y + 120);
+      if (data.previous && data.delta && data.delta[f.k] != null) {
+        var dd = data.delta[f.k]; g.font = '500 24px ' + font;
+        g.fillStyle = dd > 0 ? '#d1242f' : '#1a7f37';
+        g.fillText((dd > 0 ? '+' : '') + U.fmt(dd, 1) + ' % ' + T.vs.replace('{year}', data.previous.year), x + 28, y + 164);
+      }
+    });
+    var y = y0 + 3 * (ch + gap) + 20;
+    g.fillStyle = fg; g.font = '700 32px ' + font;
+    [[T.cheap, data.cheapest], [T.dear, data.dearest]].forEach(function(p){
+      g.fillStyle = mu; g.font = '500 26px ' + font; g.fillText(p[0], 60, y);
+      g.fillStyle = fg; g.font = '700 32px ' + font;
+      g.fillText(p[1] ? U.money(p[1].eur_per_kwh, 2) + '/kWh · ' + p[1].date : T.none, 520, y);
+      y += 52;
+    });
+    y += 20; g.fillStyle = mu; g.font = '500 26px ' + font; g.fillText(T.places, 60, y);
+    g.fillStyle = fg; g.font = '600 30px ' + font;
+    data.places.slice(0, 3).forEach(function(p, i){
+      var s = (i + 1) + '. ' + p.place; while (s.length > 40 && g.measureText(s).width > 960) s = s.slice(0, -2);
+      g.fillText(s, 60, y + 46 + i * 46);
+    });
+    g.fillStyle = mu; g.font = '500 24px ' + font; g.fillText('EV Charge Tracker', 60, H - 40);
+    cv.toBlob(function(b){
+      var name = 'ev-year-' + data.year + '.png';
+      var file = (window.File && new File([b], name, {type: 'image/png'}));
+      if (file && navigator.canShare && navigator.canShare({files: [file]})) {
+        navigator.share({files: [file], title: T.share.replace('{year}', data.year)}).catch(function(){});
+      } else {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 5000);
+      }
+    }, 'image/png');
+  });
+  load();
+})();
+</script>
+{% endblock %}

@@ -1,6 +1,9 @@
 
 ## [Unreleased]
 
+### Added
+- Year in review (Report, new tab): one page for a calendar year with distance, energy, cost, CO2, number of charges and average price, the change against the year before (only when that year has data), the cheapest and the most expensive charge, the most used places and the energy per month. The year is selectable (default: the previous year, the running year in December); the sums come from the same functions as the statistics page. Export as an image (PNG, drawn on the device, shared through the system share sheet where there is one, otherwise downloaded) and as PDF through the print dialog. An instance without data shows a friendly empty state. Six languages.
+
 ## v3.0.318 (2026-12-27)
 
 ### Fixed
