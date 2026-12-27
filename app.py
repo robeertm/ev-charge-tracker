@@ -1035,6 +1035,18 @@ def create_app(config_class=Config):
         except Exception as _e:
             logger.warning(f"Exchange-rate loop could not start: {_e}")
 
+        # ── Fuel price per charge (plan S5): the background run that gives
+        # every charge its fuel price. It waits for the confirmation in the
+        # dialog, or starts by itself seven days after it first waited; the
+        # hooks on charges and cars and a slow loop give it its beat.
+        try:
+            from services.fuel_price import backfill as _fpb0
+            _fpb0.mark_pending()
+            if _fpb0.start_loop(app):
+                logger.info("Fuel price per charge: background loop started")
+        except Exception as _e:
+            logger.warning(f"Fuel price background loop could not start: {_e}")
+
         # ── Comparison fuel car: the catalogue is fetched by the app, not
         # shipped in the image. Checked monthly, downloaded only when the
         # source lists newer data; off in Settings or with EV_ICE_CATALOG=off.
@@ -2600,6 +2612,13 @@ def _save_vehicle_sync(status, battery_kwh, raw_json='', vehicle_id=None):
     # on every poll, also an unchanged one (that is what shows it is over).
     if result is not None:
         _release_charge_notices(vehicle_id, result, now=_poll_time)
+
+    # Plan S5: every sync is a beat of the fuel price run (throttled inside).
+    try:
+        from services.fuel_price import backfill as _fpb
+        _fpb.on_vehicle_sync()
+    except Exception as e:
+        logger.debug(f"fuel price kick on sync failed: {e}")
 
     return result
 
@@ -10311,6 +10330,13 @@ def register_routes(app):
     # Comparison fuel car: suggestions, catalogue search and status
     from services import ice_web as _ice_web
     _ice_web.register(app)
+
+    # Fuel price per charge: background run (progress, start, stop) and the
+    # live figure of a running charge
+    from services.fuel_price import web as _fuel_web
+    _fuel_web.register(app, active_vehicle_id=_active_vehicle_id,
+                       battery_kwh_fn=lambda vid: _get_battery_kwh(vehicle_id=vid),
+                       efficiency_fn=lambda vid: _get_charge_efficiency(vehicle_id=vid))
 
     from services import data_act_web as _data_act_web
     _data_act_web.register(

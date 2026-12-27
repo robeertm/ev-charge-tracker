@@ -1526,3 +1526,25 @@ class ChargeFuelRef(db.Model):
     future = db.Column(db.Boolean, default=False, nullable=False)
     computed_at = db.Column(db.DateTime, default=datetime.now)
     inputs_hash = db.Column(db.String(64))
+
+
+class ChargeFuelRefLog(db.Model):
+    """Every time the background recalculation replaced a stored fuel price
+    of a charge: when, why (``inputs`` = the charge, car or currency changed;
+    ``better`` = a more exact level arrived; ``data`` = an estimate or the
+    fixed value gave way to a figure), the old and the new value (price in
+    the app's currency, level, source). Kept values and first fills are not
+    logged; the copy of the database taken before the first run holds those."""
+    __tablename__ = 'charge_fuel_ref_log'
+
+    id = db.Column(db.Integer, primary_key=True)
+    charge_id = db.Column(db.Integer, db.ForeignKey('charges.id', ondelete='CASCADE'),
+                          index=True, nullable=False)
+    at = db.Column(db.DateTime, default=datetime.now, nullable=False)
+    reason = db.Column(db.String(8), nullable=False)
+    old_price = db.Column(db.Float)
+    old_level = db.Column(db.String(8))
+    old_source = db.Column(db.String(32))
+    new_price = db.Column(db.Float)
+    new_level = db.Column(db.String(8))
+    new_source = db.Column(db.String(32))

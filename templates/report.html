@@ -323,6 +323,9 @@
         fossil_eur: {{ t('report.lbl_vs_fossil_eur')|tojson }},
         fossil_assumption: {{ t('report.fossil_assumption')|tojson }},
         fossil_assumption_fixed: {{ t('report.fossil_assumption_fixed')|tojson }},
+        fuel_assumption_avg: {{ t('report.fuel_assumption_avg')|tojson }},
+        fuel_fixed_part: {{ t('report.fuel_fixed_part')|tojson }},
+        fuel_sources: {{ t('report.fuel_sources')|tojson }},
         fossil_co2: {{ t('report.lbl_vs_fossil_co2')|tojson }},
         eff_unit: {{ t('report.lbl_eff_unit')|tojson }},
         bucket_day: {{ t('report.bucket_day')|tojson }},
@@ -517,11 +520,23 @@
         document.getElementById('kpiCo2SavedSub').textContent = (s.ice_co2_kg > 0 ? T.fossil_co2 + ' ' + fmtNum(s.ice_co2_kg, 1) + ' kg' : '');
 
         put('hlCostSaved', ca + U.money(s.cost_saved_eur, 2));
-        document.getElementById('hlCostSavedSub').textContent = T.fossil_eur + ' ' + U.money(s.ice_cost_eur, 2)
-            + (s.ice_l_per_100km > 0 && s.ice_cost_source !== 'legacy'
-                ? ' · ' + T.fossil_assumption.replace('{l}', fmtNum(U.r(s.ice_l_per_100km), 1)).replace('{price}', U.money(s.ice_fuel_price, 2)).replace('/L', '/\u2060L')
-                    + (s.ice_cost_source === 'default' ? ' ' + T.fossil_assumption_fixed : '')
+        // Plan S5: the price is the kWh-weighted fuel price of the charges in
+        // the basis window; charges without a price count with the fixed value
+        // and are named. The sources stand in the tooltip.
+        const _fn = s.fuel_charges_n || 0, _ff = s.fuel_fixed_n || 0;
+        const _real = _fn > 0 && _ff < _fn;
+        const _price = s.fuel_price_avg != null ? s.fuel_price_avg : s.ice_fuel_price;
+        const _subEl = document.getElementById('hlCostSavedSub');
+        _subEl.textContent = T.fossil_eur + ' ' + U.money(s.ice_cost_eur, 2)
+            + (s.ice_l_per_100km > 0 && (s.ice_cost_source !== 'legacy' || _real)
+                ? ' · ' + (_real ? T.fuel_assumption_avg : T.fossil_assumption)
+                        .replace('{l}', fmtNum(U.r(s.ice_l_per_100km), 1)).replace('{price}', ((s.fuel_estimated_n || 0) > 0 ? '≈\u00a0' : '') + U.money(_price, 2)).replace('/L', '/\u2060L')
+                    + (!_real ? (s.ice_cost_source === 'default' ? ' ' + T.fossil_assumption_fixed : '')
+                        : (_ff > 0 ? ' · ' + T.fuel_fixed_part.replace('{n}', _ff).replace('{total}', _fn) : ''))
                 : '');
+        const _srcs = (s.fuel_sources || []).map(x => x.title).filter(Boolean);
+        if (_srcs.length) _subEl.title = T.fuel_sources.replace('{list}', _srcs.join(', '));
+        else _subEl.removeAttribute('title');
 
         const hl = data.highlights || {};
         const bc = hl.biggest_charge;

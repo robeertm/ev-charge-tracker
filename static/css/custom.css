@@ -1089,6 +1089,18 @@ tr.table-danger > :first-child  { border-left: 3px solid #dc3545; }
 .ev-hero-facts a:hover { text-decoration: underline; }
 .ev-hero-foot { margin-top: var(--ev-s2); font-size: .8rem; color: var(--ev-text-muted); }
 .ev-hero-foot:empty { display: none; }
+/* Plan S5: the running charge as distance in the comparison car. A line of its
+   own under the figures, an estimate, the source stands in the title. */
+.ev-hero-fuel { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .6rem; margin-top: var(--ev-s2);
+    padding-top: .5rem; border-top: 1px solid var(--ev-border); font-size: .875rem; color: var(--ev-text-muted); }
+.ev-hero-fuel.d-none { display: none !important; }
+.ev-hero-fuel > .bi { color: var(--ev-text-muted); }
+.ev-hero-fuel-main { font-weight: 600; color: var(--ev-title); font-variant-numeric: tabular-nums; }
+.ev-hero-fuel-saved { font-weight: 600; color: var(--ev-text-success); }
+.ev-hero-fuel-saved.is-more { color: var(--ev-text-warning); }
+.ev-hero-fuel-saved:empty { display: none; }
+.ev-hero-fuel-est { font-size: .75rem; padding: .05rem .5rem; border-radius: 999px; border: 1px solid var(--ev-border);
+    background: var(--ev-surface-2); color: var(--ev-text-muted); }
 @media (min-width: 992px) {
     .ev-hero { padding: var(--ev-s4); }
     .ev-hero-main { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ev-s5); }

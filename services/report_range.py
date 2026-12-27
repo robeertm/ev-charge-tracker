@@ -540,7 +540,22 @@ def build_report(start: date, end: date, lang: str = 'de',
         ice_model = ice_cost_model(_vrow)
     except Exception:  # noqa: BLE001
         pass
-    ice_cost_per_100km = ice_model['cost_per_100km']
+    # v3.0.3xx (plan S5): the fuel price is the kWh-weighted price stored per
+    # charge (services/fuel_price, charge_fuel_ref) of the charges IN THE
+    # BASIS WINDOW - the same charges the kilometres belong to. A charge
+    # without a price counts with the fixed value, and the report says how
+    # many did.
+    fuel_cmp = None
+    try:
+        from services.fuel_price import compare as _fcmp
+        fuel_cmp = _fcmp.weighted(ratio_charges, ice_model)
+        ice_cost_per_100km = fuel_cmp['cost_per_100km']
+    except Exception:  # noqa: BLE001 - never lose the report over the comparison
+        ice_cost_per_100km = ice_model['cost_per_100km']
+    if fuel_cmp is None:
+        fuel_cmp = {'price_avg': ice_model['price'], 'levels': {'fixed': len(ratio_charges)},
+                    'sources': [], 'n': len(ratio_charges), 'fixed_n': len(ratio_charges),
+                    'missing_n': len(ratio_charges)}
 
     # only over kilometres whose energy is known: comparing the fuel for 90 km
     # with electricity for nothing is not a saving
@@ -804,8 +819,16 @@ def build_report(start: date, end: date, lang: str = 'de',
             'co2_saved_kg': round(co2_saved_kg, 1),
             'ice_cost_eur': round(ice_cost, 2),
             'ice_l_per_100km': round(ice_model['l_per_100km'], 1),
-            'ice_fuel_price': round(ice_model['price'], 2),
+            'ice_fuel_price': round(fuel_cmp['price_avg'], 3),
             'ice_cost_source': ice_model['source'],
+            'fuel_price_avg': round(fuel_cmp['price_avg'], 3),
+            'fuel_price_fixed': round(ice_model['price'], 3),
+            'fuel_levels': {k: int((fuel_cmp.get('levels') or {}).get(k, 0)) for k in
+                            ('station', 'area', 'region', 'country', 'world', 'estimate', 'fixed')},
+            'fuel_sources': fuel_cmp.get('sources') or [],
+            'fuel_charges_n': int(fuel_cmp.get('n') or 0),
+            'fuel_fixed_n': int(fuel_cmp.get('fixed_n') or 0),
+            'fuel_estimated_n': int(fuel_cmp.get('estimated_n') or 0),
             'cost_saved_eur': round(cost_saved_eur, 2),
         },
         'series': {

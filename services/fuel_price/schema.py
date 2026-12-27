@@ -85,11 +85,11 @@ def finish(db) -> list:
     """After the other migrations: create what is missing (tables and the
     key index), set the marker. Returns the names created now."""
     from sqlalchemy import inspect
-    from models.database import AppConfig, ChargeFuelRef, FuelPrice, FxRate
+    from models.database import AppConfig, ChargeFuelRef, ChargeFuelRefLog, FuelPrice, FxRate
     made = []
     insp = inspect(db.engine)
     have = set(insp.get_table_names())
-    for model in (FuelPrice, FxRate, ChargeFuelRef):
+    for model in (FuelPrice, FxRate, ChargeFuelRef, ChargeFuelRefLog):
         if model.__tablename__ not in have:
             model.__table__.create(db.engine, checkfirst=True)
             made.append(model.__tablename__)

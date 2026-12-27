@@ -182,6 +182,16 @@
             {% endif %}
         </dl>
     </div>
+    {% if vehicle_configured and not active_archive %}
+    {# Plan S5: the running charge as distance in the comparison car, an estimate #}
+    <div class="ev-hero-fuel d-none" id="fuelLive">
+        <i class="bi bi-fuel-pump" aria-hidden="true"></i>
+        <span class="ev-hero-fuel-main" id="fuelLiveMain"></span>
+        <span id="fuelLiveDetail"></span>
+        <span class="ev-hero-fuel-saved" id="fuelLiveSaved"></span>
+        <span class="ev-hero-fuel-est" id="fuelLiveEst">{{ t('dash.fuel_live_estimate') }}</span>
+    </div>
+    {% endif %}
     {# an open door or a flat tyre is said up here, not only in the folded section #}
     {% if vehicle_configured and not active_archive %}<div class="alert alert-danger py-2 small mb-0 mt-3 d-none" id="vehicleWarn" role="status"></div>{% endif %}
     {% if active_archive %}
@@ -250,6 +260,20 @@
         tire_ok: '{{ t("dash.tire_ok") }}',
         map: '{{ t("dash.map") }}',
     };
+    const TF = {
+        now: {{ t('dash.fuel_live_now')|tojson }},
+        done: {{ t('dash.fuel_live_done')|tojson }},
+        detail: {{ t('dash.fuel_live_detail')|tojson }},
+        saved: {{ t('dash.fuel_live_saved')|tojson }},
+        more: {{ t('dash.fuel_live_more')|tojson }},
+        source: {{ t('dash.fuel_live_source')|tojson }},
+        levels: {
+            station: {{ t('fuel.level_station')|tojson }}, area: {{ t('fuel.level_area')|tojson }},
+            region: {{ t('fuel.level_region')|tojson }}, country: {{ t('fuel.level_country')|tojson }},
+            world: {{ t('fuel.level_world')|tojson }}, estimate: {{ t('fuel.level_estimate')|tojson }},
+            fixed: {{ t('fuel.level_fixed')|tojson }},
+        },
+    };
     const btn = document.getElementById('btnRefreshVehicle');
     const btnForce = document.getElementById('btnForceVehicle');
     // Version-keyed so an applied update (which may change SoH scaling,
@@ -265,6 +289,42 @@
     const CACHE_VEHICLE = '{{ active_vehicle.id if active_vehicle else "all" }}';
     const CACHE_PREFIX = 'ev_vehicle_data_v3_{{ config.APP_VERSION }}_';
     const CACHE_KEY = CACHE_PREFIX + CACHE_VEHICLE;
+    // Plan S5: what the energy of the running charge would have cost as
+    // distance in the comparison car, growing with the kWh. After the end the
+    // stored charge takes over with the same price (same cascade, same day
+    // and place), so the figure does not jump. Reading only (GET).
+    let _fuelLiveTimer = null;
+    async function loadFuelLive() {
+        const box = document.getElementById('fuelLive');
+        if (!box) return;
+        let f = null;
+        try {
+            const q = CACHE_VEHICLE !== 'all' ? '?vehicle_id=' + encodeURIComponent(CACHE_VEHICLE) : '';
+            const r = await fetch('/api/fuel/live' + q, { cache: 'no-store' });
+            f = r.ok ? await r.json() : null;
+        } catch (e) { f = null; }
+        const show = !!f && (f.state === 'charging' || f.state === 'done') && f.ice_cost != null && f.kwh > 0;
+        box.classList.toggle('d-none', !show);
+        if (_fuelLiveTimer) { clearTimeout(_fuelLiveTimer); _fuelLiveTimer = null; }
+        if (!show) return;
+        document.getElementById('fuelLiveMain').textContent =
+            (f.state === 'charging' ? TF.now : TF.done).replace('{cost}', U.money(f.ice_cost, 2));
+        document.getElementById('fuelLiveDetail').textContent = TF.detail
+            .replace('{km}', U.fmt(U.d(f.km), 0) + '\u00a0' + U.dist)
+            .replace('{l}', U.fmt(f.litres, 1)).replace('{price}', (f.fuel_estimated ? '≈\u00a0' : '') + U.money(f.price, 2));
+        const sv = document.getElementById('fuelLiveSaved');
+        sv.classList.remove('is-more');
+        if (f.saved == null) { sv.textContent = ''; }
+        else {
+            // an estimated electricity price is marked, never passed off as a paid one
+            const ca = f.el_estimated ? '≈\u00a0' : '';
+            if (f.saved >= 0) sv.textContent = TF.saved.replace('{saved}', ca + U.money(f.saved, 2));
+            else { sv.classList.add('is-more'); sv.textContent = TF.more.replace('{more}', ca + U.money(-f.saved, 2)); }
+        }
+        box.title = TF.source.replace('{source}', f.source_title || f.source || '')
+            .replace('{level}', TF.levels[f.level] || f.level || '');
+        if (f.state === 'charging') _fuelLiveTimer = setTimeout(loadFuelLive, 60000);
+    }
     // One-shot cleanup: drop the legacy unkeyed entry and any older
     // version slots so localStorage doesn't grow a slot per release.
     // Other vehicles' entries for THIS version are kept — they are not
@@ -409,6 +469,7 @@
         } catch(e) {}
         // Always auto-fetch cached (non-force) data on page load to stay current
         loadVehicle(false);
+        loadFuelLive();
     });
 
     async function loadVehicle(force, confirmLow12v) {
@@ -447,6 +508,7 @@
             }
             localStorage.setItem(CACHE_KEY, JSON.stringify(d));
             renderVehicle(d);
+            loadFuelLive();
         } catch(e) { console.error(e); }
         btn.disabled = false; btnForce.disabled = false;
         activeBtn.innerHTML = origHtml;

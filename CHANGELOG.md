@@ -1,6 +1,17 @@
 
 ## [Unreleased]
 
+### Added
+- Fuel price per charge for the combustion-car comparison. A background run gives every charge its fuel price from the cascade (station/area around the charge, region, country, world figure or estimate, else the fixed value) and stores it per charge. It forms the demand first and then asks every source once: the countries of all charges go to the weekly country check, the days and places in France, Spain and Italy go to the station-history files in one call per country; a point already read is remembered and never loaded again. Order: active car first, newest charges first, archived cars last; small batches, the database stays free. Stoppable and resumable (`GET /api/fuel/backfill`, `POST /api/fuel/backfill/start`, `POST /api/fuel/backfill/stop`). After the update the run waits for the confirmation and starts by itself after seven days without an answer. Its beat: every vehicle sync, every saved or moved charge (form, sync, import, wallbox), a change of the comparison car or fuel, and a slow loop of its own. Off with `EV_FUEL_BACKFILL=off`.
+- Report: "a fuel car would have cost" is now kilometres of the basis window x litres per 100 km x the kWh-weighted fuel price of the charges in the same window. Charges without a price count with the fixed value and are named ("3 of 10 charges at the fixed value"); the price sources are in the tooltip. New summary fields `fuel_price_avg`, `fuel_levels` (station, area, region, country, world, estimate, fixed), `fuel_sources`, `fuel_charges_n`, `fuel_fixed_n`. Without any stored price the figure is unchanged.
+- Fuel price run: a stop holds while the run is busy and across a restart of the app; no beat, sync or saved charge starts it again, only start lifts it. A start right after a stop goes on. Two triggers at the same moment make one run. A charge that fails no longer throws away the rest of its batch and is tried again six hours later.
+- Fuel price run, what it may change: it writes the fuel price of a charge only, never the charge (cost, typed or confirmed amount, invoice, frozen tariff price; checked before every write). A stored figure stays when only new price data arrived; it gives way when the charge itself was edited, the comparison fuel or the currency changed, or a more exact level arrived (on a billed charge not even then; a price typed by hand always stays). Every replacement leaves a line with the old and the new value (`charge_fuel_ref_log`), a copy of the database (`backups/ev_tracker-pre-fuel-price-…`) is taken before the first run and nothing is recalculated without it. A second run over the same charges changes nothing.
+- Estimated electricity or fuel prices in the live line and the report are marked with "≈"; a confirmed electricity price is used before an estimated one. The live line follows the dark theme.
+- Dashboard, vehicle card: during a charge a line shows what the same energy as distance in the comparison car would have cost so far (today's fuel price at the charging place from the cascade, else region or country), with the saving against the electricity price of the last charge at that place; marked as an estimate, source in the tooltip (`GET /api/fuel/live`). For six hours after the end the stored charge takes over with the same price. All six languages.
+
+### Fixed
+- Year in review: the button of an empty year shows its label in all six languages instead of the key.
+
 ## v3.1.1 (2026-12-30)
 
 ### Fixed
