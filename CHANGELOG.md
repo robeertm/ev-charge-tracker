@@ -1,6 +1,12 @@
 
 ## [Unreleased]
 
+### Fixed
+- Dashboard position map recalculates its size after layout and on resize, so tiles never spill past the card frame on the phone.
+
+### Fixed
+- Maps (trips, dashboard, settings) are measured clean at 390 / 1440 / 2000 px without the "wider than the frame" exception, which is removed; the vehicle picker in the header no longer wraps a short name such as "Demo EV" onto two lines on wide screens.
+
 ## v3.0.318 (2026-12-27)
 
 ### Fixed
