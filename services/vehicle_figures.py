@@ -211,28 +211,31 @@ def normalize_fuel(raw) -> str:
 
 def fossil_fuel(vehicle) -> str:
     """Fuel of the comparison car: the stored ``fossil_ref_fuel``; for a car
-    chosen before it was stored, looked up once by name in the catalogue
-    (then stored); else petrol."""
+    chosen before it was stored, looked up by name in the catalogue; else
+    petrol. Only reads: a page view must not write (a locked database would
+    take the whole report down)."""
     stored = getattr(vehicle, 'fossil_ref_fuel', None)
     if stored:
         return normalize_fuel(stored)
     label = (getattr(vehicle, 'fossil_ref_label', None) or '').strip()
-    if label and getattr(vehicle, 'fossil_ref_source', None) in ('catalog', 'auto'):
-        try:
-            from services import ice_catalog as IC
-            for r in IC.search(label, limit=30):
-                if (r.get('label') or '').strip().lower() == label.lower():
-                    fuel = normalize_fuel(r.get('fuel'))
-                    try:
-                        vehicle.fossil_ref_fuel = fuel
-                        from models.database import db
-                        db.session.commit()
-                    except Exception:  # noqa: BLE001
-                        pass
-                    return fuel
-        except Exception:  # noqa: BLE001
-            pass
-    return 'petrol'
+    if not label or getattr(vehicle, 'fossil_ref_source', None) not in ('catalog', 'auto'):
+        return 'petrol'
+    from models.database import request_refs
+    seen = request_refs('fossil_fuel')
+    if seen is not None and label in seen:
+        return seen[label]
+    fuel = 'petrol'
+    try:
+        from services import ice_catalog as IC
+        for r in IC.search(label, limit=30):
+            if (r.get('label') or '').strip().lower() == label.lower():
+                fuel = normalize_fuel(r.get('fuel'))
+                break
+    except Exception:  # noqa: BLE001
+        pass
+    if seen is not None:
+        seen[label] = fuel
+    return fuel
 
 
 def fossil_l_per_100km(vehicle) -> dict:

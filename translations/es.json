@@ -480,6 +480,7 @@
   "login.password": "Contraseña",
   "login.submit": "Iniciar sesión",
   "login.title": "Iniciar sesión",
+  "login.too_many": "Demasiados intentos fallidos. Vuelve a intentarlo en {seconds} segundos.",
   "login.username": "Usuario",
   "logs.auto_refresh": "Auto-refrescar",
   "logs.auto_scroll": "Auto-desplazar",

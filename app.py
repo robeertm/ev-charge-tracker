@@ -1212,17 +1212,9 @@ def create_app(config_class=Config):
         # primary car, table by table, on every boot; no-op once filled.
         try:
             if _primary is not None:
-                for _t in _vehicle_child_tables:
-                    if _t == 'thg_quotas':
-                        continue
-                    try:
-                        db.session.execute(
-                            text(f'UPDATE {_t} SET vehicle_id = :vid WHERE vehicle_id IS NULL'),
-                            {'vid': _primary.id})
-                        db.session.commit()
-                    except Exception as _e:
-                        db.session.rollback()
-                        logger.warning(f"orphan-row backfill on {_t} skipped: {_e}")
+                from services.orphan_rows import adopt as _adopt_orphans
+                _adopt_orphans(db, _primary.id,
+                               [_t for _t in _vehicle_child_tables if _t != 'thg_quotas'])
         except Exception as _e:
             logger.warning(f"orphan-row backfill skipped: {_e}")
 
@@ -3929,28 +3921,35 @@ def register_routes(app):
     @app.route('/login', methods=['GET', 'POST'])
     def login_page():
         from services.auth_service import (
-            is_auth_enabled, verify_credentials, login_user,
+            is_auth_enabled, verify_credentials, login_user, safe_next,
+            login_retry_after, note_login_failure, clear_login_failures,
         )
         if not is_auth_enabled():
             return redirect(url_for('dashboard'))
 
         error = None
+        status, headers = 200, {}
+        next_url = safe_next(request.form.get('next') or request.args.get('next'))
         if request.method == 'POST':
             username = (request.form.get('username') or '').strip()
             password = request.form.get('password') or ''
-            if verify_credentials(username, password):
+            wait = login_retry_after(request.remote_addr)
+            if wait:
+                # Not even looked at, so guessing learns nothing meanwhile.
+                error = t('login.too_many', seconds=wait)
+                status, headers = 429, {'Retry-After': str(wait)}
+            elif verify_credentials(username, password):
+                clear_login_failures(request.remote_addr)
                 login_user(username)
-                nxt = request.args.get('next') or request.form.get('next') or '/'
-                # Prevent open-redirect: only allow relative paths
-                if not nxt.startswith('/') or nxt.startswith('//'):
-                    nxt = '/'
-                return redirect(nxt)
-            error = t('login.error')
+                return redirect(next_url)
+            else:
+                note_login_failure(request.remote_addr)
+                error = t('login.error')
         return render_template(
             'login.html',
             error=error,
-            next_url=request.args.get('next', '/'),
-        )
+            next_url=next_url,
+        ), status, headers
 
     # ── INSTALLABLE APP (PWA) ─────────────────────────────────
     # Manifest + service worker so the tracker can sit on the home

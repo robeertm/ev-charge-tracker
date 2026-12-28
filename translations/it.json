@@ -480,6 +480,7 @@
   "login.password": "Password",
   "login.submit": "Accedi",
   "login.title": "Accedi",
+  "login.too_many": "Troppi tentativi errati. Riprova tra {seconds} secondi.",
   "login.username": "Nome utente",
   "logs.auto_refresh": "Aggiornamento auto",
   "logs.auto_scroll": "Scorrimento auto",

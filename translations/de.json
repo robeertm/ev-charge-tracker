@@ -480,6 +480,7 @@
   "login.password": "Passwort",
   "login.submit": "Anmelden",
   "login.title": "Anmeldung",
+  "login.too_many": "Zu viele falsche Versuche. Bitte in {seconds} Sekunden noch einmal versuchen.",
   "login.username": "Benutzername",
   "logs.auto_refresh": "Auto-Refresh",
   "logs.auto_scroll": "Auto-Scroll",

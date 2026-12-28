@@ -480,6 +480,7 @@
   "login.password": "Wachtwoord",
   "login.submit": "Aanmelden",
   "login.title": "Aanmelden",
+  "login.too_many": "Te veel onjuiste pogingen. Probeer het over {seconds} seconden opnieuw.",
   "login.username": "Gebruikersnaam",
   "logs.auto_refresh": "Auto-verversen",
   "logs.auto_scroll": "Auto-scrollen",

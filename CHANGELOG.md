@@ -1,6 +1,14 @@
 
 ## [Unreleased]
 
+### Fixed
+- Trips fetched before the car was set up get their car on the next start. One trip that existed twice (once without, once with the car) used to block the assignment of all others on every start, so weeks of driving were missing from the car's log and report. Duplicates are merged, the removed copy is kept in `data_heal_log`.
+- Opening the report no longer writes to the database (fuel of the comparison car), so a busy database cannot make the page fail.
+
+### Security
+- After signing in, the page to return to can only be a page of this app; a crafted link with a backslash led to another site before.
+- Eight wrong passwords from one address within a minute pause the sign-in for that address until the minute is over (message in all six languages). A wrong user name takes as long to refuse as a wrong password.
+
 ## v3.0.324 (2026-12-28)
 
 ### Fixed

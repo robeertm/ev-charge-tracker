@@ -480,6 +480,7 @@
   "login.password": "Mot de passe",
   "login.submit": "Se connecter",
   "login.title": "Connexion",
+  "login.too_many": "Trop de tentatives incorrectes. Réessayez dans {seconds} secondes.",
   "login.username": "Nom d'utilisateur",
   "logs.auto_refresh": "Actualisation auto",
   "logs.auto_scroll": "Défilement auto",
