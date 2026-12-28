@@ -1,4 +1,10 @@
 {
+ "3.0.324": [
+  "El informe muestra ahora lo que realmente costó conducir, también en días sin carga: la electricidad consumida al precio al que se cargó, más la cuota.",
+  "Lo pagado y lo consumido aparecen por separado; la diferencia es el contenido de la batería. Vale también para todos los datos anteriores.",
+  "Aparecen valores aunque no se haya introducido nada: precio habitual de la electricidad del país, batería y consumo según el modelo, con ≈ y un breve motivo.",
+  "Las fechas del informe siguen el idioma elegido, y el patrón por día de la semana cuenta los viajes del libro de ruta."
+ ],
  "3.0.323": [
   "Entre bastidores: solo mejoras internas; en la aplicación no cambia nada."
  ],

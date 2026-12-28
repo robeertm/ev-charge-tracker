@@ -1,4 +1,7 @@
+
 ## [Unreleased]
+
+## v3.0.324 (2026-12-28)
 
 ### Fixed
 - Report: cost, consumption, fuel saving and CO2 of a period are formed from the energy **used**, not from the energy charged. A day of driving without a charge read "0.0 kWh/100 km", cost nothing but the base fee and "saved" the whole fuel bill.

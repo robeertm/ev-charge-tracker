@@ -1,4 +1,10 @@
 {
+ "3.0.324": [
+  "The report now shows what driving really cost, also on days without a charge: the electricity used at the price it was charged for, plus the base fee.",
+  "Paid and driven stand side by side; the difference is what is in the battery. This applies to all past data as well.",
+  "Figures appear even if nothing was entered: the usual electricity price of the country, battery and consumption by model, marked with ≈ and a short reason.",
+  "Dates in the report follow the chosen language, and the weekday pattern counts the trips of the driving log."
+ ],
  "3.0.323": [
   "Behind the scenes: internal improvements only; nothing changes in the app."
  ],

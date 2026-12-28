@@ -1,4 +1,10 @@
 {
+ "3.0.324": [
+  "Der Bericht zeigt jetzt, was das Fahren wirklich gekostet hat, auch an Tagen ohne Ladung: verbrauchter Strom zum Preis, den er beim Laden gekostet hat, plus Grundgebühr.",
+  "Bezahlt und verfahren stehen getrennt nebeneinander; der Unterschied ist der Inhalt des Akkus. Das gilt rückwirkend für alle Daten.",
+  "Auch ohne jede Eingabe erscheinen Werte: üblicher Strompreis des Landes, Akku und Verbrauch nach Modell, mit ≈ und einer kurzen Begründung.",
+  "Datumsangaben im Bericht folgen der eingestellten Sprache, und das Wochentags-Muster zählt die Fahrten aus dem Fahrtenbuch."
+ ],
  "3.0.323": [
   "Hinter den Kulissen: nur interne Verbesserungen; in der App ändert sich nichts."
  ],

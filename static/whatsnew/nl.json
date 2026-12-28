@@ -1,4 +1,10 @@
 {
+ "3.0.324": [
+  "Het rapport toont nu wat het rijden echt heeft gekost, ook op dagen zonder laadbeurt: de verbruikte stroom tegen de prijs waarvoor hij is geladen, plus het abonnement.",
+  "Betaald en verreden staan naast elkaar; het verschil is de inhoud van de accu. Dit geldt ook voor alle eerdere gegevens.",
+  "Er verschijnen ook waarden als er niets is ingevuld: gebruikelijke stroomprijs van het land, accu en verbruik volgens model, met ≈ en een korte reden.",
+  "Datums in het rapport volgen de gekozen taal, en het weekdagpatroon telt de ritten uit het rittenboek."
+ ],
  "3.0.323": [
   "Achter de schermen: alleen interne verbeteringen; in de app verandert niets."
  ],

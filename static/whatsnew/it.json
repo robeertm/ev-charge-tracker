@@ -1,4 +1,10 @@
 {
+ "3.0.324": [
+  "Il rapporto mostra ora quanto è costato davvero guidare, anche nei giorni senza ricarica: l'energia consumata al prezzo a cui è stata caricata, più il canone.",
+  "Pagato e consumato sono affiancati; la differenza è il contenuto della batteria. Vale anche per tutti i dati passati.",
+  "I valori compaiono anche senza aver inserito nulla: prezzo usuale dell'elettricità del paese, batteria e consumo in base al modello, con ≈ e un breve motivo.",
+  "Le date del rapporto seguono la lingua scelta, e l'andamento per giorno della settimana conta i viaggi del diario di bordo."
+ ],
  "3.0.323": [
   "Dietro le quinte: solo miglioramenti interni; nell'app non cambia nulla."
  ],

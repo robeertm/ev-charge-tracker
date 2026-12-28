@@ -1,4 +1,10 @@
 {
+ "3.0.324": [
+  "Le rapport montre maintenant ce que la conduite a réellement coûté, même les jours sans recharge : l'électricité consommée au prix de sa recharge, plus l'abonnement.",
+  "Payé et consommé sont affichés côte à côte ; la différence est le contenu de la batterie. Cela vaut aussi pour toutes les données passées.",
+  "Des valeurs apparaissent même sans aucune saisie : prix habituel de l'électricité du pays, batterie et consommation selon le modèle, avec ≈ et une courte raison.",
+  "Les dates du rapport suivent la langue choisie, et la répartition par jour de la semaine compte les trajets du carnet de route."
+ ],
  "3.0.323": [
   "En coulisses : uniquement des améliorations internes ; rien ne change dans l'application."
  ],
