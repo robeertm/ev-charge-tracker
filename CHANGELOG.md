@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.0.320 (2026-12-28)
+
 ### Fixed
 - Dashboard position map recalculates its size after layout and on resize, so tiles never spill past the card frame on the phone.
 
