@@ -96,7 +96,11 @@ def main():
                     page.goto(base + '/', wait_until='load', timeout=90000)
                     for name, url, _ in todo:
                         page.goto(base + url, wait_until='load', timeout=90000)
-                        page.wait_for_timeout(1500)
+                        try:                    # figures and charts come after the page
+                            page.wait_for_load_state('networkidle', timeout=20000)
+                        except Exception:
+                            pass
+                        page.wait_for_timeout(2500)
                         page.evaluate(CLEAN_JS)
                         page.add_style_tag(content=NO_TILES_CSS)
                         page.wait_for_timeout(300)
