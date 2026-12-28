@@ -50,10 +50,14 @@ MIN_BASIS_KM = 50
 
 
 def vehicle_row(vehicle_id):
-    from models.database import Vehicle, db
+    from models.database import Vehicle, db, request_refs
     if not isinstance(vehicle_id, int):
         return None
-    return db.session.get(Vehicle, vehicle_id)
+    row = db.session.get(Vehicle, vehicle_id)
+    refs = request_refs('vehicles')
+    if refs is not None:
+        refs[vehicle_id] = row          # keeps the row in the session's identity map
+    return row
 
 
 def primary_vehicle_id():

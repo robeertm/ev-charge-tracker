@@ -1,11 +1,28 @@
 import logging
 
 from flask_sqlalchemy import SQLAlchemy
+from sqlalchemy import event
+from sqlalchemy.orm import Session
 from datetime import datetime, date
 
 logger = logging.getLogger(__name__)
 
 db = SQLAlchemy()
+
+
+def request_refs(name):
+    """A dict that lives as long as the current request, or None outside one.
+
+    It holds strong references to rows the request has already loaded, so the
+    session answers the next ``session.get`` from its identity map. Background
+    threads get None: they run for days and must see what others write."""
+    try:
+        from flask import g, has_request_context
+        if not has_request_context():
+            return None
+        return g.__dict__.setdefault('_row_refs', {}).setdefault(name, {})
+    except Exception:  # pragma: no cover - flask is always there
+        return None
 
 
 def init_sqlite_pragmas(app, busy_timeout_ms: int = 30000) -> str:
@@ -783,7 +800,16 @@ class AppConfig(db.Model):
 
     @staticmethod
     def get(key, default=None):
-        entry = db.session.get(AppConfig, key) if key is not None else None
+        if key is None:
+            return default
+        # The session only holds rows weakly: without a reference every call
+        # of a page asked the database again (2 000 reads per dashboard).
+        refs = request_refs('app_config')
+        if refs is not None and refs.get(key, 0) is None and not db.session.new:
+            return default              # known to be unset in this request
+        entry = db.session.get(AppConfig, key)
+        if refs is not None:
+            refs[key] = entry
         return entry.value if entry else default
 
     @staticmethod
@@ -795,6 +821,15 @@ class AppConfig(db.Model):
             entry = AppConfig(key=key, value=str(value))
             db.session.add(entry)
         db.session.commit()
+
+
+@event.listens_for(Session, 'after_flush')
+def _forget_unset_settings(session, _ctx):
+    """A setting written in this request is no longer "known to be unset"."""
+    if any(isinstance(o, AppConfig) for o in session.new):
+        refs = request_refs('app_config')
+        for key in [k for k, v in (refs or {}).items() if v is None]:
+            del refs[key]
 
 
 # ── Tariffs ───────────────────────────────────────────────────────────

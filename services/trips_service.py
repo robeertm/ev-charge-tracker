@@ -2228,7 +2228,16 @@ def _find_sdk_stats(sdk_rows, pe_departed_at, exclude_ids=None):
     tol = timedelta(minutes=_SDK_STATS_MATCH_TOLERANCE_MIN)
     best = None
     best_delta = tol + timedelta(seconds=1)
-    for t in sdk_rows:
+    # A row list sorted by start time (``_SdkList``) is entered at the window
+    # instead of being read from the start for every stop.
+    starts = getattr(sdk_rows, 'starts', None)
+    if starts is not None:
+        lo = bisect.bisect_left(starts, pe_departed_at - tol)
+        hi = bisect.bisect_right(starts, pe_departed_at + tol)
+        candidates = sdk_rows[lo:hi]
+    else:
+        candidates = sdk_rows
+    for t in candidates:
         if t.id in excluded:
             continue
         delta = abs(t.start_time - pe_departed_at)
@@ -2313,6 +2322,14 @@ def _event_to_dict(evt, include_departed: bool = False,
 
 class _EvList(list):
     """List of ParkingEvent rows that may carry a precomputed index."""
+
+
+class _SdkList(list):
+    """VehicleTrip rows in start-time order, with those times at hand."""
+
+    def __init__(self, rows=()):
+        super().__init__(rows)
+        self.starts = [r.start_time for r in self]
 
 
 # A waypoint only counts as "via" a saved place when its fix was taken
@@ -2425,11 +2442,22 @@ def _via_for_trip(points, prev, curr) -> list:
 def _find_pe_containing(events, ts):
     """First PE whose [arrived_at, departed_at or +infinity] contains
     ``ts`` (inclusive on both ends). Returns None when no PE covers ts."""
-    for pe in events:
-        if pe.arrived_at is None:
+    spans = getattr(events, '_spans', None)
+    if spans is None:
+        # plain values once: reading a mapped attribute per stop and per trip
+        # was a large share of the driving log's time
+        spans = [(pe.arrived_at, pe.departed_at) for pe in events]
+        try:
+            events._spans = spans
+        except AttributeError:
+            pass
+    for i, (arrived, departed) in enumerate(spans):
+        if arrived is None:
             continue
-        if pe.arrived_at <= ts and (pe.departed_at is None or ts <= pe.departed_at):
-            return pe
+        if arrived > ts and isinstance(events, _EvList):
+            return None                 # sorted by arrival: nothing later covers ts
+        if arrived <= ts and (departed is None or ts <= departed):
+            return events[i]
     return None
 
 
@@ -2520,7 +2548,7 @@ def _get_trips_uncached(limit: Optional[int] = None,
         sdk_q = sdk_q.filter(VehicleTrip.start_time >= since)
     if vehicle_id is not None:
         sdk_q = sdk_q.filter(VehicleTrip.vehicle_id == vehicle_id)
-    sdk_rows = sdk_q.all()
+    sdk_rows = _SdkList(sdk_q.all())
 
     regen_lookup = _load_regen_lookup()
     soc_lookup = _load_soc_lookup()
@@ -3487,11 +3515,14 @@ def route_place_estimates(vehicle_id, stop_ids) -> dict:
     if vehicle_id is not None:
         q = q.filter(ParkingEvent.vehicle_id == vehicle_id)
     stops = q.order_by(ParkingEvent.arrived_at.asc(), ParkingEvent.id.asc()).all()
+    # Each stop's place once, and the distance compared first: both used to be
+    # worked out again for every drive and every unknown stop.
+    keys = [_place_key(pe) for pe in stops]
     legs = []
-    for a, b in zip(stops, stops[1:]):
+    for a, b, k_a, k_b in zip(stops, stops[1:], keys, keys[1:]):
         km = _leg_km(a, b) if a.departed_at is not None else None
         if km is not None and km >= 1:
-            legs.append((a, b, km))
+            legs.append((a, b, km, k_a, k_b))
     out = {}
     for i, u in enumerate(stops):
         if u.id not in ids or u.label != 'unknown':
@@ -3499,22 +3530,22 @@ def route_place_estimates(vehicle_id, stop_ids) -> dict:
         votes = []
         prev = stops[i - 1] if i > 0 else None
         if prev is not None and prev.departed_at is not None:
-            k_from, km_in = _place_key(prev), _leg_km(prev, u)
+            k_from, km_in = keys[i - 1], _leg_km(prev, u)
             if k_from is not None and km_in is not None and km_in >= 1:
                 votes.append(_route_vote([
-                    b for a, b, km in legs
-                    if b is not u and _place_key(b) is not None
-                    and abs(km - km_in) <= ROUTE_KM_TOLERANCE
-                    and _same_place_key(_place_key(a), k_from)]))
+                    b for a, b, km, k_a, k_b in legs
+                    if abs(km - km_in) <= ROUTE_KM_TOLERANCE
+                    and b is not u and k_b is not None
+                    and _same_place_key(k_a, k_from)]))
         nxt = stops[i + 1] if i + 1 < len(stops) else None
         if nxt is not None and u.departed_at is not None:
-            k_to, km_out = _place_key(nxt), _leg_km(u, nxt)
+            k_to, km_out = keys[i + 1], _leg_km(u, nxt)
             if k_to is not None and km_out is not None and km_out >= 1:
                 votes.append(_route_vote([
-                    a for a, b, km in legs
-                    if a is not u and _place_key(a) is not None
-                    and abs(km - km_out) <= ROUTE_KM_TOLERANCE
-                    and _same_place_key(_place_key(b), k_to)]))
+                    a for a, b, km, k_a, k_b in legs
+                    if abs(km - km_out) <= ROUTE_KM_TOLERANCE
+                    and a is not u and k_a is not None
+                    and _same_place_key(k_b, k_to)]))
         if any(v is False for v in votes):
             continue
         places = [v for v in votes if v is not None]

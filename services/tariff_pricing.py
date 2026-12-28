@@ -435,4 +435,5 @@ def cost_by_currency(charges, attr='total_cost'):
 
 def in_home_currency(c):
     """True when the charge's cost is in the app's currency (or unset)."""
-    return charge_currency(c) == _store.default_currency()
+    code = (getattr(c, 'currency', None) or '').strip().upper()
+    return not code or code == _store.default_currency()

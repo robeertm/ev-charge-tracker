@@ -1,6 +1,9 @@
 
 ## [Unreleased]
 
+### Changed
+- Dashboard, driving log and settings answer three to six times faster on installations with a long history: a setting is read once per page instead of once per charge (about 2,200 database reads per dashboard became about 100), the driving log looks up drives, stops and charges through sorted lists instead of comparing every one with every other, and the raw vendor payload of the vehicle readings is no longer loaded where only two numbers are needed. The figures are unchanged, field by field.
+
 ## v3.0.320 (2026-12-28)
 
 ### Fixed

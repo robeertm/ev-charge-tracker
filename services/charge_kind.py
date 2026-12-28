@@ -49,6 +49,7 @@ No coordinates, place names or addresses are written to the log.
 """
 from __future__ import annotations
 
+import bisect
 import json
 import logging
 import re
@@ -957,14 +958,23 @@ def mark_charging_stops(trips) -> None:
         s, e = charge_window(c)
         if s is not None:
             by_vid.setdefault(c.vehicle_id, []).append((s, e, c.charge_type))
+    # Sorted by start, with the longest charge of the car: only the charges
+    # that can reach into a stop are looked at, not all of them per stop.
+    windows = {}
+    for vid, rows in by_vid.items():
+        rows = sorted(((s, s + timedelta(minutes=1) if e is None or e == s else e, ct)
+                       for s, e, ct in rows), key=lambda r: r[0])
+        longest = max((e - s for s, e, _ct in rows), default=timedelta(0))
+        windows[vid] = ([r[0] for r in rows], rows, max(longest, timedelta(0)))
     kinds = {}
+    now = datetime.now()
     for pid, pe in pes.items():
-        if pe.arrived_at is None:
+        if pe.arrived_at is None or pe.vehicle_id not in windows:
             continue
-        a, b = pe.arrived_at, pe.departed_at or datetime.now()
-        for s, e, ct in by_vid.get(pe.vehicle_id, ()):
-            if e is None or e == s:
-                e = s + timedelta(minutes=1)
+        a, b = pe.arrived_at, pe.departed_at or now
+        starts, rows, longest = windows[pe.vehicle_id]
+        lo = bisect.bisect_left(starts, a - longest)
+        for s, e, ct in rows[lo:bisect.bisect_right(starts, b)]:
             ov = (min(b, e) - max(a, s)).total_seconds()
             if ov > 0 and ov >= 0.5 * (e - s).total_seconds():
                 if ct == 'DC' or pid not in kinds:

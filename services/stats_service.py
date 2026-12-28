@@ -231,17 +231,20 @@ def _measured_regen_rate_kwh_per_km(vehicle_id=None):
     callers usually pass the active picker selection).
     """
     cutoff = datetime.now() - timedelta(days=90)
-    q = VehicleSync.query.filter(
+    q = db.session.query(VehicleSync.regen_cumulative_kwh, VehicleSync.odometer_km).filter(
         VehicleSync.timestamp >= cutoff,
         VehicleSync.regen_cumulative_kwh.isnot(None),
         VehicleSync.odometer_km.isnot(None),
     )
     q = _filter_by_vehicle(q, VehicleSync, vehicle_id)
-    rows = q.order_by(VehicleSync.timestamp.asc()).all()
-    if len(rows) < 2:
+    # Only both ends count; the rows between them (with their raw vendor
+    # payload) used to be loaded as well on every page.
+    first = q.order_by(VehicleSync.timestamp.asc(), VehicleSync.id.asc()).first()
+    last = q.order_by(VehicleSync.timestamp.desc(), VehicleSync.id.desc()).first()
+    if first is None:
         return None
-    regen_delta = rows[-1].regen_cumulative_kwh - rows[0].regen_cumulative_kwh
-    km_delta = rows[-1].odometer_km - rows[0].odometer_km
+    regen_delta = last.regen_cumulative_kwh - first.regen_cumulative_kwh
+    km_delta = last.odometer_km - first.odometer_km
     if km_delta <= 10 or regen_delta <= 0:
         return None
     return round(regen_delta / km_delta, 4)
@@ -804,7 +807,14 @@ def get_vehicle_history(days=None, vehicle_id=None):
     vehicle_id: v2.29 filter — None for fleet-wide (mixes brands), int
                 for one specific car.
     """
-    q = VehicleSync.query.order_by(VehicleSync.timestamp.asc())
+    # the plotted columns only: the raw vendor payload is the bulk of a row
+    q = db.session.query(
+        VehicleSync.timestamp, VehicleSync.soc_percent, VehicleSync.estimated_range_km,
+        VehicleSync.odometer_km, VehicleSync.battery_12v_percent,
+        VehicleSync.battery_soh_percent, VehicleSync.regen_cumulative_kwh,
+        VehicleSync.total_regenerated_kwh, VehicleSync.consumption_30d_kwh_per_100km,
+        VehicleSync.location_lat, VehicleSync.location_lon,
+    ).order_by(VehicleSync.timestamp.asc())
     if days:
         # v3.0.280: "the last 30 days" of an archived car are the last 30
         # days it was on the road, not the 30 days since — those are empty
@@ -961,10 +971,12 @@ def _co2_progress(vehicle_id, basis, today=None) -> dict:
         return date(d.year + (d.month == 12), d.month % 12 + 1, 1)
 
     per_bucket = {}
+    # per car once, not per charge
+    fossil = {vid: _fossil_g_of(vid) for vid in {r[1] for r in rows}}
     for d, vid, kwh, co2 in rows:
         km = (kwh or 0) * _km_per_kwh_of(vid, basis['per_vehicle'].get(vid))
         key = bucket(d) if d >= first else bucket(first)
-        per_bucket[key] = per_bucket.get(key, 0.0) + km * _fossil_g_of(vid) / 1000.0 - (co2 or 0)
+        per_bucket[key] = per_bucket.get(key, 0.0) + km * fossil[vid] / 1000.0 - (co2 or 0)
     labels, starts, ends, values, cum = [], [], [], [], 0.0
     b, end = bucket(first), bucket(last)
     while b <= end:
