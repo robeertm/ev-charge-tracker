@@ -101,6 +101,14 @@
    "package": "oauthlib",
    "reason": "oauthlib is only pulled in by the VAG connectors (pin ~=3.3.1; fix is 4.x). The findings concern oauthlib's server-side PKCE and token-endpoint code, which this client-only app never runs. Re-check when the connectors lift the pin.",
    "until": "2027-02-21"
+  },
+  {
+   "id": "CVE-2026-137940",
+   "package": "pillow",
+   "reason": "Crash only in ImageMath integer division/modulo (GHSA-rr9w-vmjp-9cg9). Neither the app nor any package in the image uses ImageMath, and no fixed release exists (13.0.0 is the newest and affected). Counts only while both hold: the audit checks them on every published image.",
+   "until": "2027-01-31",
+   "not_used": "ImageMath",
+   "only_while_unfixed": true
   }
  ]
 }
