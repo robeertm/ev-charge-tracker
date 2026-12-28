@@ -1,4 +1,7 @@
 {
+ "3.0.322": [
+  "Dashboard, driving log and settings open much faster with a long history. The figures stay the same."
+ ],
  "3.0.321": [
   "Behind the scenes: internal improvements only; nothing changes in the app."
  ],

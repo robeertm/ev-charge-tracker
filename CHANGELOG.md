@@ -1,6 +1,10 @@
 
 ## [Unreleased]
 
+## v3.0.322 (2026-12-28)
+
+- What's new: faster pages
+
 ## v3.0.321 (2026-12-28)
 
 ### Changed
