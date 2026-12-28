@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.0.323 (2026-12-28)
+
 ### Security
 - `security-exceptions.json`: CVE-2026-137940 (Pillow 13.0.0, crash in `ImageMath` integer division/modulo) is accepted until 2027-01-31. No fixed release exists, and neither the app nor any of the packages in the image uses `ImageMath`. The image audit checks both facts on every release: the exception stops counting as soon as something uses `ImageMath` or a fixed Pillow is out.
 

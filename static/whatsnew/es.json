@@ -1,4 +1,7 @@
 {
+ "3.0.323": [
+  "Entre bastidores: solo mejoras internas; en la aplicación no cambia nada."
+ ],
  "3.0.322": [
   "El panel, el registro de viajes y los ajustes se abren mucho más rápido con un historial largo. Las cifras no cambian."
  ],
