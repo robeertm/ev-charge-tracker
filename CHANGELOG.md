@@ -1,4 +1,7 @@
+
 ## [Unreleased]
+
+## v3.0.319 (2026-12-28)
 
 ### Added
 - Import test bench (`tests/test_import_pruefstand.py`, sample files in `tests/daten/import/`): one table of every import path (own backup, legacy CSV, charge sheet, invoice, Data Act, app import, Mate) against its failure cases: wrong columns, decimal comma/point, zone-offset dates, duplicates, empty/binary files, all-or-nothing on apply, rejected backups leaving the live database untouched, and the error messages present in all six languages. Two known gaps (hard-coded German texts in the backup import and CSV row errors) are pinned as non-strict xfail findings.
