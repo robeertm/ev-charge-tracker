@@ -1,6 +1,25 @@
 
 ## [Unreleased]
 
+### Fixed
+- Report: cost, consumption, fuel saving and CO2 of a period are formed from the energy **used**, not from the energy charged. A day of driving without a charge read "0.0 kWh/100 km", cost nothing but the base fee and "saved" the whole fuel bill.
+- The weekday pattern, the trip lengths and the kilometres per period use the driving log and the odometer when the car has no trip feed of its own (the trip count already did).
+- Dates in the report, the dashboard tiles and the PDF follow the page language (28.12.2026, 28 Dec 2026, 28/12/2026, 28-12-2026); labels and weekdays exist in all six languages. The longest trip no longer prints "– min".
+- Cost per 100 km no longer counts charges without a price as free, and a single odometer reading long before the rest no longer turns into kilometres driven.
+- The fuel comparison line says "L/100 mi" when the app is set to miles.
+- The petrol price of the fuel comparison was 1.65 in every currency; without an own price it now is what a litre usually costs in the currency of the app.
+- A new installation no longer gives its first car a 64 kWh battery nobody entered; the size follows the model until one is typed. Where that default is still stored and the model says otherwise, the model counts.
+- Report charts: titles say "per period" instead of "per bucket", series without data are left out, whole numbers of trips on the axis, an odd last card takes the full row.
+
+### Added
+- `services/drive_cost.py`: the books of the battery. Energy used per day from the best source (daily report of the maker, else state of charge x usable capacity plus what was charged, else kilometres x the car's own average at a similar temperature), a mixed price of the energy in the battery (losses included, solar at its configured value) and the check that paid and used differ only by what is in the battery. Nothing is stored: all past data is recalculated by itself, and a maker's report replaces the estimate of its day.
+- Report: "Used", "Driving cost" (electricity used + base fee), a card that sets the driving cost against what was paid, and a stacked cost chart (driving, standing, base fee). Dashboard month tile, yearly table, PDF and `/api/stats` (`drive`) carry the same figures.
+- `services/typical_values.py`: figures without any input. Household electricity price of 58 countries (Eurostat 2026 where available) with a fast-charging factor, grid CO2, battery size and consumption by model or class, all built in and usable offline. Such figures are marked with ≈ and say why.
+- Dashboard of a car without a logged charge: driving cost, energy used, CO2 and its saving (estimated, marked ≈) instead of a row of zeros and empty charts.
+- When the battery size entered does not fit the car, the difference between consumption and state of charge is booked as its own line instead of letting the value in the battery run below zero.
+- `tools/seed_demo.py` carries one state of charge through the days, so the demo figures add up like those of a real car.
+- A charge whose price is only an estimate (`cost_estimated`) counts with its price but is kept apart from what was paid.
+
 ## v3.0.320 (2026-12-28)
 
 ### Fixed

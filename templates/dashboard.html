@@ -1069,8 +1069,13 @@
     <div class="col-6 col-lg-3">
         <div class="card kpi-card h-100 border-primary">
             <div class="card-body text-center p-2">
+                {% if stats.total_charges %}
                 <div class="kpi-label">{{ t('dash.total_cost') }}</div>
                 <div class="kpi-value text-primary">{{ money(stats.total_cost, 0) }}</div>
+                {% else %}{# nobody logged a charge: what driving cost, estimated #}
+                <div class="kpi-label">{{ t('dash.driven') }}</div>
+                <div class="kpi-value text-primary">≈ {{ money(stats.drive.total_eur, 0) }}</div>
+                {% endif %}
                 {% if stats.total_thg_eur > 0 %}
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.net') }}: {{ money(stats.net_cost, 0) }} ({{ t('dash.thg') }} −{{ money(stats.total_thg_eur, 0) }})</div>
                 {% elif stats.total_discount > 0 %}
@@ -1093,9 +1098,15 @@
     <div class="col-6 col-lg-3">
         <div class="card kpi-card h-100 border-info">
             <div class="card-body text-center p-2">
+                {% if stats.total_charges %}
                 <div class="kpi-label">{{ t('dash.total_kwh') }}</div>
                 <div class="kpi-value text-info">{{ nf(stats.total_kwh, 0) }} kWh</div>
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ stats.total_charges }}× · Ø {{ money(stats.avg_eur_per_kwh, 2) }}/kWh</div>
+                {% else %}
+                <div class="kpi-label">{{ t('report.kpi_used') }}</div>
+                <div class="kpi-value text-info">≈ {{ nf(stats.drive.kwh, 0) }} kWh</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">Ø ≈ {{ money(stats.drive.price or 0, 2) }}/kWh</div>
+                {% endif %}
                 {% if stats.total_fees > 0 %}<div class="kpi-label mt-1" id="dashAvgExFees" style="text-transform:none; letter-spacing:0">{{ t('fee.dash_avg_ex', amount=money(stats.avg_eur_per_kwh_ex_fees, 2)) }}</div>{% endif %}
             </div>
         </div>
@@ -1104,7 +1115,7 @@
         <div class="card kpi-card h-100 border-danger">
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('dash.co2') }}</div>
-                <div class="kpi-value text-danger">{{ nf(stats.total_co2_kg, 0) }} kg</div>
+                <div class="kpi-value text-danger">{% if stats.total_charges %}{{ nf(stats.total_co2_kg, 0) }}{% else %}≈ {{ nf(stats.drive.co2_kg, 0) }}{% endif %} kg</div>
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{% if stats.co2_savings_pct < 0 %}{{ nf(-stats.co2_savings_pct) }} % {{ t('dash.more_than_ice') }}{% else %}{{ nf(stats.co2_savings_pct) }} % {{ t('dash.less_than_ice') }}{% endif %}</div>
             </div>
         </div>
@@ -1137,7 +1148,7 @@
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('dash.odometer_label') }}</div>
                 <div class="kpi-value text-primary">{{ nf(stats.total_km|dist, 0) }} {{ dist_unit() }}</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{% if stats.km_basis_ok %}{{ money(stats.cost_per_100km|per_dist, 2) }}/100 {{ dist_unit() }}{% if stats.total_thg_eur > 0 %} ({{ t('dash.net') | lower }} {{ money(stats.net_cost_per_100km|per_dist, 2) }}){% endif %}{% else %}&nbsp;{% endif %}</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{% if stats.km_basis_ok %}{{ '≈ ' if stats.km_basis_estimated or stats.drive.guessed_price_eur > 1 }}{{ money(stats.cost_per_100km|per_dist, 2) }}/100 {{ dist_unit() }}{% if stats.total_thg_eur > 0 %} ({{ t('dash.net') | lower }} {{ money(stats.net_cost_per_100km|per_dist, 2) }}){% endif %}{% else %}&nbsp;{% endif %}</div>
             </div>
         </div>
     </div>
@@ -1149,10 +1160,10 @@
                 {# v3.0.225: sum kWh / sum km of the finished report days, with
                    the two sums printed — divides to the figure above #}
                 <div class="kpi-value text-warning">{{ nf(ek_h.per100|per_dist) }}<small class="text-nowrap"> {{ cons_unit() }}</small></div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.sum_since', kwh=nf(ek_h.kwh_total), km=nf(ek_h.km|dist), day=ek.since.strftime('%d.%m.%Y')) }}</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.sum_since', kwh=nf(ek_h.kwh_total), km=nf(ek_h.km|dist), day=day(ek.since)) }}</div>
                 {% else %}
                 {% if stats.km_basis_ok %}
-                <div class="kpi-value text-warning" title="{{ t('dash.basis_tip', km=nf(stats.km_basis|dist, 0), day=stats.km_basis_from.strftime('%d.%m.%Y') if stats.km_basis_from else '') }}">{{ nf(stats.consumption_with_recup|per_dist) }}<small class="text-nowrap"> {{ cons_unit() }}</small></div>
+                <div class="kpi-value text-warning" title="{{ t('dash.basis_tip', km=nf(stats.km_basis|dist, 0), day=day(stats.km_basis_from) if stats.km_basis_from else '') }}">{{ '≈ ' if stats.km_basis_estimated }}{{ nf(stats.consumption_with_recup|per_dist) }}<small class="text-nowrap"> {{ cons_unit() }}</small></div>
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.without_recup') }} {{ nf(stats.consumption_without_recup|per_dist) }} {{ cons_unit() }}</div>
                 {% else %}
                 <div class="kpi-value text-warning">—</div>
@@ -1168,7 +1179,7 @@
                 <div class="kpi-label">{{ t('dash.recuperation') }}{% if stats.recup_rate_source == 'measured' %} <i class="bi bi-broadcast text-success" title="{{ t('dash.regen_auto') }}"></i>{% elif stats.recup_rate_source == 'report' %} <i class="bi bi-file-earmark-bar-graph text-success" title="{{ t('dash.regen_report') }}"></i>{% endif %}</div>
                 {% if ek_ok and ek_h.recovered is not none %}
                 <div class="kpi-value text-success">{{ nf(ek_h.recovered) }} kWh</div>
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.by_vehicle_since', day=ek.since.strftime('%d.%m.%Y')) }}</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.by_vehicle_since', day=day(ek.since)) }}</div>
                 {% else %}
                 <div class="kpi-value text-success">{{ nf(stats.total_recuperation, 0) }} kWh</div>
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">
@@ -1192,7 +1203,7 @@
                 <div class="kpi-value text-secondary" title="{{ t('dash.km_by_recup_tip') }}">{{ nf(ek_h.recup_km|dist, 0) }} {{ dist_unit() }}</div>
                 {# v3.0.226: the consumption the km are worked out with stands
                    beside them — recovered kWh ÷ this figure gives the km #}
-                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.recup_basis', pct=nf(ek_h.recup_share_pct), day=ek.since.strftime('%d.%m.%Y'), cons=nf(ek_h.gross_per100|per_dist)) }}</div>
+                <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.recup_basis', pct=nf(ek_h.recup_share_pct), day=day(ek.since), cons=nf(ek_h.gross_per100|per_dist)) }}</div>
                 {% elif not stats.km_basis_ok %}
                 <div class="kpi-value text-secondary">—</div>
                 <div class="kpi-label mt-1" style="text-transform:none; letter-spacing:0">{{ t('dash.basis_missing') }}</div>
@@ -1415,7 +1426,7 @@
     <div class="col-12">
         <div class="card">
             <div class="card-header bg-white fw-bold">
-                <i class="bi bi-graph-up"></i> {{ t('dash.monthly_cost') }}
+                <i class="bi bi-graph-up"></i> {{ t('report.plot_cost_by_bucket' if chart_data.only_driven else 'dash.monthly_cost') }}
             </div>
             <div class="card-body">
                 <div style="position:relative; height:250px;"><canvas id="chartMonthlyCost"></canvas></div>
@@ -1426,6 +1437,7 @@
 
 <!-- Tabellen: AC/DC + Jährlich -->
 <div class="row g-3 mb-4">
+    {% if acdc %}
     <div class="col-lg-5">
         <div class="card h-100">
             <div class="card-header bg-white fw-bold">
@@ -1449,26 +1461,28 @@
             </div>
         </div>
     </div>
-    <div class="col-lg-7">
+    {% endif %}
+    <div class="{{ 'col-lg-7' if acdc else 'col-12' }}">
         <div class="card h-100">
             <div class="card-header bg-white fw-bold">
                 <i class="bi bi-calendar3"></i> {{ t('dash.yearly') }}
             </div>
             <div class="card-body">
-                <table class="table table-sm mb-0">
-                    <thead><tr><th>{{ t('dash.year') }}</th><th>{{ t('dash.kwh') }}</th><th>{{ t('dash.cost') }}</th><th>{{ t('dash.thg') }}</th><th>{{ t('dash.net') }}</th></tr></thead>
+                <div class="table-responsive"><table class="table table-sm mb-0 yearly-table">
+                    <thead><tr><th>{{ t('dash.year') }}</th><th>{{ t('dash.kwh') }}</th><th>{{ t('dash.cost') }}</th><th>{{ t('dash.driven') }}</th><th>{{ t('dash.thg') }}</th><th>{{ t('dash.net') }}</th></tr></thead>
                     <tbody>
                     {% for y in yearly %}
                         <tr>
                             <td>{{ y.year }}</td>
                             <td>{{ nf(y.kwh, 0) }}</td>
                             <td>{{ money(y.cost, 0) }}</td>
+                            <td>{% if y.drive.known %}{{ '≈ ' if y.drive.estimated }}{{ money(y.drive.total_eur, 0) }}{% else %}–{% endif %}</td>
                             <td class="text-success">{% if y.thg > 0 %}−{{ money(y.thg, 0) }}{% else %}–{% endif %}</td>
                             <td>{{ money(y.net_cost, 0) }}</td>
                         </tr>
                     {% endfor %}
                     </tbody>
-                </table>
+                </table></div>
             </div>
         </div>
     </div>
@@ -1810,7 +1824,7 @@ makeExpandableChart('chartMonthlyKwh', {
     data: {
         labels: labels,
         datasets: [{
-            label: T.chart_kwh_loaded,
+            label: {{ (t('report.kpi_used') ~ ' (kWh)')|tojson if chart_data.only_driven else 'T.chart_kwh_loaded' }},
             data: monthlyKwhData,
             backgroundColor: chartColors.success,
             borderRadius: isMobile ? 2 : 4,
