@@ -49,7 +49,7 @@ def _text(name):
 def env(tmp_path, monkeypatch):
     import config
     import import_gsheet as G
-    from models.database import db, Charge
+    from models.database import db, Charge, Vehicle
     monkeypatch.setattr(config, 'DATA_DIR', str(tmp_path))
     a = Flask(__name__)
     a.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
@@ -57,11 +57,16 @@ def env(tmp_path, monkeypatch):
     db.init_app(a)
     with a.app_context():
         db.create_all()
+        car = Vehicle()
+        car.name, car.is_archived = 'Bench car', False
+        db.session.add(car)
+        db.session.commit()
 
         class E:
             pass
         e = E()
         e.G, e.db, e.Charge, e.tmp = G, db, Charge, tmp_path
+        e.car_id = car.id
         yield e
         db.session.remove()
         db.drop_all()
@@ -120,8 +125,8 @@ def sheet(env):
     return S
 
 
-def _plan(S, raw):
-    return S.build_plan(raw, battery_kwh_fn=lambda v: 64.0,
+def _plan(S, raw, vid=None):
+    return S.build_plan(raw, default_vehicle_id=vid, battery_kwh_fn=lambda v: 64.0,
                         efficiency_fn=lambda v: 0.9, today=date(2026, 12, 1))
 
 
@@ -137,7 +142,7 @@ def test_sheet_refuses_unusable_files_with_a_code(sheet, name, code):
 
 
 def test_sheet_bom_and_decimal_comma_read_as_the_number(env, sheet):
-    plan = _plan(sheet, _raw('sheet_bom_dezimalkomma.csv'))
+    plan = _plan(sheet, _raw('sheet_bom_dezimalkomma.csv'), env.car_id)
     assert plan['summary']['new'] == 1
     row = [r for r in plan['rows'] if r['status'] == 'new'][0]
     assert 21.5 in [v for v in row['values'].values() if isinstance(v, float)]
@@ -149,9 +154,10 @@ def test_sheet_apply_is_all_or_nothing(env, sheet, monkeypatch):
     C = env.Charge
     base = C()
     base.date, base.kwh_loaded, base.charge_hour = date(2026, 9, 1), 10.0, 8
+    base.vehicle_id = env.car_id
     env.db.session.add(base)
     env.db.session.commit()
-    plan = _plan(sheet, _raw('sheet_bom_dezimalkomma.csv'))
+    plan = _plan(sheet, _raw('sheet_bom_dezimalkomma.csv'), env.car_id)
     assert plan['summary']['new'] == 1
     boom = {'n': 0}
     real_flush = env.db.session.flush
