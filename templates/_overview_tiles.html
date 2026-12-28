@@ -8,7 +8,7 @@
         <div class="kpi-label" style="--ev-accent: var(--ev-text-primary)">{{ t('dash.ov_last') }}</div>
         {% if overview.last %}
         <div class="ev-tile-v">{{ num(overview.last.kwh, 1) }}<small>kWh</small></div>
-        <div class="ev-tile-sub">{{ overview.last.date.strftime('%d.%m.%Y') }}{% if overview.last.type %} · {{ overview.last.type }}{% endif %}{% if overview.last.cost is not none %} · {{ money(overview.last.cost, 2) }}{% endif %}</div>
+        <div class="ev-tile-sub">{{ day(overview.last.date) }}{% if overview.last.type %} · {{ overview.last.type }}{% endif %}{% if overview.last.cost is not none %} · {{ money(overview.last.cost, 2) }}{% endif %}</div>
         {% else %}
         <div class="ev-tile-v">–</div><div class="ev-tile-sub">{{ t('dash.ov_none') }}</div>
         {% endif %}
@@ -22,6 +22,10 @@
         <div class="kpi-label" style="--ev-accent: var(--ev-text-success)">{{ t('dash.ov_month_cost') }}</div>
         <div class="ev-tile-v">{{ money(_om.cost, 2) }}</div>
         <div class="ev-tile-sub">{{ t('dash.ov_prev', v=money(_op.cost, 2)) }}</div>
+        {% if _om.drive and _om.drive.known %}
+        {# paid is not driven: a month without a charge still cost its kilometres #}
+        <div class="ev-tile-sub" id="ovMonthDriven">{{ t('dash.ov_driven', v=('≈ ' if _om.drive.estimated else '') ~ money(_om.drive.total_eur, 2)) }}</div>
+        {% endif %}
     </div>
     <div class="ev-tile" id="ovMonthPrice">
         <div class="kpi-label" style="--ev-accent: #d39e00">{{ t('dash.ov_month_price') }}</div>

@@ -1,0 +1,39 @@
+{
+ "date": "2026-12-28",
+ "de": [
+  "Der Bericht zeigt jetzt, was das Fahren wirklich gekostet hat, auch an Tagen ohne Ladung: verbrauchter Strom zum Preis, den er beim Laden gekostet hat, plus Grundgebühr.",
+  "Bezahlt und verfahren stehen getrennt nebeneinander; der Unterschied ist der Inhalt des Akkus. Das gilt rückwirkend für alle Daten.",
+  "Auch ohne jede Eingabe erscheinen Werte: üblicher Strompreis des Landes, Akku und Verbrauch nach Modell, mit ≈ und einer kurzen Begründung.",
+  "Datumsangaben im Bericht folgen der eingestellten Sprache, und das Wochentags-Muster zählt die Fahrten aus dem Fahrtenbuch."
+ ],
+ "en": [
+  "The report now shows what driving really cost, also on days without a charge: the electricity used at the price it was charged for, plus the base fee.",
+  "Paid and driven stand side by side; the difference is what is in the battery. This applies to all past data as well.",
+  "Figures appear even if nothing was entered: the usual electricity price of the country, battery and consumption by model, marked with ≈ and a short reason.",
+  "Dates in the report follow the chosen language, and the weekday pattern counts the trips of the driving log."
+ ],
+ "fr": [
+  "Le rapport montre maintenant ce que la conduite a réellement coûté, même les jours sans recharge : l'électricité consommée au prix de sa recharge, plus l'abonnement.",
+  "Payé et consommé sont affichés côte à côte ; la différence est le contenu de la batterie. Cela vaut aussi pour toutes les données passées.",
+  "Des valeurs apparaissent même sans aucune saisie : prix habituel de l'électricité du pays, batterie et consommation selon le modèle, avec ≈ et une courte raison.",
+  "Les dates du rapport suivent la langue choisie, et la répartition par jour de la semaine compte les trajets du carnet de route."
+ ],
+ "es": [
+  "El informe muestra ahora lo que realmente costó conducir, también en días sin carga: la electricidad consumida al precio al que se cargó, más la cuota.",
+  "Lo pagado y lo consumido aparecen por separado; la diferencia es el contenido de la batería. Vale también para todos los datos anteriores.",
+  "Aparecen valores aunque no se haya introducido nada: precio habitual de la electricidad del país, batería y consumo según el modelo, con ≈ y un breve motivo.",
+  "Las fechas del informe siguen el idioma elegido, y el patrón por día de la semana cuenta los viajes del libro de ruta."
+ ],
+ "it": [
+  "Il rapporto mostra ora quanto è costato davvero guidare, anche nei giorni senza ricarica: l'energia consumata al prezzo a cui è stata caricata, più il canone.",
+  "Pagato e consumato sono affiancati; la differenza è il contenuto della batteria. Vale anche per tutti i dati passati.",
+  "I valori compaiono anche senza aver inserito nulla: prezzo usuale dell'elettricità del paese, batteria e consumo in base al modello, con ≈ e un breve motivo.",
+  "Le date del rapporto seguono la lingua scelta, e l'andamento per giorno della settimana conta i viaggi del diario di bordo."
+ ],
+ "nl": [
+  "Het rapport toont nu wat het rijden echt heeft gekost, ook op dagen zonder laadbeurt: de verbruikte stroom tegen de prijs waarvoor hij is geladen, plus het abonnement.",
+  "Betaald en verreden staan naast elkaar; het verschil is de inhoud van de accu. Dit geldt ook voor alle eerdere gegevens.",
+  "Er verschijnen ook waarden als er niets is ingevuld: gebruikelijke stroomprijs van het land, accu en verbruik volgens model, met ≈ en een korte reden.",
+  "Datums in het rapport volgen de gekozen taal, en het weekdagpatroon telt de ritten uit het rittenboek."
+ ]
+}

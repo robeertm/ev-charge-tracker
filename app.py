@@ -1139,7 +1139,7 @@ def create_app(config_class=Config):
                                    'model': (AppConfig.get('car_model', '') or '').strip()}) or None,
                 model=(AppConfig.get('car_model', '') or '').strip() or None,
                 color='#0d6efd',  # Bootstrap primary; user can edit later
-                battery_kwh=_f('battery_kwh', '64'),
+                battery_kwh=_f('battery_kwh'),       # nothing typed: by model
                 battery_soh_baseline=_f('battery_soh_baseline', '100'),
                 battery_co2_per_kwh=_f('battery_co2_per_kwh'),
                 max_ac_kw=_f('max_ac_kw', '11'),
@@ -1683,23 +1683,11 @@ def _get_battery_kwh(vehicle_id=None):
             pass
     # v3.0.224: the flat setting mirrors the PRIMARY car only — a second car
     # without a capacity must not inherit it (it is another car's battery).
-    if own is not None and own.id != primary_vehicle_id():
-        # The car's own catalogue entry when its name finds exactly one
-        # capacity; otherwise the build default.
-        spec = None
-        try:
-            from services.vehicle.ev_specs_service import search as _spec_search
-            hits = _spec_search(' '.join(x for x in (own.brand, own.model) if x), limit=20)
-            sizes = {h.get('net_kwh') for h in hits if h.get('net_kwh')}
-            spec = sizes.pop() if len(sizes) == 1 else None
-        except Exception:
-            spec = None
-        return float(spec) if spec else Config.BATTERY_CAPACITY_KWH
-    raw = AppConfig.get('battery_kwh')
-    try:
-        return float(raw) if raw else Config.BATTERY_CAPACITY_KWH
-    except (ValueError, TypeError):
-        return Config.BATTERY_CAPACITY_KWH
+    if own is None:
+        own = db.session.get(Vehicle, primary_vehicle_id() or 0)
+    # its own entry, else what its name or model says, else the build default
+    from services.vehicle_figures import own_battery_kwh
+    return own_battery_kwh(own)
 
 
 def _wallbox_specs(vehicle_id):
@@ -4407,6 +4395,8 @@ def register_routes(app):
     # (Settings, and the "Places & operators" view).
     from services.station_data import attribution as _station_sources
     app.jinja_env.globals['station_sources'] = _station_sources
+    from services.i18n import format_date as _format_date
+    app.jinja_env.globals['day'] = _format_date      # a date in the page language
     app.jinja_env.globals['tariff_choices'] = _tariff_choices
 
     @app.context_processor
@@ -7280,6 +7270,10 @@ def register_routes(app):
                     db.text('SELECT COUNT(*) FROM vehicle_trips')).scalar())
             except Exception:
                 has_any_data = False
+        if not has_any_data:
+            # Nor trips: kilometres and a state of charge from the car are enough.
+            from services.drive_cost import first_day
+            has_any_data = first_day() is not None
         return render_template('report.html',
                                has_any_data=has_any_data,
                                car_model=AppConfig.get('car_model', Config.CAR_MODEL))

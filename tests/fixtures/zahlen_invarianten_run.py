@@ -110,7 +110,7 @@ def kpi(html, label_key):
     """(value, sub-line) of the dashboard tile whose label is ``label_key``."""
     from services.i18n import t
     label = re.escape(t(label_key))
-    m = re.search(r'kpi-label[^>]*>\s*' + label + r'.*?kpi-value[^>]*>(.*?)</div>'
+    m = re.search(r'kpi-label[^>]*>\s*' + label + r'\s*(?:<|\Z).*?kpi-value[^>]*>(.*?)</div>'
                   r'(?:\s*<div class="kpi-label[^>]*>(.*?)</div>)?', html, re.S)
     if not m:
         return None

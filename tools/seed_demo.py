@@ -62,7 +62,7 @@ def _stromkosten(art):
     return round(RNG.uniform(0.49, 0.79), 4)         # public fast charging
 
 
-def _energietage(vid, heute, tage=60):
+def _energietage(vid, heute, gefahren, tage=60):
     """v3.0.220: a vendor energy report for the last ``tage`` days, so the
     dashboard's energy card and Report -> Energy have something to show in
     screenshots. Own generator: the numbers above stay what they were.
@@ -76,7 +76,7 @@ def _energietage(vid, heute, tage=60):
         jahrestag = d.timetuple().tm_yday
         temp = round(9.5 - 9.0 * math.cos(2 * math.pi * (jahrestag - 15) / 365.0)
                      + rng.uniform(-3.5, 3.5), 1)
-        km = 0.0 if rng.random() < 0.18 else round(rng.uniform(6, 95), 1)
+        km = gefahren.get(d, 0.0)
         per100 = round(15.5 + 0.32 * max(0.0, 18 - temp) + rng.uniform(-1.2, 1.2), 1)
         drive = round(km * per100 / 100, 1)
         park = round(rng.uniform(0.2, 1.4), 1)
@@ -139,25 +139,55 @@ def baue(app):
         km = 12500                       # odometer at the start of the period
         tag = start
         ladungen = fahrten = 0
-        letzter_soc = 78
+        je_tag = {}                      # kilometres of each day
+        soc = 78.0                       # state of charge, carried through the days
 
         while tag <= heute:
-            # Roughly every second day a charge, weighted the way a commuter
-            # charges: mostly at home, DC only on longer trips.
-            if RNG.random() < 0.52:
+            um = lambda std: datetime.combine(tag, datetime.min.time()) + timedelta(hours=std)  # noqa: E731
+            punkte = [(6.0, soc, km)]          # (hour, state of charge, odometer) of the day
+
+            # Driving days: what a trip takes out of the battery is what the
+            # state of charge falls by, so the books of the app add up.
+            strecke = round(RNG.uniform(8, 140), 1) if RNG.random() < 0.78 else 0
+            los = RNG.randint(7, 12) + RNG.randint(0, 59) / 60
+            if strecke:
+                fahrzeit = int(strecke / RNG.uniform(0.55, 1.15))
+                verbrauch = round(RNG.uniform(13.2, 22.6), 1)
+                db.session.add(VehicleTrip(
+                    vehicle_id=auto.id, trip_date=tag,
+                    start_time=um(los),
+                    drive_minutes=fahrzeit, idle_minutes=RNG.randint(2, 40),
+                    distance_km=strecke,
+                    avg_speed_kmh=round(strecke / (fahrzeit / 60.0), 1),
+                    max_speed_kmh=RNG.randint(85, 165),
+                    regen_kwh_per_100km=round(RNG.uniform(1.4, 4.8), 2),
+                    consumption_kwh_per_100km=verbrauch,
+                ))
+                soc -= strecke * verbrauch / 64.0
+                km += int(strecke)
+                je_tag[tag] = strecke
+                fahrten += 1
+                punkte.append((los + fahrzeit / 60.0, soc, km))
+            soc -= RNG.uniform(0.2, 0.9)       # standing costs a little every day
+
+            # Charged the way a commuter charges: mostly at home, some days
+            # not at all, always before the battery is too low for a long trip.
+            if soc < 46 or (soc < 72 and RNG.random() < 0.45):
                 art = RNG.choices(["AC", "DC", "PV"], weights=[62, 18, 20])[0]
                 ort = RNG.choice([o for o in ORTE if o[4] == art or art == "PV"])
-                soc_von = RNG.randint(18, 55)
-                soc_bis = RNG.randint(max(soc_von + 12, 60), 100 if art != "DC" else 82)
-                kwh = round((soc_bis - soc_von) / 100.0 * 64.0 * RNG.uniform(1.03, 1.12), 2)
+                soc_von = int(round(soc))
+                soc_bis = RNG.randint(max(soc_von + 12, 76), 100 if art != "DC" else 88)
+                netto = (soc_bis - soc_von) / 100.0 * 64.0
+                verlust = round(netto * RNG.uniform(0.03, 0.11), 2)
+                kwh = round(netto + verlust, 2)
                 preis = _stromkosten(art)
-                verlust = round(kwh * RNG.uniform(0.03, 0.11), 2)
-                start_h = RNG.randint(6, 22)
+                start_h = RNG.randint(16, 19)
+                dauer = 1 if art == "DC" else max(1, round(kwh / 11.0))
                 co2 = RNG.randint(38, 62) if art == "PV" else RNG.randint(160, 480)
                 c = Charge(
                     vehicle_id=auto.id, date=tag,
                     charge_hour=start_h,
-                    charge_end_hour=(start_h + RNG.randint(1, 6)) % 24,
+                    charge_end_hour=(start_h + dauer) % 24,
                     odometer=km, eur_per_kwh=preis, kwh_loaded=kwh,
                     total_cost=round(kwh * preis, 2), charge_type=art,
                     soc_from=soc_von, soc_to=soc_bis, soc_charged=soc_bis - soc_von,
@@ -170,41 +200,27 @@ def baue(app):
                 )
                 db.session.add(c)
                 ladungen += 1
-                letzter_soc = soc_bis
-
-            # Driving days
-            if RNG.random() < 0.78:
-                strecke = round(RNG.uniform(8, 140), 1)
-                fahrzeit = int(strecke / RNG.uniform(0.55, 1.15))
-                db.session.add(VehicleTrip(
-                    vehicle_id=auto.id, trip_date=tag,
-                    start_time=datetime.combine(tag, datetime.min.time()) +
-                    timedelta(hours=RNG.randint(6, 19), minutes=RNG.randint(0, 59)),
-                    drive_minutes=fahrzeit, idle_minutes=RNG.randint(2, 40),
-                    distance_km=strecke,
-                    avg_speed_kmh=round(strecke / (fahrzeit / 60.0), 1),
-                    max_speed_kmh=RNG.randint(85, 165),
-                    regen_kwh_per_100km=round(RNG.uniform(1.4, 4.8), 2),
-                    consumption_kwh_per_100km=round(RNG.uniform(13.2, 22.6), 1),
-                ))
-                km += int(strecke)
-                fahrten += 1
+                punkte += [(start_h, soc, km), (start_h + dauer, soc_bis, km)]
+                soc = float(soc_bis)
+            punkte.append((23.9, soc, km))
 
             # A sync roughly twice a day keeps the vehicle page's history dense.
-            for stunde in (8, 20):
+            for stunde, stand, km_stand in punkte:
+                if um(stunde) > datetime.now():
+                    continue                   # the car has not been there yet
                 db.session.add(VehicleSync(
                     vehicle_id=auto.id,
-                    timestamp=datetime.combine(tag, datetime.min.time()) + timedelta(hours=stunde),
-                    soc_percent=max(8, min(100, letzter_soc - RNG.randint(0, 14))),
-                    odometer_km=km, is_charging=False,
-                    estimated_range_km=int(64 * 0.9 * letzter_soc / 100 * 5.6),
+                    timestamp=um(stunde),
+                    soc_percent=int(round(stand)),
+                    odometer_km=km_stand, is_charging=False,
+                    estimated_range_km=int(64 * 0.9 * stand / 100 * 5.6),
                     battery_12v_percent=RNG.randint(82, 100),
                     battery_soh_percent=round(100.0 - (heute - tag).days / TAGE * 3.4, 1),
                     consumption_30d_kwh_per_100km=round(RNG.uniform(14.5, 20.5), 1),
                     # Ohne diese beiden zeigt das Dashboard "Total 0 kWh"
                     # direkt neben "Year 1642 kWh" — sichtbar widerspruechlich.
-                    total_regenerated_kwh=round(km * 0.031, 1),
-                    regen_cumulative_kwh=round(km * 0.031, 1),
+                    total_regenerated_kwh=round(km_stand * 0.031, 1),
+                    regen_cumulative_kwh=round(km_stand * 0.031, 1),
                     location_lat=ORTE[0][2], location_lon=ORTE[0][3],
                 ))
             tag += timedelta(days=1)
@@ -267,7 +283,7 @@ def baue(app):
             d += timedelta(days=1)
 
         db.session.commit()
-        tage_energie = _energietage(auto.id, heute)
+        tage_energie = _energietage(auto.id, heute, je_tag)
         print("Seeded: %d charges, %d trips, %d km driven, %d maintenance entries, "
               "%d energy-report days."
               % (ladungen, fahrten, km - 12500, len(WARTUNG), tage_energie))

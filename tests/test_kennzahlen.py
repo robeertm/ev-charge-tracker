@@ -116,13 +116,17 @@ def test_under_the_minimum_span_gives_no_ratio(app):
     assert s['km_basis_ok'] is False and s['consumption_with_recup'] == 0
 
 
-def test_implausible_ratio_is_not_shown(app):
+def test_implausible_ratio_becomes_an_estimate(app):
     # 65 kWh over 2000 km = 3.25 kWh/100 km (charges missing): below the
-    # plausible range, so no consumption and no cost per 100 km
+    # plausible range and never shown. The kilometres x what such a car
+    # typically needs stand there instead, marked as an estimate.
     _series(odos=(10000, 11000, 12000))
     s = S.get_summary_stats()
-    assert s['km_basis_ok'] is False
-    assert s['consumption_with_recup'] == 0 and s['cost_per_100km'] == 0
+    assert s['km_basis_ok'] is True and s['km_basis_estimated'] is True
+    assert s['km_basis'] == 2000
+    assert 15 < s['consumption_with_recup'] < 25
+    # at the 0.30 per kWh every charge of this car cost
+    assert s['cost_per_100km'] == pytest.approx(s['consumption_with_recup'] * 0.3, rel=0.05)
 
 
 def test_partial_charge_subtracts_energy_still_in_the_battery(app):
@@ -162,15 +166,15 @@ def test_partial_charge_correction_never_eats_most_of_the_energy(app):
     assert s['consumption_with_recup'] == 20.0     # 60 / 300 * 100
 
 
-def test_foreign_charge_without_price_lowers_cost_not_energy(app):
-    # middle charge has no price (e.g. a free or foreign charge): its 25 kWh
-    # count for energy and km, 0 EUR for cost.
-    # cost 12 EUR over 600 km = 2.00 EUR/100 km ; average 12 / 65 = 0.18
+def test_charge_without_price_is_not_free_per_100_km(app):
+    # middle charge has no price: 12 EUR are paid, but its 25 kWh were not
+    # free. Per 100 km they count with the 0.30 per kWh the others cost:
+    # (12 + 7.50) / 600 km = 3.25 EUR/100 km ; paid on average 12 / 65 = 0.18
     _series(cost=(6.0, None, 6.0))
     s = S.get_summary_stats()
     assert s['total_cost'] == 12.0
     assert s['consumption_with_recup'] == 10.833
-    assert s['cost_per_100km'] == 2.0
+    assert s['cost_per_100km'] == pytest.approx(3.25, abs=0.02)
     assert s['avg_eur_per_kwh'] == 0.18
 
 
