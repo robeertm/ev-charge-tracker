@@ -56,8 +56,8 @@ Built for EV owners who want **full control over their charging data** — runs 
 ## Screenshots
 
 Every image below is one real screen of the running app, filled by the demo
-seeder (`tools/seed_demo.py`) — two years of one fictional car, 395 charges,
-41 720 km. No real installation and no real person's data appears here.
+seeder (`tools/seed_demo.py`) — two years of one fictional car, 306 charges,
+42 765 km. No real installation and no real person's data appears here.
 
 Desktop shots are 1920 × 1080, phone shots 390 × 844 (2×). Both are exactly
 one screenful, so what you see is what you get when you open the page.
