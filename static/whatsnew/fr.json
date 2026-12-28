@@ -1,4 +1,10 @@
 {
+ "3.0.325": [
+  "Les trajets récupérés avant la création de la voiture apparaissent désormais dans son carnet de route et son rapport. Les doublons sont fusionnés.",
+  "La connexion marque une courte pause après huit tentatives incorrectes.",
+  "Le carnet de route et la liste des recharges montrent tout d'un coup d'œil sur le téléphone : date, lieux, distance, coût et prix, sans défilement latéral.",
+  "Les dates et les nombres de toutes les listes suivent votre langue."
+ ],
  "3.0.324": [
   "Le rapport montre maintenant ce que la conduite a réellement coûté, même les jours sans recharge : l'électricité consommée au prix de sa recharge, plus l'abonnement.",
   "Payé et consommé sont affichés côte à côte ; la différence est le contenu de la batterie. Cela vaut aussi pour toutes les données passées.",

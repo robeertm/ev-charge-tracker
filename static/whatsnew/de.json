@@ -1,4 +1,10 @@
 {
+ "3.0.325": [
+  "Fahrten, die vor dem Anlegen des Autos abgeholt wurden, erscheinen jetzt im Fahrtenbuch und im Bericht des Autos. Doppelte werden zusammengeführt.",
+  "Die Anmeldung macht nach acht falschen Versuchen eine kurze Pause.",
+  "Fahrtenbuch und Ladeliste zeigen am Handy alles auf einen Blick: Datum, Orte, Strecke, Kosten und Preis, ohne seitliches Schieben.",
+  "Datum und Zahlen richten sich überall in den Listen nach deiner Sprache."
+ ],
  "3.0.324": [
   "Der Bericht zeigt jetzt, was das Fahren wirklich gekostet hat, auch an Tagen ohne Ladung: verbrauchter Strom zum Preis, den er beim Laden gekostet hat, plus Grundgebühr.",
   "Bezahlt und verfahren stehen getrennt nebeneinander; der Unterschied ist der Inhalt des Akkus. Das gilt rückwirkend für alle Daten.",

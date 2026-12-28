@@ -1,4 +1,10 @@
 {
+ "3.0.325": [
+  "Ritten die zijn opgehaald voordat de auto was aangemaakt, staan nu in het rittenlogboek en het rapport van de auto. Dubbele ritten worden samengevoegd.",
+  "Het aanmelden pauzeert kort na acht onjuiste pogingen.",
+  "Rittenlogboek en laadlijst tonen op de telefoon alles in één oogopslag: datum, plaatsen, afstand, kosten en prijs, zonder zijwaarts schuiven.",
+  "Datums en getallen in alle lijsten volgen je taal."
+ ],
  "3.0.324": [
   "Het rapport toont nu wat het rijden echt heeft gekost, ook op dagen zonder laadbeurt: de verbruikte stroom tegen de prijs waarvoor hij is geladen, plus het abonnement.",
   "Betaald en verreden staan naast elkaar; het verschil is de inhoud van de accu. Dit geldt ook voor alle eerdere gegevens.",

@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.0.325 (2026-12-29)
+
 ### Changed
 - Driving log and charge list on a phone: every entry is one block with date, places, distance, cost, kWh and price in sight. Before, the columns with cost and price were cut off behind a sideways scroll.
 - Dates and numbers follow the chosen language in all lists: 28.12.2026 (de), 28 Dec 2026 (en), 28/12/2026 (fr, es, it), 28-12-2026 (nl), with decimal comma or point to match. New template helpers `day`, `when` and `pct` in `services/units.py`.

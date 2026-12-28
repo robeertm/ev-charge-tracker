@@ -1,4 +1,10 @@
 {
+ "3.0.325": [
+  "Los viajes obtenidos antes de crear el coche aparecen ahora en su registro de viajes y en el informe. Los duplicados se combinan.",
+  "El inicio de sesión hace una breve pausa tras ocho intentos fallidos.",
+  "El registro de viajes y la lista de cargas muestran todo de un vistazo en el móvil: fecha, lugares, distancia, coste y precio, sin desplazarse hacia los lados.",
+  "Las fechas y los números de todas las listas siguen tu idioma."
+ ],
  "3.0.324": [
   "El informe muestra ahora lo que realmente costó conducir, también en días sin carga: la electricidad consumida al precio al que se cargó, más la cuota.",
   "Lo pagado y lo consumido aparecen por separado; la diferencia es el contenido de la batería. Vale también para todos los datos anteriores.",

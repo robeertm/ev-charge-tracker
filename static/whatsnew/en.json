@@ -1,4 +1,10 @@
 {
+ "3.0.325": [
+  "Drives fetched before the car was set up now appear in the car's driving log and report. Duplicates are merged.",
+  "The sign-in takes a short break after eight wrong attempts.",
+  "Driving log and charge list show everything at a glance on the phone: date, places, distance, cost and price, without scrolling sideways.",
+  "Dates and numbers in all lists follow your language."
+ ],
  "3.0.324": [
   "The report now shows what driving really cost, also on days without a charge: the electricity used at the price it was charged for, plus the base fee.",
   "Paid and driven stand side by side; the difference is what is in the battery. This applies to all past data as well.",
