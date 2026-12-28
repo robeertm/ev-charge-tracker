@@ -38,6 +38,9 @@ BATTERY_CO2_RANGES = {'lfp': (55, 110), 'lmfp': (55, 110), 'nmc': (60, 115)}
 # The former fixed 0.086 kWh/km was one particular car's measured value.
 RECUP_DEFAULT_SHARE = 0.2
 RECUP_DEFAULT_KWH_PER_KM = round(RECUP_DEFAULT_SHARE * 0.18, 4)
+# That fixed value still sits in the car rows older versions filled in by
+# themselves: exactly this figure is the old default, not the owner's.
+RECUP_LEGACY_KWH_PER_KM = 0.086
 # Fuel-car reference (g CO2 per km) when the car has none of its own.
 FOSSIL_DEFAULT_G_PER_KM = 164.0
 # km per kWh charged when the car's own ratio cannot be formed
@@ -380,7 +383,7 @@ def static_recup_rate(vehicle_id) -> tuple[float, str]:
     else ``configured``), then the report rate itself, then — only for the
     primary car — the legacy flat setting, then the documented default."""
     v = vehicle_row(vehicle_id)
-    if v is not None and v.recuperation_kwh_per_km:
+    if v is not None and v.recuperation_kwh_per_km and not _same(v.recuperation_kwh_per_km, RECUP_LEGACY_KWH_PER_KM):
         return float(v.recuperation_kwh_per_km), ('report' if recup_rate_is_auto(v) else 'configured')
     r = report_recup_rate(vehicle_id) if v is not None else None
     if r is not None:
@@ -389,7 +392,7 @@ def static_recup_rate(vehicle_id) -> tuple[float, str]:
         from models.database import AppConfig
         try:
             raw = AppConfig.get('recuperation_kwh_per_km')
-            if raw not in (None, ''):
+            if raw not in (None, '') and not _same(raw, RECUP_LEGACY_KWH_PER_KM):
                 return float(raw), 'configured'
         except (TypeError, ValueError):
             pass

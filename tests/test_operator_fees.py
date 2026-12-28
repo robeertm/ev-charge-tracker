@@ -312,7 +312,10 @@ def test_settings_page_flow(client, fees, lang):
     html = r.get_data(as_text=True)
     assert 'id="sec-fees"' in html and '/pricing?tab=tariffs' in html     # Settings link to the page
     page = client.get('/pricing?tab=tariffs').get_data(as_text=True)
-    assert '01.01.2027–31.03.2027' in page and '01.07.2027' in page
+    from datetime import date
+    from services.i18n import format_date
+    a, b, c = (format_date(date(2027, m, d), lang) for m, d in ((1, 1), (3, 31), (7, 1)))
+    assert f'{a}–{b}' in page and c in page                       # each in the reader's own way
     import re
     assert not re.search(r'>\s*(fee|pr)\.[a-z_]+\s*<', page)      # no bare translation key shown
     assert len(fees.load()[OP]) == 2

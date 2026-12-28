@@ -139,30 +139,58 @@ def get_charging_stations(limit: int = 10, vehicle_id: Optional[int] = None):
     return out[:limit]
 
 
+def _temp_factor(temp_c: float) -> float:
+    """What a day of this temperature takes compared with a mild one, without
+    steps: two days half a degree apart differ by next to nothing."""
+    points = ((-10, 1.38), (0, 1.24), (10, 1.12), (20, 1.0), (27, 1.0), (35, 1.10))
+    if temp_c <= points[0][0]:
+        return points[0][1]
+    for (t0, f0), (t1, f1) in zip(points, points[1:]):
+        if temp_c <= t1:
+            return f0 + (f1 - f0) * (temp_c - t0) / (t1 - t0)
+    return points[-1][1]
+
+
+def range_consumption(vehicle_id=None, today=None) -> Optional[dict]:
+    """The consumption the range is calculated with, out of the battery, and
+    the mean temperature of the days it stands for: ``{'per100', 'temp_c'}``.
+
+    The last 30 days of driving (``services.drive_cost``; standing included,
+    it empties the battery as well), further back when the car hardly moved.
+    The temperatures come from the weather cache, no request goes out."""
+    from datetime import date, timedelta
+    from services import drive_cost as dc
+    today = today or date.today()
+    for days in (30, 90, 365):
+        start = today - timedelta(days=days)
+        w = dc.window(start, today, vehicle_id, today)
+        if w['km'] >= 100 and w['km_kwh'] > 0:
+            break
+    else:
+        return None
+    temps = [t for d, t in dc._cached_temps().items() if start <= d <= today and t is not None]
+    return {'per100': w['km_kwh'] / w['km'] * 100, 'days': days,
+            'temp_c': sum(temps) / len(temps) if len(temps) >= days / 4 else None}
+
+
 def calculate_range(soc_percent: float, battery_kwh: float,
                     consumption_kwh_per_100km: float,
-                    temp_c: Optional[float] = None) -> Optional[dict]:
+                    temp_c: Optional[float] = None,
+                    base_temp_c: Optional[float] = None) -> Optional[dict]:
     """Realistic range estimate from current SoC, battery and recent consumption.
 
-    Applies a temperature factor based on `temp_c` (0–25°C optimal, colder
-    or hotter = higher consumption).
+    A consumption measured over the last weeks already contains their weather.
+    Only the difference between then (`base_temp_c`, the mean of the days it was
+    measured over) and now (`temp_c`) corrects it; before, a cold December day
+    raised the consumption of a cold December once more.
     """
     if not soc_percent or not battery_kwh or not consumption_kwh_per_100km:
         return None
     available_kwh = (soc_percent / 100.0) * battery_kwh
 
     temp_factor = 1.0
-    if temp_c is not None:
-        if temp_c < 0:
-            temp_factor = 1.30
-        elif temp_c < 10:
-            temp_factor = 1.18
-        elif temp_c < 20:
-            temp_factor = 1.06
-        elif temp_c < 30:
-            temp_factor = 1.00
-        else:
-            temp_factor = 1.10
+    if temp_c is not None and base_temp_c is not None:
+        temp_factor = _temp_factor(temp_c) / _temp_factor(base_temp_c)
 
     effective_cons = consumption_kwh_per_100km * temp_factor
     if effective_cons <= 0:

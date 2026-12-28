@@ -634,7 +634,7 @@ def generate_report(vehicle_id=None, car_name=None):
             if ct in acdc:
                 a = acdc[ct]
                 rows.append([ct, str(a['count']), f"{a['total_kwh']:.1f}", f"{a['total_cost']:.2f}",
-                             f"{a['avg_eur_per_kwh']:.2f}", f"{a['avg_kwh_per_charge']:.1f}", f"{a['avg_loss_pct']:.1f}"])
+                             '-' if a['avg_eur_per_kwh'] is None else f"{a['avg_eur_per_kwh']:.2f}", f"{a['avg_kwh_per_charge']:.1f}", f"{a['avg_loss_pct']:.1f}"])
         pdf.add_table(headers, rows)
     pdf.ln(5)
 

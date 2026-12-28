@@ -1,6 +1,20 @@
 
 ## [Unreleased]
 
+### Fixed
+- Cost per 100 km reads the same on the dashboard and in the report over all time. Both form it over everything ever charged, and never over more kilometres than the odometer shows; a year that covers all tracked kilometres uses the same consumption as the dashboard.
+- Report: when a car's own trip feed covers only part of the period, the remaining days come from the driving log. One trip in the feed used to hide every other day.
+- The average price per kWh leaves out charges without a known price (dashboard, months, AC/DC/PV table, report, PDF). A kind of charging nobody ever priced shows a dash, not 0.00.
+- Charges in another currency are in no monthly, yearly, AC/DC/PV or report sum any more; the dashboard total already kept them apart.
+- Range calculator: the season is no longer counted twice. The consumption comes from the last 30 days out of the battery, and only the difference between their weather and today's corrects it.
+- A day of a few kilometres no longer reads 60 kWh/100 km: under 20 km the figure is that of the road alone and says so; the energy of the whole day stays as it is.
+- Recuperation of a period in the report never exceeds the car's total on the dashboard. The old fixed rate of 0.086 kWh/km that earlier versions stored by themselves counts as the default it is, so an unknown car gets a rate that fits its own consumption.
+- Calendar week 1 carries the year it belongs to.
+
+### Changed
+- Odometer, registration day and last update on the dashboard follow the page language; a free charge says "free" instead of 0.000; one cycle is "1 cycle".
+- `tests/test_no_private_names.py` runs under pytest as well and knows the class names of the stylesheet.
+
 ## v3.0.325 (2026-12-29)
 
 ### Changed

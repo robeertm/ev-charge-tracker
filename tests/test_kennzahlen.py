@@ -169,13 +169,13 @@ def test_partial_charge_correction_never_eats_most_of_the_energy(app):
 def test_charge_without_price_is_not_free_per_100_km(app):
     # middle charge has no price: 12 EUR are paid, but its 25 kWh were not
     # free. Per 100 km they count with the 0.30 per kWh the others cost:
-    # (12 + 7.50) / 600 km = 3.25 EUR/100 km ; paid on average 12 / 65 = 0.18
+    # (12 + 7.50) / 600 km = 3.25 EUR/100 km ; paid on average 12 / 40 priced kWh = 0.30
     _series(cost=(6.0, None, 6.0))
     s = S.get_summary_stats()
     assert s['total_cost'] == 12.0
     assert s['consumption_with_recup'] == 10.833
     assert s['cost_per_100km'] == pytest.approx(3.25, abs=0.02)
-    assert s['avg_eur_per_kwh'] == 0.18
+    assert s['avg_eur_per_kwh'] == 0.3
 
 
 def test_charge_in_other_currency_is_kept_apart(app):

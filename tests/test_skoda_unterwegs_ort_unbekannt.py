@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Official Skoda API: polls while driving must not file "unknown" stops.
 
-Instance case (ev-mike, 12.2026): the car answers a poll with the parking
+Seen on an installation (12.2026): the car answers a poll with the parking
 state ``IN_MOTION`` and no position. The odometer has advanced, so the
 tracker closed the stop and opened a placeholder in the middle of the drive —
 and, because the placeholder had no position, it stayed "Ort unbekannt" for
@@ -135,7 +135,7 @@ def test_04_existing_placeholder_is_closed_and_named_when_parked_at_home(env):
 
 
 def _old_data(M, T, v):
-    """The shape ev-mike holds today: home, mid-drive placeholders, and an open
+    """The shape such an installation holds: home, mid-drive placeholders, and an open
     placeholder at home although the parked polls carry the position."""
     def pe(at, dep, odo, ort, label):
         p = M.ParkingEvent(vehicle_id=v.id, arrived_at=at, last_seen_at=at, departed_at=dep,

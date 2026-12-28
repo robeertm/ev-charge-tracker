@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""A home charge is never DC because a poll window was short (ev-mike 20.12.).
+"""A home charge is never DC because a poll window was short.
 
 The car was read at 23:43 (53 %), then at 12:08 (94 %, charging, 6.5 kW) and
 12:59 (100 %). The charging run alone is 51 minutes; 47 % of the pack in

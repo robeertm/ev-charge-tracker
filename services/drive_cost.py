@@ -54,6 +54,9 @@ EFFICIENCY = {'AC': 0.90, 'PV': 0.90, 'DC': 0.95}
 NOISE_POINTS = 2
 #: A day shorter than this many points of battery is finer than the display.
 COARSE_POINTS = 4
+#: Below this distance a figure per 100 km is the road's alone: one point of the
+#: display or a warm-up while parked would be most of it (5 km read 61 kWh/100 km).
+SHORT_KM = 20
 #: Longest stretch without a reading whose kilometres are still booked.
 MAX_GAP_DAYS = 120
 #: How far a charge may be moved to the rise the car reported (clocks that
@@ -539,8 +542,11 @@ def compute(charges, readings, capacity, measured=None, trips=None, temps=None,
                 rises.append([d, sum(1 for g in segs if g[1] <= d), x.kwh - max(soc, 0.0)])
             elif d in soc_day:
                 x.source, x.kwh = 'soc', max(soc, 0.0)
-            if km > 0 and x.kwh > 1.6 * by_avg:
-                park = max(park, x.kwh - 1.6 * by_avg)  # heating, standing: not the road
+            # heating, standing: not the road. On a day finer than the display
+            # nothing beyond the car's usual consumption can be told apart.
+            road = by_avg * (1.6 if by_avg >= COARSE_POINTS * pt else 1.0)
+            if km > 0 and x.kwh > road:
+                park = max(park, x.kwh - road)
             x.park = min(park, x.kwh)
         x.drive = x.kwh - x.park
 
@@ -880,6 +886,10 @@ def add_up(led: Ledger, start: date, end: date) -> dict:
     pairs = [x for x in rows if led.km_from and x.day >= led.km_from]
     for k in ('kwh', 'plug', 'cost', 'co2'):
         out['km_' + k] = sum(getattr(x, k) for x in pairs)
+    # of these, what went into standing (at the plug: the same share)
+    out['km_park'] = sum(x.park for x in pairs)
+    out['km_park_plug'] = sum(x.plug * x.park / x.kwh for x in pairs if x.kwh > 0)
+    out['km_park_cost'] = sum(x.cost_park for x in pairs)
     out['km_from'] = max(led.km_from, start) if led.km_from else None
     out['priced'] = led.priced
     out['basis'] = _reasons(led, rows, out)
@@ -934,6 +944,12 @@ def _total(books, start, end, today):
     return total
 
 
+def road_only(w: dict) -> bool:
+    """True when the figures per 100 km of this window leave the standing out
+    (SHORT_KM; never for days the maker itself reported)."""
+    return 0 < w['km'] < SHORT_KM and not w['days_report']
+
+
 def drive_days(vehicle_id=None, today=None) -> dict:
     """{day: km} over the cars covered, from the same books."""
     out = {}
@@ -958,6 +974,9 @@ def figures(w: dict, fees: float = 0.0) -> dict:
     at_plug = not (w['at_battery'] and w['known'])
     kwh, km = (w['plug'] if at_plug else w['kwh']), w['km']
     basis_kwh = w['km_plug'] if at_plug else w['km_kwh']
+    road = road_only(w)
+    if road:
+        basis_kwh -= w['km_park_plug'] if at_plug else w['km_park']
     power, paid, assumed, adjust, before = (
         round(w[k], 2) for k in ('cost', 'paid', 'valued', 'adjust', 'value_start'))
     after = round(w['value_end'], 2)
@@ -970,6 +989,7 @@ def figures(w: dict, fees: float = 0.0) -> dict:
         'at': 'plug' if at_plug else 'battery',
         'kwh': round(kwh, 1), 'battery_kwh': round(w['kwh'], 1),
         'per100': round(basis_kwh / km * 100, 1) if km > 0 and basis_kwh > 0 else None,
+        'road_only': road,
         'price': round(w['cost'] / kwh, 4) if kwh > 0 else None,
         'power_eur': power, 'drive_eur': round(power - round(w['cost_park'], 2), 2),
         'park_eur': round(w['cost_park'], 2), 'fees_eur': round(fees, 2),

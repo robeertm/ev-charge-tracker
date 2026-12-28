@@ -114,8 +114,10 @@ def _driven_cost(vid, b):
                  km_per_kwh=w['km'] / w['km_plug'])
     elif w['cost_est'] <= 0.01 * w['cost']:
         return
-    b['cost'] = w['km_cost'] * b['km'] / w['km']
-    b['co2'] = w['km_co2'] * b['km'] / w['km']
+    # the price of the energy used, for the energy this basis counts: cost per
+    # 100 km stays consumption x price wherever it is shown
+    b['cost'] = w['km_cost'] / w['km_plug'] * b['kwh']
+    b['co2'] = w['km_co2'] / w['km_plug'] * b['kwh']
 
 
 def tracked_basis(vehicle_id=None) -> dict:
@@ -166,7 +168,10 @@ def _fossil_equivalent(vehicle_id, basis, charges):
         by_vid.setdefault(c.vehicle_id, 0.0)
         by_vid[c.vehicle_id] += c.kwh_loaded or 0
     for vid, kwh in by_vid.items():
-        k = kwh * _km_per_kwh_of(vid, basis['per_vehicle'].get(vid))
+        b = basis['per_vehicle'].get(vid)
+        k = kwh * _km_per_kwh_of(vid, b)
+        if b and b.get('odometer'):
+            k = min(k, float(b['odometer']))    # never more than the car has driven
         km += k
         kg += k * _fossil_g_of(vid) / 1000.0
     return kg, km
@@ -361,6 +366,21 @@ def regen_parts(vid, basis_b) -> dict:
     return out
 
 
+def regen_total(vehicle_id=None):
+    """Recuperated since tracking began (``regen_parts`` over the cars covered),
+    None when it cannot be known."""
+    total, known = 0.0, False
+    try:
+        basis = tracked_basis(vehicle_id)
+        for vid in _charge_groups(vehicle_id):
+            p = regen_parts(vid, basis['per_vehicle'].get(vid))
+            known = known or p['known']
+            total += p['historical'] + p['measured'] + p['estimated']
+    except Exception:                                   # pragma: no cover
+        return None
+    return round(total, 2) if known else None
+
+
 def _rdb_session():
     from models.database import db as _d
     return _d.session
@@ -447,20 +467,7 @@ def get_regen_stats(vehicle_id=None):
     # tracked km x rate). A period can never exceed it: the buckets come from
     # the trip log (km x rate where a trip carries no measurement), the total
     # from the counter, and the two disagreed ("year 934, total 722").
-    total = None
-    parts_sum = {'historical': 0.0, 'measured': 0.0, 'estimated': 0.0}
-    try:
-        _basis = tracked_basis(vehicle_id)
-        known = False
-        for _vid in _charge_groups(vehicle_id):
-            _p = regen_parts(_vid, _basis['per_vehicle'].get(_vid))
-            known = known or _p['known']
-            for _k in parts_sum:
-                parts_sum[_k] += _p[_k]
-        if known:
-            total = round(sum(parts_sum.values()), 2)
-    except Exception:                                   # pragma: no cover
-        total = None
+    total = regen_total(vehicle_id)
     if total is not None:
         lifetime = total
 
@@ -544,10 +551,12 @@ def get_summary_stats(vehicle_id=None):
     total_co2 = sum(c.co2_kg or 0 for c in charges)
     ac_count = sum(1 for c in charges if c.charge_type == 'AC')
     dc_count = sum(1 for c in charges if c.charge_type == 'DC')
-    home_kwh = sum(c.kwh_loaded or 0 for c in home)
-    avg_eur = total_cost / home_kwh if home_kwh > 0 else 0
+    # A charge nobody priced is not a free one: only the kWh a price is known
+    # for divide the money.
+    priced_kwh = sum(c.kwh_loaded or 0 for c in home if c.total_cost is not None)
+    avg_eur = total_cost / priced_kwh if priced_kwh > 0 else 0
     # v3.0.306: the same price without the base fees (the fee shown apart).
-    avg_eur_ex_fees = charges_cost / home_kwh if home_kwh > 0 else 0
+    avg_eur_ex_fees = charges_cost / priced_kwh if priced_kwh > 0 else 0
 
     # v3.0: THG-Quote rows are vehicle-scoped. Single-vehicle view
     # only counts that vehicle's payouts; fleet view sums everything.
@@ -661,6 +670,7 @@ def get_summary_stats(vehicle_id=None):
         'total_co2_kg': round(total_co2, 2),
         'fossil_co2_kg': round(fossil_co2_kg, 2),
         'co2_savings_pct': saving_pct,
+        'priced_kwh': round(priced_kwh, 1),
         'avg_eur_per_kwh': round(avg_eur, 2),
         'avg_eur_per_kwh_ex_fees': round(avg_eur_ex_fees, 2),
         'ac_count': ac_count,
@@ -711,13 +721,23 @@ def _used_per_period(vehicle_id, known=(), yearly=False):
     return used, [k for k in keys if used[k]['km'] >= 1]
 
 
+def _home_priced():
+    """SQL: the charge has a price, in the app's currency (another currency is
+    never added to the sums, ``tariff_pricing.in_home_currency``)."""
+    from services import tariff_pricing as _pricing
+    code = func.upper(func.trim(func.coalesce(Charge.currency, '')))
+    return and_(Charge.total_cost.isnot(None),
+                code.in_(['', _pricing._store.default_currency()]))
+
+
 def get_monthly_stats(vehicle_id=None):
     """Get monthly aggregated statistics."""
     q = db.session.query(
         extract('year', Charge.date).label('year'),
         extract('month', Charge.date).label('month'),
         func.sum(Charge.kwh_loaded).label('kwh'),
-        func.sum(Charge.total_cost).label('cost'),
+        func.sum(case((_home_priced(), Charge.kwh_loaded), else_=0)).label('priced_kwh'),
+        func.sum(case((_home_priced(), Charge.total_cost), else_=0)).label('cost'),
         func.sum(Charge.co2_kg).label('co2'),
         func.count(Charge.id).label('count'),
         func.avg(case((Charge.loss_estimated_clause(), None), else_=Charge.loss_pct)).label('avg_loss_pct'),
@@ -746,6 +766,7 @@ def get_monthly_stats(vehicle_id=None):
         m = merged.setdefault(key, {'kwh': 0.0, 'cost': 0.0, 'co2': 0.0, 'count': 0,
                                     'km': 0, 'loss_sum': 0.0, 'loss_n': 0, 'fees': 0.0})
         m['kwh'] += r.kwh or 0
+        m['priced_kwh'] = m.get('priced_kwh', 0.0) + (r.priced_kwh or 0)
         m['cost'] += r.cost or 0
         m['co2'] += r.co2 or 0
         m['count'] += r.count
@@ -794,7 +815,9 @@ def get_monthly_stats(vehicle_id=None):
             'avg_loss_pct': round(m['loss_sum'] / m['loss_n'], 1) if m['loss_n'] else 0,
             'loss_measured_n': m['loss_n'],
             'loss_estimated_n': m.get('loss_est_n', 0),
-            'cost_per_kwh': round((m['cost'] / m['kwh']), 2) if m['cost'] and m['kwh'] > 0 else 0,
+            'priced_kwh': round(m.get('priced_kwh', 0.0), 1),
+            'cost_per_kwh': (round(m['cost'] / m['priced_kwh'], 2)
+                             if m['cost'] and m.get('priced_kwh', 0) > 0 else 0),
         })
     return months
 
@@ -804,7 +827,7 @@ def get_yearly_stats(vehicle_id=None):
     q = db.session.query(
         extract('year', Charge.date).label('year'),
         func.sum(Charge.kwh_loaded).label('kwh'),
-        func.sum(Charge.total_cost).label('cost'),
+        func.sum(case((_home_priced(), Charge.total_cost), else_=0)).label('cost'),
         func.sum(Charge.co2_kg).label('co2'),
         func.count(Charge.id).label('count'),
     )
@@ -854,6 +877,7 @@ def get_yearly_stats(vehicle_id=None):
 
 def get_ac_dc_stats(vehicle_id=None):
     """Get AC vs DC comparison stats."""
+    from services import tariff_pricing as _pricing
     stats = {}
     for ct in ['AC', 'DC', 'PV']:
         q = Charge.query.filter_by(charge_type=ct)
@@ -861,7 +885,9 @@ def get_ac_dc_stats(vehicle_id=None):
         charges = q.all()
         if charges:
             total_kwh = sum(c.kwh_loaded or 0 for c in charges)
-            total_cost = sum(c.total_cost or 0 for c in charges)
+            priced = [c for c in charges if c.total_cost is not None and _pricing.in_home_currency(c)]
+            total_cost = sum(c.total_cost for c in priced)
+            priced_kwh = sum(c.kwh_loaded or 0 for c in priced)
             # Losses of charges to 100 % on an LFP pack are rough estimates
             # (balancing): they stay out of the average and are counted apart.
             _meas = [c for c in charges if c.loss_pct and not c.loss_estimated]
@@ -870,7 +896,8 @@ def get_ac_dc_stats(vehicle_id=None):
                 'count': len(charges),
                 'total_kwh': round(total_kwh, 1),
                 'total_cost': round(total_cost, 2),
-                'avg_eur_per_kwh': round(total_cost / total_kwh, 2) if total_kwh > 0 else 0,
+                # None: no price known, which is not a price of zero
+                'avg_eur_per_kwh': round(total_cost / priced_kwh, 2) if priced_kwh > 0 else None,
                 'avg_kwh_per_charge': round(total_kwh / len(charges), 1),
                 'avg_loss_pct': round(sum(c.loss_pct for c in _meas) / max(len(_meas), 1), 1),
                 'loss_measured_n': len(_meas),
@@ -1093,7 +1120,7 @@ def get_overview_tiles(vehicle_id=None, today=None):
         r = by_key.get((y, m))
         if not r:
             return {'kwh': 0.0, 'cost': 0.0, 'count': 0, 'price': None, 'drive': None, 'km': 0.0}
-        price = round(r['cost'] / r['kwh'], 3) if r['kwh'] and r['kwh'] > 0 and r['cost'] else None
+        price = round(r['cost'] / r['priced_kwh'], 3) if r['priced_kwh'] > 0 and r['cost'] else None
         return {'kwh': r['kwh'], 'cost': r['cost'], 'count': r['count'], 'price': price,
                 'drive': r['drive'], 'km': r['drive_km']}
 

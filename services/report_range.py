@@ -120,7 +120,7 @@ def resolve_range(preset: str, start: Optional[str] = None,
     if p == 'week':
         start_dt = today - timedelta(days=today.weekday())  # Monday
         end_dt = start_dt + timedelta(days=6)
-        return start_dt, end_dt, pack['week_preset'].format(w=start_dt.isocalendar()[1], y=start_dt.year)
+        return start_dt, end_dt, pack['week_preset'].format(w=start_dt.isocalendar()[1], y=start_dt.isocalendar()[0])
     if p == 'month':
         s = today.replace(day=1)
         last_day = monthrange(today.year, today.month)[1]
@@ -322,15 +322,32 @@ def _fleet_km_basis(charges, trips, start: date, end: date, vehicle_id: int | No
 
 
 def _whole_history(start, end, vehicle_id, today):
-    """``stats_service.tracked_basis`` when the window covers everything that
-    is known (the dashboard's window), else None."""
-    from services.drive_cost import first_day
-    first = first_day(vehicle_id)
-    if end < today or first is None or start > first:
+    """``stats_service.tracked_basis`` when the window covers every kilometre
+    that was tracked (what the dashboard's ratios are formed over), else None."""
+    if end < today:
         return None
     from services.stats_service import tracked_basis
     basis = tracked_basis(vehicle_id)
-    return basis if basis['ok'] else None
+    starts = [b['start'] for b in basis['per_vehicle'].values() if b['ok'] and b['start']]
+    return basis if basis['ok'] and starts and start <= min(starts) else None
+
+
+def _trip_list(feed, log_rows):
+    """The trips of the window, each once. A car's own trip feed is the better
+    record of a day it covers; the driving log fills the days it does not (the
+    feed ended, began later, or never existed). Before, one trip in the feed
+    was enough to leave out every day only the log knew."""
+    out, covered = [], set()
+    for t in feed:
+        covered.add((t.vehicle_id, t.trip_date))
+        out.append({'date': t.trip_date, 'km': _safe(t.distance_km),
+                    'drive_min': t.drive_minutes, 'max_speed': t.max_speed_kmh})
+    for tr, ts, _i in log_rows:
+        if (tr.get('vehicle_id'), ts.date()) not in covered:
+            out.append({'date': ts.date(), 'km': _safe(tr.get('km')),
+                        'drive_min': tr.get('drive_min'), 'max_speed': tr.get('max_speed_kmh')})
+    out.sort(key=lambda r: r['date'])
+    return out
 
 
 def build_report(start: date, end: date, lang: str = 'de',
@@ -403,33 +420,32 @@ def build_report(start: date, end: date, lang: str = 'de',
     drive = _dc.figures(used, total_fees)
     buck_fig = [_dc.figures(w, f) for w, f in zip(buck_used, buck_fees)]
 
+    # another currency is never added up, a missing price never counts as zero
+    from services.tariff_pricing import in_home_currency
+
+    def _home_cost(c):
+        return _safe(c.total_cost) if in_home_currency(c) else 0
+
     for c in charges:
         i = _bucket_index(c.date)
         if i < 0:
             continue
         buck_kwh[i] += _safe(c.kwh_loaded)
-        buck_cost[i] += _safe(c.total_cost)
+        buck_cost[i] += _home_cost(c)
         buck_co2[i] += _safe(c.co2_kg)
         buck_charges[i] += 1
         buck_loss[i] += _safe(c.loss_kwh)
         buck_extras_start[i] += _safe(getattr(c, 'start_fee_eur', None))
         buck_extras_block[i] += _safe(getattr(c, 'blocking_fee_eur', None))
 
-    for t in trips:
-        i = _bucket_index(t.trip_date)
-        if i < 0:
-            continue
-        buck_km[i] += _safe(t.distance_km)
-        buck_trips[i] += 1
-
     # ── Totals ──────────────────────────────────────────────────────
     total_kwh = sum(_safe(c.kwh_loaded) for c in charges)
-    charges_cost = sum(_safe(c.total_cost) for c in charges)
+    home = [c for c in charges if c.total_cost is not None and in_home_currency(c)]
+    charges_cost = sum(_safe(c.total_cost) for c in home)
+    priced_kwh = sum(_safe(c.kwh_loaded) for c in home)
     total_cost = charges_cost + total_fees
     total_discount = sum(_safe(c.discount_eur) for c in charges)
     total_co2_kg = sum(_safe(c.co2_kg) for c in charges)
-    trip_km = sum(_safe(t.distance_km) for t in trips)
-    total_drive_min = sum(_safe(t.drive_minutes) for t in trips)
     # v3.0.133: the money and efficiency figures (EUR/100 km, kWh/100 km,
     # ICE comparison) divide the window's charging cost by the window's
     # kilometres. Those kilometres used to be the sum of GPS trips — but
@@ -457,11 +473,28 @@ def build_report(start: date, end: date, lang: str = 'de',
         # (a reading before the window is not mistaken for its first day)
         km_source = 'spread' if total_km <= 0 else km_source
         total_km = ratio_km
+    # per 100 km: over a few kilometres the road alone (drive_cost.SHORT_KM)
+    road = _dc.road_only(used)
+    per100_kwh = ratio_kwh - (used['km_park_plug'] if road else 0.0)
+    per100_cost = ratio_cost - (used['km_park_cost'] if road else 0.0)
     whole = _whole_history(start, end, vehicle_id, today) if ratio_km > 0 else None
     if whole:                       # the dashboard's figure to the digit
         total_km = ratio_km = whole['km']
         ratio_kwh, ratio_cost, ratio_co2_kg = whole['kwh'], whole['cost'], whole['co2']
-    ratio_cost += _fees.total(km_from, km_to, vehicle_id)
+        per100_kwh, per100_cost = ratio_kwh, ratio_cost
+    _span_fees = _fees.total(km_from, km_to, vehicle_id)
+    ratio_cost += _span_fees
+    per100_cost += _span_fees
+    avg_eur_per_100km = per100_cost / ratio_km * 100 if ratio_km > 0 else 0
+    # everything ever logged: the dashboard's cost per 100 km, which counts the
+    # charges from before the first odometer reading as well
+    lifetime = False
+    first_known = _dc.first_day(vehicle_id)
+    if whole and first_known and start <= first_known:
+        from services.stats_service import get_summary_stats
+        own = get_summary_stats(vehicle_id=vehicle_id).get('cost_per_100km') or 0
+        if own > 0:
+            avg_eur_per_100km, lifetime = own, True
     total_loss = sum(_safe(c.loss_kwh) for c in charges)
     # The average leaves out estimated losses (LFP to 100 %: balancing).
     _loss_meas = [c for c in charges if c.loss_kwh is not None and not c.loss_estimated]
@@ -474,7 +507,6 @@ def build_report(start: date, end: date, lang: str = 'de',
     # names them, so the figure above must contain them
     total_extras = total_extras_start + total_extras_block + total_fees
     count_charges = len(charges)
-    count_trips = len(trips)
 
     # ICE comparison: user-configurable fossil CO2/km (default 164 g)
     # v2.29: per-vehicle fossil reference when scoped, else AppConfig.
@@ -516,7 +548,7 @@ def build_report(start: date, end: date, lang: str = 'de',
     ice_cost = ratio_km * ice_cost_per_100km / 100
     cost_saved_eur = max(ice_cost - ratio_cost, 0)
 
-    avg_efficiency = (ratio_kwh / ratio_km * 100) if ratio_km > 0 else 0
+    avg_efficiency = (per100_kwh / ratio_km * 100) if ratio_km > 0 else 0
     if whole and drive['at'] == 'plug':
         drive['per100'] = round(avg_efficiency, 1)
 
@@ -528,7 +560,7 @@ def build_report(start: date, end: date, lang: str = 'de',
         k = (c.charge_type or 'AC').upper()
         type_totals[k] += 1
         type_kwh[k] += _safe(c.kwh_loaded)
-        type_cost[k] += _safe(c.total_cost)
+        type_cost[k] += _home_cost(c)
 
     # ── Hour-of-day charge distribution ────────────────────────────
     hour_kwh = [0.0] * 24
@@ -551,7 +583,7 @@ def build_report(start: date, end: date, lang: str = 'de',
         all_trips = []
     range_start_dt = datetime.combine(start, datetime.min.time())
     range_end_dt = datetime.combine(end, datetime.max.time())
-    feed_in_range = []     # trip-log rows inside the window (used when VehicleTrip is empty)
+    feed_in_range = []     # trip-log rows inside the window
     for tr in all_trips:
         from_obj = tr.get('from') or {}
         ts_s = from_obj.get('departed_at')
@@ -571,20 +603,30 @@ def build_report(start: date, end: date, lang: str = 'de',
         if kwh > 0:
             buck_regen[idx] += kwh
     total_regen = sum(buck_regen)
-    # Cars whose trips live only in the driving log (no VehicleTrip rows, e.g. a
-    # connector without its own trip feed) used to show "0 trips" here while
-    # the driving log listed them: count the log rows instead.
-    trip_rows = [(t.trip_date, _safe(t.distance_km)) for t in trips]
-    if not trips and feed_in_range:
-        count_trips = len(feed_in_range)
-        for _tr, _ts, _i in feed_in_range:
-            buck_trips[_i] += 1
-        trip_rows = [(_ts.date(), _safe(_tr.get('km'))) for _tr, _ts, _i in feed_in_range]
-    if not trips:                   # kilometres per day from the odometer, as in the totals
-        days_km = {d: km for d, km in _dc.drive_days(vehicle_id, today).items()
-                   if start <= d <= end}
-        for d, km in days_km.items():
-            buck_km[_bucket_index(d)] += km
+    # One total for dashboard and report (stats_service.regen_total): the trips
+    # carry estimates where the car did not measure, a period never exceeds
+    # what the car recuperated altogether.
+    from services.stats_service import regen_total
+    ever = regen_total(vehicle_id) if total_regen > 0 else None
+    if ever is not None and total_regen > ever:
+        buck_regen = [v * ever / total_regen for v in buck_regen]
+        total_regen = ever
+
+    trip_list = _trip_list(trips, feed_in_range)
+    count_trips = len(trip_list)
+    trip_km = sum(t['km'] for t in trip_list)
+    total_drive_min = sum(_safe(t['drive_min']) for t in trip_list)
+    trip_rows = [(t['date'], t['km']) for t in trip_list]
+    for d, _km in trip_rows:
+        buck_trips[_bucket_index(d)] += 1
+    # kilometres per day from the same books as the totals, so the bars add up
+    days_km = {d: km for d, km in _dc.drive_days(vehicle_id, today).items()
+               if start <= d <= end}
+    if not days_km:
+        for d, km in trip_rows:
+            days_km[d] = days_km.get(d, 0.0) + km
+    for d, km in days_km.items():
+        buck_km[_bucket_index(d)] += km
 
     # ── Day-of-week pattern ────────────────────────────────────────
     day_names = DAY_NAMES.get(lang, DAY_NAMES_EN)
@@ -593,13 +635,10 @@ def build_report(start: date, end: date, lang: str = 'de',
     dow_km = [0.0] * 7
     for c in charges:
         dow_kwh[c.date.weekday()] += _safe(c.kwh_loaded)
-    for d, km in trip_rows:         # trips of the source, else those of the driving log
+    for d, _km in trip_rows:
         dow_trips[d.weekday()] += 1
-        if trips:
-            dow_km[d.weekday()] += km
-    if not trips:
-        for d, km in days_km.items():
-            dow_km[d.weekday()] += km
+    for d, km in days_km.items():
+        dow_km[d.weekday()] += km
 
     # ── Trip length distribution ───────────────────────────────────
     # v3.0.155: the bounds are in the unit the owner reads — 5/20/50/100 mi
@@ -619,7 +658,7 @@ def build_report(start: date, end: date, lang: str = 'de',
     for c in charges:
         key = (c.operator or '').strip() or '—'
         op_kwh[key] += _safe(c.kwh_loaded)
-        op_cost[key] += _safe(c.total_cost)
+        op_cost[key] += _home_cost(c)
         op_cnt[key] += 1
     for key, eur in fee_by_op.items():
         if key in op_kwh:
@@ -695,23 +734,22 @@ def build_report(start: date, end: date, lang: str = 'de',
 
     # ── Biggest / fastest / longest (highlights for the window) ────
     def _longest_trip():
-        if not trips:
-            with_km = [(tr, ts) for tr, ts, _i in feed_in_range if tr.get('km')]
-            if not with_km:
-                return None
-            tr, ts = max(with_km, key=lambda x: _safe(x[0].get('km')))
-            return {'date': ts.date().isoformat(), 'km': round(_safe(tr.get('km')), 1),
-                    'drive_min': None, 'max_speed': None}
-        t = max(trips, key=lambda x: _safe(x.distance_km))
-        return {'date': t.trip_date.isoformat(), 'km': round(_safe(t.distance_km), 1),
-                'drive_min': t.drive_minutes, 'max_speed': t.max_speed_kmh}
+        with_km = [t for t in trip_list if t['km']]
+        if not with_km:
+            return None
+        t = max(with_km, key=lambda x: x['km'])
+        return {'date': t['date'].isoformat(), 'km': round(t['km'], 1),
+                'drive_min': t['drive_min'], 'max_speed': t['max_speed']}
     def _biggest_charge():
         if not charges: return None
         c = max(charges, key=lambda x: _safe(x.kwh_loaded))
+        if c.total_cost is not None and not in_home_currency(c):
+            return {'date': c.date.isoformat(), 'kwh': round(_safe(c.kwh_loaded), 1),
+                    'cost': None, 'type': c.charge_type}
         return {'date': c.date.isoformat(), 'kwh': round(_safe(c.kwh_loaded), 1),
                 'cost': round(_safe(c.total_cost), 2), 'type': c.charge_type}
     def _cheapest_charge():
-        priced = [c for c in charges if c.eur_per_kwh and c.eur_per_kwh > 0]
+        priced = [c for c in charges if c.eur_per_kwh and c.eur_per_kwh > 0 and in_home_currency(c)]
         if not priced: return None
         c = min(priced, key=lambda x: x.eur_per_kwh)
         return {'date': c.date.isoformat(), 'eur_per_kwh': round(c.eur_per_kwh, 4),
@@ -753,8 +791,11 @@ def build_report(start: date, end: date, lang: str = 'de',
             'count_charges': count_charges,
             'count_trips': count_trips,
             'avg_efficiency_kwh_per_100km': round(avg_efficiency, 2),
-            'avg_eur_per_kwh': round(total_cost / total_kwh, 4) if total_kwh > 0 else 0,
-            'avg_eur_per_100km': round(ratio_cost / ratio_km * 100, 2) if ratio_km > 0 else 0,
+            # only the kWh a price is known for: an unpriced charge is not a free one
+            'avg_eur_per_kwh': round(total_cost / priced_kwh, 4) if priced_kwh > 0 else 0,
+            'avg_eur_per_100km': round(avg_eur_per_100km, 2),
+            'per_100km_lifetime': lifetime,     # over everything ever logged, as on the dashboard
+            'road_only': road and not whole,    # per 100 km without the standing
             'ice_co2_kg': round(ice_co2_kg, 1),
             'co2_saved_kg': round(co2_saved_kg, 1),
             'ice_cost_eur': round(ice_cost, 2),

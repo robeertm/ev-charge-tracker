@@ -149,10 +149,10 @@ def test_the_test_button_does_not_wait(script, pauses):
 
 def test_the_log_holds_no_address_no_token_no_entity(script, pauses):
     script(urllib.error.URLError(OSError(113, 'No route to host to http://192.0.2.7:8123/api/states')),
-           urllib.error.URLError('host 192.0.2.7 and pironman.tail45a2bd.ts.net unreachable'), STATES)
+           urllib.error.URLError('host 192.0.2.7 and ha-host.tail0example.ts.net unreachable'), STATES)
     _conn().get_status()
     text = open(L.path(), encoding='utf-8').read()
-    for secret in ('192.0.2.7', 'tok-123', 'xpeng_g6', 'tail45a2bd', 'http://'):
+    for secret in ('192.0.2.7', 'tok-123', 'xpeng_g6', 'tail0example', 'http://'):
         assert secret not in text, secret
     assert os.stat(L.path()).st_mode & 0o777 == 0o600
 

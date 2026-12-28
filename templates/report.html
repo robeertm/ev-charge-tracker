@@ -502,15 +502,16 @@
         // v3.0.133: the ratio is formed only over the days that have kilometre
         // data; when that is a sub-span of the range, say so (dates only, language-neutral).
         const _rf = s.km_basis_from, _rt = s.km_basis_to, _rg = (data.range || {});
-        const _ratioSpan = (s.avg_eur_per_100km > 0 && (_rf !== _rg.start || _rt !== _rg.end))
+        const _ratioSpan = (s.avg_eur_per_100km > 0 && !s.per_100km_lifetime && (_rf !== _rg.start || _rt !== _rg.end))
             ? ' · ' + fmtDateShort(_rf) + '–' + fmtDateShort(_rt) : '';
+        const _roadOnly = s.road_only ? ' (' + {{ t('report.road_only')|tojson }} + ')' : '';
         const costParts = [];
         if (dr.fees_eur > 0) costParts.push(T.power + ' ' + U.money(dr.power_eur, 2) + ' + ' + T.fees + ' ' + U.money(dr.fees_eur, 2));
-        if (s.avg_eur_per_100km > 0) costParts.push(U.money(U.r(s.avg_eur_per_100km), 2) + U.per100 + _ratioSpan);
+        if (s.avg_eur_per_100km > 0) costParts.push(U.money(U.r(s.avg_eur_per_100km), 2) + U.per100 + _roadOnly + _ratioSpan);
         document.getElementById('kpiCostSub').textContent = costParts.join(' · ');
         document.getElementById('kpiKm').textContent = fmtNum(U.d(s.total_km), 0) + ' ' + U.dist;
         document.getElementById('kpiKmSub').textContent = [s.count_trips > 0 || !(s.total_km > 0) ? s.count_trips + ' ' + T.trips : '',
-             dr.per100 ? 'Ø ' + ca + fmtNum(U.r(dr.per100), 1) + ' ' + U.cons : ''].filter(Boolean).join(' · ');
+             dr.per100 ? 'Ø ' + ca + fmtNum(U.r(dr.per100), 1) + ' ' + U.cons + (dr.road_only ? _roadOnly : '') : ''].filter(Boolean).join(' · ');
         document.getElementById('kpiCo2Saved').textContent = ca + fmtNum(s.co2_saved_kg, 1) + ' kg';
         document.getElementById('kpiCo2Sub').textContent = (s.ice_co2_kg > 0 ? T.fossil_co2 + ' ' + fmtNum(s.ice_co2_kg, 1) + ' kg' : '');
 

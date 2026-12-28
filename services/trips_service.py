@@ -1155,7 +1155,7 @@ def update_parking_from_sync(sync, seen_at=None, seen_sync=None) -> Optional[Par
             # v3.0.312: the source says the car is driving and sends no
             # position. The stop ends here; a placeholder opened at this poll
             # would be a "stop" in the middle of the drive that stays
-            # "unknown" for good (ev-mike: 5 of 14 stops a week). The first
+            # "unknown" for good (seen: 5 of 14 stops a week). The first
             # parked poll with a position opens the real stop.
             open_evt.departed_at = _abfahrt_anker(open_evt, sync)
             recompute_pe_soc(open_evt)
@@ -3415,7 +3415,7 @@ def heal_unknown_stops(vehicle_id=None, days: float = HEAL_UNKNOWN_DAYS,
     # v3.0.312: a placeholder opened by a poll the source called IN_MOTION and
     # that no later poll at the same odometer reading ever named was never a
     # stop — the car was driving. Old versions filed one for every such poll
-    # (ev-mike: 5 of 14 stops in the week of 21.12.2026). It goes; the drive
+    # (seen: 5 of 14 stops in one week). It goes; the drive
     # then runs from the stop before to the stop after.
     for pe_id, reason in list(out['open']):
         if reason != 'no_proof':

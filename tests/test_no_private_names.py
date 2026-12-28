@@ -52,6 +52,8 @@ ERLAUBT = (
     'ev-front', 'ev-station', 'ev-trouble',
     # v3.0.221: the optional sign-in helper service of the compose stack.
     'ev-signin-helper',
+    # The network name shared with a neighbour stack in the compose example.
+    'ev-link',
     # Colour utility classes of the stylesheet (contrast work, v3.0.216).
     'ev-text-', 'ev-focus',
     # Throwaway temp-folder prefix of tests/test_security_headers.py.
@@ -64,6 +66,10 @@ ERLAUBT = (
     # (fresh install, previous version, upgrade on that same database).
     # They live for the length of one workflow job and name no machine.
     'ev-neu', 'ev-alt', 'ev-auf',
+    # The invented host of the demo screenshots.
+    'ev-demo',
+    # A hook of the charge list without a rule of its own.
+    'ev-table-card',
 )
 
 #: sha256 of lower-case words (letters/digits only) that must not occur.
@@ -92,8 +98,12 @@ def verfolgte_dateien():
     and a guard that cries wolf gets switched off. git is the authority
     on what leaves this machine.
     """
-    aus = subprocess.run(['git', '-C', str(ROOT), 'ls-files', '-z'],
-                         capture_output=True, text=True, check=True)
+    try:
+        aus = subprocess.run(['git', '-C', str(ROOT), 'ls-files', '-z'],
+                             capture_output=True, text=True, check=True)
+    except (OSError, subprocess.CalledProcessError):    # a copy without its history
+        return [str(p.relative_to(ROOT)) for p in ROOT.rglob('*')
+                if p.is_file() and not {'.git', 'data', '__pycache__', '.venv'} & set(p.relative_to(ROOT).parts)]
     return [n for n in aus.stdout.split('\0') if n]
 
 
@@ -106,16 +116,22 @@ def textdateien():
             continue
 
 
-if len(sys.argv) == 3 and sys.argv[1] == '--hash':
+if __name__ == '__main__' and len(sys.argv) == 3 and sys.argv[1] == '--hash':
     print(hashlib.sha256(sys.argv[2].lower().encode()).hexdigest())
     sys.exit(0)
 
 print("\n== no hostname of a real installation ==")
 token = re.compile(r'\bev-[a-z][a-z0-9-]{1,20}')
+#: classes and custom properties the stylesheet defines, and throwaway folders
+_css = (ROOT / 'static' / 'css' / 'custom.css').read_text(encoding='utf-8')
+STIL = set(re.findall(r'(?:\.|--)(ev-[a-z0-9-]+)', _css))
+ORDNER = re.compile(r"prefix=(['\"])ev-[a-z0-9_-]+\1")
 fremd = []
 for name, text in textdateien():
     for nr, zeile in enumerate(text.split('\n'), 1):
-        for t in token.findall(zeile):
+        for t in token.findall(ORDNER.sub('', zeile)):
+            if t in STIL:
+                continue
             if not any(t.startswith(e) for e in ERLAUBT):
                 fremd.append(f'{name}:{nr}: {t}')
 check(not fremd,
@@ -167,5 +183,14 @@ else:
 print()
 if _failures:
     print(f"🔴 {len(_failures)} check(s) failed")
-    sys.exit(1)
-print("✅ all checks passed")
+else:
+    print("✅ all checks passed")
+
+
+def test_no_private_names():
+    """The same checks under pytest, so every test run guards them."""
+    assert not _failures, _failures
+
+
+if __name__ == '__main__':
+    sys.exit(1 if _failures else 0)

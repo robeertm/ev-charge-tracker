@@ -1144,7 +1144,7 @@ def create_app(config_class=Config):
                 battery_co2_per_kwh=_f('battery_co2_per_kwh'),
                 max_ac_kw=_f('max_ac_kw', '11'),
                 fossil_co2_per_km=_f('fossil_co2_per_km', '164'),
-                recuperation_kwh_per_km=_f('recuperation_kwh_per_km', '0.086'),
+                recuperation_kwh_per_km=_f('recuperation_kwh_per_km'),
                 api_brand=(AppConfig.get('vehicle_api_brand', '') or '').strip() or None,
                 api_username=(AppConfig.get('vehicle_api_username', '') or '').strip() or None,
                 api_password=(AppConfig.get('vehicle_api_password', '') or '').strip() or None,
@@ -9766,22 +9766,22 @@ def register_routes(app):
             return jsonify({'error': 'no_soc'}), 400
 
         battery = _get_battery_kwh(_vid)
-        # Recent consumption: the car's 30-day value, then its vendor
-        # energy report (last 30 days), then its tracked average.
-        cons = None
-        last = VehicleSync.query.filter(VehicleSync.consumption_30d_kwh_per_100km.isnot(None))
-        if _vid is not None:
-            last = last.filter(VehicleSync.vehicle_id == _vid)
-        last = last.order_by(VehicleSync.timestamp.desc()).first()
-        if last and last.consumption_30d_kwh_per_100km:
-            cons = float(last.consumption_30d_kwh_per_100km)
-        if not cons and _vid is not None:
-            try:
-                from services import energy_days as _ed
-                _w = _ed.summarize(_ed.window(_ed.complete(_ed.days_for(_vid)), 30))
-                cons = _w.get('kwh_per_100km') or None
-            except Exception:
-                cons = None
+        # What the car used lately, from the same books as the dashboard and
+        # the report; a car without them: the maker's 30-day value, then the
+        # tracked average.
+        from services.highlights_service import range_consumption
+        cons = base_temp = None
+        _rc = range_consumption(_vid)
+        if _rc:
+            cons, base_temp = _rc['per100'], _rc['temp_c']
+        if not cons:
+            last = VehicleSync.query.filter(VehicleSync.consumption_30d_kwh_per_100km.isnot(None),
+                                            VehicleSync.timestamp >= datetime.now() - timedelta(days=45))
+            if _vid is not None:
+                last = last.filter(VehicleSync.vehicle_id == _vid)
+            last = last.order_by(VehicleSync.timestamp.desc()).first()
+            if last and last.consumption_30d_kwh_per_100km:
+                cons = float(last.consumption_30d_kwh_per_100km)
         if not cons:
             from services.stats_service import get_summary_stats
             stats = get_summary_stats(vehicle_id=_vid) or {}
@@ -9798,7 +9798,7 @@ def register_routes(app):
             except Exception:
                 pass
 
-        result = calculate_range(soc, battery, cons, temp_c=temp_c)
+        result = calculate_range(soc, battery, cons, temp_c=temp_c, base_temp_c=base_temp)
         if not result:
             return jsonify({'error': 'calc_failed'}), 400
         result['soc'] = soc
