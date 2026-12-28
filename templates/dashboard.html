@@ -1037,6 +1037,9 @@
                 maxZoom: 19,
             }).addTo(map);
             L.marker([lat, lon]).addTo(map).bindPopup('{{ car_model }}').openPopup();
+            // Size is final only after layout (aspect-ratio frame on the phone).
+            requestAnimationFrame(() => map.invalidateSize());
+            window.addEventListener('resize', () => map.invalidateSize());
         } catch (e) {
             console.error('vhMap init failed:', e);
         }
