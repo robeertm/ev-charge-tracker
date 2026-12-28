@@ -296,6 +296,34 @@ def num(value, nd=1):
     return sign + txt
 
 
+def pct(value, nd=0):
+    """``42 %`` (de, fr, es) or ``42%`` (en, it, nl), number as in ``num``."""
+    if _num(value) is None:
+        return '\u2013'
+    gap = '\u00a0' if _lang_or_de() in ('de', 'fr', 'es') else ''
+    return num(value, nd) + gap + '%'
+
+
+def day(value):
+    """A date the way the reader writes it (``i18n.format_date``). Takes a
+    date, a datetime or an ISO text; empty stays empty."""
+    from services.i18n import format_date
+    return format_date(value, _lang_or_de()) if value else ''
+
+
+def when(value, seconds=False):
+    """``day`` plus the time of day (24 h)."""
+    if not value:
+        return ''
+    if isinstance(value, str):
+        from datetime import datetime
+        try:
+            value = datetime.fromisoformat(value[:19])
+        except ValueError:
+            return value
+    return day(value) + value.strftime(' %H:%M:%S' if seconds else ' %H:%M')
+
+
 def money(value, nd=2, min_nd=None):
     """min_nd: trim trailing zeros down to that many decimals (0.3900 -> 0.39)."""
     v = _num(value)
@@ -453,3 +481,6 @@ def register_jinja(env):
     env.globals['money'] = money
     env.globals['money_in'] = money_in
     env.globals['num'] = num
+    env.globals['pct'] = pct
+    env.filters['day'] = day
+    env.filters['when'] = when

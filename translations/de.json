@@ -606,7 +606,7 @@
   "report.plot_cost_by_bucket": "Fahrtkosten je Zeitabschnitt",
   "report.plot_day_of_week": "Wochentags-Muster",
   "report.plot_efficiency": "Verbrauch ({u_cons})",
-  "report.plot_extras": "Zusatzkosten je Zeitabschnitt (Start- + Strafgebühr)",
+  "report.plot_extras": "Zusatzkosten je Zeitabschnitt (Start- und Strafgebühr)",
   "report.plot_hour_of_day": "Ladestunde (Tag)",
   "report.plot_km_by_bucket": "Gefahrene Strecke je Zeitabschnitt",
   "report.plot_kwh_by_bucket": "Geladene kWh je Zeitabschnitt",

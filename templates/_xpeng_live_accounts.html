@@ -1,7 +1,7 @@
 {# XPENG live values (app access, read-only). Shown under the report
    accounts in Settings when at least one car has a live access.
    Expects `live_accounts` (xpeng_app_accounts.accounts()). #}
-{% macro when(d) -%}{{ d.strftime('%d.%m.%Y %H:%M') if d else '–' }}{%- endmacro %}
+{% macro when(d) -%}{{ d|when if d else '–' }}{%- endmacro %}
 {% if live_accounts %}
 <h3 class="h6 mt-4 mb-2">{{ t('xpa.live_title') }}</h3>
 <ul class="list-unstyled mb-0 xpc-acc-list">

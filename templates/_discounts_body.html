@@ -105,15 +105,15 @@
             <div class="small text-muted">{{ t('disc.balance') }}</div>
             <div class="fs-4 fw-bold disc-balance">
             {% if d.kind == 'voucher' %}{{ money(r.left, 2) }}
-            {% elif d.kind == 'kwh' %}{{ '%.1f'|format(r.left) }} kWh
+            {% elif d.kind == 'kwh' %}{{ num(r.left, 1) }} kWh
             {% elif d.kind == 'points' %}{{ '%.0f'|format(r.left) }} {{ t('disc.points_unit') }} <span class="fs-6 fw-normal text-muted">≈ {{ money(r.left * (d.points_eur or 0), 2) }}</span>
-            {% else %}{{ '%.0f'|format(d.percent or 0) }} % <span class="fs-6 fw-normal text-muted">{{ t('disc.uses_left', n=('%.0f'|format(r.left))) }}</span>{% endif %}
+            {% else %}{{ pct(d.percent or 0) }} <span class="fs-6 fw-normal text-muted">{{ t('disc.uses_left', n=('%.0f'|format(r.left))) }}</span>{% endif %}
             </div>
         </div>
         <div class="small text-muted mb-2">
             {% if d.kind == 'points' %}{{ t('disc.rate_line', rate=money(d.points_eur or 0, 3)) }}<br>{% endif %}
             {% if d.kind == 'percent' and d.max_eur %}{{ t('disc.cap_line', cap=money(d.max_eur, 2)) }}<br>{% endif %}
-            {% if d.valid_until %}{{ t('disc.valid_until') }}: {{ d.valid_until.strftime('%d.%m.%Y') }}{% else %}{{ t('disc.unlimited') }}{% endif %}
+            {% if d.valid_until %}{{ t('disc.valid_until') }}: {{ d.valid_until|day }}{% else %}{{ t('disc.unlimited') }}{% endif %}
             {% if d.note %}<br><span class="text-break">{{ d.note }}</span>{% endif %}
         </div>
 

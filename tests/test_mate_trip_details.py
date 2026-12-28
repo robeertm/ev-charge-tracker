@@ -116,19 +116,19 @@ def test_the_list_shows_end_time_and_duration(page):
     assert re.search(r'→\s*14:51\s*·\s*27 min', row), row
     # over midnight: the arrival carries its date
     night = _row(page, '2026-11-13T23:40')
-    assert re.search(r'→\s*2026-11-14 00:25\s*·\s*45 min', night), night
+    assert re.search(r'→\s*14\.11\.2026 00:25\s*·\s*45 min', night), night
 
 
 def test_the_list_shows_soc_and_mates_place_names(page):
     row = _row(page, '2026-11-12T14:24')
-    assert '−5%' in row
+    assert '−5\u00a0%' in row
     assert 'Market Street 3' in row
     # Mate's text is foreign input: escaped, never markup
     assert '&lt;b&gt;Lake&lt;/b&gt; Road' in row and '<b>Lake</b>' not in row
     assert 'data-soc-from="82' in row and 'data-soc-to="77' in row
     # a trip without place names still says so honestly
     night = _row(page, '2026-11-13T23:40')
-    assert '−8.5%' in night and 'bi-geo-alt-slash' in night
+    assert '−8,5\u00a0%' in night and 'bi-geo-alt-slash' in night
 
 
 def test_no_tooltip_over_a_mate_trip_names_another_brand(page):

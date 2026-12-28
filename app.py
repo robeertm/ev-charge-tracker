@@ -4372,7 +4372,7 @@ def register_routes(app):
 
     @app.template_filter('badge_text')
     def badge_text(color):
-        """Black or white text, whichever reaches the higher WCAG contrast on `color`."""
+        """White text on `color` where that is readable (WCAG AA), else black."""
         h = (color or '#0d6efd').lstrip('#')
         try:
             if len(h) == 3:
@@ -4382,7 +4382,9 @@ def register_routes(app):
             return '#fff'
         lin = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
         lum = 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
-        return '#000' if (lum + 0.05) / 0.05 > 1.05 / (lum + 0.05) else '#fff'
+        # White wherever it passes AA (4.5, rounded): black on a mid blue
+        # passes the formula and is still the harder one to read.
+        return '#fff' if round(1.05 / (lum + 0.05), 1) >= 4.5 else '#000'
 
     # v3.0.231: why an auto charge wants checking, in the active language.
     from services.charge_kind import review_texts as _review_texts

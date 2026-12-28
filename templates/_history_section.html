@@ -42,7 +42,7 @@
     <div class="card-body py-2">
         <form method="GET" class="row g-2 align-items-center">
             <div class="col-auto">
-                <select name="type" class="form-select form-select-sm">
+                <select name="type" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="{{ t('hist.type') }}">
                     <option value="" {% if not charge_type %}selected{% endif %}>{{ t('hist.all_types') }}</option>
                     <option value="AC" {% if charge_type == 'AC' %}selected{% endif %}>AC</option>
                     <option value="DC" {% if charge_type == 'DC' %}selected{% endif %}>DC</option>
@@ -50,7 +50,7 @@
                 </select>
             </div>
             <div class="col-auto">
-                <select name="year" class="form-select form-select-sm">
+                <select name="year" class="form-select form-select-sm" onchange="this.form.submit()" aria-label="{{ t('hist.all_years') }}">
                     <option value="" {% if not year %}selected{% endif %}>{{ t('hist.all_years') }}</option>
                     {% for y in years %}
                     <option value="{{ y }}" {% if year == y %}selected{% endif %}>{{ y }}</option>
@@ -65,9 +65,10 @@
                     <option value="all" {% if per_page == 'all' %}selected{% endif %}>{{ t('hist.per_page_all') }}</option>
                 </select>
             </div>
-            <div class="col-auto">
+            {# each choice applies at once; the button is only for browsers without script #}
+            <noscript><div class="col-auto">
                 <button type="submit" class="btn btn-sm btn-primary"><i class="bi bi-funnel"></i> {{ t('hist.filter') }}</button>
-            </div>
+            </div></noscript>
             {% if charge_type or year %}
             <div class="col-auto">
                 <a href="{{ request.path }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-x"></i> {{ t('hist.reset') }}</a>
@@ -94,7 +95,7 @@
 
 <div class="card mb-3 ev-table-card">
 <div class="table-responsive ev-sticky-head">
-    <table class="table table-sm table-hover align-middle mb-0">
+    <table class="table table-sm table-hover align-middle mb-0 charge-table">
         <thead class="table-dark">
             <tr>
                 <th style="width:1%"><label class="select-all-hit"><input type="checkbox" class="form-check-input" id="selectAll"></label></th>
@@ -120,9 +121,9 @@
             <tr class="chargeRow {{ 'table-danger' if (c.needs_review and not _waits) else ('table-success' if c.charge_type == 'AC' else ('table-info' if c.charge_type == 'PV' else 'table-warning')) }}"
                 data-charge-id="{{ c.id }}" role="button"
                 style="--bs-table-bg-factor: 0.15; cursor: pointer;">
-                <td class="rowStop"><input type="checkbox" class="form-check-input row-select" data-id="{{ c.id }}"></td>
-                <td>
-                    {{ c.date.strftime('%d.%m.%Y') }}
+                <td class="rowStop c-chk"><input type="checkbox" class="form-check-input row-select" data-id="{{ c.id }}"></td>
+                <td class="c-main">
+                    {{ c.date|day }}
                     {% if _waits %}
                     {# v3.0.245: the meter's reading is on its way — nothing to
                        check, the kWh and cost are replaced within minutes. #}
@@ -168,17 +169,17 @@
                        are hidden. Joining with " · " gives a single readable
                        muted line without claiming any extra horizontal width. #}
                     {% set _mobile_bits = [] %}
-                    {% if c.odometer %}{% set _ = _mobile_bits.append(('{:,.0f} ' ~ dist_unit()).format(c.odometer|dist).replace(',', '.')) %}{% endif %}
-                    {% if c.soc_from is not none %}{% set _ = _mobile_bits.append(c.soc_from|string + '→' + c.soc_to|string + '%') %}{% endif %}
-                    {% if c.loss_pct is not none %}{% set _ = _mobile_bits.append('%s%.1f%% %s'|format('≈ ' if c.loss_estimated else '', c.loss_pct, t('hist.loss'))) %}{% endif %}
-                    {% if c.co2_kg is not none %}{% set _ = _mobile_bits.append('%s%.1f kg CO₂'|format('≈ ' if c.co2_estimated else '', c.co2_kg)) %}{% endif %}
+                    {% if c.odometer %}{% set _ = _mobile_bits.append(num(c.odometer|dist, 0) ~ ' ' ~ dist_unit()) %}{% endif %}
+                    {% if c.soc_from is not none %}{% set _ = _mobile_bits.append(c.soc_from|string + ' → ' + pct(c.soc_to)) %}{% endif %}
+                    {% if c.loss_pct is not none %}{% set _ = _mobile_bits.append('%s%s %s'|format('≈ ' if c.loss_estimated else '', pct(c.loss_pct, 1), t('hist.loss'))) %}{% endif %}
+                    {% if c.co2_kg is not none %}{% set _ = _mobile_bits.append('%s%s kg CO₂'|format('≈ ' if c.co2_estimated else '', num(c.co2_kg, 1))) %}{% endif %}
                     {% if _mobile_bits %}
                     <div class="small text-muted d-md-none"{% if '≈' in (_mobile_bits|join(' ')) %} data-loss-hint role="button"{% endif %}>{{ _mobile_bits|join(' · ') }}</div>
                     {% endif %}
                 </td>
-                <td><span class="badge bg-{{ 'success' if c.charge_type == 'AC' else ('info' if c.charge_type == 'PV' else 'warning') }}">{{ c.charge_type }}</span></td>
-                <td class="text-end">
-                    {{ "%.1f"|format(c.kwh_loaded or 0) }}
+                <td class="c-type"><span class="badge bg-{{ 'success' if c.charge_type == 'AC' else ('info' if c.charge_type == 'PV' else 'warning') }}">{{ c.charge_type }}</span></td>
+                <td class="text-end c-kwh">
+                    {{ num(c.kwh_loaded or 0, 1) }}<span class="ph-unit"> kWh</span>
                     {% if _wb and _wb.split_known %}
                     {# Die Mischung, die der Hauszähler aufgezeichnet hat — in
                        den drei Farben der Ladekurve. Nur wo die Aufteilung
@@ -190,29 +191,31 @@
                     {% set _ss = (_wb.solar_kwh or 0) / _e * 100 %}
                     {% set _bs = (_wb.battery_kwh or 0) / _e * 100 %}
                     {% set _gs = (_wb.grid_kwh or 0) / _e * 100 %}
-                    <div class="wb-mix" title="{{ t('wb.mix_hint') }} — {{ t('wb.solar') }} {{ '%.2f'|format(_wb.solar_kwh or 0) }} kWh · {{ t('wb.battery') }} {{ '%.2f'|format(_wb.battery_kwh or 0) }} kWh · {{ t('wb.grid') }} {{ '%.2f'|format(_wb.grid_kwh or 0) }} kWh">
+                    <div class="wb-mix" title="{{ t('wb.mix_hint') }} — {{ t('wb.solar') }} {{ num(_wb.solar_kwh or 0, 2) }} kWh · {{ t('wb.battery') }} {{ num(_wb.battery_kwh or 0, 2) }} kWh · {{ t('wb.grid') }} {{ num(_wb.grid_kwh or 0, 2) }} kWh">
                         {% if _ss > 0.4 %}<span style="width: {{ '%.1f'|format(_ss) }}%; background: #fdd835"></span>{% endif %}
                         {% if _bs > 0.4 %}<span style="width: {{ '%.1f'|format(_bs) }}%; background: #22c55e"></span>{% endif %}
                         {% if _gs > 0.4 %}<span style="width: {{ '%.1f'|format(_gs) }}%; background: #ef4444"></span>{% endif %}
                     </div>
                     {% endif %}
                 </td>
-                <td class="text-end text-nowrap">{{ "%.2f"|format(c.eur_per_kwh or 0) }}{% if c.price_source == 'tariff' %} <i class="bi bi-tags text-muted price-tariff" title="{{ t('tar.badge_hint') }}" aria-label="{{ t('tar.badge_hint') }}"></i>{% elif c.price_source == 'invoice' %} <i class="bi bi-receipt text-muted price-invoice" title="{{ t('tar.badge_invoice') }}" aria-label="{{ t('tar.badge_invoice') }}"></i>{% elif c.price_source == 'manual' %} <i class="bi bi-pencil text-muted price-manual" title="{{ t('tar.badge_manual') }}" aria-label="{{ t('tar.badge_manual') }}"></i>{% endif %}</td>
-                <td class="text-end fw-bold">{{ money(c.total_cost or 0, 2) }}{% if c.discount_eur %}<div class="small fw-normal text-success" title="{{ t('disc.edit_gross_net', gross=money(c.gross_total or 0, 2), eur=money(c.discount_eur, 2), net=money(c.total_cost or 0, 2)) }}"><i class="bi bi-ticket-perforated"></i> −{{ money(c.discount_eur, 2) }}</div>{% endif %}{% if c.invoice_mark %}<div class="small fw-normal text-body-secondary"><i class="bi bi-receipt"></i> {{ t('inv.mark_price') if c.invoice_mark == 'price' else t('inv.mark_new') }}</div>{% endif %}</td>
+                {# no price known is a dash, never 0.00 #}
+                {% set _no_price = c.eur_per_kwh is none and c.total_cost is none %}
+                <td class="text-end text-nowrap c-price{% if _no_price %} c-none{% endif %}">{{ '–' if _no_price else num(c.eur_per_kwh or 0, 2) }}<span class="ph-unit"> {{ t('hist.eur_kwh') }}</span>{% if c.price_source == 'tariff' %} <i class="bi bi-tags text-muted price-tariff" title="{{ t('tar.badge_hint') }}" aria-label="{{ t('tar.badge_hint') }}"></i>{% elif c.price_source == 'invoice' %} <i class="bi bi-receipt text-muted price-invoice" title="{{ t('tar.badge_invoice') }}" aria-label="{{ t('tar.badge_invoice') }}"></i>{% elif c.price_source == 'manual' %} <i class="bi bi-pencil text-muted price-manual" title="{{ t('tar.badge_manual') }}" aria-label="{{ t('tar.badge_manual') }}"></i>{% endif %}</td>
+                <td class="text-end fw-bold c-cost">{{ '–' if _no_price else money(c.total_cost or 0, 2) }}{% if c.discount_eur %}<div class="small fw-normal text-success" title="{{ t('disc.edit_gross_net', gross=money(c.gross_total or 0, 2), eur=money(c.discount_eur, 2), net=money(c.total_cost or 0, 2)) }}"><i class="bi bi-ticket-perforated"></i> −{{ money(c.discount_eur, 2) }}</div>{% endif %}{% if c.invoice_mark %}<div class="small fw-normal text-body-secondary"><i class="bi bi-receipt"></i> {{ t('inv.mark_price') if c.invoice_mark == 'price' else t('inv.mark_new') }}</div>{% endif %}</td>
                 <td class="text-end d-none d-md-table-cell rowStop">
                     <span class="editable-km" data-id="{{ c.id }}" data-km="{{ c.odometer if c.odometer else '' }}" role="button" title="{{ t('hist.click_edit_km') }}"
                           style="cursor:pointer; border-bottom:1px dashed #aaa;">
-                        {% if c.odometer %}{{ "{:,}".format(c.odometer|dist(0)).replace(",", ".") }}{% else %}—{% endif %}
+                        {% if c.odometer %}{{ num(c.odometer|dist(0), 0) }}{% else %}—{% endif %}
                     </span>
                 </td>
                 <td class="text-end d-none d-md-table-cell">
-                    {% if c.soc_from is not none %}{{ c.soc_from }}→{{ c.soc_to }}%{% else %}—{% endif %}
+                    {% if c.soc_from is not none %}{{ c.soc_from }} → {{ pct(c.soc_to) }}{% else %}—{% endif %}
                 </td>
                 <td class="text-end d-none d-md-table-cell">
-                    {% if c.loss_pct is not none %}{% if c.loss_estimated %}<span class="text-muted" data-loss-hint role="button" tabindex="0" title="{{ t('hist.loss_estimated') }}">≈ {{ "%.1f"|format(c.loss_pct) }}%</span>{% else %}{{ "%.1f"|format(c.loss_pct) }}%{% endif %}{% elif c.charge_type == 'DC' %}<span class="text-muted" data-loss-hint role="button" tabindex="0" title="{{ t('hist.loss_unknown_dc') }}">?</span>{% else %}—{% endif %}
+                    {% if c.loss_pct is not none %}{% if c.loss_estimated %}<span class="text-muted" data-loss-hint role="button" tabindex="0" title="{{ t('hist.loss_estimated') }}">≈ {{ pct(c.loss_pct, 1) }}</span>{% else %}{{ pct(c.loss_pct, 1) }}{% endif %}{% elif c.charge_type == 'DC' %}<span class="text-muted" data-loss-hint role="button" tabindex="0" title="{{ t('hist.loss_unknown_dc') }}">?</span>{% else %}—{% endif %}
                 </td>
                 <td class="text-end d-none d-md-table-cell">
-                    {% if c.co2_kg is not none %}{% if c.co2_estimated %}<span class="text-muted" data-loss-hint role="button" tabindex="0" title="{{ t('hist.co2_estimated') }}">≈ {{ "%.1f"|format(c.co2_kg) }} kg</span>{% else %}{{ "%.1f"|format(c.co2_kg) }} kg{% endif %}{% else %}—{% endif %}
+                    {% if c.co2_kg is not none %}{% if c.co2_estimated %}<span class="text-muted" data-loss-hint role="button" tabindex="0" title="{{ t('hist.co2_estimated') }}">≈ {{ num(c.co2_kg, 1) }} kg</span>{% else %}{{ num(c.co2_kg, 1) }} kg{% endif %}{% else %}—{% endif %}
                 </td>
             </tr>
             {% endfor %}

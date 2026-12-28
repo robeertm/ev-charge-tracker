@@ -1,6 +1,13 @@
 
 ## [Unreleased]
 
+### Changed
+- Driving log and charge list on a phone: every entry is one block with date, places, distance, cost, kWh and price in sight. Before, the columns with cost and price were cut off behind a sideways scroll.
+- Dates and numbers follow the chosen language in all lists: 28.12.2026 (de), 28 Dec 2026 (en), 28/12/2026 (fr, es, it), 28-12-2026 (nl), with decimal comma or point to match. New template helpers `day`, `when` and `pct` in `services/units.py`.
+- A charge without a known price shows a dash instead of 0.00.
+- Charge list: type and year apply at once, without a filter button. Estimated values in the driving log carry the same ≈ as everywhere else instead of an asterisk.
+- Tables in cards line up with the card's text edge; the car badge uses white text wherever it is readable; four report charts said "bucket" in German, English, French and Dutch, now they name the period.
+
 ### Fixed
 - Trips fetched before the car was set up get their car on the next start. One trip that existed twice (once without, once with the car) used to block the assignment of all others on every start, so weeks of driving were missing from the car's log and report. Duplicates are merged, the removed copy is kept in `data_heal_log`.
 - Opening the report no longer writes to the database (fuel of the comparison car), so a busy database cannot make the page fail.

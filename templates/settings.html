@@ -189,7 +189,7 @@
                                 <span class="text-muted">
                                     · {% if uv.source_unit %}{{ t('set.unit_reports', unit=uv.source_unit) }}{% else %}{{ t('set.unit_reports_unknown') }}{% endif %}
                                     · {{ t('set.unit_values', n=uv['values']) }}
-                                    {% if uv.converted_at %}· <i class="bi bi-check-circle text-success"></i> {{ t('set.unit_converted_at', date=uv.converted_at.strftime('%d.%m.%Y %H:%M')) }}{% endif %}
+                                    {% if uv.converted_at %}· <i class="bi bi-check-circle text-success"></i> {{ t('set.unit_converted_at', date=uv.converted_at|when) }}{% endif %}
                                 </span>
                             </span>
                             <form method="POST" class="mb-0" onsubmit="return confirm(this.dataset.confirm)"
@@ -372,7 +372,7 @@
                                     {% endif %}
                                 </td>
                                 <td class="small">{{ maker_model_label(v) or '—' }}</td>
-                                <td class="text-end small">{% if v.battery_kwh %}{{ "%.1f"|format(v.battery_kwh) }} kWh{% else %}—{% endif %}</td>
+                                <td class="text-end small">{% if v.battery_kwh %}{{ num(v.battery_kwh, 1) }} kWh{% else %}—{% endif %}</td>
                                 <td class="small">{% if v.api_brand %}<i class="bi bi-broadcast text-success"></i> {{ brand_label(v.api_brand) }}{% if not v.auto_sync %} <span class="text-muted">({{ t('set.fleet_sync_off') }})</span>{% endif %}{% else %}<span class="text-muted">—</span>{% endif %}</td>
                                 <td>
                                     {% if v.is_archived %}
@@ -837,7 +837,7 @@
                             </td>
                             {% endif %}
                             <td>{{ thg.year_from }}/{{ thg.year_to }}</td>
-                            <td class="text-end">{{ "%.2f"|format(thg.amount_eur) }} {{ cur() }}</td>
+                            <td class="text-end">{{ money(thg.amount_eur, 2) }}</td>
                             <td class="text-end">
                                 <form method="POST" class="d-inline">
                                     <input type="hidden" name="thg_id" value="{{ thg.id }}">
@@ -852,7 +852,7 @@
                         <tr class="fw-bold">
                             {% if active_vehicle_filter == 'all' %}<td></td>{% endif %}
                             <td>{{ t('set.thg_total') }}</td>
-                            <td class="text-end">{{ "%.2f"|format(thg_quotas|sum(attribute='amount_eur')) }} {{ cur() }}</td>
+                            <td class="text-end">{{ money(thg_quotas|sum(attribute='amount_eur'), 2) }}</td>
                             <td></td>
                         </tr>
                     </tbody>
@@ -1158,13 +1158,13 @@
                         {% for o in wallbox.open %}
                         <tr data-wb-reading="{{ o.id }}">
                             <td class="text-nowrap"><span class="wbWhen" data-ts="{{ o.start_ts }}">{{ o.start_ts }}</span></td>
-                            <td class="text-end">{{ "%.2f"|format(o.energy_kwh or 0) }}</td>
+                            <td class="text-end">{{ num(o.energy_kwh or 0, 2) }}</td>
                             <td>
                                 <span class="badge {{ 'bg-danger' if o.match_state == 'conflict' else ('bg-warning text-dark' if o.match_state == 'ambiguous' else 'bg-secondary') }}">
                                     {{ t('wb.state_' ~ o.match_state) }}
                                 </span>
                                 {% if o.match_state == 'fuller' %}
-                                <span class="text-muted small d-block">{{ t('wb.fuller_note', new="%.2f"|format(o.energy_kwh or 0), old="%.2f"|format(o.fuller_than_kwh or 0)) }}</span>
+                                <span class="text-muted small d-block">{{ t('wb.fuller_note', new=num(o.energy_kwh or 0, 2), old=num(o.fuller_than_kwh or 0, 2)) }}</span>
                                 {% else %}
                                 <span class="text-muted small d-block">{{ o.match_note or '' }}</span>
                                 {% endif %}
@@ -1435,9 +1435,9 @@
                 </form>
                 {% if last_vehicle_sync %}
                 <div class="small text-muted mt-2">
-                    <strong>{{ t('set.api_last_sync') }}</strong> {{ last_vehicle_sync.timestamp.strftime('%d.%m.%Y %H:%M') }}
+                    <strong>{{ t('set.api_last_sync') }}</strong> {{ last_vehicle_sync.timestamp|when }}
                     {% if last_vehicle_sync.soc_percent is not none %} · SoC: {{ last_vehicle_sync.soc_percent }}%{% endif %}
-                    {% if last_vehicle_sync.odometer_km is not none %} · {{ t('dash.odometer') }}: {{ "{:,}".format(last_vehicle_sync.odometer_km|dist(0)).replace(",", ".") }} {{ dist_unit() }}{% endif %}
+                    {% if last_vehicle_sync.odometer_km is not none %} · {{ t('dash.odometer') }}: {{ num(last_vehicle_sync.odometer_km|dist(0), 0) }} {{ dist_unit() }}{% endif %}
                     {% if last_vehicle_sync.location_lat %} · <i class="bi bi-geo-alt-fill text-success" title="GPS"></i>{% endif %}
                     {% if last_vehicle_sync.is_charging %} · <span class="badge bg-success">{{ t('dash.charging') }}</span>{% endif %}
                 </div>

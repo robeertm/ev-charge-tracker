@@ -81,7 +81,7 @@
                 {% for v in fleet_vehicles %}{% set _ = _veh_by_id.update({v.id: v}) %}{% endfor %}
                 {% for e in entries %}
                     <tr class="maintRow" data-entry-id="{{ e.id }}" role="button" style="cursor:pointer">
-                        <td class="small">{{ e.date.strftime('%d.%m.%Y') }}</td>
+                        <td class="small">{{ e.date|day }}</td>
                         {% if active_vehicle_filter == 'all' %}
                         <td class="small">
                             {% set _v = _veh_by_id.get(e.vehicle_id) %}
@@ -94,7 +94,7 @@
                         <td><span class="badge bg-secondary">{{ t('maint.type_' ~ e.item_type, default=(e.item_type or '')|replace('_', ' ')|capitalize) }}</span></td>
                         <td>{{ e.title or '—' }}</td>
                         <td class="text-end">{% if e.odometer_km %}{{ '{:,.0f}'.format(e.odometer_km|dist).replace(',', '.') }}{% endif %}</td>
-                        <td class="text-end">{% if e.cost_eur %}{{ "%.2f"|format(e.cost_eur) }}{% endif %}</td>
+                        <td class="text-end">{% if e.cost_eur %}{{ num(e.cost_eur, 2) }}{% endif %}</td>
                     </tr>
                 {% else %}
                     <tr><td colspan="{{ 6 if active_vehicle_filter == 'all' else 5 }}" class="text-center text-muted py-4">{{ t('maint.empty') }}</td></tr>

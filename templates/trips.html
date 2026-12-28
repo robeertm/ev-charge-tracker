@@ -71,7 +71,7 @@
         <div class="card kpi-card border-info">
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('trips.total_km') }}</div>
-                <div class="kpi-value text-info">{{ "{:,.0f}".format(summary.total_km|dist).replace(",", ".") }} {{ dist_unit() }}</div>
+                <div class="kpi-value text-info">{{ num(summary.total_km|dist, 0) }} {{ dist_unit() }}</div>
             </div>
         </div>
     </div>
@@ -79,7 +79,7 @@
         <div class="card kpi-card border-success">
             <div class="card-body text-center p-2">
                 <div class="kpi-label">{{ t('trips.home_work') }}</div>
-                <div class="kpi-value text-success">{{ "{:,.0f}".format(summary.home_work_km|dist).replace(",", ".") }} {{ dist_unit() }}</div>
+                <div class="kpi-value text-success">{{ num(summary.home_work_km|dist, 0) }} {{ dist_unit() }}</div>
             </div>
         </div>
     </div>
@@ -88,7 +88,7 @@
 <!-- Toolbar -->
 <div class="card mb-3">
     <div class="card-body py-2">
-        <div class="d-flex flex-wrap gap-1 align-items-center">
+        <div class="d-flex flex-wrap gap-1 align-items-center trips-toolbar">
             {% if not active_archive %}
             <button type="button" class="btn btn-sm btn-primary" id="btnSyncNow">
                 <i class="bi bi-broadcast"></i> {{ t('trips.sync_now') }}
@@ -180,14 +180,14 @@
                     {% set _src_key = {'leapmotor_mate': 'trips.source_mate', 'myskoda': 'trips.source_skoda',
                                        'data_act': 'trips.source_data_act'}.get(tr.sdk_source, 'trips.source_sdk') %}
                     <tr data-from-id="{{ tr.from.id or '' }}" data-to-id="{{ tr.to.id or '' }}" data-sdk-trip-id="{{ tr.sdk_trip_id or '' }}" data-source="{{ tr.source or 'polled' }}"
-                        data-start-at="{{ _dep }}" data-end-at="{{ _arr }}"
+                        {% if tr.from.label == 'unknown' and tr.to.label == 'unknown' and not (tr.from.charge or tr.to.charge) %}class="trip-nowhere" {% endif %}data-start-at="{{ _dep }}" data-end-at="{{ _arr }}"
                         data-from-place="{{ tr.from.address or '' if not tr.from.id else '' }}" data-to-place="{{ tr.to.address or '' if not tr.to.id else '' }}"
                         data-soc-from="{{ tr.soc_from if tr.soc_from is not none else '' }}" data-soc-to="{{ tr.soc_to if tr.soc_to is not none else '' }}">
-                        <td class="small">
-                            {% if _dep %}<span class="text-nowrap">{{ _dep[:16] | replace('T', ' ') }}</span>{% endif %}
+                        <td class="small t-when">
+                            {% if _dep %}<span class="text-nowrap">{{ _dep|when }}</span>{% endif %}
                             {% if tr.drive_min %}
                             <i class="bi bi-cloud-check text-info ms-1" style="font-size:.75rem"
-                               title="{{ t(_src_key) }} · {{ tr.drive_min }}min{% if tr.avg_speed_kmh %} · Ø {{ tr.avg_speed_kmh|dist(mi_nd=0) }}{{ speed_unit() }}{% endif %}{% if tr.max_speed_kmh %} · max {{ tr.max_speed_kmh|dist(mi_nd=0) }}{{ speed_unit() }}{% endif %}"></i>
+                               title="{{ t(_src_key) }} · {{ tr.drive_min }} min{% if tr.avg_speed_kmh %} · Ø {{ num(tr.avg_speed_kmh|dist(mi_nd=0), 0) }} {{ speed_unit() }}{% endif %}{% if tr.max_speed_kmh %} · max {{ num(tr.max_speed_kmh|dist(mi_nd=0), 0) }} {{ speed_unit() }}{% endif %}"></i>
                             {% endif %}
                             {# Arrival and duration (v3.0.199): a trip without parking events
                                (e.g. from Leapmotor Mate) had no other place showing its end.
@@ -195,7 +195,7 @@
                                built from GPS stops the "arrival" is when the next sync saw
                                the car, which can be hours after it parked. #}
                             {% if tr.source == 'sdk' and _arr and _arr > _dep %}
-                            <div class="text-muted trip-arrival text-nowrap">→ {% if _arr[:10] == _dep[:10] %}{{ _arr[11:16] }}{% else %}{{ _arr[:16] | replace('T', ' ') }}{% endif %}{% if tr.drive_min %} · {{ tr.drive_min }} min{% endif %}</div>
+                            <div class="text-muted trip-arrival text-nowrap">→ {% if _arr[:10] == _dep[:10] %}{{ _arr[11:16] }}{% else %}{{ _arr|when }}{% endif %}{% if tr.drive_min %} · {{ tr.drive_min }} min{% endif %}</div>
                             {% elif tr.drive_min %}
                             <div class="text-muted trip-arrival text-nowrap">{{ tr.drive_min }} min</div>
                             {% elif tr.duration_unknown %}
@@ -203,7 +203,7 @@
                             {% endif %}
                         </td>
                         {% if active_vehicle_filter == 'all' %}
-                        <td class="small">
+                        <td class="small t-car">
                             {% set _v = _veh_by_id.get(tr.vehicle_id) %}
                             {% if _v %}
                             <span class="d-inline-block rounded-circle me-1" style="width:.6rem; height:.6rem; background:{{ _v.color or '#0d6efd' }};"></span>
@@ -211,7 +211,7 @@
                             {% else %}<span class="text-muted">—</span>{% endif %}
                         </td>
                         {% endif %}
-                        <td class="small trip-endpoint" data-evt-id="{{ tr.from.id or '' }}" role="button"
+                        <td class="small trip-endpoint t-from" data-evt-id="{{ tr.from.id or '' }}" role="button"
                             title="{{ t('trips.edit_title') }}">
                             {% if tr.from.estimated %}<span class="text-muted trip-estimated" title="{{ t('trips.place_estimated') }}" aria-label="{{ t('trips.place_estimated') }}">≈</span> {% endif %}
                             {% if tr.from.label == 'home' %}<i class="bi bi-house-fill text-success"></i> {{ tr.from.name or t('trips.home') }}
@@ -223,7 +223,7 @@
                             {% elif tr.from.address %}{{ tr.from.address }}
                             {% else %}<span class="text-muted fst-italic trip-resolving">{{ t('trips.resolving') }}</span>{% endif %}
                         </td>
-                        <td class="small trip-endpoint" data-evt-id="{{ tr.to.id or '' }}" role="button"
+                        <td class="small trip-endpoint t-to" data-evt-id="{{ tr.to.id or '' }}" role="button"
                             title="{{ t('trips.edit_title') }}">
                             {% if tr.to.estimated %}<span class="text-muted trip-estimated" title="{{ t('trips.place_estimated') }}" aria-label="{{ t('trips.place_estimated') }}">≈</span> {% endif %}
                             {% if tr.to.label == 'home' %}<i class="bi bi-house-fill text-success"></i> {{ tr.to.name or t('trips.home') }}
@@ -238,14 +238,14 @@
                             {% if tr.via %}{% set _via_names = [] %}{% for v in tr.via %}{% set _ = _via_names.append(v.name or (t('trips.home') if v.label == 'home' else t('trips.work') if v.label == 'work' else '')) %}{% endfor %}
                             <div class="text-muted trip-via">{{ t('trips.via', places=_via_names | reject('equalto', '') | join(', ')) }}</div>{% endif %}
                         </td>
-                        <td class="text-end">{% if tr.km %}{{ tr.km|dist(mi_nd=1) }}{% endif %}</td>
-                        <td class="text-end">{% if tr.soc_used %}{% if tr.soc_estimated %}<i class="bi bi-asterisk small text-muted" title="{{ t('trips.soc_estimated') }}"></i> {% endif %}−{{ tr.soc_used }}%{% endif %}</td>
-                        <td class="text-end {% if tr.regen_estimated %}text-success-emphasis{% else %}text-success{% endif %}">
+                        <td class="text-end t-km">{% if tr.km %}{{ num(tr.km|dist(mi_nd=1), 1) if (tr.km|dist(mi_nd=1)) % 1 else num(tr.km|dist, 0) }}<span class="ph-unit"> {{ dist_unit() }}</span>{% endif %}</td>
+                        <td class="text-end t-soc">{% if tr.soc_used %}{% if tr.soc_estimated %}<span class="text-muted" title="{{ t('trips.soc_estimated') }}">≈</span> {% endif %}−{{ pct(tr.soc_used, 1 if tr.soc_used % 1 else 0) }}<span class="ph-unit"> SoC</span>{% endif %}</td>
+                        <td class="text-end t-regen {% if tr.regen_estimated %}text-success-emphasis{% else %}text-success{% endif %}">
                             {% if tr.regen_kwh %}
-                                {% if tr.regen_estimated %}<i class="bi bi-asterisk small" title="{{ t('trips.regen_estimated') }}"></i> {% endif %}+{{ "%.1f"|format(tr.regen_kwh) }}
+                                {% if tr.regen_estimated %}<span class="text-muted" title="{{ t('trips.regen_estimated') }}">≈</span> {% endif %}+{{ num(tr.regen_kwh, 1) }}<span class="ph-unit"> kWh</span>
                             {% endif %}
                         </td>
-                        <td class="text-end">
+                        <td class="text-end t-act">
                             {% if tr.source == 'polled' and tr.from.id and tr.to.id %}
                             <button type="button" class="btn btn-sm btn-outline-secondary trip-split-btn"
                                     data-from-id="{{ tr.from.id }}" data-to-id="{{ tr.to.id }}"
@@ -264,7 +264,7 @@
         </div>
     </div>
     {% if trips_total > trips_shown %}
-    <div class="card-footer bg-white text-center" id="tripsMore">
+    <div class="card-footer text-center" id="tripsMore">
         <a class="btn btn-outline-secondary" style="min-height:44px;display:inline-flex;align-items:center;gap:.4rem" href="{{ url_for('trips_page', n=trips_next) }}#tripsMore">
             <i class="bi bi-chevron-down"></i> {{ t('trips.show_more', shown=trips_shown, total=trips_total) }}
         </a>
@@ -553,7 +553,7 @@
     function fmtDt(iso) {
         if (!iso) return '—';
         const d = new Date(iso);
-        return d.toLocaleString();
+        return d.toLocaleString(document.documentElement.lang || undefined, {dateStyle: 'medium', timeStyle: 'short'});
     }
     function clearMapLayers() {
         mapLayers.forEach(l => { try { map.removeLayer(l); } catch(e){} });
@@ -1034,8 +1034,8 @@
         const marker = L.marker([e.lat, e.lon], { icon: icon });
         // popup text is built when a marker is opened, not for every stop at load
         marker.bindPopup(() => {
-            const when = e.arrived_at ? new Date(e.arrived_at).toLocaleString('de') : '—';
-            const left = e.departed_at ? ' &rarr; ' + new Date(e.departed_at).toLocaleString('de') : ' (jetzt)';
+            const when = e.arrived_at ? new Date(e.arrived_at).toLocaleString(document.documentElement.lang || undefined, {dateStyle: 'medium', timeStyle: 'short'}) : '—';
+            const left = e.departed_at ? ' &rarr; ' + new Date(e.departed_at).toLocaleString(document.documentElement.lang || undefined, {dateStyle: 'medium', timeStyle: 'short'}) : ' (jetzt)';
             const name = e.name || e.label || '';
             return '<strong>' + name + '</strong><br>' + when + left + (e.address ? '<br><small>' + e.address + '</small>' : '');
         });

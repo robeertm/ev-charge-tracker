@@ -52,7 +52,7 @@
                 {% for s in syncs %}
                 <tr{% if s.id in (flagged_ids or []) %} class="table-warning"{% endif %}>
                     <td>
-                        {{ s.timestamp.strftime('%d.%m.%Y %H:%M') }}
+                        {{ s.timestamp|when }}
                         {% if s.id in (flagged_ids or []) %}
                         <i class="bi bi-exclamation-triangle text-warning"
                            title="{{ t('raw.flagged_row') }}"></i>
@@ -63,17 +63,17 @@
                         </div>
                         {% endif %}
                     </td>
-                    <td class="text-end">{% if s.soc_percent is not none %}{{ s.soc_percent }}%{% else %}—{% endif %}</td>
-                    <td class="text-end d-none d-md-table-cell">{% if s.odometer_km %}{{ "{:,}".format(s.odometer_km|dist(0)).replace(",", ".") }}{% else %}—{% endif %}</td>
+                    <td class="text-end">{% if s.soc_percent is not none %}{{ pct(s.soc_percent) }}{% else %}—{% endif %}</td>
+                    <td class="text-end d-none d-md-table-cell">{% if s.odometer_km %}{{ num(s.odometer_km|dist(0), 0) }}{% else %}—{% endif %}</td>
                     <td class="text-end d-none d-md-table-cell">
                         {% if s.battery_soh_percent is not none %}
-                            {{ "%.1f"|format(s.battery_soh_percent) }}%
+                            {{ pct(s.battery_soh_percent, 1) }}
                             {% if s.battery_soh_percent > 100 and brand_key in ['kia', 'hyundai'] %}
                             <i class="bi bi-info-circle text-info" title="{{ t('raw.kia_soh_hint') }}"></i>
                             {% endif %}
                         {% else %}—{% endif %}
                     </td>
-                    <td class="text-end d-none d-lg-table-cell">{% if s.battery_12v_percent is not none %}{{ s.battery_12v_percent }}%{% else %}—{% endif %}</td>
+                    <td class="text-end d-none d-lg-table-cell">{% if s.battery_12v_percent is not none %}{{ pct(s.battery_12v_percent) }}{% else %}—{% endif %}</td>
                     <td class="text-center">
                         {% if s.is_charging %}<i class="bi bi-lightning-charge-fill text-success"></i>{% endif %}
                     </td>
@@ -101,7 +101,7 @@
     <div class="card mb-3">
         <div class="card-header bg-white fw-bold d-flex justify-content-between align-items-center">
             <div>
-                <i class="bi bi-clock"></i> {{ sync.timestamp.strftime('%d.%m.%Y %H:%M:%S') }}
+                <i class="bi bi-clock"></i> {{ sync.timestamp|when(seconds=True) }}
             </div>
             <div class="small text-muted">
                 ID: {{ sync.id }}{% if brand_key %} · {{ brand_key }}{% endif %}

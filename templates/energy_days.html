@@ -208,7 +208,7 @@
         </div>
     {% else %}{% set r = e.day %}
         <div class="en-day{{ ' en-prov' if r.provisional }}">
-            <div class="hd"><span>{{ r.day.strftime('%d.%m.%Y') }}{% if r.provisional %} <span class="badge text-bg-warning">{{ t('energy.provisional') }}</span>{% endif %}</span>
+            <div class="hd"><span>{{ r.day|day }}{% if r.provisional %} <span class="badge text-bg-warning">{{ t('energy.provisional') }}</span>{% endif %}</span>
                 <span class="text-muted small">{{ n(r.avg_temp_c) }} °C</span></div>
             {% if r.window_label %}<div class="text-muted small en-win">{{ t('energy.window_note', window=r.window_label) }}</div>{% endif %}
             <div class="grid">
@@ -244,7 +244,7 @@
         </tr>
         {% else %}{% set r = e.day %}
         <tr{{ ' class=en-prov' if r.provisional }}>
-            <td>{{ r.day.strftime('%d.%m.%Y') }}{% if r.provisional %} <span class="badge text-bg-warning">{{ t('energy.provisional') }}</span>{% endif %}
+            <td>{{ r.day|day }}{% if r.provisional %} <span class="badge text-bg-warning">{{ t('energy.provisional') }}</span>{% endif %}
                 {% if r.window_label %}<span class="d-block text-muted small en-win">{{ r.window_label }}</span>{% endif %}</td>
             <td class="num">{% if r.provisional %}<span class="text-muted">{{ t('energy.follows') }}</span>{% else %}{{ n(r.kwh_per_100km|per_dist) }}{% endif %}</td>
             <td class="num">{{ n((r.tacho_km if r.provisional and r.tacho_km is not none else r.km)|dist) }}{% if r.provisional %}<span class="d-block text-muted small">{{ t('energy.by_odometer') }}</span>{% endif %}</td>
@@ -264,7 +264,7 @@
 
 <p class="small text-muted en-vendor-note">{{ t('energy.vendor_note') }}{% if vendor_cut %} {{ t('energy.vendor_cut_note') }}{% endif %}</p>
 <p class="small text-muted">{{ t('energy.source_note') }}
-{% if last_import %}· {{ t('energy.last_import', when=last_import.strftime('%d.%m.%Y %H:%M')) }}{% endif %}</p>
+{% if last_import %}· {{ t('energy.last_import', when=last_import|when) }}{% endif %}</p>
 </div>
 {% if rows %}
 <script>

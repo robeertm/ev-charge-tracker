@@ -1,6 +1,6 @@
 {# Connected XPENG energy-report accounts (v3.0.221). Used by the assistant
    and by Settings. Expects `accounts` (xpeng_accounts.accounts()). #}
-{% macro when(d) -%}{{ d.strftime('%d.%m.%Y %H:%M') if d else '–' }}{%- endmacro %}
+{% macro when(d) -%}{{ d|when if d else '–' }}{%- endmacro %}
 <style>
 .xpc-acc { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .75rem; padding: .6rem 0; border-top: 1px solid var(--bs-border-color); }
 .xpc-acc:first-child { border-top: 0; padding-top: 0; }

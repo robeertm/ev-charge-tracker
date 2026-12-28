@@ -195,7 +195,11 @@ def test_settings_page_flow(client, tar, lang):
     # Settings only link to the page now; the periods live in Laden & Preise
     assert 'id="sec-tariffs"' in html and '/pricing?tab=tariffs' in html
     page = client.get('/pricing?tab=tariffs').get_data(as_text=True)
-    assert '12.12.2026' in page
+    from services.i18n import set_language
+    from services.units import day
+    set_language(lang)
+    assert day('2026-12-12') in page
+    set_language('de')
     assert not re.search(r'>\s*(tar|pr)\.[a-z_]+\s*<', page)
     assert 'tar.' not in re.sub(r'<[^>]+>', ' ', page)
     from models.database import Charge

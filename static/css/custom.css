@@ -390,6 +390,8 @@ footer {
 .badge.bg-danger  { background-color: #b02a37 !important; }
 .badge.bg-warning, .badge.bg-info { color: #000 !important; }
 .badge:not([class*="bg-"]) { color: #fff; text-shadow: 0 0 2px rgba(0,0,0,.6); }
+/* A badge that brings its own text colour needs no shadow around it. */
+.badge[style*="color:"][style*="background"] { text-shadow: none; }
 .pagination { --bs-pagination-color: var(--ev-text-primary); --bs-pagination-hover-color: var(--ev-text-primary); --bs-pagination-disabled-color: var(--ev-text-muted); }
 .page-link { color: var(--ev-text-primary); }
 .log-ts { color: var(--ev-text-muted) !important; }
@@ -872,3 +874,70 @@ tr.table-danger > :first-child  { border-left: 3px solid #dc3545; }
 
 /* Yearly table on a phone: six columns without a sideways scroll. */
 @media (max-width: 576px) { .yearly-table { font-size: .8rem; } .yearly-table > :not(caption) > * > * { padding-left: .15rem; padding-right: .15rem; } }
+
+/* Wide tables in a card start and end on the card's own text edge. */
+@media (min-width: 577px) {
+    .card > .table-responsive > .table > * > tr > :first-child,
+    .card > .tr-wrap > .table-responsive > .table > * > tr > :first-child,
+    .card > .card-body.p-0 > .table-responsive > .table > * > tr > :first-child,
+    .card > .card-body.p-0 > .tr-wrap > .table-responsive > .table > * > tr > :first-child { padding-left: 1rem; }
+    .card > .table-responsive > .table > * > tr > :last-child,
+    .card > .tr-wrap > .table-responsive > .table > * > tr > :last-child,
+    .card > .card-body.p-0 > .table-responsive > .table > * > tr > :last-child,
+    .card > .card-body.p-0 > .tr-wrap > .table-responsive > .table > * > tr > :last-child { padding-right: 1rem; }
+}
+
+/* Units that the column head says on a wide screen and the row itself on a phone. */
+.ph-unit { display: none; }
+@media (max-width: 576px) {
+    .ph-unit { display: inline; }
+    .c-price.c-none .ph-unit { display: none; }
+
+    /* Driving log and charge list on a phone: one block per entry, everything
+       in sight, nothing behind a sideways scroll. */
+    .trips-table, .trips-table > tbody, .charge-table, .charge-table > thead, .charge-table > tbody { display: block; }
+    .trips-table > thead { display: none; }
+    .trips-table > tbody > tr, .charge-table > tbody > tr {
+        display: grid; padding: .5rem 0; border-bottom: 1px solid var(--ev-border); }
+    .charge-table > tbody > tr { background: var(--bs-table-bg); }
+    .trips-table > tbody > tr:nth-of-type(even):not([class*="table-"]) > td { --bs-table-bg-type: transparent; }
+    table.trips-table > tbody > tr > td, .charge-table > tbody > tr > td {
+        display: block; height: auto; border: 0; padding: .1rem .75rem; min-width: 0; }
+
+    .trips-table > tbody > tr:not(.trip-gap) {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+        grid-template-areas: "when when km act" "car car car act" "from to soc act" "from to regen act"; }
+    .trips-table > tbody > tr.trip-nowhere { grid-template-areas: "when when km act" "car car car act" "from from regen act"; }
+    /* start and end are two targets of their own: each opens its place */
+    .trips-table > tbody > tr > .trip-endpoint { min-height: 44px; padding-top: .25rem; }
+    .trips-table > tbody > tr > .t-to { padding-left: 0; }
+    .trips-table > tbody > tr > .t-soc:not(:has(.ph-unit)), .trips-table > tbody > tr > .t-regen:not(:has(.ph-unit)) { display: none; }
+    .trips-table > tbody > tr:has(> td[colspan]) { grid-template-columns: 1fr; }
+    .t-when { grid-area: when; } .t-car { grid-area: car; } .t-from { grid-area: from; } .t-to { grid-area: to; }
+    .t-km { grid-area: km; font-weight: 600; } .t-soc { grid-area: soc; font-size: .875em; } .t-regen { grid-area: regen; font-size: .875em; }
+    .t-act { grid-area: act; align-self: center; }
+    .t-act > .trip-split-btn { border-color: transparent; }
+    .trips-table > tbody > tr > .t-km, .trips-table > tbody > tr > .t-soc, .trips-table > tbody > tr > .t-regen { padding-left: 0; white-space: nowrap; }
+    .trips-table > tbody > tr > .t-act { padding-left: 0; }
+    .trips-table > tbody > tr > .t-act:not(:has(button)), .trips-table > tbody > tr.trip-nowhere > .t-to { display: none; }
+    .t-to::before { content: "\2192\00a0"; color: var(--ev-text-muted); }
+    .t-when > .trip-arrival.text-nowrap { display: inline; margin-left: .25rem; }
+
+    .charge-table > thead > tr { display: flex; align-items: center; background: var(--ev-surface-2); border-bottom: 1px solid var(--ev-border); }
+    .charge-table > thead > tr > th { border-bottom: 0; flex: 1; background: none; box-shadow: none; }
+    .charge-table > thead > tr > th:first-child { flex: 0 0 44px; }
+    .charge-table > thead > tr > th:nth-child(n+3) { display: none; }
+    .charge-table > tbody > tr {
+        grid-template-columns: 44px minmax(0, 1fr) auto auto;
+        grid-template-areas: "chk main cost cost" "chk main type kwh" "chk main price price" "chk main . ."; }
+    .charge-table > tbody > tr > .c-chk { margin: -.5rem 0; padding-top: .6rem; }
+    .charge-table .hist-place { white-space: normal; }
+    .c-chk { grid-area: chk; } .c-main { grid-area: main; } .c-type { grid-area: type; } .c-kwh { grid-area: kwh; white-space: nowrap; }
+    .c-price { grid-area: price; font-size: .875em; color: var(--ev-text-muted); } .c-cost { grid-area: cost; }
+    .charge-table > tbody > tr > .c-main { padding-left: 0; padding-right: .25rem; }
+    .charge-table > tbody > tr > .c-type { padding-right: 0; padding-left: 0; }
+    .charge-table > tbody > tr > .c-kwh { padding-left: .35rem; }
+    .charge-table > tbody > tr > .d-none { display: none; }
+
+    .trips-toolbar > .btn { flex: 1 1 auto; }
+}

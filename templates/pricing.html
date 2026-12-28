@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ t('pr.title') }} — EV Charge Tracker{% endblock %}
 
-{% macro dmy(d) %}{% if d %}{{ d.strftime('%d.%m.%Y') }}{% endif %}{% endmacro %}
+{% macro dmy(d) %}{% if d %}{{ d|day }}{% endif %}{% endmacro %}
 
 {% macro scope_text(p) -%}
 {%- if p.scope == 'own' %}{{ t('pr.scope_own') }}
