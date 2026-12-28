@@ -39,6 +39,41 @@ def get_language():
     return _current_lang
 
 
+_MONTHS_EN = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+              'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
+
+
+def format_date(d, lang=None, short=False):
+    """A day as the page language writes it: 28.12.2026, 28 Dec 2026 (never
+    12/28 or 28/12 in English, both readings exist), 28/12/2026, 28-12-2026.
+    ``short`` leaves the year out. Takes a date or an ISO string; anything
+    else comes back as it is. ``U.day`` in base.html is the browser's twin."""
+    from datetime import date
+    if isinstance(d, str):
+        try:
+            d = date.fromisoformat(d[:10])
+        except ValueError:
+            return d
+    if d is None:
+        return ''
+    lang = lang or get_language()
+    if lang == 'en':
+        return f'{d.day} {_MONTHS_EN[d.month - 1]}' + ('' if short else f' {d.year}')
+    if lang in ('fr', 'es', 'it'):
+        return f'{d.day:02d}/{d.month:02d}' + ('' if short else f'/{d.year}')
+    if lang == 'nl':
+        return f'{d.day:02d}-{d.month:02d}' + ('' if short else f'-{d.year}')
+    return f'{d.day:02d}.{d.month:02d}.' + ('' if short else f'{d.year}')
+
+
+def format_month(d, lang=None):
+    """``12/2026`` / ``Dec 2026``."""
+    lang = lang or get_language()
+    if lang == 'en':
+        return f'{_MONTHS_EN[d.month - 1]} {d.year}'
+    return f'{d.month:02d}/{d.year}'
+
+
 def t(key, **kwargs):
     """Translate a key. Falls back to German, then to a caller-supplied
     ``default=`` string, and finally to the key itself.

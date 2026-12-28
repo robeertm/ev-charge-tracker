@@ -869,3 +869,6 @@ tr.table-danger > :first-child  { border-left: 3px solid #dc3545; }
 
 /* Running text of unit rows stays readable on wide screens. */
 .ev-page .list-group-item > span { max-width: 80ch; }
+
+/* Yearly table on a phone: six columns without a sideways scroll. */
+@media (max-width: 576px) { .yearly-table { font-size: .8rem; } .yearly-table > :not(caption) > * > * { padding-left: .15rem; padding-right: .15rem; } }

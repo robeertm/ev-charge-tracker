@@ -92,6 +92,36 @@
       "energy_days"
      ],
      "why": ""
+    },
+    {
+     "fn": "services/drive_cost.py:_trip_rows",
+     "tables": [
+      "vehicle_trips"
+     ],
+     "why": "energy used per day and its cost: trips fill days without readings"
+    },
+    {
+     "fn": "services/drive_cost.py:_charge_rows",
+     "tables": [
+      "charges"
+     ],
+     "why": "price of the energy in the battery"
+    },
+    {
+     "fn": "services/drive_cost.py:_sync_rows",
+     "tables": [
+      "vehicle_syncs"
+     ],
+     "why": "state of charge and odometer before and after"
+    },
+    {
+     "fn": "services/drive_cost.py:car_ids",
+     "tables": [
+      "charges",
+      "vehicle_syncs",
+      "vehicle_trips"
+     ],
+     "why": ""
     }
    ]
   },
@@ -206,6 +236,36 @@
       "vehicle_trips"
      ],
      "why": ""
+    },
+    {
+     "fn": "services/drive_cost.py:_trip_rows",
+     "tables": [
+      "vehicle_trips"
+     ],
+     "why": "energy used per day and its cost: trips fill days without readings"
+    },
+    {
+     "fn": "services/drive_cost.py:_charge_rows",
+     "tables": [
+      "charges"
+     ],
+     "why": "price of the energy in the battery"
+    },
+    {
+     "fn": "services/drive_cost.py:_sync_rows",
+     "tables": [
+      "vehicle_syncs"
+     ],
+     "why": "state of charge and odometer before and after"
+    },
+    {
+     "fn": "services/drive_cost.py:car_ids",
+     "tables": [
+      "charges",
+      "vehicle_syncs",
+      "vehicle_trips"
+     ],
+     "why": ""
     }
    ]
   },
@@ -217,6 +277,36 @@
      "fn": "services/report_service.py:generate_report",
      "tables": [
       "energy_days"
+     ],
+     "why": ""
+    },
+    {
+     "fn": "services/drive_cost.py:_trip_rows",
+     "tables": [
+      "vehicle_trips"
+     ],
+     "why": "energy used per day and its cost: trips fill days without readings"
+    },
+    {
+     "fn": "services/drive_cost.py:_charge_rows",
+     "tables": [
+      "charges"
+     ],
+     "why": "price of the energy in the battery"
+    },
+    {
+     "fn": "services/drive_cost.py:_sync_rows",
+     "tables": [
+      "vehicle_syncs"
+     ],
+     "why": "state of charge and odometer before and after"
+    },
+    {
+     "fn": "services/drive_cost.py:car_ids",
+     "tables": [
+      "charges",
+      "vehicle_syncs",
+      "vehicle_trips"
      ],
      "why": ""
     }
@@ -258,6 +348,36 @@
      "fn": "services/energy_days.py:all_rows",
      "tables": [
       "energy_days"
+     ],
+     "why": ""
+    },
+    {
+     "fn": "services/drive_cost.py:_trip_rows",
+     "tables": [
+      "vehicle_trips"
+     ],
+     "why": "energy used per day and its cost: trips fill days without readings"
+    },
+    {
+     "fn": "services/drive_cost.py:_charge_rows",
+     "tables": [
+      "charges"
+     ],
+     "why": "price of the energy in the battery"
+    },
+    {
+     "fn": "services/drive_cost.py:_sync_rows",
+     "tables": [
+      "vehicle_syncs"
+     ],
+     "why": "state of charge and odometer before and after"
+    },
+    {
+     "fn": "services/drive_cost.py:car_ids",
+     "tables": [
+      "charges",
+      "vehicle_syncs",
+      "vehicle_trips"
      ],
      "why": ""
     }

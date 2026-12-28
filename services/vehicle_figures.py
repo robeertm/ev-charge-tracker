@@ -70,25 +70,46 @@ def primary_vehicle_id():
     return v.id if v is not None else None
 
 
-def own_battery_kwh(vehicle) -> float:
-    """Usable capacity of ONE car: its own entry; for the primary car the
-    flat legacy setting; else the build default. Never another car's pack.
+def battery_basis(vehicle) -> tuple:
+    """``(usable kWh, basis)`` of ONE car: its own entry; for the primary car
+    the flat legacy setting (both ``own``); else what its name, its model or
+    the class of the model says (``name``, ``model``, ``class``); else the
+    build default (``default``). Never another car's pack.
     (No import of ``app`` — the background sync uses it.)"""
     from config import Config
     if vehicle is not None and vehicle.battery_kwh:
         try:
-            return float(vehicle.battery_kwh)
+            own = float(vehicle.battery_kwh)
         except (TypeError, ValueError):
-            pass
+            own = 0.0
+        if own == float(Config.BATTERY_CAPACITY_KWH):
+            # The first car of an installation used to be created with the build
+            # default: where the name or the model says otherwise, nobody typed it.
+            from services.typical_values import battery
+            kwh, basis = battery(vehicle.brand, vehicle.model)
+            if kwh and basis != 'class' and abs(float(kwh) - own) > 0.1 * own:
+                return float(kwh), basis
+        if own:
+            return own, 'own'
     if vehicle is not None and vehicle.id == primary_vehicle_id():
         from models.database import AppConfig
         try:
             raw = AppConfig.get('battery_kwh')
             if raw not in (None, ''):
-                return float(raw)
+                return float(raw), 'own'
         except (TypeError, ValueError):
             pass
-    return float(Config.BATTERY_CAPACITY_KWH)
+    if vehicle is not None:
+        from services.typical_values import battery
+        kwh, basis = battery(vehicle.brand, vehicle.model)
+        if kwh:
+            return float(kwh), basis
+    return float(Config.BATTERY_CAPACITY_KWH), 'default'
+
+
+def own_battery_kwh(vehicle) -> float:
+    """Usable capacity of ONE car, see ``battery_basis``."""
+    return battery_basis(vehicle)[0]
 
 
 def chemistry_family(vehicle) -> str | None:
@@ -232,7 +253,7 @@ def fossil_l_per_100km(vehicle) -> dict:
 def fuel_price() -> tuple[float, str]:
     """(price per litre, source). ``fuel_price_fallback`` when set; else the
     old ``ice_cost_per_100km`` when the user changed it (price = that / 7 L);
-    else 1.65."""
+    else what a litre usually costs in the app's currency (1.65 in euro)."""
     from models.database import AppConfig
     try:
         raw = AppConfig.get('fuel_price_fallback')
@@ -248,7 +269,9 @@ def fuel_price() -> tuple[float, str]:
             return float(old) / LEGACY_ICE_LITRES, 'legacy'
     except (TypeError, ValueError):
         pass
-    return FUEL_PRICE_DEFAULT, 'default'
+    from services import units
+    from services.typical_values import fuel
+    return fuel(units.get_currency()) or FUEL_PRICE_DEFAULT, 'default'
 
 
 def ice_cost_model(vehicle) -> dict:

@@ -5,6 +5,9 @@
 <script src="{{ url_for('static', filename='vendor/chartjs-4.4.6/chart.umd.js') }}"></script>
 <script src="{{ url_for('static', filename='js/chart-setup.js') }}"></script>
 <style>
+.highlight-card .sub{text-wrap:pretty}
+.report-kpi .kpi-value.long{letter-spacing:-.03em}
+@media (max-width:576px){.report-kpi .kpi-value.long{font-size:1.05rem}}
 .report-kpi .kpi-value{font-size:1.7rem;font-weight:700;line-height:1;margin:0.25rem 0}
 .report-kpi .kpi-label{font-size:.72rem;color:var(--bs-secondary-color);text-transform:uppercase;letter-spacing:.04em}
 .report-kpi .kpi-sub{font-size:.72rem;color:var(--bs-secondary-color)}
@@ -18,6 +21,7 @@
    pixels taller than Rekuperation). */
 .plot-card .card-body{position:relative;height:320px;padding:.75rem}
 .plot-card .card-body > canvas{max-height:none !important;width:100% !important;height:100% !important}
+.plot-card .card-header{gap:.6rem}
 .range-pills .btn{border-radius:999px;padding:.25rem .75rem;font-size:.85rem}
 .range-pills .btn.active{box-shadow:inset 0 0 0 2px rgba(13,110,253,.3)}
 .highlight-card{background:var(--ev-surface);border:1px solid var(--ev-border);border-left:3px solid var(--bs-primary);border-radius:var(--ev-radius);box-shadow:var(--ev-shadow);padding:.75rem 1rem;height:100%}
@@ -27,6 +31,16 @@
 .highlight-card h6{font-size:.72rem;color:var(--bs-secondary-color);margin:0;text-transform:uppercase;letter-spacing:.04em}
 .highlight-card .v{font-size:1.1rem;font-weight:600}
 .highlight-card .sub{font-size:.72rem;color:var(--bs-secondary-color)}
+.books-h{font-size:.8rem;font-weight:600;margin:0 0 .35rem}
+.books{margin:0;font-size:.9rem;font-variant-numeric:tabular-nums}
+.books>div{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.2rem 0}
+.books dt{font-weight:400;min-width:0}
+.books dt small{color:var(--bs-secondary-color)}
+.books dd{margin:0;white-space:nowrap;text-align:right}
+.books .part dt,.books .part dd{color:var(--bs-secondary-color);font-size:.82rem}
+.books .part dt{padding-left:.9rem}
+.books .sum{border-top:1px solid var(--bs-border-color);margin-top:.2rem;padding-top:.35rem}
+.books .sum dt,.books .sum dd{font-weight:700}
 .report-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
     background:rgba(255,255,255,.7);z-index:5;border-radius:.5rem}
 [data-bs-theme="dark"] .report-loading{background:rgba(0,0,0,.5)}
@@ -91,13 +105,13 @@
 <div class="row g-2 mb-3" id="kpiRow">
     <div class="col-6 col-lg-3"><div class="card kpi-card report-kpi border-primary">
         <div class="card-body text-center p-2">
-            <div class="kpi-label">{{ t('report.kpi_kwh') }}</div>
+            <div class="kpi-label">{{ t('report.kpi_used') }}</div>
             <div class="kpi-value text-primary" id="kpiKwh">–</div>
             <div class="kpi-sub" id="kpiKwhSub"></div>
         </div></div></div>
     <div class="col-6 col-lg-3"><div class="card kpi-card report-kpi border-danger">
         <div class="card-body text-center p-2">
-            <div class="kpi-label">{{ t('report.kpi_cost') }}</div>
+            <div class="kpi-label">{{ t('report.kpi_drive_cost') }}</div>
             <div class="kpi-value text-danger" id="kpiCost">–</div>
             <div class="kpi-sub" id="kpiCostSub"></div>
         </div></div></div>
@@ -113,6 +127,17 @@
             <div class="kpi-value text-warning" id="kpiCo2Saved">–</div>
             <div class="kpi-sub" id="kpiCo2Sub"></div>
         </div></div></div>
+</div>
+
+<!-- What driving cost and what was paid: two sums, and how they meet in the battery -->
+<div class="card mb-3 d-none" id="booksCard">
+    <div class="card-body p-3">
+        <div class="row g-3 g-lg-4">
+            <div class="col-md-6"><h6 class="books-h">{{ t('report.b_drive_title') }}</h6><dl class="books" id="booksDrive"></dl></div>
+            <div class="col-md-6"><h6 class="books-h">{{ t('report.b_paid_title') }}</h6><dl class="books" id="booksPaid"></dl></div>
+        </div>
+        <div class="kpi-sub mt-2 d-none" id="booksWhy" style="font-size:.8rem"></div>
+    </div>
 </div>
 
 <!-- Highlights + savings ─────────────────────────────────────────────────── -->
@@ -162,7 +187,7 @@
 <!-- Plot grid ────────────────────────────────────────────────────────────── -->
 <div class="row g-3">
     <div class="col-lg-6"><div class="card plot-card">
-        <div class="card-header"><i class="bi bi-lightning-charge"></i> {{ t('report.plot_kwh_by_bucket') }}</div>
+        <div class="card-header"><i class="bi bi-lightning-charge"></i> {{ t('report.plot_energy_by_bucket') }}</div>
         <div class="card-body"><canvas id="plotKwh"></canvas></div>
     </div></div>
     <div class="col-lg-6"><div class="card plot-card">
@@ -290,6 +315,25 @@
         fees:    {{ t('fee.report_label')|tojson }},
         sum_line: {{ t('fee.sum_line')|tojson }},
         sum_label: {{ t('fee.sum_label')|tojson }},
+        used: {{ t('report.kpi_used')|tojson }},
+        charged: {{ t('report.kpi_kwh')|tojson }},
+        power: {{ t('report.b_power')|tojson }},
+        drive_power: {{ t('report.lbl_drive_power')|tojson }},
+        park: {{ t('report.lbl_park')|tojson }},
+        park_part: {{ t('report.b_park')|tojson }},
+        climate_part: {{ t('report.b_climate')|tojson }},
+        drive_cost: {{ t('report.kpi_drive_cost')|tojson }},
+        paid: {{ t('report.b_paid')|tojson }},
+        assumed: {{ t('report.b_assumed')|tojson }},
+        adjust: {{ t('report.b_adjust')|tojson }},
+        stock_before: {{ t('report.b_stock_before')|tojson }},
+        stock_after: {{ t('report.b_stock_after')|tojson }},
+        at: {plug: {{ t('report.at_plug')|tojson }}, battery: {{ t('report.at_battery')|tojson }}},
+        measured: {{ t('report.measured')|tojson }},
+        estimated: {{ t('report.estimated')|tojson }},
+        why: {soc: {{ t('report.why_soc')|tojson }}, avg: {{ t('report.why_avg')|tojson }},
+              battery: {{ t('report.why_battery')|tojson }}, price: {{ t('report.why_price')|tojson }},
+              country: {{ t('report.why_country')|tojson }}},
         kwh:     {{ t('report.lbl_kwh')|tojson }},
         cost:    {{ t('report.lbl_cost')|tojson }},
         km:      {{ t('report.lbl_km')|tojson }},
@@ -412,6 +456,14 @@
         if (col) col.classList.add('d-none');
     }
 
+    // An odd number of cards leaves no hole: the last one takes the whole row.
+    function evenGrid() {
+        const cols = [...document.querySelectorAll('.plot-card')].map(c => c.closest('.col-lg-6')).filter(Boolean);
+        cols.forEach(c => c.classList.remove('col-lg-12'));
+        const seen = cols.filter(c => !c.classList.contains('d-none'));
+        if (seen.length % 2) seen[seen.length - 1].classList.add('col-lg-12');
+    }
+
     // True when the array has at least one strictly positive value.
     // Charts with all-zero buckets render visually empty and confuse
     // the user, so treat them as no-data.
@@ -422,7 +474,7 @@
     function fmtDateShort(iso) {
         if (!iso) return '';
         const d = new Date(iso + 'T00:00:00');
-        return isNaN(d) ? iso : d.toLocaleDateString(undefined, {day: '2-digit', month: '2-digit', year: '2-digit'});
+        return isNaN(d) ? iso : U.day(iso);
     }
     // axis/tooltip number in the page language, up to one decimal
     const nl = v => Number(v).toLocaleString(U.lang, {maximumFractionDigits: 1});
@@ -436,24 +488,36 @@
 
     function renderKPIs(data) {
         const s = data.summary;
-        document.getElementById('kpiKwh').textContent = fmtNum(s.total_kwh, 1) + ' kWh';
-        document.getElementById('kpiKwhSub').textContent = s.count_charges + ' × · Ø ' + U.money(s.avg_eur_per_kwh, 3) + '/kWh';
-        document.getElementById('kpiCost').textContent = U.money(s.total_cost, 2);
+        // Used, not charged: a day without a charge has its energy and its cost too.
+        const dr = s.drive || {};
+        const ca = dr.estimated ? '≈\u00a0' : '';
+        document.getElementById('kpiKwh').textContent = ca + fmtNum(dr.kwh, 1) + ' kWh';
+        document.getElementById('kpiKwhSub').textContent = (dr.known ? T.at[dr.at] + ' · ' : '') + T.charged + ' ' + fmtNum(s.total_kwh, 1) + ' kWh';
+        document.getElementById('kpiCost').textContent = ca + U.money(dr.total_eur, 2);
+        ['kpiKwh', 'kpiCost'].forEach(id => {        // six digits and a currency code still fit the phone tile
+            const el = document.getElementById(id);
+            el.classList.toggle('long', el.textContent.length > 11);
+        });
+        renderBooks(s, dr);
         // v3.0.133: the ratio is formed only over the days that have kilometre
         // data; when that is a sub-span of the range, say so (dates only, language-neutral).
         const _rf = s.km_basis_from, _rt = s.km_basis_to, _rg = (data.range || {});
         const _ratioSpan = (s.avg_eur_per_100km > 0 && (_rf !== _rg.start || _rt !== _rg.end))
             ? ' · ' + fmtDateShort(_rf) + '–' + fmtDateShort(_rt) : '';
-        document.getElementById('kpiCostSub').textContent = s.avg_eur_per_100km > 0 ? U.money(U.r(s.avg_eur_per_100km), 2) + U.per100 + _ratioSpan : '';
+        const costParts = [];
+        if (dr.fees_eur > 0) costParts.push(T.power + ' ' + U.money(dr.power_eur, 2) + ' + ' + T.fees + ' ' + U.money(dr.fees_eur, 2));
+        if (s.avg_eur_per_100km > 0) costParts.push(U.money(U.r(s.avg_eur_per_100km), 2) + U.per100 + _ratioSpan);
+        document.getElementById('kpiCostSub').textContent = costParts.join(' · ');
         document.getElementById('kpiKm').textContent = fmtNum(U.d(s.total_km), 0) + ' ' + U.dist;
-        document.getElementById('kpiKmSub').textContent = s.count_trips + ' ' + T.trips + (s.total_km > 0 ? ' · Ø ' + fmtNum(U.r(s.avg_efficiency_kwh_per_100km), 1) + ' ' + U.cons : '');
-        document.getElementById('kpiCo2Saved').textContent = fmtNum(s.co2_saved_kg, 1) + ' kg';
+        document.getElementById('kpiKmSub').textContent = [s.count_trips > 0 || !(s.total_km > 0) ? s.count_trips + ' ' + T.trips : '',
+             dr.per100 ? 'Ø ' + ca + fmtNum(U.r(dr.per100), 1) + ' ' + U.cons : ''].filter(Boolean).join(' · ');
+        document.getElementById('kpiCo2Saved').textContent = ca + fmtNum(s.co2_saved_kg, 1) + ' kg';
         document.getElementById('kpiCo2Sub').textContent = (s.ice_co2_kg > 0 ? T.fossil_co2 + ' ' + fmtNum(s.ice_co2_kg, 1) + ' kg' : '');
 
-        document.getElementById('hlCostSaved').textContent = U.money(s.cost_saved_eur, 2);
+        document.getElementById('hlCostSaved').textContent = ca + U.money(s.cost_saved_eur, 2);
         document.getElementById('hlCostSavedSub').textContent = T.fossil_eur + ' ' + U.money(s.ice_cost_eur, 2)
             + (s.ice_l_per_100km > 0 && s.ice_cost_source !== 'legacy'
-                ? ' · ' + T.fossil_assumption.replace('{l}', fmtNum(s.ice_l_per_100km, 1)).replace('{price}', U.money(s.ice_fuel_price, 2))
+                ? ' · ' + T.fossil_assumption.replace('{l}', fmtNum(U.r(s.ice_l_per_100km), 1)).replace('{price}', U.money(s.ice_fuel_price, 2)).replace('/L', '/\u2060L')
                     + (s.ice_cost_source === 'default' ? ' ' + T.fossil_assumption_fixed : '')
                 : '');
 
@@ -461,7 +525,7 @@
         const bc = hl.biggest_charge;
         if (bc) {
             document.getElementById('hlBiggestCharge').textContent = fmtNum(bc.kwh, 1) + ' kWh';
-            document.getElementById('hlBiggestChargeSub').textContent = bc.date + ' · ' + (bc.type || '–') + ' · ' + U.money(bc.cost, 2);
+            document.getElementById('hlBiggestChargeSub').textContent = U.day(bc.date) + ' · ' + (bc.type || '–') + ' · ' + U.money(bc.cost, 2);
         } else {
             document.getElementById('hlBiggestCharge').textContent = '–';
             document.getElementById('hlBiggestChargeSub').textContent = '';
@@ -469,7 +533,7 @@
         const lt = hl.longest_trip;
         if (lt) {
             document.getElementById('hlLongestTrip').textContent = fmtNum(U.d(lt.km), 1) + ' ' + U.dist;
-            document.getElementById('hlLongestTripSub').textContent = lt.date + ' · ' + (lt.drive_min || '–') + ' min' + (lt.max_speed ? ' · ⚡' + U.d(lt.max_speed, 0) + ' ' + U.speed : '');
+            document.getElementById('hlLongestTripSub').textContent = U.day(lt.date) + (lt.drive_min ? ' · ' + lt.drive_min + ' min' : '') + (lt.max_speed ? ' · ⚡' + U.d(lt.max_speed, 0) + ' ' + U.speed : '');
         } else {
             document.getElementById('hlLongestTrip').textContent = '–';
             document.getElementById('hlLongestTripSub').textContent = '';
@@ -477,7 +541,7 @@
         const cc = hl.cheapest_charge;
         if (cc) {
             document.getElementById('hlCheapestCharge').textContent = U.money(cc.eur_per_kwh, 4) + '/kWh';
-            document.getElementById('hlCheapestChargeSub').textContent = cc.date + ' · ' + fmtNum(cc.kwh, 1) + ' kWh';
+            document.getElementById('hlCheapestChargeSub').textContent = U.day(cc.date) + ' · ' + fmtNum(cc.kwh, 1) + ' kWh';
         } else {
             document.getElementById('hlCheapestCharge').textContent = '–';
             document.getElementById('hlCheapestChargeSub').textContent = '';
@@ -499,6 +563,69 @@
         document.getElementById('kpiAvgPrice').textContent = s.avg_eur_per_kwh > 0
             ? U.money(s.avg_eur_per_kwh, 3) + '/kWh' : '–';
         document.getElementById('kpiAvgPriceSub').textContent = s.count_charges + ' × ' + T.charges;
+    }
+
+    // Two sums side by side: what driving cost, and how it follows from what
+    // was paid (the difference sits in the battery).
+    function renderBooks(s, dr) {
+        const card = document.getElementById('booksCard');
+        const show = dr.known || dr.charged_eur > 0 || dr.assumed_eur > 0;
+        card.classList.toggle('d-none', !show);
+        if (!show) return;
+        const fill = (id, rows) => {
+            const box = document.getElementById(id);
+            box.textContent = '';
+            rows.filter(Boolean).forEach(([label, value, cls, small]) => {
+                const div = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
+                if (cls) div.className = cls;
+                dt.textContent = label;
+                if (small) { const sm = document.createElement('small'); sm.textContent = ' ' + small; dt.appendChild(sm); }
+                dd.textContent = value;
+                div.append(dt, dd); box.appendChild(div);
+            });
+        };
+        const m = v => U.money(v, 2), ca = dr.estimated ? '≈\u00a0' : '';
+        fill('booksDrive', [
+            [T.power, m(dr.power_eur), '', dr.price != null && dr.known ? fmtNum(dr.kwh, 1) + ' kWh × ' + U.money(dr.price, 3) : ''],
+            dr.park_eur > 0.005 && [T.park_part, m(dr.park_eur), 'part', fmtNum(dr.park_kwh, 1) + '\u00a0kWh'],
+            dr.climate_kwh > 0 && [T.climate_part, fmtNum(dr.climate_kwh, 1) + ' kWh', 'part'],
+            dr.fees_eur > 0 && [T.fees, '+ ' + m(dr.fees_eur)],
+            [T.drive_cost, ca + m(dr.total_eur), 'sum'],
+        ]);
+        fill('booksPaid', [
+            [T.paid, m(dr.charged_eur), '', s.count_charges + ' ×'],
+            dr.assumed_eur > 0.005 && [T.assumed, '+ ≈ ' + m(dr.assumed_eur)],
+            Math.abs(dr.adjust_eur) > 0.005 && [T.adjust, (dr.adjust_eur < 0 ? '− ' : '+ ') + m(Math.abs(dr.adjust_eur))],
+            [T.stock_before, '+ ' + m(dr.stock_start_eur)],
+            [T.stock_after, '− ' + m(dr.stock_end_eur)],
+            [T.power, '= ' + m(dr.power_eur), 'sum'],
+        ]);
+        const why = document.getElementById('booksWhy');
+        why.classList.toggle('d-none', !dr.known);
+        why.textContent = !dr.known ? '' : dr.estimated
+            ? '≈ ' + T.estimated + ': ' + (dr.basis || []).map(k => T.why[k]).filter(Boolean).join(' · ')
+            : T.measured;
+    }
+
+    // Several series stacked to one figure per bar (or side by side).
+    function makeBars(id, labels, sets, yFmt, tip, stacked) {
+        sets = sets.filter(d => hasData(d.data));
+        if (!sets.length) { setEmpty(id); return; }
+        charts[id] = makeChart(id, {
+            type: 'bar',
+            data: {labels, datasets: sets.map(d => Object.assign({borderRadius: 3}, d))},
+            options: {
+                interaction: {mode: 'index', intersect: false},
+                plugins: {
+                    legend: {display: sets.length > 1, position: 'bottom', labels: {font: {size: 10}, boxWidth: 12}},
+                    tooltip: {callbacks: {label: c => c.dataset.label + ': ' + tip(c.raw)}},
+                },
+                scales: {
+                    x: {stacked, ticks: {font: {size: 9}, maxTicksLimit: 12, autoSkip: true}},
+                    y: {stacked, beginAtZero: true, ticks: {font: {size: 10}, callback: yFmt}},
+                }
+            }
+        });
     }
 
     function makeBar(id, labels, data, color, yFmt) {
@@ -527,10 +654,17 @@
         const s = data.series || {};
         const labels = s.bucket_labels || [];
 
-        makeBar('plotKwh',  labels, s.kwh,    C.blue,   v => v + ' kWh');
-        makeBar('plotCost', labels, s.cost,   C.red,    evAxisTick((v, d) => U.money(v, d), 0));
+        makeBars('plotKwh', labels, [
+            {label: T.used,    data: s.used_kwh || [], backgroundColor: C.blue},
+            {label: T.charged, data: s.kwh || [],      backgroundColor: C.cyan},
+        ], evAxisTick((v, d) => nlAxis(v, d) + ' kWh'), v => fmtNum(v, 1) + ' kWh', false);
+        makeBars('plotCost', labels, [
+            {label: T.drive_power, data: s.drive_eur || [], backgroundColor: C.red},
+            {label: T.park,        data: s.park_eur || [],  backgroundColor: C.orange},
+            {label: T.fees,        data: s.fees || [],      backgroundColor: C.purple},
+        ], evAxisTick((v, d) => U.money(v, d), 0), v => U.money(v, 2), true);
         makeBar('plotKm',   labels, (s.km || []).map(v => v == null ? v : U.d(v, 1)), C.green, evAxisTick((v, d) => nlAxis(v, d) + ' ' + U.dist));
-        makeBar('plotCo2',  labels, s.co2_kg, C.orange, evAxisTick((v, d) => nlAxis(v, d) + ' kg'));
+        makeBar('plotCo2',  labels, s.used_co2_kg, C.orange, evAxisTick((v, d) => nlAxis(v, d) + ' kg'));
 
         // Charge type pie (counts + kWh in tooltip)
         const ct = data.charge_type || {labels:[], counts:[], kwh:[]};
@@ -634,25 +768,34 @@
         // Hour-of-day
         makeBar('plotHourOfDay', data.hour_of_day.labels, data.hour_of_day.kwh, C.cyan, v => v + ' kWh');
 
-        // Day-of-week: dual axis (kWh left, trips right)
-        charts.plotDayOfWeek = makeChart('plotDayOfWeek', {
-            data: {
-                labels: data.day_of_week.labels,
-                datasets: [
-                    {type:'bar', label: T.kwh, data: data.day_of_week.kwh, backgroundColor: C.blue, yAxisID: 'y', borderRadius: 3},
-                    {type:'line', label: T.trips, data: data.day_of_week.trips, borderColor: C.orange, yAxisID: 'y2', pointRadius: 3, tension: 0.2},
-                ]
-            },
-            options: {
-                plugins: {legend: {position: 'bottom', labels: {font: {size: 10}}}},
-                scales: {
-                    y:  {beginAtZero: true, position: 'left', ticks: {font:{size:10}, callback: evAxisTick((v, d) => nlAxis(v, d) + ' kWh')}},
-                    y2: {beginAtZero: true, position: 'right', ticks: {font:{size:10}}, grid: {drawOnChartArea: false}},
+        // Day-of-week: what was charged (left; without any charge: what was
+        // driven) and the trips (right). Only series that have something.
+        const dow = data.day_of_week, dowKwh = hasData(dow.kwh), dowKm = !dowKwh && hasData(dow.km);
+        const dowTrips = hasData(dow.trips);
+        if (!dowKwh && !dowKm && !dowTrips) {
+            setEmpty('plotDayOfWeek');
+        } else {
+            const unit = dowKm ? U.dist : 'kWh';
+            charts.plotDayOfWeek = makeChart('plotDayOfWeek', {
+                data: {
+                    labels: dow.labels,
+                    datasets: [
+                        (dowKwh || dowKm) && {type: 'bar', label: unit, data: dowKm ? dow.km.map(v => U.d(v)) : dow.kwh,
+                                              backgroundColor: dowKm ? C.green : C.blue, yAxisID: 'y', borderRadius: 3},
+                        dowTrips && {type: 'line', label: T.trips, data: dow.trips, borderColor: C.orange, yAxisID: 'y2', pointRadius: 3, tension: 0.2, clip: 8},
+                    ].filter(Boolean)
+                },
+                options: {
+                    plugins: {legend: {position: 'bottom', labels: {font: {size: 10}}}},
+                    scales: {
+                        y:  {display: dowKwh || dowKm, beginAtZero: true, position: 'left', ticks: {font: {size: 10}, callback: evAxisTick((v, d) => nlAxis(v, d) + ' ' + unit)}},
+                        y2: {display: dowTrips, beginAtZero: true, position: 'right', ticks: {font: {size: 10}, precision: 0}, grid: {drawOnChartArea: false}},
+                    }
                 }
-            }
-        });
+            });
+        }
 
-        makeBar('plotTripLength', data.trip_length_dist.labels, data.trip_length_dist.counts, C.green, v => v);
+        makeBar('plotTripLength', data.trip_length_dist.labels, data.trip_length_dist.counts, C.green, v => Number.isInteger(v) ? v : null);
 
         // Price timeseries — category x-axis (date strings) so we don't
         // need the chartjs-adapter-date-fns plugin loaded just for one
@@ -693,13 +836,14 @@
                     plugins: {
                         legend: {display: true, position: 'bottom', labels: {usePointStyle: true}},
                         tooltip: {callbacks: {
-                            label: ctx => ctx.dataset.label + ' · ' + ctx.raw.x + ' · ' + U.money(ctx.raw.y, 4),
+                            label: ctx => ctx.dataset.label + ' · ' + U.day(ctx.raw.x) + ' · ' + U.money(ctx.raw.y, 4),
                         }},
                     },
                     scales: {
                         x: {type: 'category',
                             labels: pp.map(p => p.x),
-                            ticks: {font: {size: 9}, maxTicksLimit: 8, autoSkip: true}},
+                            ticks: {font: {size: 9}, maxTicksLimit: 8, autoSkip: true,
+                                    callback: function(v) { return U.day(this.getLabelForValue(v)); }}},
                         // v3.0.222: as many decimals as the tick step needs — a 0.005 step
                         // printed every price twice (0,33 € 0,33 € 0,32 € …)
                         y: {ticks: {font:{size:10}, callback: (v, i, ts) => {
@@ -817,19 +961,20 @@
                     labels,
                     datasets: [
                         {type: 'bar',  label: T.charges, data: charges,    backgroundColor: C.blue,   yAxisID: 'y',  borderRadius: 3},
-                        {type: 'line', label: T.trips,   data: tripsCount, borderColor: C.orange,     yAxisID: 'y2', pointRadius: 3, tension: 0.2},
-                    ]
+                        {type: 'line', label: T.trips,   data: tripsCount, borderColor: C.orange,     yAxisID: 'y2', pointRadius: 3, tension: 0.2, clip: 8},
+                    ].filter(d => hasData(d.data))
                 },
                 options: {
                     plugins: {legend: {position: 'bottom', labels: {font: {size: 10}}}},
                     scales: {
                         x:  {ticks: {font: {size: 9}, maxTicksLimit: 12, autoSkip: true}},
-                        y:  {beginAtZero: true, position: 'left',  ticks: {font: {size: 10}, stepSize: 1}},
-                        y2: {beginAtZero: true, position: 'right', ticks: {font: {size: 10}, stepSize: 1}, grid: {drawOnChartArea: false}},
+                        y:  {display: hasData(charges), beginAtZero: true, position: 'left',  ticks: {font: {size: 10}, stepSize: 1}},
+                        y2: {display: hasData(tripsCount), beginAtZero: true, position: 'right', ticks: {font: {size: 10}, stepSize: 1}, grid: {drawOnChartArea: false}},
                     }
                 }
             });
         }
+        evenGrid();
     }
 
     async function load(preset, custom) {

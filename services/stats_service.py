@@ -92,8 +92,30 @@ def _charge_groups(vehicle_id):
     group, ``None``)."""
     if isinstance(vehicle_id, int):
         return [vehicle_id]
-    rows = db.session.query(Charge.vehicle_id).distinct().all()
-    return [r[0] for r in rows]
+    from services.drive_cost import car_ids
+    return car_ids()
+
+
+def _driven_cost(vid, b):
+    """What the charge log alone cannot say, from the books of the battery
+    (``services.drive_cost``), in place: charges without a confirmed price
+    count with their estimate instead of as free, and a car whose log has
+    holes (``ok`` False) gets its consumption there, marked ``estimated``."""
+    from services.drive_cost import add_up, ledger
+    from services.vehicle_figures import MIN_BASIS_KM, PLAUSIBLE_KWH_PER_100KM
+    w = add_up(ledger(vid), date.min, date.today())
+    if w['km'] < MIN_BASIS_KM or w['km_plug'] <= 0:
+        return
+    if not b['ok']:
+        lo, hi = PLAUSIBLE_KWH_PER_100KM
+        if not lo <= w['km_plug'] / w['km'] * 100 <= hi:
+            return
+        b.update(ok=True, estimated=True, km=w['km'], kwh=w['km_plug'],
+                 km_per_kwh=w['km'] / w['km_plug'])
+    elif w['cost_est'] <= 0.01 * w['cost']:
+        return
+    b['cost'] = w['km_cost'] * b['km'] / w['km']
+    b['co2'] = w['km_co2'] * b['km'] / w['km']
 
 
 def tracked_basis(vehicle_id=None) -> dict:
@@ -102,15 +124,17 @@ def tracked_basis(vehicle_id=None) -> dict:
     for the fleet view — summed over the cars whose own ratio is plausible.
     ``ok`` is True when at least one car contributes."""
     from services.vehicle_figures import km_basis
-    tot = {'km': 0.0, 'kwh': 0.0, 'cost': 0.0, 'co2': 0.0, 'ok': False,
+    tot = {'km': 0.0, 'kwh': 0.0, 'cost': 0.0, 'co2': 0.0, 'ok': False, 'estimated': False,
            'odometer': 0.0, 'per_vehicle': {}}
     for vid in _charge_groups(vehicle_id):
         bat = _vehicle_field(vid, 'battery_kwh', 'battery_kwh', 0.0) if vid is not None else 0.0
         b = km_basis(vid, battery_kwh=bat or None)
+        _driven_cost(vid, b)
         tot['per_vehicle'][vid] = b
         tot['odometer'] += b['odometer'] or 0
         if b['ok']:
             tot['ok'] = True
+            tot['estimated'] = tot['estimated'] or bool(b.get('estimated'))
             for k in ('km', 'kwh', 'cost', 'co2'):
                 tot[k] += b[k]
     return tot
@@ -491,7 +515,11 @@ def get_summary_stats(vehicle_id=None):
     vehicle; pass None for fleet-wide totals.
     """
     charges = _filter_by_vehicle(Charge.query, Charge, vehicle_id).all()
-    if not charges:
+    # A car that only reports kilometres and a state of charge has figures too
+    # (estimated ones); nothing at all has none.
+    from services import drive_cost as _dc
+    driven = _dc.window(date.min, date.today(), vehicle_id)
+    if not charges and driven['km'] < 1:
         return {}
 
     total_kwh = sum(c.kwh_loaded or 0 for c in charges)
@@ -598,13 +626,28 @@ def get_summary_stats(vehicle_id=None):
     # Kosten pro 100km — ALL recorded charges over the km they paid for
     # (same km as the fuel-car comparison), so the whole cost history
     # counts, not only the months that happen to have odometer readings.
-    if basis['ok'] and km_powered > 0:
+    if basis['ok'] and driven['plug'] > 0 and driven['cost_est'] > 0.01 * driven['cost']:
+        # Charges nobody priced are not free: what the energy used cost.
+        eur = (driven['cost'] + total_fees) / driven['plug'] * consumption_with_recup
+        cost_per_100km = round(eur, 2)
+        net_cost_per_100km = round(eur * (1 - total_thg / (driven['cost'] + total_fees)), 2)
+    elif basis['ok'] and km_powered > 0:
         cost_per_100km = round(total_cost / km_powered * 100, 2)
         net_cost_per_100km = round((total_cost - total_thg) / km_powered * 100, 2)
     else:
         cost_per_100km = net_cost_per_100km = 0
 
+    drive = _dc.figures(driven, total_fees)         # used, not charged
+    if not charges:
+        # the saving of a car without a logged charge: its kilometres in a fuel car
+        fossil_co2_kg = sum(_fossil_g_of(vid) / 1000.0 * sum(x.km for x in _dc.ledger(vid).days.values())
+                            for vid in _charge_groups(vehicle_id))
+        saving_pct = round((1 - drive['co2_kg'] / fossil_co2_kg) * 100, 1) if fossil_co2_kg > 0 else 0
+    else:
+        saving_pct = (round((1 - total_co2 / fossil_co2_kg) * 100, 1)
+                      if fossil_co2_kg > 0 and total_co2 > 0 else 0)
     return {
+        'drive': drive,
         'total_charges': len(charges),
         'total_kwh': round(total_kwh, 1),
         'total_cost': round(total_cost, 2),
@@ -617,7 +660,7 @@ def get_summary_stats(vehicle_id=None):
         'net_cost': round(net_cost, 2),
         'total_co2_kg': round(total_co2, 2),
         'fossil_co2_kg': round(fossil_co2_kg, 2),
-        'co2_savings_pct': round((1 - total_co2 / fossil_co2_kg) * 100, 1) if fossil_co2_kg > 0 and total_co2 > 0 else 0,
+        'co2_savings_pct': saving_pct,
         'avg_eur_per_kwh': round(avg_eur, 2),
         'avg_eur_per_kwh_ex_fees': round(avg_eur_ex_fees, 2),
         'ac_count': ac_count,
@@ -627,6 +670,7 @@ def get_summary_stats(vehicle_id=None):
         'total_km': total_km,
         'km_basis': round(km_basis, 1),
         'km_basis_ok': bool(basis['ok']),
+        'km_basis_estimated': basis['estimated'],     # charges missing: ≈
         'km_basis_from': min((b['start'] for b in basis['per_vehicle'].values()
                               if b['ok'] and b['start']), default=None),
         'consumption_with_recup': consumption_with_recup,
@@ -645,6 +689,26 @@ def get_summary_stats(vehicle_id=None):
         'measured_regen_kwh': round(measured_regen, 2),
         'static_recup_rate': static_recup_rate,
     }
+
+
+def _month_span(y, m):
+    return date(y, m, 1), (date(y, 12, 31) if m == 12 else date(y, m + 1, 1) - timedelta(days=1))
+
+
+def _used_per_period(vehicle_id, known=(), yearly=False):
+    """({(year, month) or year: window}, the periods with driving in them)."""
+    from services import drive_cost as _dc
+    today = date.today()
+    keys, first = set(known), _dc.first_day(vehicle_id)
+    if first:
+        y, m = first.year, first.month
+        while (y, m) <= (today.year, today.month):
+            keys.add(y if yearly else (y, m))
+            y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    keys = sorted(keys)
+    spans = [(date(k, 1, 1), date(k, 12, 31)) if yearly else _month_span(*k) for k in keys]
+    used = dict(zip(keys, _dc.windows(spans, vehicle_id, today)))
+    return used, [k for k in keys if used[k]['km'] >= 1]
 
 
 def get_monthly_stats(vehicle_id=None):
@@ -703,10 +767,21 @@ def get_monthly_stats(vehicle_id=None):
         m['fees'] += eur
         m['cost'] += eur
 
+    # What driving took and cost that month, charged or not. A month of driving
+    # without a charge is a month too.
+    from services import drive_cost as _dc
+    used, keys = _used_per_period(vehicle_id, merged)
+    for key in keys:
+        merged.setdefault(key, {'kwh': 0.0, 'cost': 0.0, 'co2': 0.0, 'count': 0,
+                                'km': 0, 'loss_sum': 0.0, 'loss_n': 0, 'fees': 0.0})
+
     months = []
     for (year, month) in sorted(merged):
         m = merged[(year, month)]
+        drv = _dc.figures(used[(year, month)], m['fees'])
         months.append({
+            'drive': drv,
+            'drive_km': round(used[(year, month)]['km'], 1),
             'year': year,
             'month': month,
             'label': f"{month:02d}/{year}",
@@ -755,13 +830,17 @@ def get_yearly_stats(vehicle_id=None):
     for (y, _m), eur in (_fees.by_month(_f0, _f1, vehicle_id).items() if _f0 else []):
         fee_year[y] = round(fee_year.get(y, 0.0) + eur, 2)
     by_year = {int(r.year): r for r in results}
+    from services import drive_cost as _dc
+    used, driven = _used_per_period(vehicle_id, set(by_year) | set(fee_year), yearly=True)
     out = []
-    for y in sorted(set(by_year) | set(fee_year)):
+    for y in sorted(set(by_year) | set(fee_year) | set(driven)):
         r = by_year.get(y)
         cost = (r.cost or 0) if r else 0
         fees = fee_year.get(y, 0.0)
         out.append({
             'year': y,
+            'drive': _dc.figures(used[y], fees),
+            'drive_km': round(used[y]['km'], 1),
             'kwh': round((r.kwh or 0) if r else 0, 1),
             'cost': round(cost + fees, 2),
             'fees': round(fees, 2),
@@ -948,7 +1027,17 @@ def _co2_progress(vehicle_id, basis, today=None) -> dict:
     today = today or date.today()
     q = db.session.query(Charge.date, Charge.vehicle_id, Charge.kwh_loaded, Charge.co2_kg)
     q = _filter_by_vehicle(q, Charge, vehicle_id)
-    rows = [r for r in q.all() if r[0] is not None]
+    # (day, kg a fuel car would have emitted minus the CO2 of the electricity)
+    found = [r for r in q.all() if r[0] is not None]
+    # per car once, not per charge: kg of the fuel car for a charged kWh
+    per_kwh = {vid: _km_per_kwh_of(vid, basis['per_vehicle'].get(vid)) * _fossil_g_of(vid) / 1000.0
+               for vid in {r[1] for r in found}}
+    rows = [(d, (kwh or 0) * per_kwh[vid] - (co2 or 0)) for d, vid, kwh, co2 in found]
+    if not rows:                                # nobody logged a charge: what was driven
+        from services.drive_cost import ledger
+        rows = [(d, x.km * g / 1000.0 - x.co2)
+                for vid, g in ((v, _fossil_g_of(v)) for v in _charge_groups(vehicle_id))
+                for d, x in ledger(vid, today).days.items() if x.km or x.co2]
     if not rows:
         return {'step': 'week', 'labels': [], 'starts': [], 'ends': [], 'values': []}
     first = min(r[0] for r in rows)
@@ -971,12 +1060,9 @@ def _co2_progress(vehicle_id, basis, today=None) -> dict:
         return date(d.year + (d.month == 12), d.month % 12 + 1, 1)
 
     per_bucket = {}
-    # per car once, not per charge
-    fossil = {vid: _fossil_g_of(vid) for vid in {r[1] for r in rows}}
-    for d, vid, kwh, co2 in rows:
-        km = (kwh or 0) * _km_per_kwh_of(vid, basis['per_vehicle'].get(vid))
+    for d, saved in rows:
         key = bucket(d) if d >= first else bucket(first)
-        per_bucket[key] = per_bucket.get(key, 0.0) + km * fossil[vid] / 1000.0 - (co2 or 0)
+        per_bucket[key] = per_bucket.get(key, 0.0) + saved
     labels, starts, ends, values, cum = [], [], [], [], 0.0
     b, end = bucket(first), bucket(last)
     while b <= end:
@@ -1006,9 +1092,10 @@ def get_overview_tiles(vehicle_id=None, today=None):
     def _month(y, m):
         r = by_key.get((y, m))
         if not r:
-            return {'kwh': 0.0, 'cost': 0.0, 'count': 0, 'price': None}
+            return {'kwh': 0.0, 'cost': 0.0, 'count': 0, 'price': None, 'drive': None, 'km': 0.0}
         price = round(r['cost'] / r['kwh'], 3) if r['kwh'] and r['kwh'] > 0 and r['cost'] else None
-        return {'kwh': r['kwh'], 'cost': r['cost'], 'count': r['count'], 'price': price}
+        return {'kwh': r['kwh'], 'cost': r['cost'], 'count': r['count'], 'price': price,
+                'drive': r['drive'], 'km': r['drive_km']}
 
     q = _filter_by_vehicle(Charge.query, Charge, vehicle_id)
     last = q.order_by(Charge.date.desc(), Charge.charge_hour.desc().nullslast(), Charge.id.desc()).first()
@@ -1023,6 +1110,11 @@ def get_overview_tiles(vehicle_id=None, today=None):
 def get_chart_data(vehicle_id=None):
     """Get data formatted for Chart.js."""
     monthly = get_monthly_stats(vehicle_id=vehicle_id)
+    # A car nobody logged a charge for: the charts show what it used.
+    only_driven = bool(monthly) and not any(m['count'] for m in monthly)
+    if only_driven:
+        monthly = [dict(m, cost=m['drive']['total_eur'], kwh=m['drive']['kwh'],
+                        co2=m['drive']['co2_kg']) for m in monthly]
 
     # Cumulative data
     cum_cost = 0
@@ -1099,6 +1191,8 @@ def get_chart_data(vehicle_id=None):
     remaining = max(battery_production_co2 - saved, 0.0)
     _fossil_kg, km_powered = _fossil_equivalent(vehicle_id, basis,
                                                 _filter_by_vehicle(Charge.query, Charge, vehicle_id).all())
+    if only_driven:
+        km_powered = sum(m['drive_km'] for m in monthly)
     per_km = (saved / km_powered) if km_powered > 0 else 0.0
     breakeven = {
         'battery_kg': battery_production_co2,
@@ -1119,6 +1213,7 @@ def get_chart_data(vehicle_id=None):
         battery_production_co2 > 0 and top > 0 and battery_production_co2 <= 4 * top)
 
     return {
+        'only_driven': only_driven,
         'monthly_labels': [m['label'] for m in monthly],
         'monthly_cost': [m['cost'] for m in monthly],
         'monthly_fees': [m['fees'] for m in monthly],

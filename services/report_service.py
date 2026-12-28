@@ -18,6 +18,7 @@ from services.stats_service import (
 from services.trips_service import get_trips, get_trip_summary
 from services.maintenance_service import list_entries as list_maintenance, get_summary as get_maint_summary
 from services.highlights_service import get_highlights
+from services.i18n import format_date
 
 # name of the car the PDF being built is about (set by generate_report)
 _REPORT_CAR = None
@@ -263,7 +264,7 @@ class EVReport(FPDF):
         self.set_font('Helvetica', '', 8)
         self.set_text_color(120, 120, 120)
         car = _REPORT_CAR or AppConfig.get('car_model', '') or 'EV'
-        self.cell(0, 5, self._clean(_t('rpdf.created', car=car, date=date.today().strftime("%d.%m.%Y"))), align='C', new_x='LMARGIN', new_y='NEXT')
+        self.cell(0, 5, self._clean(_t('rpdf.created', car=car, date=format_date(date.today()))), align='C', new_x='LMARGIN', new_y='NEXT')
         self.ln(3)
 
     def footer(self):
@@ -424,6 +425,14 @@ def generate_report(vehicle_id=None, car_name=None):
              f"{_U.dist(hl['recup_km'] if hl and hl['recup_km'] is not None else stats['recup_extra_km'], 0):,}", _U.dist_label()),
             (_t('rpdf.net_per100'), f"{_U.cur_code()} {_U.per_dist(stats['net_cost_per_100km']):.2f}", ''),
         ])
+    drive = stats.get('drive') or {}
+    if drive.get('known'):
+        # what the energy used cost, next to what was paid for charging
+        kpi_rows.append([
+            (_t('rpdf.drive_cost'), f"{'~ ' if drive['estimated'] else ''}{_U.cur_code()} {drive['total_eur']:,.0f}", ''),
+            (_t('report.kpi_used'), f"{drive['kwh']:,.0f}", 'kWh'),
+            (_t('report.b_stock_after'), f"{_U.cur_code()} {drive['stock_end_eur']:,.2f}", ''),
+        ])
     pdf.kpi_table(kpi_rows)
 
     first = stats.get('first_charge')
@@ -431,7 +440,7 @@ def generate_report(vehicle_id=None, car_name=None):
     if first and last:
         pdf.set_font('Helvetica', 'I', 8)
         pdf.set_text_color(120, 120, 120)
-        pdf.cell(0, 5, pdf._clean(_t('rpdf.period', a=first.strftime("%d.%m.%Y"), b=last.strftime("%d.%m.%Y"))), align='C', new_x='LMARGIN', new_y='NEXT')
+        pdf.cell(0, 5, pdf._clean(_t('rpdf.period', a=format_date(first), b=format_date(last))), align='C', new_x='LMARGIN', new_y='NEXT')
         pdf.ln(3)
 
     # === Charts ===
@@ -505,7 +514,7 @@ def generate_report(vehicle_id=None, car_name=None):
         pdf.set_font('Helvetica', 'I', 8)
         pdf.set_text_color(120, 120, 120)
         first_sync = regen_stats.get('first_sync')
-        since_part = _t('rpdf.since', date=first_sync[:10]) if first_sync else ''
+        since_part = _t('rpdf.since', date=format_date(first_sync)) if first_sync else ''
         pdf.cell(0, 5, pdf._clean(
             _t('rpdf.regen_note', since=since_part,
                rate=f"{_U.per_dist(regen_stats['rate_kwh_per_km']):.3f} kWh/{_U.dist_label()}")
@@ -537,13 +546,13 @@ def generate_report(vehicle_id=None, car_name=None):
         rows = []
         if 'cheapest_charge' in highlights:
             c = highlights['cheapest_charge']
-            rows.append((_t('report.hl_cheapest_charge'), f"{_U.cur_code()} {c['eur_per_kwh']:.3f}/kWh ({c['kwh']:.1f} kWh, {c['type']}, {c['date']})"))
+            rows.append((_t('report.hl_cheapest_charge'), f"{_U.cur_code()} {c['eur_per_kwh']:.3f}/kWh ({c['kwh']:.1f} kWh, {c['type']}, {format_date(c['date'])})"))
         if 'most_expensive_charge' in highlights:
             c = highlights['most_expensive_charge']
-            rows.append((_t('rpdf.hl_expensive'), f"{_U.cur_code()} {c['eur_per_kwh']:.3f}/kWh ({c['kwh']:.1f} kWh, {c['type']}, {c['date']})"))
+            rows.append((_t('rpdf.hl_expensive'), f"{_U.cur_code()} {c['eur_per_kwh']:.3f}/kWh ({c['kwh']:.1f} kWh, {c['type']}, {format_date(c['date'])})"))
         if 'biggest_charge' in highlights:
             c = highlights['biggest_charge']
-            rows.append((_t('report.hl_biggest_charge'), f"{c['kwh']:.1f} kWh ({c['type']}, {c['date']})"))
+            rows.append((_t('report.hl_biggest_charge'), f"{c['kwh']:.1f} kWh ({c['type']}, {format_date(c['date'])})"))
         if 'longest_trip' in highlights:
             t = highlights['longest_trip']
             rows.append((_t('report.hl_longest_trip'), f"{_U.dist(t['km'], mi_nd=1)} {_U.dist_label()}"))
@@ -577,7 +586,7 @@ def generate_report(vehicle_id=None, car_name=None):
         cw = [22, 58, 58, 16, 16, 20]   # = 190 mm, the usable A4 width
         rows = []
         for tr in trips[:80]:
-            d = (tr['from'].get('departed_at') or '')[:10]
+            d = format_date(tr['from'].get('departed_at') or '')
             from_ = (tr['from'].get('address') or tr['from'].get('name')
                      or tr['from'].get('label') or '-')[:36]
             to_ = (tr['to'].get('address') or tr['to'].get('name')
@@ -606,7 +615,7 @@ def generate_report(vehicle_id=None, car_name=None):
         rows = []
         for e in maint:
             rows.append([
-                e.date.strftime('%d.%m.%Y'),
+                format_date(e.date),
                 _maint_type_label(e.item_type)[:18],
                 (e.title or '')[:42],
                 f"{_U.dist(e.odometer_km, 0):,}".replace(',', '.') if e.odometer_km else '-',
@@ -631,21 +640,25 @@ def generate_report(vehicle_id=None, car_name=None):
 
     pdf.section_title(_t('rpdf.yearly_overview'))
     if yearly:
-        headers = [_t('dash.year'), _t('dash.count'), 'kWh', _t('rpdf.cost') + ' ' + _U.cur_code(), 'CO₂ kg',
+        headers = [_t('dash.year'), _t('dash.count'), 'kWh', _t('rpdf.cost') + ' ' + _U.cur_code(),
+                   _t('dash.driven') + ' ' + _U.cur_code(), 'CO₂ kg',
                    _t('dash.thg') + ' ' + _U.cur_code(), _t('dash.net') + ' ' + _U.cur_code()]
         rows = [[str(y['year']), str(y['count']), f"{y['kwh']:.0f}", f"{y['cost']:.0f}",
+                 f"{y['drive']['total_eur']:.0f}" if y['drive']['known'] else '-',
                  f"{y['co2']:.0f}", f"{y['thg']:.0f}", f"{y['net_cost']:.0f}"] for y in yearly]
         pdf.add_table(headers, rows)
     pdf.ln(5)
 
     pdf.section_title(_t('rpdf.monthly_overview'))
     if monthly:
-        headers = [_t('dash.regen_month'), _t('dash.count'), 'kWh', _t('rpdf.cost') + ' ' + _U.cur_code(), 'CO₂ kg', 'Ø ' + _U.cur_code() + '/kWh',
+        headers = [_t('dash.regen_month'), _t('dash.count'), 'kWh', _t('rpdf.cost') + ' ' + _U.cur_code(),
+                   _t('dash.driven'), 'CO₂ kg', 'Ø ' + _U.cur_code() + '/kWh',
                    _U.dist_label(), _t('report.lbl_loss') + ' %']
         rows = [[m['label'], str(m['count']), f"{m['kwh']:.0f}", f"{m['cost']:.0f}",
-                 f"{m['co2']:.0f}", f"{m['cost_per_kwh']:.2f}", str(_U.dist(m['km'], mi_nd=0)), f"{m['avg_loss_pct']:.1f}"]
+                 f"{m['drive']['total_eur']:.0f}" if m['drive']['known'] else '-',
+                 f"{m['co2']:.0f}", f"{m['cost_per_kwh']:.2f}", str(_U.dist(round(m['drive_km']) or m['km'], mi_nd=0)), f"{m['avg_loss_pct']:.1f}"]
                 for m in monthly]
-        cw = [22, 16, 20, 22, 20, 22, 22, 22]
+        cw = [20, 16, 18, 20, 30, 18, 22, 22, 22]
         pdf.add_table(headers, rows, cw)
 
     # Cleanup temp files

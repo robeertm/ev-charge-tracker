@@ -31,6 +31,10 @@ Read this as: page or API, the function that serves it, then the functions that 
 |  |  | `services/stats_service.py:get_yearly_stats` | `charges`, `thg_quotas` |
 |  |  | `services/stats_service.py:get_vehicle_history` | `vehicle_syncs` |
 |  |  | `app.py:_dashboard_cards` | `energy_days` |
+|  |  | `services/drive_cost.py:_trip_rows` | `vehicle_trips` |
+|  |  | `services/drive_cost.py:_charge_rows` | `charges` |
+|  |  | `services/drive_cost.py:_sync_rows` | `vehicle_syncs` |
+|  |  | `services/drive_cost.py:car_ids` | `charges`, `vehicle_syncs`, `vehicle_trips` |
 | `/history` | `app.py:history` | `app.py:_build_charges_query` | `charges` |
 | `/trips` | `app.py:trips_page` | `services/trips_service.py:_get_trips_uncached` | `parking_events`, `vehicle_trips` |
 |  |  | `services/trips_service.py:get_parking_events` | `parking_events` |
@@ -41,11 +45,23 @@ Read this as: page or API, the function that serves it, then the functions that 
 | `/api/report` | `app.py:api_report` | `services/report_range.py:resolve_range` | `charges`, `vehicle_trips` |
 |  |  | `services/report_range.py:build_report` | `charges`, `vehicle_trips`, `parking_events` |
 |  |  | `services/report_range.py:_km_basis` | `charges`, `vehicle_syncs`, `vehicle_trips` |
+|  |  | `services/drive_cost.py:_trip_rows` | `vehicle_trips` |
+|  |  | `services/drive_cost.py:_charge_rows` | `charges` |
+|  |  | `services/drive_cost.py:_sync_rows` | `vehicle_syncs` |
+|  |  | `services/drive_cost.py:car_ids` | `charges`, `vehicle_syncs`, `vehicle_trips` |
 | `/report/export.pdf` | `app.py:report_export_pdf` | `services/report_service.py:generate_report` | `energy_days` |
+|  |  | `services/drive_cost.py:_trip_rows` | `vehicle_trips` |
+|  |  | `services/drive_cost.py:_charge_rows` | `charges` |
+|  |  | `services/drive_cost.py:_sync_rows` | `vehicle_syncs` |
+|  |  | `services/drive_cost.py:car_ids` | `charges`, `vehicle_syncs`, `vehicle_trips` |
 | `/report/energy` | `services/energy_days_web.py:energy_days_page` | `services/energy_days.py:all_rows` | `energy_days` |
 | `/api/stats` | `app.py:api_stats` | `services/stats_service.py:get_summary_stats` | `charges`, `thg_quotas` |
 |  |  | `services/vehicle_figures.py:_readings` | `vehicle_syncs` |
 |  |  | `services/energy_days.py:all_rows` | `energy_days` |
+|  |  | `services/drive_cost.py:_trip_rows` | `vehicle_trips` |
+|  |  | `services/drive_cost.py:_charge_rows` | `charges` |
+|  |  | `services/drive_cost.py:_sync_rows` | `vehicle_syncs` |
+|  |  | `services/drive_cost.py:car_ids` | `charges`, `vehicle_syncs`, `vehicle_trips` |
 | `/api/highlights` | `app.py:api_highlights` | `services/highlights_service.py:get_highlights` | `charges`, `parking_events` |
 | `/api/vehicle/history` | `app.py:api_vehicle_history` | `services/stats_service.py:get_vehicle_history` | `vehicle_syncs` |
 | `/vehicle/raw` | `app.py:vehicle_raw_list` | `app.py:vehicle_raw_list` | `vehicle_syncs` |
