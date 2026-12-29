@@ -16,6 +16,7 @@ Three layers:
 tests/test_origin_guard_browser.py asks the same of real browsers,
 tests/test_reads_have_no_effect.py why reading requests need no check.
 """
+import ipaddress
 import json
 import os
 import re
@@ -35,9 +36,11 @@ from services import origin_guard as OG  # noqa: E402
 
 LAN = {'Host': '192.0.2.10:7654'}
 PEER = '192.168.1.20'
+#: An address of the shared range a tailnet uses.
+TAILNET_PEER = str(ipaddress.ip_network('100.64.0.0/10')[7])
 #: What a tailnet HTTPS front (and most proxies) adds.
 FRONT = {'Host': 'ev.example.ts.net', 'X-Forwarded-Host': 'ev.example.ts.net',
-         'X-Forwarded-Proto': 'https', 'X-Forwarded-For': '100.64.0.7'}
+         'X-Forwarded-Proto': 'https', 'X-Forwarded-For': TAILNET_PEER}
 
 
 @pytest.fixture(autouse=True)
@@ -120,7 +123,7 @@ def test_other_pages_do_not(case):
 
 def test_forwarded_host_counts_only_from_a_trusted_proxy(monkeypatch):
     h = {'Host': '10.0.0.5:7654', 'X-Forwarded-Host': 'ev.example.org', 'Origin': 'https://ev.example.org'}
-    for peer in ('127.0.0.1', '::1', '172.18.0.3', '::ffff:172.18.0.3', '100.64.0.7'):
+    for peer in ('127.0.0.1', '::1', '172.18.0.3', '::ffff:172.18.0.3', TAILNET_PEER):
         assert OG.is_foreign(req(h, peer=peer)) is False, peer
     for peer in ('203.0.113.9', '2001:db8::9', '', 'x'):
         assert OG.is_foreign(req(h, peer=peer)) is True, peer

@@ -19,6 +19,7 @@ The certificate is self-signed and made here. Set OG_SHOTS=<folder> for
 screenshots of the refusal. Skips where Playwright or a browser is missing.
 """
 import http.client
+import ipaddress
 import os
 import select
 import shutil
@@ -41,6 +42,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 SHOTS = os.environ.get('OG_SHOTS')
 WAYS = ('lan', 'https', 'home', 'proxy')
+#: a caller in the shared range a tailnet uses
+TAILNET_PEER = str(ipaddress.ip_network('100.64.0.0/10')[7])
 #: reads that used to do more than read
 READS = ('/api/vehicle/history?days=7&persist=1', '/api/vehicle/status', '/api/vehicle/status?force=1',
          '/api/vehicle/token/status', '/logout')
@@ -120,7 +123,7 @@ def _front(app_port, *, keep_host, proto):
                        if k.lower() not in ('host', 'connection', 'accept-encoding', 'content-length')}
             headers.update({'Host': asked if keep_host else '127.0.0.1:%d' % app_port,
                             'X-Forwarded-Host': asked, 'X-Forwarded-Proto': proto,
-                            'X-Forwarded-For': '100.64.0.7'})
+                            'X-Forwarded-For': TAILNET_PEER})
             _relay(self, app_port, self.path, headers)
 
         do_GET = do_POST = _pass
