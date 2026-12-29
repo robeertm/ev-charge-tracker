@@ -3193,5 +3193,17 @@
   "report.lbl_park": "Stilstand",
   "report.plot_energy_by_bucket": "Verbruikt en geladen per periode",
   "dash.driven": "Rijkosten",
-  "dash.ov_driven": "Rijkosten: {v}"
+  "dash.ov_driven": "Rijkosten: {v}",
+  "trips.col_use": "Verbruik",
+  "trips.col_cost": "Kosten",
+  "trips.day_trips": "Ritten",
+  "trips.day_park": "stilstand",
+  "trips.day_fees": "abonnement",
+  "trips.day_rest": "niet geregistreerd ({km})",
+  "trips.use_note": "De ritten van een dag, de stilstand en het abonnement vormen samen de kosten van de dag in het rapport. ≈ betekent geschat: verdeeld naar laadniveau en afstand.",
+  "trips.use_note_battery": "kWh uit de accu.",
+  "trips.use_note_plug": "kWh aan het stopcontact, laadverliezen meegerekend.",
+  "trips.map_here": "Rit hierheen",
+  "trips.map_on": "Rit verder",
+  "trips.map_now": "nu"
 }

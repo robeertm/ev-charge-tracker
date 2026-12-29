@@ -916,6 +916,12 @@ tr.table-danger > :first-child  { border-left: 3px solid #dc3545; }
     .card > .card-body.p-0 > .tr-wrap > .table-responsive > .table > * > tr > :last-child { padding-right: 1rem; }
 }
 
+/* Driving log: the day over its trips, the figure per 100 km under the figure. */
+.t-sub { font-size: .8em; color: var(--ev-text-muted); white-space: nowrap; }
+.trips-table > tbody > tr.trip-day:nth-of-type(n) > td { --bs-table-bg-type: var(--ev-surface-2); background: var(--ev-surface-2); padding-top: .45rem; padding-bottom: .45rem; }
+.trip-day-line { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.trip-day-parts { font-size: .8rem; text-align: right; }
+.map-trip { margin-top: .25rem; } .map-trip > span { color: var(--ev-text-muted); }
 /* Units that the column head says on a wide screen and the row itself on a phone. */
 .ph-unit { display: none; }
 @media (max-width: 576px) {
@@ -933,10 +939,10 @@ tr.table-danger > :first-child  { border-left: 3px solid #dc3545; }
     table.trips-table > tbody > tr > td, .charge-table > tbody > tr > td {
         display: block; height: auto; border: 0; padding: .1rem .75rem; min-width: 0; }
 
-    .trips-table > tbody > tr:not(.trip-gap) {
+    .trips-table > tbody > tr:not(.trip-gap, .trip-day) {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
-        grid-template-areas: "when when km act" "car car car act" "from to soc act" "from to regen act"; }
-    .trips-table > tbody > tr.trip-nowhere { grid-template-areas: "when when km act" "car car car act" "from from regen act"; }
+        grid-template-areas: "when when km act" "car car car act" "from to soc act" "from to regen act" "use use cost cost"; }
+    .trips-table > tbody > tr.trip-nowhere { grid-template-areas: "when when km act" "car car car act" "from from regen act" "use use cost cost"; }
     /* start and end are two targets of their own: each opens its place */
     .trips-table > tbody > tr > .trip-endpoint { min-height: 44px; padding-top: .25rem; }
     .trips-table > tbody > tr > .t-to { padding-left: 0; }
@@ -944,6 +950,14 @@ tr.table-danger > :first-child  { border-left: 3px solid #dc3545; }
     .trips-table > tbody > tr:has(> td[colspan]) { grid-template-columns: 1fr; }
     .t-when { grid-area: when; } .t-car { grid-area: car; } .t-from { grid-area: from; } .t-to { grid-area: to; }
     .t-km { grid-area: km; font-weight: 600; } .t-soc { grid-area: soc; font-size: .875em; } .t-regen { grid-area: regen; font-size: .875em; }
+    .trips-table > tbody > tr.trip-day { padding: 0; }
+    .t-use { grid-area: use; } .t-cost { grid-area: cost; }
+    .trips-table > tbody > tr > .t-use { text-align: left !important; }
+    .trips-table > tbody > tr > .t-use, .trips-table > tbody > tr > .t-cost { font-size: .875em; white-space: nowrap; }
+    .trips-table > tbody > tr > .t-cost { padding-left: 0; }
+    .trips-table > tbody > tr > .t-use:empty, .trips-table > tbody > tr > .t-cost:empty { display: none; }
+    .t-use > .t-sub, .t-cost > .t-sub { display: inline; font-size: 1em; }
+    .t-use > .t-sub::before, .t-cost > .t-sub::before { content: "\00a0\00b7\00a0"; }
     .t-act { grid-area: act; align-self: center; }
     .t-act > .trip-split-btn { border-color: transparent; }
     .trips-table > tbody > tr > .t-km, .trips-table > tbody > tr > .t-soc, .trips-table > tbody > tr > .t-regen { padding-left: 0; white-space: nowrap; }
