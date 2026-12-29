@@ -55,6 +55,7 @@
 {% endblock %}
 
 {% block content %}
+{% macro dist_num(km) %}{% set v = (km or 0)|dist(mi_nd=1) %}{{ num(v, 1) if v % 1 else num(v, 0) }}{% endmacro %}
 <h4 class="ev-page-title mb-3"><i class="bi bi-signpost-split"></i> {{ t('trips.title') }}</h4>
 
 <!-- Summary -->
@@ -138,17 +139,32 @@
                         <th class="text-end">{{ dist_unit() }}</th>
                         <th class="text-end">SoC</th>
                         <th class="text-end">{{ t('trips.col_regen') }}</th>
+                        <th class="text-end">{{ t('trips.col_use') }}</th>
+                        <th class="text-end">{{ t('trips.col_cost') }}</th>
                         <th></th>
                     </tr>
                 </thead>
                 <tbody>
                 {% set _veh_by_id = {} %}
                 {% for v in fleet_vehicles %}{% set _ = _veh_by_id.update({v.id: v}) %}{% endfor %}
+                {% set _cols = 10 if active_vehicle_filter == 'all' else 9 %}
                 {% for row in trip_rows %}
-                {% if row.gap %}
+                {% if row.day %}
+                    {# The day over its trips: they, the standing and the base fee add up to it. #}
+                    {% set _d = row.day %}{% set _s = _d.sums %}
+                    <tr class="trip-day" data-day="{{ _d.day }}">
+                        <td colspan="{{ _cols }}">
+                            <div class="trip-day-line"><span class="fw-semibold">{{ day(_d.day) }}</span>
+                                {% if _s %}<span class="text-end">{{ dist_num(_s.km) }} {{ dist_unit() }} · {{ num(_s.kwh, 1) }} kWh{% if _s.money %} · <strong>{% if _s.est %}≈ {% endif %}{{ money(_s.eur, 2) }}</strong>{% endif %}</span>{% endif %}</div>
+                            {% if _s and _s.parts|length > 1 %}
+                            <div class="trip-day-parts text-muted">{% for p in _s.parts %}{% if not loop.first %} + {% endif %}<span class="text-nowrap">{% if p.key == 'rest' %}{{ t('trips.day_rest', km=dist_num(p.km) ~ ' ' ~ dist_unit()) }}{% else %}{{ t('trips.day_' ~ p.key) }}{% endif %} {{ money(p.eur, 2) if _s.money else num(p.kwh, 1) ~ ' kWh' }}</span>{% endfor %}</div>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% elif row.gap %}
                     {# A stretch in which no query got through: a quiet line, not an alarm. #}
                     <tr class="trip-gap" data-gap-from="{{ row.gap.sort }}">
-                        <td colspan="{{ 8 if active_vehicle_filter == 'all' else 7 }}" class="small text-muted py-1">
+                        <td colspan="{{ _cols }}" class="small text-muted py-1">
                             <i class="bi bi-wifi-off me-1"></i>{% if row.gap.ongoing %}{{ t('trips.gap_open', start=row.gap['from']) }}{% else %}{{ t('trips.gap', start=row.gap['from'], end=row.gap['to']) }}{% endif %}
                         </td>
                     </tr>
@@ -164,7 +180,7 @@
                         data-from-place="{{ tr.from.address or '' if not tr.from.id else '' }}" data-to-place="{{ tr.to.address or '' if not tr.to.id else '' }}"
                         data-soc-from="{{ tr.soc_from if tr.soc_from is not none else '' }}" data-soc-to="{{ tr.soc_to if tr.soc_to is not none else '' }}">
                         <td class="small t-when">
-                            {% if _dep %}<span class="text-nowrap">{{ _dep|when }}</span>{% endif %}
+                            {% if _dep %}<span class="text-nowrap">{{ _dep[11:16] }}</span>{% endif %}
                             {% if tr.drive_min %}
                             <i class="bi bi-cloud-check text-info ms-1" style="font-size:.75rem"
                                title="{{ t(_src_key) }} · {{ tr.drive_min }} min{% if tr.avg_speed_kmh %} · Ø {{ num(tr.avg_speed_kmh|dist(mi_nd=0), 0) }} {{ speed_unit() }}{% endif %}{% if tr.max_speed_kmh %} · max {{ num(tr.max_speed_kmh|dist(mi_nd=0), 0) }} {{ speed_unit() }}{% endif %}"></i>
@@ -225,6 +241,9 @@
                                 {% if tr.regen_estimated %}<span class="text-muted" title="{{ t('trips.regen_estimated') }}">≈</span> {% endif %}+{{ num(tr.regen_kwh, 1) }}<span class="ph-unit"> kWh</span>
                             {% endif %}
                         </td>
+                        {% set _u = tr.use %}
+                        <td class="text-end t-use">{% if _u %}{% if _u.est_kwh %}<span class="text-muted">≈</span> {% endif %}{{ num(_u.kwh, 1) }} kWh{% if _u.per100 %}<div class="t-sub">{{ num(_u.per100|per_dist, 1) }} {{ cons_unit() }}</div>{% endif %}{% endif %}</td>
+                        <td class="text-end t-cost">{% if _u and _u.money %}<span class="fw-semibold">{% if _u.est %}<span class="text-muted">≈</span> {% endif %}{{ money(_u.eur, 2) }}</span>{% if _u.eur100 %}<div class="t-sub">{{ money(_u.eur100|per_dist, 2) }}{{ '/100 ' ~ dist_unit() }}</div>{% endif %}{% endif %}</td>
                         <td class="text-end t-act">
                             {% if tr.source == 'polled' and tr.from.id and tr.to.id %}
                             <button type="button" class="btn btn-sm btn-outline-secondary trip-split-btn"
@@ -243,6 +262,9 @@
             </table>
         </div>
     </div>
+    {% if trip_use_at %}
+    <div class="card-footer small text-muted" id="tripsUseNote">{{ t('trips.use_note') }} {{ t('trips.use_note_' ~ trip_use_at) }}</div>
+    {% endif %}
     {% if trips_total > trips_shown %}
     <div class="card-footer text-center" id="tripsMore">
         <a class="btn btn-outline-secondary" style="min-height:44px;display:inline-flex;align-items:center;gap:.4rem" href="{{ url_for('trips_page', n=trips_next) }}#tripsMore">
@@ -983,6 +1005,7 @@
 <script>
 (function() {
     const events = {{ events | tojson }};
+    const MAP_T = { here: {{ t('trips.map_here')|tojson }}, on: {{ t('trips.map_on')|tojson }}, now: {{ t('trips.map_now')|tojson }} };
     if (!events.length) return;
 
     const map = L.map('tripsMap');
@@ -1013,11 +1036,14 @@
         });
         const marker = L.marker([e.lat, e.lon], { icon: icon });
         // popup text is built when a marker is opened, not for every stop at load
+        const esc = v => String(v).replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
         marker.bindPopup(() => {
             const when = e.arrived_at ? new Date(e.arrived_at).toLocaleString(document.documentElement.lang || undefined, {dateStyle: 'medium', timeStyle: 'short'}) : '—';
-            const left = e.departed_at ? ' &rarr; ' + new Date(e.departed_at).toLocaleString(document.documentElement.lang || undefined, {dateStyle: 'medium', timeStyle: 'short'}) : ' (jetzt)';
+            const left = e.departed_at ? ' &rarr; ' + new Date(e.departed_at).toLocaleString(document.documentElement.lang || undefined, {dateStyle: 'medium', timeStyle: 'short'}) : ' (' + esc(MAP_T.now) + ')';
             const name = e.name || e.label || '';
-            return '<strong>' + name + '</strong><br>' + when + left + (e.address ? '<br><small>' + e.address + '</small>' : '');
+            const trip = (label, text) => text ? '<div class="map-trip"><span>' + esc(label) + '</span> ' + esc(text) + '</div>' : '';
+            return '<strong>' + name + '</strong><br>' + when + left + (e.address ? '<br><small>' + e.address + '</small>' : '')
+                + trip(MAP_T.here, e.trip_in) + trip(MAP_T.on, e.trip_out);
         });
         cluster.addLayer(marker);
         bounds.push([e.lat, e.lon]);

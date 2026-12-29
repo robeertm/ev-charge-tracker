@@ -3193,5 +3193,17 @@
   "report.lbl_park": "Parado",
   "report.plot_energy_by_bucket": "Consumido y cargado por periodo",
   "dash.driven": "Coste de conducción",
-  "dash.ov_driven": "Coste de conducción: {v}"
+  "dash.ov_driven": "Coste de conducción: {v}",
+  "trips.col_use": "Consumo",
+  "trips.col_cost": "Coste",
+  "trips.day_trips": "Viajes",
+  "trips.day_park": "parado",
+  "trips.day_fees": "cuota",
+  "trips.day_rest": "fuera del libro ({km})",
+  "trips.use_note": "Los viajes de un día, el tiempo parado y la cuota suman el coste del día en el informe. ≈ significa estimado: repartido según el nivel de carga y la distancia.",
+  "trips.use_note_battery": "kWh de la batería.",
+  "trips.use_note_plug": "kWh en el enchufe, pérdidas de carga incluidas.",
+  "trips.map_here": "Viaje hasta aquí",
+  "trips.map_on": "Viaje siguiente",
+  "trips.map_now": "ahora"
 }

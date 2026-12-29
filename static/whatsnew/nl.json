@@ -1,4 +1,17 @@
 {
+ "3.0.330": [
+  "De ritregistratie toont nu voor elke rit hoeveel stroom hij heeft verbruikt en wat hij heeft gekost, ook op de kaart en in het CSV-bestand.",
+  "Boven de ritten staat de dag: ritten, stilstand en abonnement vormen samen precies de kosten in het rapport. ≈ betekent geschat."
+ ],
+ "3.0.329": [
+  "Het dashboard begint nu met wat je het eerst wilt weten: laadstand en bereik groot, en of de auto laadt, rijdt of stilstaat.",
+  "Daaronder deze maand in vier cijfers: rijkosten, verbruik, afstand, betaald.",
+  "De rest staat in delen die je kunt in- en uitklappen. De app onthoudt wat je open laat.",
+  "Het menu heeft een nieuwe volgorde: eerst dashboard, laden, ritten, rapport, prijzen en onderhoud; OBD, logs en instellingen rechts, of op een telefoon onder ‘Meer’.",
+  "Onderhoud en ruwe data tonen op een telefoon elk item volledig, zonder zijwaarts schuiven.",
+  "Het rapport heeft vier tabbladen: kosten, verbruik, laden en ritten. Je ziet alleen de grafieken die je zoekt.",
+  "Tabblad en periode staan in het adres: een bladwijzer toont altijd dezelfde weergave. De pdf bevat nog steeds alles."
+ ],
  "3.0.328": [
   "Verbruik en temperatuur: de kaart toont nu kWh/100 km per maand in plaats van de geladen kWh en vergelijkt de koudste met de warmste maand."
  ],

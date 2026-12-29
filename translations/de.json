@@ -3193,5 +3193,17 @@
   "report.lbl_park": "Standverbrauch",
   "report.plot_energy_by_bucket": "Verbraucht und geladen je Zeitabschnitt",
   "dash.driven": "Fahrtkosten",
-  "dash.ov_driven": "Fahrtkosten: {v}"
+  "dash.ov_driven": "Fahrtkosten: {v}",
+  "trips.col_use": "Verbrauch",
+  "trips.col_cost": "Kosten",
+  "trips.day_trips": "Fahrten",
+  "trips.day_park": "im Stand",
+  "trips.day_fees": "Grundgebühr",
+  "trips.day_rest": "nicht im Fahrtenbuch ({km})",
+  "trips.use_note": "Die Fahrten eines Tages, der Stand und die Grundgebühr ergeben zusammen die Kosten des Tages im Bericht. ≈ heißt geschätzt: aufgeteilt nach Ladestand und Kilometern.",
+  "trips.use_note_battery": "kWh aus dem Akku.",
+  "trips.use_note_plug": "kWh ab Steckdose, Ladeverluste eingerechnet.",
+  "trips.map_here": "Fahrt hierher",
+  "trips.map_on": "Weiterfahrt",
+  "trips.map_now": "jetzt"
 }
