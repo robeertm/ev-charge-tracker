@@ -1,4 +1,9 @@
 {
+ "3.0.326": [
+  "Le coût aux 100 km, la récupération et le prix moyen sont désormais identiques sur le tableau de bord et dans le rapport. Les recharges sans prix connu ne font plus baisser la moyenne.",
+  "Le rapport compte tous les trajets, même si la liste du constructeur ne connaît qu'une partie des jours.",
+  "Le calculateur d'autonomie utilise votre consommation des 30 derniers jours et ne compte plus le froid deux fois."
+ ],
  "3.0.325": [
   "Les trajets récupérés avant la création de la voiture apparaissent désormais dans son carnet de route et son rapport. Les doublons sont fusionnés.",
   "La connexion marque une courte pause après huit tentatives incorrectes.",

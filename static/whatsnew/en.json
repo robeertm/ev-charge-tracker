@@ -1,4 +1,9 @@
 {
+ "3.0.326": [
+  "Cost per 100 km, recuperation and average price are the same figure on the dashboard and in the report. Charges without a known price no longer pull the average down.",
+  "The report counts all trips, even when the manufacturer's trip list knows only some of the days.",
+  "The range calculator uses your consumption of the last 30 days and no longer counts the cold twice."
+ ],
  "3.0.325": [
   "Drives fetched before the car was set up now appear in the car's driving log and report. Duplicates are merged.",
   "The sign-in takes a short break after eight wrong attempts.",

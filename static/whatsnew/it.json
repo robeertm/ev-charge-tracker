@@ -1,4 +1,9 @@
 {
+ "3.0.326": [
+  "Il costo per 100 km, il recupero e il prezzo medio sono ora lo stesso valore nella panoramica e nel rapporto. Le ricariche senza prezzo noto non abbassano più la media.",
+  "Il rapporto conta tutti i viaggi, anche quando l'elenco del costruttore conosce solo una parte dei giorni.",
+  "Il calcolatore dell'autonomia usa il tuo consumo degli ultimi 30 giorni e non conta più il freddo due volte."
+ ],
  "3.0.325": [
   "I viaggi scaricati prima di creare l'auto compaiono ora nel suo registro dei viaggi e nel rapporto. I doppioni vengono uniti.",
   "L'accesso si ferma per poco dopo otto tentativi errati.",

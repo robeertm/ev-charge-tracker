@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.0.326 (2026-12-29)
+
 ### Fixed
 - Cost per 100 km reads the same on the dashboard and in the report over all time. Both form it over everything ever charged, and never over more kilometres than the odometer shows; a year that covers all tracked kilometres uses the same consumption as the dashboard.
 - Report: when a car's own trip feed covers only part of the period, the remaining days come from the driving log. One trip in the feed used to hide every other day.

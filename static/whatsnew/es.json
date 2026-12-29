@@ -1,4 +1,9 @@
 {
+ "3.0.326": [
+  "El coste por 100 km, la recuperación y el precio medio son ahora la misma cifra en el panel y en el informe. Las cargas sin precio conocido ya no bajan la media.",
+  "El informe cuenta todos los viajes, aunque la lista del fabricante solo conozca parte de los días.",
+  "La calculadora de autonomía usa tu consumo de los últimos 30 días y ya no cuenta el frío dos veces."
+ ],
  "3.0.325": [
   "Los viajes obtenidos antes de crear el coche aparecen ahora en su registro de viajes y en el informe. Los duplicados se combinan.",
   "El inicio de sesión hace una breve pausa tras ocho intentos fallidos.",

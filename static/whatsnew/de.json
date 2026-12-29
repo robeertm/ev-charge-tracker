@@ -1,4 +1,9 @@
 {
+ "3.0.326": [
+  "Kosten je 100 km, Rekuperation und Durchschnittspreis sind auf Übersicht und Bericht jetzt überall dieselbe Zahl. Ladungen ohne bekannten Preis drücken den Durchschnitt nicht mehr.",
+  "Der Bericht zählt alle Fahrten, auch wenn die Fahrtenliste des Herstellers nur einen Teil der Tage kennt.",
+  "Der Reichweiten-Rechner nimmt deinen Verbrauch der letzten 30 Tage und rechnet die Kälte nicht mehr doppelt."
+ ],
  "3.0.325": [
   "Fahrten, die vor dem Anlegen des Autos abgeholt wurden, erscheinen jetzt im Fahrtenbuch und im Bericht des Autos. Doppelte werden zusammengeführt.",
   "Die Anmeldung macht nach acht falschen Versuchen eine kurze Pause.",

@@ -1,4 +1,9 @@
 {
+ "3.0.326": [
+  "Kosten per 100 km, recuperatie en gemiddelde prijs zijn nu op het dashboard en in het rapport hetzelfde getal. Laadbeurten zonder bekende prijs drukken het gemiddelde niet meer.",
+  "Het rapport telt alle ritten, ook als de rittenlijst van de fabrikant maar een deel van de dagen kent.",
+  "De actieradiusberekening gebruikt je verbruik van de laatste 30 dagen en telt de kou niet meer dubbel."
+ ],
  "3.0.325": [
   "Ritten die zijn opgehaald voordat de auto was aangemaakt, staan nu in het rittenlogboek en het rapport van de auto. Dubbele ritten worden samengevoegd.",
   "Het aanmelden pauzeert kort na acht onjuiste pogingen.",
