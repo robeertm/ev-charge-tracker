@@ -1,4 +1,10 @@
 {
+ "3.0.335": [
+  "Ogni ricarica ora ha un prezzo: se l'app conosce l'operatore e la tua tariffa, compila subito entrambi e basta toccare «Giusto».",
+  "Se il prezzo non è noto viene stimato (luogo, operatore, paese) e segnato ovunque con ≈ e «di cui stimato», anche per le ricariche vecchie.",
+  "Tocca un prezzo stimato, inserisci quello reale e dai un nome al luogo (casa, lavoro, preferito): varrà anche per le altre ricariche aperte lì e per tutte le successive.",
+  "I prezzi di una tariffa si possono limitare a certi orari."
+ ],
  "3.0.334": [
   "Il diario di bordo ha un nuovo aspetto sul telefono: ogni viaggio con partenza e arrivo uniti da una linea, distanza, consumo e costo allineati. Un tocco mostra gli indirizzi completi, modifica e dividi.",
   "L’elenco delle ricariche sul telefono è fatto allo stesso modo, e il menu in alto non ripete più ciò che sta nella barra in basso."

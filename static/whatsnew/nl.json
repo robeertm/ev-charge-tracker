@@ -1,4 +1,10 @@
 {
+ "3.0.335": [
+  "Elke laadbeurt heeft nu een prijs: kent de app de aanbieder en jouw tarief, dan vult ze beide meteen in en is een tik op “Klopt” genoeg.",
+  "Is er geen prijs bekend, dan wordt hij geschat (plek, aanbieder, land) en overal gemarkeerd met ≈ en “waarvan geschat”, ook bij oude laadbeurten.",
+  "Tik op een geschatte prijs, vul de echte in en geef de plek een naam (thuis, werk, favoriet): hij geldt dan ook voor de andere open laadbeurten daar en voor alle volgende.",
+  "Tariefprijzen kunnen tot bepaalde uren worden beperkt."
+ ],
  "3.0.334": [
   "Het rittenboek ziet er op de telefoon nieuw uit: elke rit met vertrek en bestemming als lijn, afstand, verbruik en kosten op één rand. Tikken toont de volledige adressen, bewerken en splitsen.",
   "De laadlijst op de telefoon is net zo opgebouwd, en het menu bovenaan herhaalt niet meer wat onderin de balk staat."

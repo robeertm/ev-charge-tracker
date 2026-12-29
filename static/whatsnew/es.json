@@ -1,4 +1,10 @@
 {
+ "3.0.335": [
+  "Cada recarga tiene ahora un precio: si la app conoce el operador y tu tarifa, rellena ambos al momento y basta con tocar «Correcto».",
+  "Si no se conoce el precio, se estima (lugar, operador, país) y se marca en todas partes con ≈ y «de ello estimado», también en recargas antiguas.",
+  "Toca un precio estimado, escribe el real y ponle nombre al lugar (casa, trabajo, favorito): valdrá también para las demás recargas abiertas allí y para todas las siguientes.",
+  "Los precios de una tarifa se pueden limitar a ciertas horas."
+ ],
  "3.0.334": [
   "El libro de viajes tiene un nuevo aspecto en el móvil: cada viaje con salida y destino como una línea, y distancia, consumo y coste alineados. Al tocar se ven las direcciones completas, editar y dividir.",
   "La lista de cargas en el móvil sigue el mismo diseño, y el menú de arriba ya no repite lo que está en la barra de abajo."

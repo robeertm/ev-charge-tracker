@@ -1,4 +1,7 @@
+
 ## [Unreleased]
+
+## v3.0.335 (2026-12-29)
 
 ### Added
 - A price for every charge (`services/price_estimate.py`). A charge nobody priced gets an estimate in a fixed order: solar price from the settings, price of the named place, last confirmed price at the same spot, household / business electricity at home / at work, the own tariff for the operator, last confirmed price at the same operator, the only roaming card, the price published for the station, the usual AC / DC price of the country, household electricity. Each carries a quality (sure, likely, rough) and one sentence saying what it rests on. Estimates are marked with ≈ in the charge list, dashboard, driving log, standing, report, PDF and month view ("of which estimated"), are left out of the charge sheet export and of cheapest / most expensive, never feed another estimate and never replace a typed, confirmed, tariff or invoice price. Charges with no kWh take the energy from the state of charge and the battery.

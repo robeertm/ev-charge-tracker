@@ -1,4 +1,10 @@
 {
+ "3.0.335": [
+  "Every charge has a price now: when the app knows the operator and your tariff it fills in both at once, a tap on “Correct” is enough.",
+  "When no price is known it is estimated (place, operator, country) and marked with ≈ and “of which estimated” everywhere, for old charges too.",
+  "Tap an estimated price, enter the real one and name the place (home, work, favourite): it then counts for the other open charges there and for every later one.",
+  "Tariff prices can be limited to certain hours."
+ ],
  "3.0.334": [
   "The driving log has a new look on a phone: every trip with start and destination as a line, distance, consumption and cost on one edge. A tap shows the full addresses, edit and split.",
   "The charge list on a phone is built the same way, and the menu at the top no longer repeats what is in the bar at the bottom."

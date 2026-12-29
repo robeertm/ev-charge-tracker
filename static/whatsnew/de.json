@@ -1,4 +1,10 @@
 {
+ "3.0.335": [
+  "Jede Ladung hat jetzt einen Preis: Kennt die App den Anbieter und deinen Tarif, füllt sie beides sofort aus, ein Tipp auf „Stimmt“ genügt.",
+  "Ist kein Preis bekannt, wird er geschätzt (Ort, Anbieter, Land) und überall mit ≈ und „davon geschätzt“ gekennzeichnet, auch für alte Ladungen.",
+  "Tippe auf einen geschätzten Preis, trage den echten ein und benenne den Ort (Zuhause, Firma, Favorit): Er gilt dann auch für die anderen offenen Ladungen dort und für alle künftigen.",
+  "Tarifpreise können auf Uhrzeiten begrenzt werden."
+ ],
  "3.0.334": [
   "Das Fahrtenbuch ist am Handy neu gestaltet: jede Fahrt mit Start und Ziel als Linie, Strecke, Verbrauch und Kosten an einer Kante. Antippen zeigt die vollen Adressen sowie Bearbeiten und Teilen.",
   "Die Ladeliste am Handy ist genauso aufgebaut, und das Menü oben wiederholt nicht mehr, was unten in der Leiste steht."
