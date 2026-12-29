@@ -1,4 +1,7 @@
 {
+ "3.0.338": [
+  "En coulisses : uniquement des améliorations internes ; rien ne change dans l'application."
+ ],
  "3.0.337": [
   "L'application ne modifie les réglages, les recharges et le reste que si la demande vient de ses propres pages. Les autres sites ouverts dans le même navigateur sont refusés, avec un message clair."
  ],

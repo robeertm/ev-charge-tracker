@@ -1,4 +1,7 @@
 {
+ "3.0.338": [
+  "Hinter den Kulissen: nur interne Verbesserungen; in der App ändert sich nichts."
+ ],
  "3.0.337": [
   "Einstellungen, Ladungen und alles andere ändert die App nur noch, wenn die Anfrage von ihren eigenen Seiten kommt. Fremde Webseiten im selben Browser werden abgewiesen, mit einer klaren Meldung."
  ],

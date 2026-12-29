@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.0.338 (2026-12-29)
+
 ### Changed
 - Tests of the origin check work out their example address from the address range. The app itself is unchanged.
 
