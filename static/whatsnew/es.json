@@ -1,4 +1,7 @@
 {
+ "3.0.328": [
+  "Consumo y temperatura: la tarjeta muestra ahora los kWh/100 km por mes en lugar de los kWh cargados y compara el mes más frío con el más cálido."
+ ],
  "3.0.327": [
   "El panel, el registro de viajes y el informe se abren mucho más rápido, incluso con años de datos: solo se vuelve a calcular cuando algo ha cambiado.",
   "Las puertas y los neumáticos aparecen en el idioma de la página."

@@ -1,4 +1,7 @@
 {
+ "3.0.328": [
+  "Consommation et température : la carte affiche désormais les kWh/100 km par mois au lieu des kWh rechargés et compare le mois le plus froid au plus chaud."
+ ],
  "3.0.327": [
   "Le tableau de bord, le carnet de trajets et le rapport s'ouvrent bien plus vite, même avec des années de données : le calcul n'est refait que si quelque chose a changé.",
   "Portes et pneus sont nommés dans la langue de la page."

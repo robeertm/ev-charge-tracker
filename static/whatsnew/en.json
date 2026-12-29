@@ -1,4 +1,7 @@
 {
+ "3.0.328": [
+  "Consumption and temperature: the card now shows kWh/100 km per month instead of the kWh charged, and compares the coldest with the warmest month."
+ ],
  "3.0.327": [
   "Dashboard, driving log and report open much faster, even with years of data: figures are only worked out again when something has changed.",
   "Doors and tyres are named in the language of the page."

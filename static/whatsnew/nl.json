@@ -1,4 +1,7 @@
 {
+ "3.0.328": [
+  "Verbruik en temperatuur: de kaart toont nu kWh/100 km per maand in plaats van de geladen kWh en vergelijkt de koudste met de warmste maand."
+ ],
  "3.0.327": [
   "Dashboard, rittenlogboek en rapport openen veel sneller, ook met jaren aan gegevens: er wordt alleen opnieuw gerekend als er iets is veranderd.",
   "Deuren en banden staan in de taal van de pagina."

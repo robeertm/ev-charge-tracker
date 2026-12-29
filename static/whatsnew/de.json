@@ -1,4 +1,7 @@
 {
+ "3.0.328": [
+  "Verbrauch und Temperatur: Die Karte zeigt jetzt kWh/100 km je Monat statt der geladenen kWh und nennt den kältesten und den wärmsten Monat im Vergleich."
+ ],
  "3.0.327": [
   "Übersicht, Fahrtenbuch und Bericht öffnen deutlich schneller, auch mit vielen Jahren Daten: Gerechnet wird nur noch, wenn sich etwas geändert hat.",
   "Türen und Reifen stehen in der Sprache der Seite."

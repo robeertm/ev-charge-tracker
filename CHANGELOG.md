@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.0.328 (2026-12-29)
+
 ### Fixed
 - "Km by recuperation" is one figure: the card with the periods and the PDF divided by the consumption with recuperation, the tile by the one without. Its start date and the note about an expired sign-in follow the page language.
 
