@@ -3182,5 +3182,17 @@
   "report.lbl_park": "À l’arrêt",
   "report.plot_energy_by_bucket": "Consommé et rechargé par période",
   "dash.driven": "Coût de conduite",
-  "dash.ov_driven": "Coût de conduite : {v}"
+  "dash.ov_driven": "Coût de conduite : {v}",
+  "trips.col_use": "Consommé",
+  "trips.col_cost": "Coût",
+  "trips.day_trips": "Trajets",
+  "trips.day_park": "à l'arrêt",
+  "trips.day_fees": "abonnement",
+  "trips.day_rest": "hors carnet ({km})",
+  "trips.use_note": "Les trajets d'un jour, le temps à l'arrêt et l'abonnement donnent ensemble le coût du jour dans le rapport. ≈ signifie estimé : réparti selon l'état de charge et la distance.",
+  "trips.use_note_battery": "kWh sortis de la batterie.",
+  "trips.use_note_plug": "kWh à la prise, pertes de charge comprises.",
+  "trips.map_here": "Trajet jusqu'ici",
+  "trips.map_on": "Trajet suivant",
+  "trips.map_now": "maintenant"
 }

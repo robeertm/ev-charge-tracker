@@ -8506,6 +8506,17 @@ def register_routes(app):
         summary = get_trip_summary(vehicle_id=_vid)
         locations = _load_locations()
         trip_rows = _trip_rows_with_gaps(trips, _vid)
+        # What every trip used and cost, and the day they add up to.
+        _days, _in, _on = {}, {}, {}
+        try:
+            from services import trip_cost
+            _days = trip_cost.for_trips(trips_all, _vid)
+            trip_rows = trip_cost.rows_by_day(trip_rows, _days)
+            for _t in trips_all:
+                _text = trip_cost.text_of(_t)
+                _in[_t['to'].get('id')] = _on[_t['from'].get('id')] = _text
+        except Exception as e:                      # the log itself comes first
+            logger.warning(f"trips_page: cost of the trips skipped: {e}")
 
         # Freshness info for the UI
         # Both of these describe ONE car. Unfiltered, the trips page
@@ -8539,6 +8550,7 @@ def register_routes(app):
                                position_age_min=_pos_age,
                                vehicle_brand=_brand_tp,
                                trips=trips, trip_rows=trip_rows,
+                               trip_use_at=next((d['at'] for d in _days.values()), None),
                                trips_total=len(trips_all), trips_shown=len(trips),
                                trips_next=min(len(trips) + _step, 200), events=[
                                    {'id': e.id, 'arrived_at': e.arrived_at.isoformat(),
@@ -8546,7 +8558,8 @@ def register_routes(app):
                                     'lat': e.lat, 'lon': e.lon, 'label': e.label,
                                     'name': e.favorite_name, 'address': e.address,
                                     'odo_in': e.odometer_arrived, 'odo_out': e.odometer_departed,
-                                    'soc_in': e.soc_arrived, 'soc_out': e.soc_departed}
+                                    'soc_in': e.soc_arrived, 'soc_out': e.soc_departed,
+                                    'trip_in': _in.get(e.id), 'trip_out': _on.get(e.id)}
                                    for e in events
                                    if e.label != 'unknown'
                                ], summary=summary, locations=locations)
@@ -8567,8 +8580,15 @@ def register_routes(app):
         from services.charge_sheet import mask_formula as _mask_formula
         writer.writerow([_tr('trips.col_when'), _tr('trips.col_from'), _tr('trips.col_to'),
                          _units.dist_label(), 'SoC %',
-                         _tr('trips.col_duration_min'), _tr('trips.col_seen_between')])
+                         _tr('trips.col_duration_min'), _tr('trips.col_seen_between'),
+                         'kWh', f"{_tr('trips.col_cost')} ({_units.cur_code()})"])
+        try:
+            from services import trip_cost
+            trip_cost.for_trips(trips, _picked_int())
+        except Exception as e:
+            logger.warning(f"trips csv: cost of the trips skipped: {e}")
         for t in trips:
+            _use = t.get('use') or {}
             from_label = (t['from'].get('address')
                           or t['from'].get('name')
                           or t['from'].get('label') or '')
@@ -8590,6 +8610,7 @@ def register_routes(app):
                 t.get('drive_min') or '',
                 (' – '.join(x[:16].replace('T', ' ') for x in t['seen_between'])
                  if t.get('duration_unknown') else ''),
+                _use.get('kwh', ''), _use.get('eur', '') if _use.get('money') else '',
             ])
         from flask import Response
         return Response(out.getvalue(), mimetype='text/csv',

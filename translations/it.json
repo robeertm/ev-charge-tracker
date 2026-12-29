@@ -3182,5 +3182,17 @@
   "report.lbl_park": "Da fermo",
   "report.plot_energy_by_bucket": "Consumati e ricaricati per periodo",
   "dash.driven": "Costo di guida",
-  "dash.ov_driven": "Costo di guida: {v}"
+  "dash.ov_driven": "Costo di guida: {v}",
+  "trips.col_use": "Consumo",
+  "trips.col_cost": "Costo",
+  "trips.day_trips": "Viaggi",
+  "trips.day_park": "da fermo",
+  "trips.day_fees": "canone",
+  "trips.day_rest": "non nel libro ({km})",
+  "trips.use_note": "I viaggi di un giorno, il tempo da fermo e il canone danno insieme il costo del giorno nel rapporto. ≈ significa stimato: ripartito secondo lo stato di carica e la distanza.",
+  "trips.use_note_battery": "kWh prelevati dalla batteria.",
+  "trips.use_note_plug": "kWh alla presa, perdite di ricarica incluse.",
+  "trips.map_here": "Viaggio fin qui",
+  "trips.map_on": "Viaggio successivo",
+  "trips.map_now": "adesso"
 }

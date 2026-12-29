@@ -3182,5 +3182,17 @@
   "report.lbl_park": "Standing",
   "report.plot_energy_by_bucket": "Used and charged per period",
   "dash.driven": "Driving cost",
-  "dash.ov_driven": "Driving cost: {v}"
+  "dash.ov_driven": "Driving cost: {v}",
+  "trips.col_use": "Used",
+  "trips.col_cost": "Cost",
+  "trips.day_trips": "Trips",
+  "trips.day_park": "parked",
+  "trips.day_fees": "base fee",
+  "trips.day_rest": "not in the log ({km})",
+  "trips.use_note": "The trips of a day, the time parked and the base fee add up to the cost of the day in the report. ≈ means estimated: shared out by state of charge and distance.",
+  "trips.use_note_battery": "kWh out of the battery.",
+  "trips.use_note_plug": "kWh at the plug, charging losses included.",
+  "trips.map_here": "Drive here",
+  "trips.map_on": "Drive on",
+  "trips.map_now": "now"
 }

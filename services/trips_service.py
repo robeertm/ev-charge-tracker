@@ -2528,6 +2528,14 @@ def get_trips(limit: Optional[int] = None,
     return list(trips[:limit] if limit else trips)
 
 
+def _cars_with_trips() -> list:
+    """Ids of the cars the log knows; empty while rows without a car exist
+    (they are assigned at the start, ``services.orphan_rows``)."""
+    ids = {v for m in (ParkingEvent, VehicleTrip)
+           for (v,) in db.session.query(m.vehicle_id).distinct().all()}
+    return [] if None in ids else sorted(ids)
+
+
 def _get_trips_uncached(limit: Optional[int] = None,
                         since: Optional[datetime] = None,
                         vehicle_id: Optional[int] = None):
@@ -2543,6 +2551,17 @@ def _get_trips_uncached(limit: Optional[int] = None,
 
     ``vehicle_id`` (v2.29): None for fleet-wide; int for one car.
     """
+    if vehicle_id is None:
+        cars = _cars_with_trips()
+        if len(cars) > 1:
+            # One log per car, then merged: neighbouring stops of two cars
+            # are no trip, and a day one car has stops for says nothing
+            # about the trips of another.
+            trips = [t for car in cars for t in _get_trips_uncached(None, since, car)]
+            trips.sort(key=lambda t: t['from'].get('departed_at') or t['to'].get('arrived_at') or '',
+                       reverse=True)
+            return trips[:limit] if limit else trips
+
     ev_q = ParkingEvent.query.order_by(ParkingEvent.arrived_at.asc())
     if since:
         ev_q = ev_q.filter(ParkingEvent.arrived_at >= since)

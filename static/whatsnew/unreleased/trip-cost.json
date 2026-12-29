@@ -1,0 +1,27 @@
+{
+ "date": "2026-12-29",
+ "de": [
+  "Das Fahrtenbuch zeigt jetzt für jede einzelne Fahrt, wie viel Strom sie gebraucht und was sie gekostet hat, auch auf der Karte und in der CSV-Datei.",
+  "Über den Fahrten steht der Tag: Fahrten, Stand und Grundgebühr ergeben zusammen genau die Kosten im Bericht. ≈ heißt geschätzt."
+ ],
+ "en": [
+  "The driving log now shows for every single trip how much electricity it used and what it cost, also on the map and in the CSV file.",
+  "Above the trips stands the day: trips, time parked and base fee add up exactly to the cost in the report. ≈ means estimated."
+ ],
+ "es": [
+  "El libro de viajes muestra ahora para cada viaje cuánta electricidad consumió y cuánto costó, también en el mapa y en el archivo CSV.",
+  "Encima de los viajes está el día: viajes, tiempo parado y cuota suman exactamente el coste del informe. ≈ significa estimado."
+ ],
+ "fr": [
+  "Le carnet de bord montre maintenant pour chaque trajet l'électricité consommée et son coût, aussi sur la carte et dans le fichier CSV.",
+  "Au-dessus des trajets figure le jour : trajets, temps à l'arrêt et abonnement donnent exactement le coût du rapport. ≈ signifie estimé."
+ ],
+ "it": [
+  "Il libro di bordo mostra ora per ogni singolo viaggio quanta energia ha consumato e quanto è costato, anche sulla mappa e nel file CSV.",
+  "Sopra i viaggi c'è il giorno: viaggi, tempo da fermo e canone danno esattamente il costo del rapporto. ≈ significa stimato."
+ ],
+ "nl": [
+  "De ritregistratie toont nu voor elke rit hoeveel stroom hij heeft verbruikt en wat hij heeft gekost, ook op de kaart en in het CSV-bestand.",
+  "Boven de ritten staat de dag: ritten, stilstand en abonnement vormen samen precies de kosten in het rapport. ≈ betekent geschat."
+ ]
+}
