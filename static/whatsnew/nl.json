@@ -1,4 +1,7 @@
 {
+ "3.0.337": [
+  "De app wijzigt instellingen, laadbeurten en al het andere alleen nog als het verzoek van de eigen pagina's komt. Andere websites in dezelfde browser worden geweigerd, met een duidelijke melding."
+ ],
  "3.0.336": [
   "Achter de schermen: alleen interne verbeteringen; in de app verandert niets."
  ],

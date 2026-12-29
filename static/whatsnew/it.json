@@ -1,4 +1,7 @@
 {
+ "3.0.337": [
+  "L'app modifica impostazioni, ricariche e tutto il resto solo se la richiesta arriva dalle proprie pagine. Gli altri siti aperti nello stesso browser vengono respinti con un messaggio chiaro."
+ ],
  "3.0.336": [
   "Dietro le quinte: solo miglioramenti interni; nell'app non cambia nulla."
  ],

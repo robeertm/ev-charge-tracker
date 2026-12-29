@@ -1,4 +1,7 @@
 {
+ "3.0.337": [
+  "La aplicación solo cambia ajustes, cargas y todo lo demás cuando la solicitud viene de sus propias páginas. Otros sitios web abiertos en el mismo navegador se rechazan con un mensaje claro."
+ ],
  "3.0.336": [
   "Entre bastidores: solo mejoras internas; en la aplicación no cambia nada."
  ],

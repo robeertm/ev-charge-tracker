@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.0.337 (2026-12-29)
+
 ### Security
 - Requests that change something are only taken from the app's own pages: one check in front of all routes (`services/origin_guard.py`) replaces the single checks of the XPENG assistant. It goes by what the browser says about the sender (`Sec-Fetch-Site`, `Origin`, `Referer`) and by a mark the app's pages add to what they send (`static/js/own_page.js`). Anything else gets `403` with a plain message in all six languages and a line in the log. Direct addresses with a port, Tailscale, the app on the home screen and the imports with their own token work as before.
 - Reading requests (`GET`) have no effect any more. `tests/test_reads_have_no_effect.py` opens every one of them and checks it.

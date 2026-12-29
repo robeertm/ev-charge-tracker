@@ -1,4 +1,7 @@
 {
+ "3.0.337": [
+  "The app only changes settings, charges and anything else when the request comes from its own pages. Other websites open in the same browser are turned away, with a clear message."
+ ],
  "3.0.336": [
   "Behind the scenes: internal improvements only; nothing changes in the app."
  ],
