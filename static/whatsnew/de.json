@@ -1,4 +1,13 @@
 {
+ "3.0.329": [
+  "Die Übersicht beginnt jetzt mit dem, was du zuerst wissen willst: Ladestand und Reichweite groß, dazu ob das Auto lädt, fährt oder steht.",
+  "Darunter steht dieser Monat in vier Zahlen: Fahrtkosten, Verbrauch, gefahrene Strecke, bezahlt.",
+  "Alles Weitere liegt in Abschnitten zum Auf- und Zuklappen. Die App merkt sich, was du offen hast.",
+  "Das Menü ist neu geordnet: Dashboard, Laden, Fahrten, Bericht, Preise und Wartung zuerst, OBD, Logs und Einstellungen rechts oder am Handy unter „Mehr“.",
+  "Wartung und Rohdaten zeigen am Handy jeden Eintrag vollständig, ohne seitliches Schieben.",
+  "Der Bericht hat vier Reiter: Kosten, Verbrauch, Laden und Fahrten. Du siehst nur noch die Diagramme, um die es dir geht.",
+  "Reiter und Zeitraum stehen in der Adresse: Ein Lesezeichen zeigt immer dieselbe Ansicht. Das PDF enthält weiterhin alles."
+ ],
  "3.0.328": [
   "Verbrauch und Temperatur: Die Karte zeigt jetzt kWh/100 km je Monat statt der geladenen kWh und nennt den kältesten und den wärmsten Monat im Vergleich."
  ],

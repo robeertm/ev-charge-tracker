@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.0.329 (2026-12-29)
+
 ### Changed
 - Dashboard in a new order: state of charge and range large at the top, with whether the car charges, drives or stands and how old the reading is; below it this month (cost of driving, consumption, distance, paid); everything else in sections that fold. What you open or close is remembered on the device, `/?open=all` shows everything once, `/#records` opens one section.
 - Dashboard, report, energy per day and driving log use the same tile, figures of one row stand on one line, charts and tables of one row end together, up to 2000 px.

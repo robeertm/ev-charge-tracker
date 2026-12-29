@@ -1,4 +1,13 @@
 {
+ "3.0.329": [
+  "Le tableau de bord commence par l'essentiel : charge et autonomie en grand, et si la voiture charge, roule ou est garée.",
+  "En dessous, ce mois-ci en quatre chiffres : coût de conduite, consommation, distance, payé.",
+  "Tout le reste se trouve dans des sections repliables. L'application retient celles que vous laissez ouvertes.",
+  "Le menu est réorganisé : tableau de bord, recharges, trajets, rapport, prix et entretien d'abord ; OBD, journaux et paramètres à droite, ou sous « Plus » sur un téléphone.",
+  "L'entretien et les données brutes affichent chaque entrée en entier sur un téléphone, sans défilement latéral.",
+  "Le rapport a quatre onglets : coûts, consommation, recharges et trajets. Vous ne voyez que les graphiques qui vous intéressent.",
+  "L'onglet et la période figurent dans l'adresse : un favori montre toujours la même vue. Le PDF contient toujours tout."
+ ],
  "3.0.328": [
   "Consommation et température : la carte affiche désormais les kWh/100 km par mois au lieu des kWh rechargés et compare le mois le plus froid au plus chaud."
  ],

@@ -1,4 +1,13 @@
 {
+ "3.0.329": [
+  "El panel empieza ahora por lo que quieres saber primero: carga y autonomía en grande, y si el coche está cargando, en marcha o aparcado.",
+  "Debajo, este mes en cuatro cifras: coste de conducir, consumo, distancia y pagado.",
+  "Todo lo demás está en secciones plegables. La aplicación recuerda cuáles dejas abiertas.",
+  "El menú tiene un orden nuevo: primero panel, cargas, viajes, informe, precios y mantenimiento; OBD, registros y ajustes a la derecha o, en el móvil, en «Más».",
+  "El mantenimiento y los datos en bruto muestran en el móvil cada entrada completa, sin desplazarse hacia los lados.",
+  "El informe tiene cuatro pestañas: costes, consumo, cargas y viajes. Solo ves los gráficos que te interesan.",
+  "La pestaña y el periodo forman parte de la dirección: un marcador muestra siempre la misma vista. El PDF sigue conteniéndolo todo."
+ ],
  "3.0.328": [
   "Consumo y temperatura: la tarjeta muestra ahora los kWh/100 km por mes en lugar de los kWh cargados y compara el mes más frío con el más cálido."
  ],
