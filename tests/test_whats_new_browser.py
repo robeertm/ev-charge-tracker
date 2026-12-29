@@ -68,7 +68,9 @@ def _page(p, engine, width, height, theme='light', touch=False):
         browser = getattr(p, engine).launch()
     except Exception:
         pytest.skip('no %s available' % engine)
-    ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=touch, is_mobile=touch and engine != 'firefox')
+    # a phone has more than one device pixel per CSS pixel; phone mode at 1 crashes WebKit itself (tests/test_phone_profile.py)
+    ctx = browser.new_context(viewport={'width': width, 'height': height}, has_touch=touch, is_mobile=touch and engine != 'firefox',
+                              device_scale_factor=2 if touch else 1)
     ctx.add_init_script("try { localStorage.setItem('ev_theme', '%s'); } catch (e) {}" % theme)
     ctx.route('**/tiles/**', lambda route: route.abort())
     page = ctx.new_page()

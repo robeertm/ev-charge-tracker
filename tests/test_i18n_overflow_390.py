@@ -143,7 +143,8 @@ def test_longest_translations_fit_at_390(phone_app):
             browser = p.webkit.launch()
         except Exception:
             pytest.skip('no WebKit available')
-        ctx = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True)
+        ctx = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True, is_mobile=True,
+                                  device_scale_factor=2)      # never 1: tests/test_phone_profile.py
         # Never wait on the network: everything the app needs is served locally.
         ctx.route(lambda url: not url.startswith(base), lambda route: route.abort())
         page = ctx.new_page()

@@ -1,6 +1,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Browser tests: the phone profile now has 2 device pixels per CSS pixel instead of 1. WebKit 26.0 for Linux crashes in phone mode with a factor of 1, on any page (a page of plain text as often as `/history`): 50 of 80 loads with 1, none of 160 with 2 or 3. `tests/test_phone_profile.py` keeps the factor in every test and tool. The app itself is unchanged.
+
 ## v3.0.335 (2026-12-29)
 
 ### Added

@@ -55,7 +55,7 @@ def main():
                 runs = []
                 for _ in range(a.runs):
                     ctx = br.new_context(viewport={'width': 390, 'height': 844},
-                                         has_touch=True, is_mobile=True,
+                                         has_touch=True, is_mobile=True, device_scale_factor=2,
                                          extra_http_headers={'Accept-Encoding': 'gzip'})
                     sizes = []
 
