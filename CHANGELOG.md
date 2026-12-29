@@ -26,6 +26,7 @@
 - The car keeps its name on the dashboard; the first live reading replaced it with the model.
 - The footer keeps the page margin on a phone.
 - Warnings in the log are readable on a light background (contrast 4.5:1).
+- "Consumption and temperature" no longer disappears when its figures arrive before the page has finished loading.
 
 ## v3.0.328 (2026-12-29)
 

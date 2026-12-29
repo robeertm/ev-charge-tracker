@@ -926,7 +926,10 @@
     const rcNum = (v, d) => U.fmt(v, d);
     const weatherCol = document.getElementById('weatherCol');
     const noWeather = () => weatherCol.remove();
-    if (weatherCol) fetch('/api/weather/correlation').then(r => r.json()).then(d => {
+    // makeExpandableChart comes with the scripts block below: a quick answer waits for it.
+    const pageReady = new Promise(ok => document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', ok, {once: true}) : ok());
+    if (weatherCol) fetch('/api/weather/correlation').then(r => r.json()).then(async d => {
+        await pageReady;
         const months = d.months || [];
         if (months.length < 2) return noWeather();
         const cons = m => (m.estimated ? '≈ ' : '') + rcNum(U.r(m.per100, 1), 1) + ' ' + U.cons;
@@ -936,9 +939,6 @@
         if (warm.temp_avg_c - cold.temp_avg_c >= 5)
             document.getElementById('weatherHint').innerHTML = [cold, warm].map(m => '<span class="d-inline-block mx-2">'
                 + {{ t('dash.weather_at')|tojson }}.replace('{t}', rcNum(m.temp_avg_c, 1)) + ' <strong>' + cons(m) + '</strong></span>').join(' ');
-        // makeExpandableChart is defined in the scripts block below — by
-        // the time this fetch resolves the whole page has parsed and the
-        // helper is available on the global scope.
         makeExpandableChart('weatherChart', {
             data: {
                 labels: months.map(m => m.label),

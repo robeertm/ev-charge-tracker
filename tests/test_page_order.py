@@ -102,3 +102,11 @@ def test_same_place_name_is_said_once():
     assert text('Grid One', 'Home') == 'Grid One · Home'
     assert text(None, 'Home') == 'Home'
     assert text(None, None) == ''
+
+
+def test_weather_card_waits_for_the_chart_helper():
+    """A quick answer came before makeExpandableChart was parsed; the error took the card away."""
+    src = _read('templates', 'dashboard.html')
+    block = src[src.index("if (weatherCol) fetch('/api/weather/correlation')"):]
+    block = block[:block.index('.catch(noWeather)')]
+    assert 0 < block.index('await pageReady') < block.index("makeExpandableChart('weatherChart'")
