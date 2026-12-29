@@ -1937,10 +1937,12 @@ def _picked_int():
     return p if isinstance(p, int) else None
 
 
-def _overview_tiles():
+def _overview_tiles(need_charge=True):
     """v3.0.283: the overview tiles (last charge, this month) for the car on
     screen — the same strip on the dashboard and the charge pages. None for
-    an archived car (its card says when its data ends) or without charges."""
+    an archived car (its card says when its data ends) or without charges
+    (``need_charge=False``: the month of the dashboard, which is about driving
+    first and needs none)."""
     from services.stats_service import get_overview_tiles
     vid = _picked_int()
     if _archive_info_cached(vid):
@@ -1950,7 +1952,17 @@ def _overview_tiles():
     except Exception as e:  # a summary strip must never break the page
         logger.debug(f"overview tiles failed: {e}")
         return None
-    return tiles if tiles.get('last') else None
+    return tiles if tiles.get('last') or not need_charge else None
+
+
+def _live_state(vehicle_id):
+    """charging / driving / parked from the stored syncs (services/live_state)."""
+    from services.live_state import head
+    try:
+        return head(vehicle_id).get('state')
+    except Exception as e:  # a label must never break the live answer
+        logger.debug(f"live state failed: {e}")
+        return None
 
 
 def _picked_archive():
@@ -5482,10 +5494,7 @@ def register_routes(app):
                     break
         except Exception as _ie:
             logger.debug(f"comparison car context failed: {_ie}")
-        _archived_vals = None
-        if _archive_info_cached(vid_filter):
-            from services import vehicle_archive as _va
-            _archived_vals = _va.last_values(vid_filter)
+        from services.live_state import head as _head
         return render_template('dashboard.html',
                                **_extras_context(),
                                ice_ref=_ice_ref, ice_hint=_ice_hint,
@@ -5500,8 +5509,9 @@ def register_routes(app):
                                vehicle_history_days=default_days,
                                vehicle_history_last_gps=last_gps,
                                battery_kwh=_get_battery_kwh(vid_filter if isinstance(vid_filter, int) else None),
-                               archived_values=_archived_vals,
-                               overview=_overview_tiles() if stats else None,
+                               month=_overview_tiles(need_charge=False) if stats else None,
+                               hero=_head(_dash_vid),
+                               hero_name=(_dash_v.name if _dash_v is not None else '') or AppConfig.get('car_model', '') or 'EV',
                                **dash_ctx)
 
     # ── EINGABE ────────────────────────────────────────────────
@@ -7884,6 +7894,7 @@ def register_routes(app):
                 'soc': s.soc_percent,
                 'odometer': s.odometer_km,
                 'is_charging': s.is_charging,
+                'state': _live_state(_stamp_vid_d),
                 'is_plugged_in': s.is_plugged_in,
                 'is_locked': s.is_locked,
                 'range_km': s.estimated_range_km,

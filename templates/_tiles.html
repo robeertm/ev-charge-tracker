@@ -1,0 +1,26 @@
+{# The one key-figure tile of the app: label with a coloured dot, figure,
+   context line. Always exactly three rows, so the figures of a row of tiles
+   stand on one line however long a label gets (.ev-tiles uses a subgrid).
+   {% call tile(label, value, unit) %}context line{% endcall %} #}
+{% macro tile(label, value, unit='', accent='', id='', title='', label_after='', value_id='', sub_id='') -%}
+<div class="ev-tile"{% if id %} id="{{ id }}"{% endif %}{% if title %} title="{{ title }}"{% endif %}>
+    <div class="kpi-label"{% if accent %} style="--ev-accent: var(--ev-text-{{ accent }})"{% endif %}>{{ label }}{{ label_after }}</div>
+    <div class="ev-tile-v"{% if value_id %} id="{{ value_id }}"{% endif %}>{{ value }}{% if unit %}<small>{{ unit }}</small>{% endif %}</div>
+    <div class="ev-tile-sub"{% if sub_id %} id="{{ sub_id }}"{% endif %}>{% if caller %}{{ caller() }}{% endif %}</div>
+</div>
+{%- endmacro %}
+
+{# Facts in one line: a line break only ever falls between two of them. #}
+{% macro parts(items) -%}
+{% for x in items if x %}<span class="ev-part">{{ x }}{% if not loop.last %} ·{% endif %}</span> {% endfor %}
+{%- endmacro %}
+
+{# A section that folds. Open or closed is remembered on this device
+   (static/js/folds.js); `open` is what a first visit gets. The line on the
+   right says what is inside, so a closed section is still an answer. #}
+{% macro fold_begin(id, title, icon, open=false, hint='') -%}
+<details class="ev-fold" id="{{ id }}" data-fold="{{ id }}"{% if open %} open{% endif %}><script>window.evFold && evFold(document.currentScript.parentElement)</script>
+<summary class="ev-fold-head"><i class="bi {{ icon }}" aria-hidden="true"></i><span class="ev-fold-title">{{ title }}</span><span class="ev-fold-hint">{{ hint }}</span><i class="bi bi-chevron-down ev-fold-chev" aria-hidden="true"></i></summary>
+<div class="ev-fold-body">
+{%- endmacro %}
+{% macro fold_end() -%}</div></details>{%- endmacro %}

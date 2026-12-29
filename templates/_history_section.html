@@ -157,11 +157,13 @@
                         {% endif %}
                     </button>
                     {% endif %}
-                    {% if c.operator or c.location_name %}
+                    {# "Home · Home": the same name twice says it once #}
+                    {% set _place = c.location_name if (c.location_name or '')|trim|lower != (c.operator or '')|trim|lower else '' %}
+                    {% if c.operator or _place %}
                     <div class="small text-muted text-truncate hist-place" style="max-width: 300px;"
-                         title="{{ c.operator }}{% if c.operator and c.location_name %} · {% endif %}{{ c.location_name }}">
+                         title="{{ c.operator or '' }}{% if c.operator and _place %} · {% endif %}{{ _place }}">
                         {% if c.operator %}<i class="bi bi-building"></i> {{ c.operator }}{% endif %}
-                        {% if c.location_name %}{% if c.operator %} · {% endif %}{{ c.location_name }}{% endif %}
+                        {% if _place %}{% if c.operator %} · {% endif %}{{ _place }}{% endif %}
                     </div>
                     {% endif %}
                     {# v3.0.29: compact summary under the date on screens

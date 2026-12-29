@@ -1,6 +1,21 @@
 
 ## [Unreleased]
 
+### Changed
+- Dashboard in a new order: state of charge and range large at the top, with whether the car charges, drives or stands and how old the reading is; below it this month (cost of driving, consumption, distance, paid); everything else in sections that fold. What you open or close is remembered on the device, `/?open=all` shows everything once, `/#records` opens one section.
+- Dashboard, report, energy per day and driving log use the same tile, figures of one row stand on one line, charts and tables of one row end together, up to 2000 px.
+- Report: costs, consumption, charging and trips are four tabs instead of sixteen charts one below the other. Tab and period are in the address (`/report?tab=charge&range=year`), so a link or a reload shows the same thing. The PDF still contains everything.
+- Menu: dashboard, charging, trips, report, prices, maintenance; OBD, logs and settings stand on the right, on a phone at the end under "More". The bar is side by side from 1200 px (was 1400); below, the tab bar at the bottom is shown.
+- Maintenance and raw data on a phone: one block per entry instead of a sideways scroll. The odometer in the maintenance list follows the page language.
+- Running text in settings and on the energy page is about 80 characters wide.
+
+### Fixed
+- The cheapest charge in the report says "free" instead of 0.0000 per kWh.
+- A charge at a place that has the operator's name shows the name once, not twice.
+- The car keeps its name on the dashboard; the first live reading replaced it with the model.
+- The footer keeps the page margin on a phone.
+- Warnings in the log are readable on a light background (contrast 4.5:1).
+
 ## v3.0.328 (2026-12-29)
 
 ### Fixed

@@ -65,7 +65,7 @@
 </head>
 <body>
 {% include '_errfriendly.html' %}
-    <nav class="navbar navbar-expand-xxl navbar-dark bg-navy sticky-top ev-topbar">
+    <nav class="navbar navbar-expand-xl navbar-dark bg-navy sticky-top ev-topbar">
         <div class="container-fluid ev-page-x">
             <a class="navbar-brand fw-bold" href="/">
                 <i class="bi bi-ev-front"></i> EV Tracker
@@ -74,68 +74,42 @@
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
+                {# What is used daily first, the tools on the right (icons only while
+                   the bar is short of room; under "More" on a phone). #}
+                {%- set _nav = [
+                    ('/', ('dashboard',), 'speedometer2', t('nav.dashboard')),
+                    ('/input', ('input_charge', 'history'), 'lightning-charge', t('nav.tab_charge')),
+                    ('/trips', ('trips_page',), 'signpost-split', t('nav.tab_trips')),
+                    ('/report', ('report', 'energy_days_page'), 'bar-chart-line', t('nav.report_title')),
+                    ('/pricing', ('pricing_page', 'discounts_page'), 'tags', t('nav.prices')),
+                    ('/maintenance', ('maintenance_page',), 'tools', t('nav.maintenance'))] %}
+                {%- set _tools = [
+                    ('/obd', ('obd_page',), 'usb-plug', t('nav.obd', default='OBD')),
+                    ('/logs', ('logs_page',), 'terminal', t('nav.logs')),
+                    ('/settings', ('settings',), 'gear', t('nav.settings'))] %}
+                {% macro nav_link(href, endpoints, icon, label) %}
+                    <li class="nav-item">
+                        <a class="nav-link{% if request.endpoint in endpoints %} active{% endif %}" href="{{ href }}"{% if request.endpoint in endpoints %} aria-current="page"{% endif %} {{ caller() if caller }}>
+                            <i class="bi bi-{{ icon }}" aria-hidden="true"></i> <span>{{ label }}</span>
+                        </a>
+                    </li>
+                {% endmacro %}
                 <ul class="navbar-nav me-auto">
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="/">
-                            <i class="bi bi-speedometer2"></i> {{ t('nav.dashboard') }}
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.endpoint in ('input_charge', 'history') %}active{% endif %}" href="/input">
-                            <i class="bi bi-plus-circle"></i> {{ t('nav.input') }}
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.endpoint == 'trips_page' %}active{% endif %}" href="/trips">
-                            <i class="bi bi-signpost-split"></i> {{ t('nav.trips') }}
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.endpoint == 'maintenance_page' %}active{% endif %}" href="/maintenance">
-                            <i class="bi bi-tools"></i> {{ t('nav.maintenance') }}
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.endpoint in ('pricing_page', 'discounts_page') %}active{% endif %}" href="/pricing">
-                            <i class="bi bi-tags"></i> {{ t('nav.pricing') }}
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.endpoint == 'obd_page' %}active{% endif %}" href="/obd">
-                            <i class="bi bi-usb-plug"></i> {{ t('nav.obd', default='OBD') }}
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.endpoint == 'logs_page' %}active{% endif %}" href="/logs">
-                            <i class="bi bi-terminal"></i> {{ t('nav.logs') }}
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.endpoint == 'settings' %}active{% endif %}" href="/settings">
-                            <i class="bi bi-gear"></i> {{ t('nav.settings') }}
-                        </a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.endpoint in ('report', 'energy_days_page') %}active{% endif %}" href="/report" title="{{ t('nav.report_title') }}">
-                            <i class="bi bi-bar-chart-line"></i> {{ t('nav.report_title') }}
-                        </a>
-                    </li>
+                    {% for item in _nav %}{{ nav_link(*item) }}{% endfor %}
                 </ul>
+                <ul class="navbar-nav ev-nav-tools">
+                    {% for item in _tools %}{% call nav_link(*item) %}title="{{ item[3] }}" aria-label="{{ item[3] }}"{% endcall %}{% endfor %}
+                </ul>
+                <div class="ev-nav-end">
                 {# Fleet picker — only meaningful once at least one
                    vehicle exists (always true post-v2.29 migration). #}
                 {% if fleet_vehicles and fleet_vehicles|length >= 1 %}
-                <div class="dropdown me-2">
-                    <button class="btn btn-sm btn-outline-light dropdown-toggle py-0 px-2"
+                <div class="dropdown">
+                    <button class="btn btn-sm btn-outline-light dropdown-toggle py-0 px-2 ev-car-pick"
                             id="vehiclePickerBtn" data-bs-toggle="dropdown" aria-expanded="false"
                             title="{{ t('nav.vehicle_picker_title') }}">
                         <i class="bi bi-car-front-fill"></i>
-                        {% if active_vehicle_filter == 'all' %}
-                            {{ t('nav.fleet_all') }}
-                        {% elif active_vehicle %}
-                            {{ active_vehicle.name }}
-                        {% else %}
-                            {{ t('nav.vehicle_pick') }}
-                        {% endif %}
+                        <span>{% if active_vehicle_filter == 'all' %}{{ t('nav.fleet_all') }}{% elif active_vehicle %}{{ active_vehicle.name }}{% else %}{{ t('nav.vehicle_pick') }}{% endif %}</span>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="vehiclePickerBtn">
                         <li><h6 class="dropdown-header">{{ t('nav.vehicle_picker_title') }}</h6></li>
@@ -159,10 +133,11 @@
                     </ul>
                 </div>
                 {% endif %}
-                <button class="btn btn-sm btn-outline-light me-2 py-0 px-2" id="btnTheme" title="{{ t('nav.theme_title') }}">
+                <button class="btn btn-sm btn-outline-light py-0 px-2" id="btnTheme" title="{{ t('nav.theme_title') }}">
                     <i class="bi bi-moon-stars" id="themeIcon"></i>
                 </button>
                 <button type="button" class="ver-link ver-link-nav navbar-text small text-light opacity-75" data-whatsnew="{{ app_version }}" translate="no" title="{{ t('wn.open') }}" aria-label="{{ t('wn.open') }}">v{{ app_version }}</button>
+                </div>
             </div>
             <script>
             // Vehicle-picker click handler — persists choice via the
@@ -212,12 +187,12 @@
     </main>
 
     <footer class="ev-footer text-center text-muted small py-3 border-top mt-4">
-        &copy; Robert Manuwald 2021-{{ current_year }} &middot; EV Charge Tracker <button type="button" class="ver-link" data-whatsnew="{{ app_version }}" translate="no" title="{{ t('wn.open') }}" aria-label="{{ t('wn.open') }}">v{{ app_version }}</button>
+        <span class="ev-foot-part">&copy; Robert Manuwald 2021-{{ current_year }}</span><span class="ev-foot-dot"> &middot; </span><span class="ev-foot-part">EV Charge Tracker <button type="button" class="ver-link" data-whatsnew="{{ app_version }}" translate="no" title="{{ t('wn.open') }}" aria-label="{{ t('wn.open') }}">v{{ app_version }}</button></span>
         {% include '_pwa_install.html' %}
     </footer>
 
     {# v3.0.283: phone/tablet tab bar — the four main tabs in thumb reach,
-       "More" opens the full menu at the top. Hidden from 992 px up, where the
+       "More" opens the full menu at the top. Hidden from 1200 px up, where the
        top bar shows every tab. #}
     {%- set _ep = request.endpoint -%}
     {%- set _main_tab = _ep in ('dashboard', 'input_charge', 'history', 'trips_page', 'report', 'energy_days_page') -%}

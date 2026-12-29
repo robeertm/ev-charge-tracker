@@ -36,7 +36,7 @@
     </div>
     {% endif %}
     <div class="table-responsive">
-        <table class="table table-sm table-hover align-middle">
+        <table class="table table-sm table-hover align-middle raw-table">
             <thead class="table-dark">
                 <tr>
                     <th>{{ t('raw.col_time') }}</th>
@@ -74,7 +74,7 @@
                         {% else %}—{% endif %}
                     </td>
                     <td class="text-end d-none d-lg-table-cell">{% if s.battery_12v_percent is not none %}{{ pct(s.battery_12v_percent) }}{% else %}—{% endif %}</td>
-                    <td class="text-center">
+                    <td class="text-center r-chg">
                         {% if s.is_charging %}<i class="bi bi-lightning-charge-fill text-success"></i>{% endif %}
                     </td>
                     <td class="text-end">

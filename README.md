@@ -64,10 +64,11 @@ one screenful, so what you see is what you get when you open the page.
 
 ### Dashboard
 ![Dashboard](docs/screenshots/dashboard.png)
-*Only the cards the car's data source can fill: here the daily energy report of
-the car (newest day, 30-day chart), range estimate, highlights, cost and CO2
-headline figures and the monthly cost chart across the whole history. A car
-without an energy report shows consumption against outside temperature instead.*
+*State of charge and range first, with whether the car charges, drives or stands;
+then this month in four figures. Everything else sits in sections that fold —
+the car's daily energy report, month by month, totals, highlights, CO2 — and
+the page remembers which ones you leave open. Only what the car's data source
+can fill is shown.*
 
 ### Dark mode
 ![Dark mode](docs/screenshots/dashboard-dark.png)
@@ -94,7 +95,8 @@ for you; start/stop asks the car directly.*
 
 ### Report
 ![Report](docs/screenshots/report.png)
-*Any period as a printable summary — cost, energy, CO2, price per kilometre.*
+*Any period in four tabs — costs, consumption, charging, trips. Tab and period
+are part of the address, the PDF holds everything on paper.*
 
 ### Energy per day
 ![Energy per day](docs/screenshots/report-energy.png)

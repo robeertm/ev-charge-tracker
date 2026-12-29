@@ -147,7 +147,7 @@ def _open(browser, base, **ctx):
     page = c.new_page()
     page.set_default_timeout(90000)
     page.goto(base + '/', wait_until='domcontentloaded')        # first visit goes to the wizard once
-    page.goto(base + '/', wait_until='domcontentloaded')
+    page.goto(base + '/?open=all', wait_until='domcontentloaded')     # charts in closed sections are drawn on opening
     _draw_last_chart(page)
     return page
 
@@ -343,7 +343,7 @@ def _cold_dashboard(p, base, theme, width=390):
     page = c.new_page()
     page.set_default_timeout(120000)
     page.goto(base + '/', wait_until='domcontentloaded')
-    page.goto(base + '/', wait_until='load')
+    page.goto(base + '/?open=all', wait_until='load')
     _draw_last_chart(page)
     return b, page
 

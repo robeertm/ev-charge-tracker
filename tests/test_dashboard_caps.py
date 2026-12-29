@@ -141,11 +141,13 @@ for key, vid in (('x', xid), ('k', kid), ('all', 'all')):
         'plots': re.findall(r'data-chart="(vh\w+)"', h),
         'weather': 'id="weatherChart"' in h,
         'nav_energy': 'href="/energy"' in h,
+        'order': [h.find(x) for x in ('id="vSoc"', 'id="dashMonth"', 'class="ev-fold"')],
         'name_on_card': 'Test G6' in h[h.find('energyCard'):h.find('energyCard') + 600] if 'energyCard' in h else False,
         'dash': '-' if key != 'x' else h,
     }
 code, h = page(xid, '/report')
 res['report'] = [code, 'href="/report/energy"' in h, 'report-tabs' in h]
+res['panes'] = {m[0]: re.findall(r'<canvas id="(plot\w+)"', m[1]) for m in re.findall(r'(?s)id="pane-(\w+)"(.*?)(?=id="pane-|id="reportOverlay)', h)}
 code, h = page(xid, '/report/energy?range=30')
 res['energy'] = [code, h]
 r = c.get('/energy?range=7')
@@ -186,6 +188,8 @@ def test_dashboard_and_report_pick_cards_by_capability():
     for v in (x, k, fleet):
         assert v['code'] == 200
         assert not v['nav_energy']          # no second menu way to the energy page
+        # state of charge first, then this month, then the sections that fold
+        assert -1 < v['order'][0] < v['order'][1] < v['order'][2], v['order']
 
     # XPENG with energy report: energy card, no Kia tiles, no empty plots,
     # and the weather card gives way to the report's temperature analysis
@@ -208,6 +212,8 @@ def test_dashboard_and_report_pick_cards_by_capability():
 
     # report: tabs, month comparison, period comparison, export
     assert out['report'] == [200, True, True]
+    assert list(out['panes']) == ['cost', 'use', 'charge', 'trips']
+    assert sum(map(len, out['panes'].values())) == 16 and all(out['panes'].values())
     assert 'Monatsvergleich' in energy and 'en-months' in energy
     assert 'Gegenüber den 30 Tagen davor' in energy
     assert 'href="/report/energy.csv?range=30"' in energy

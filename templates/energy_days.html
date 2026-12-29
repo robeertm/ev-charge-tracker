@@ -1,13 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{{ t('energy.title') }} — EV Charge Tracker{% endblock %}
 {% from '_energy_macros.html' import n, sgn with context %}
+{% from '_tiles.html' import tile, parts %}
 {% block head %}
 <script src="{{ url_for('static', filename='vendor/chartjs-4.4.6/chart.umd.js') }}"></script>
 <script src="{{ url_for('static', filename='js/chart-setup.js') }}"></script>
 <style>
-.en-kpis .kpi-card { height: 100%; }
-.en-kpis .kpi-value { font-size: 1.3rem; }
-.en-kpis .kpi-sub { font-size: .72rem; color: var(--bs-secondary-color); }
 .en-range .btn, .en-export { min-height: 44px; min-width: 56px; display: inline-flex; align-items: center; justify-content: center; gap: .3rem; }
 .en-chart { position: relative; height: 260px; }
 .en-scatter { display: grid; grid-template-columns: auto auto minmax(0, 1fr); grid-template-rows: 220px auto auto; column-gap: .25rem; }
@@ -83,23 +81,11 @@
 {% if not rows %}
 <div class="card"><div class="card-body text-muted">{{ t('energy.empty') }}</div></div>
 {% else %}
-<div class="row g-2 mb-3 en-kpis">
-    <div class="col-6 col-md-3"><div class="card kpi-card border-primary"><div class="card-body text-center p-2">
-        <div class="kpi-label">{{ t('energy.k_per100') }}</div>
-        <div class="kpi-value text-primary">{{ n(summary.kwh_per_100km|per_dist) }}</div>
-        <div class="kpi-sub"><span class="text-nowrap">{{ cons_unit() }}</span> · <span class="text-nowrap">{{ t('energy.drive') }} {{ n(summary.kwh_per_100km_drive|per_dist) }}</span></div></div></div></div>
-    <div class="col-6 col-md-3"><div class="card kpi-card border-info"><div class="card-body text-center p-2">
-        <div class="kpi-label">{{ t('energy.k_km') }}</div>
-        <div class="kpi-value text-info">{{ n(summary.km|dist) }}</div>
-        <div class="kpi-sub"><span class="text-nowrap">{{ dist_unit() }}</span> · <span class="text-nowrap">{{ t('energy.days_n', n=summary.days) }}</span></div></div></div></div>
-    <div class="col-6 col-md-3"><div class="card kpi-card border-success"><div class="card-body text-center p-2">
-        <div class="kpi-label">{{ t('energy.k_total') }}</div>
-        <div class="kpi-value text-success">{{ n(summary.kwh_total) }}</div>
-        <div class="kpi-sub">kWh · <span class="text-nowrap">{{ t('energy.drive') }} {{ n(summary.kwh_drive) }}</span> · <span class="text-nowrap">{{ t('energy.park') }} {{ n(summary.kwh_park) }}</span></div></div></div></div>
-    <div class="col-6 col-md-3"><div class="card kpi-card border-warning"><div class="card-body text-center p-2">
-        <div class="kpi-label">{{ t('energy.k_recovered') }}</div>
-        <div class="kpi-value text-warning">{{ n(summary.kwh_recovered) }}</div>
-        <div class="kpi-sub">kWh · <span class="text-nowrap">Ø {{ n(summary.avg_speed_kmh|dist) }} {{ speed_unit() }}</span> · <span class="text-nowrap">Ø {{ n(summary.avg_temp_c) }} °C</span></div></div></div></div>
+<div class="ev-tiles en-kpis">
+    {% call tile(t('energy.k_per100'), n(summary.kwh_per_100km|per_dist), cons_unit(), accent='warning') %}{{ t('energy.drive') }} {{ n(summary.kwh_per_100km_drive|per_dist) }}{% endcall %}
+    {% call tile(t('energy.k_km'), n(summary.km|dist), dist_unit(), accent='success') %}{{ t('energy.days_n', n=summary.days) }}{% endcall %}
+    {% call tile(t('energy.k_total'), n(summary.kwh_total), 'kWh', accent='primary') %}{{ parts([t('energy.drive') ~ ' ' ~ n(summary.kwh_drive), t('energy.park') ~ ' ' ~ n(summary.kwh_park)]) }}{% endcall %}
+    {% call tile(t('energy.k_recovered'), n(summary.kwh_recovered), 'kWh', accent='info') %}{{ parts(['Ø ' ~ n(summary.avg_speed_kmh|dist) ~ ' ' ~ speed_unit(), 'Ø ' ~ n(summary.avg_temp_c) ~ ' °C']) }}{% endcall %}
 </div>
 <p class="small text-muted mb-2 en-sumnote">{{ t('energy.sum_note', kwh=n(summary.kwh_total), km=n(summary.km|dist), per100=n(summary.kwh_per_100km|per_dist), drive_kwh=n(summary.kwh_drive), drive=n(summary.kwh_per_100km_drive|per_dist)) }}</p>
 {% if delta %}

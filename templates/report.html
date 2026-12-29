@@ -5,13 +5,6 @@
 <script src="{{ url_for('static', filename='vendor/chartjs-4.4.6/chart.umd.js') }}"></script>
 <script src="{{ url_for('static', filename='js/chart-setup.js') }}"></script>
 <style>
-.highlight-card .sub{text-wrap:pretty}
-.report-kpi .kpi-value.long{letter-spacing:-.03em}
-@media (max-width:576px){.report-kpi .kpi-value.long{font-size:1.05rem}}
-.report-kpi .kpi-value{font-size:1.7rem;font-weight:700;line-height:1;margin:0.25rem 0}
-.report-kpi .kpi-label{font-size:.72rem;color:var(--bs-secondary-color);text-transform:uppercase;letter-spacing:.04em}
-.report-kpi .kpi-sub{font-size:.72rem;color:var(--bs-secondary-color)}
-.report-kpi{height:100%}
 .plot-card .card-header{font-weight:600;border-bottom:1px solid var(--bs-border-color);background:transparent}
 /* Fixed card-body height + cap on the canvas via the wrapper so every
    plot card is the exact same size, regardless of whether the chart
@@ -21,16 +14,8 @@
    pixels taller than Rekuperation). */
 .plot-card .card-body{position:relative;height:320px;padding:.75rem}
 .plot-card .card-body > canvas{max-height:none !important;width:100% !important;height:100% !important}
-.plot-card .card-header{gap:.6rem}
 .range-pills .btn{border-radius:999px;padding:.25rem .75rem;font-size:.85rem}
 .range-pills .btn.active{box-shadow:inset 0 0 0 2px rgba(13,110,253,.3)}
-.highlight-card{background:var(--ev-surface);border:1px solid var(--ev-border);border-left:3px solid var(--bs-primary);border-radius:var(--ev-radius);box-shadow:var(--ev-shadow);padding:.75rem 1rem;height:100%}
-.highlight-card.green{border-left-color:#4caf50}
-.highlight-card.orange{border-left-color:#ff9800}
-.highlight-card.purple{border-left-color:#9c27b0}
-.highlight-card h6{font-size:.72rem;color:var(--bs-secondary-color);margin:0;text-transform:uppercase;letter-spacing:.04em}
-.highlight-card .v{font-size:1.1rem;font-weight:600}
-.highlight-card .sub{font-size:.72rem;color:var(--bs-secondary-color)}
 .books-h{font-size:.8rem;font-weight:600;margin:0 0 .35rem}
 .books{margin:0;font-size:.9rem;font-variant-numeric:tabular-nums}
 .books>div{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;padding:.2rem 0}
@@ -52,6 +37,7 @@
 {% endblock %}
 
 {% block content %}
+{% from '_tiles.html' import tile %}
 {% include '_report_tabs.html' %}
 {% if not has_any_data %}
 <div class="text-center py-5">
@@ -67,7 +53,7 @@
     {% if active_vehicle_filter == 'all' %}
     <span class="badge bg-secondary"><i class="bi bi-collection"></i> {{ t('nav.fleet_all') }}</span>
     {% elif active_vehicle %}
-    <span class="badge" style="background:{{ active_vehicle.color or '#0d6efd' }}; color:{{ (active_vehicle.color or '#0d6efd')|badge_text }};"><i class="bi bi-car-front-fill"></i> {{ active_vehicle.name }}</span>
+    <span class="badge d-none d-sm-inline-block" style="background:{{ active_vehicle.color or '#0d6efd' }}; color:{{ (active_vehicle.color or '#0d6efd')|badge_text }};"><i class="bi bi-car-front-fill"></i> {{ active_vehicle.name }}</span>
     {% endif %}
     {% if has_any_data %}
     <a href="/report/export.pdf" class="btn btn-sm btn-outline-secondary ms-auto" title="{{ t('report.export_pdf_title') }}">
@@ -101,34 +87,37 @@
     </div>
 </div>
 
-<!-- KPI cards ────────────────────────────────────────────────────────────── -->
-<div class="row g-2 mb-3" id="kpiRow">
-    <div class="col-6 col-lg-3"><div class="card kpi-card report-kpi border-primary">
-        <div class="card-body text-center p-2">
-            <div class="kpi-label">{{ t('report.kpi_used') }}</div>
-            <div class="kpi-value text-primary" id="kpiKwh">–</div>
-            <div class="kpi-sub" id="kpiKwhSub"></div>
-        </div></div></div>
-    <div class="col-6 col-lg-3"><div class="card kpi-card report-kpi border-danger">
-        <div class="card-body text-center p-2">
-            <div class="kpi-label">{{ t('report.kpi_drive_cost') }}</div>
-            <div class="kpi-value text-danger" id="kpiCost">–</div>
-            <div class="kpi-sub" id="kpiCostSub"></div>
-        </div></div></div>
-    <div class="col-6 col-lg-3"><div class="card kpi-card report-kpi border-success">
-        <div class="card-body text-center p-2">
-            <div class="kpi-label">{{ t('report.kpi_km') }}</div>
-            <div class="kpi-value text-success" id="kpiKm">–</div>
-            <div class="kpi-sub" id="kpiKmSub"></div>
-        </div></div></div>
-    <div class="col-6 col-lg-3"><div class="card kpi-card report-kpi border-warning">
-        <div class="card-body text-center p-2">
-            <div class="kpi-label">{{ t('report.kpi_co2_saved') }}</div>
-            <div class="kpi-value text-warning" id="kpiCo2Saved">–</div>
-            <div class="kpi-sub" id="kpiCo2Sub"></div>
-        </div></div></div>
+<!-- The answer first: four figures, whatever tab is open -->
+<div class="ev-tiles" id="kpiRow">
+    {{ tile(t('report.kpi_drive_cost'), '–', accent='primary', value_id='kpiCost', sub_id='kpiCostSub') }}
+    {{ tile(t('report.kpi_used'), '–', accent='warning', value_id='kpiKwh', sub_id='kpiKwhSub') }}
+    {{ tile(t('report.kpi_km'), '–', accent='success', value_id='kpiKm', sub_id='kpiKmSub') }}
+    {{ tile(t('report.kpi_co2_saved'), '–', accent='info', value_id='kpiCo2Saved', sub_id='kpiCo2SavedSub') }}
 </div>
 
+<!-- Four subjects instead of one long page. The open one is in the address
+     (?tab=…&range=…), so a link shows the same thing. The PDF has them all. -->
+<ul class="nav nav-pills ev-seg" role="tablist" id="reportSeg">
+    {% for id, icon, label in [('cost', 'cash-coin', t('report.tab_cost')), ('use', 'speedometer', t('dash.consumption')),
+                               ('charge', 'lightning-charge', t('nav.tab_charge')), ('trips', 'signpost-split', t('nav.tab_trips'))] %}
+    <li class="nav-item" role="presentation"><button type="button" class="nav-link{% if loop.first %} active{% endif %}" id="tab-{{ id }}" data-tab="{{ id }}"
+        data-bs-toggle="pill" data-bs-target="#pane-{{ id }}" role="tab" aria-controls="pane-{{ id }}" aria-selected="{{ 'true' if loop.first else 'false' }}"><i class="bi bi-{{ icon }}" aria-hidden="true"></i> {{ label }}</button></li>
+    {% endfor %}
+</ul>
+<script>
+// before the first paint: the tab the address asks for
+(function () {
+    var m = /[?&]tab=(use|charge|trips)(&|$)/.exec(location.search);
+    if (!m) return;
+    ['cost', m[1]].forEach(function (id, on) {
+        var b = document.getElementById('tab-' + id);
+        b.classList.toggle('active', !!on); b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    window.evReportTab = m[1];
+})();
+</script>
+<div class="tab-content">
+<div class="tab-pane active" id="pane-cost" role="tabpanel" aria-labelledby="tab-cost" tabindex="-1">
 <!-- What driving cost and what was paid: two sums, and how they meet in the battery -->
 <div class="card mb-3 d-none" id="booksCard">
     <div class="card-body p-3">
@@ -139,97 +128,66 @@
         <div class="kpi-sub mt-2 d-none" id="booksWhy" style="font-size:.8rem"></div>
     </div>
 </div>
-
-<!-- Highlights + savings ─────────────────────────────────────────────────── -->
-<div class="row g-2 mb-3">
-    <div class="col-md-3 col-sm-6"><div class="highlight-card green"><h6>{{ t('report.hl_cost_saved') }}</h6>
-        <div class="v text-success" id="hlCostSaved">–</div>
-        <div class="sub" id="hlCostSavedSub"></div></div></div>
-    <div class="col-md-3 col-sm-6"><div class="highlight-card orange"><h6>{{ t('report.hl_biggest_charge') }}</h6>
-        <div class="v" id="hlBiggestCharge">–</div>
-        <div class="sub" id="hlBiggestChargeSub"></div></div></div>
-    <div class="col-md-3 col-sm-6"><div class="highlight-card purple"><h6>{{ t('report.hl_longest_trip') }}</h6>
-        <div class="v" id="hlLongestTrip">–</div>
-        <div class="sub" id="hlLongestTripSub"></div></div></div>
-    <div class="col-md-3 col-sm-6"><div class="highlight-card"><h6>{{ t('report.hl_cheapest_charge') }}</h6>
-        <div class="v" id="hlCheapestCharge">–</div>
-        <div class="sub" id="hlCheapestChargeSub"></div></div></div>
+<div class="ev-tiles">
+    {{ tile(t('report.hl_cost_saved'), '–', accent='success', value_id='hlCostSaved', sub_id='hlCostSavedSub') }}
+    {{ tile(t('report.kpi_avg_price'), '–', accent='primary', value_id='kpiAvgPrice', sub_id='kpiAvgPriceSub') }}
+    {{ tile(t('report.hl_cheapest_charge'), '–', accent='success', value_id='hlCheapestCharge', sub_id='hlCheapestChargeSub') }}
+    {{ tile(t('report.kpi_extras'), '–', accent='warning', value_id='kpiExtras', sub_id='kpiExtrasSub') }}
 </div>
-
-<!-- Sekundäre Stats: Verlust / Rekup / Zusatzkosten / Schnitt-Preis (v2.28.60) -->
-<div class="row g-2 mb-3" id="secondaryStatsRow">
-    <div class="col-6 col-md-3"><div class="card border-0 shadow-sm h-100">
-        <div class="card-body p-2 text-center d-flex flex-column justify-content-center">
-            <div class="kpi-label">{{ t('report.kpi_loss') }}</div>
-            <div class="fw-bold" id="kpiLoss">–</div>
-            <div class="kpi-sub" id="kpiLossSub"></div>
-        </div></div></div>
-    <div class="col-6 col-md-3"><div class="card border-0 shadow-sm h-100">
-        <div class="card-body p-2 text-center d-flex flex-column justify-content-center">
-            <div class="kpi-label">{{ t('report.kpi_regen') }}</div>
-            <div class="fw-bold text-success" id="kpiRegen">–</div>
-            <div class="kpi-sub" id="kpiRegenSub"></div>
-        </div></div></div>
-    <div class="col-6 col-md-3"><div class="card border-0 shadow-sm h-100">
-        <div class="card-body p-2 text-center d-flex flex-column justify-content-center">
-            <div class="kpi-label">{{ t('report.kpi_extras') }}</div>
-            <div class="fw-bold text-warning" id="kpiExtras">–</div>
-            <div class="kpi-sub" id="kpiExtrasSub"></div>
-        </div></div></div>
-    <div class="col-6 col-md-3"><div class="card border-0 shadow-sm h-100">
-        <div class="card-body p-2 text-center d-flex flex-column justify-content-center">
-            <div class="kpi-label">{{ t('report.kpi_avg_price') }}</div>
-            <div class="fw-bold text-primary" id="kpiAvgPrice">–</div>
-            <div class="kpi-sub" id="kpiAvgPriceSub"></div>
-        </div></div></div>
-</div>
-
-<!-- Plot grid ────────────────────────────────────────────────────────────── -->
 <div class="row g-3">
-    <div class="col-lg-6"><div class="card plot-card">
-        <div class="card-header"><i class="bi bi-lightning-charge"></i> {{ t('report.plot_energy_by_bucket') }}</div>
-        <div class="card-body"><canvas id="plotKwh"></canvas></div>
-    </div></div>
     <div class="col-lg-6"><div class="card plot-card">
         <div class="card-header"><i class="bi bi-cash-coin"></i> {{ t('report.plot_cost_by_bucket') }}</div>
         <div class="card-body"><canvas id="plotCost"></canvas></div>
     </div></div>
     <div class="col-lg-6"><div class="card plot-card">
-        <div class="card-header"><i class="bi bi-signpost-split"></i> {{ t('report.plot_km_by_bucket') }}</div>
-        <div class="card-body"><canvas id="plotKm"></canvas></div>
+        <div class="card-header"><i class="bi bi-currency-euro"></i> {{ t('report.plot_price') }}</div>
+        <div class="card-body"><canvas id="plotPrice"></canvas></div>
+    </div></div>
+    <div class="col-lg-6"><div class="card plot-card">
+        <div class="card-header"><i class="bi bi-receipt"></i> {{ t('report.plot_extras') }}</div>
+        <div class="card-body"><canvas id="plotExtras"></canvas></div>
+    </div></div>
+</div>
+<p class="text-muted text-center py-4 d-none" data-empty>{{ t('report.tab_empty') }}</p>
+</div>
+<div class="tab-pane" id="pane-use" role="tabpanel" aria-labelledby="tab-use" tabindex="-1">
+<div class="ev-tiles ev-tiles-3">
+    {{ tile(t('energy.k_per100'), '–', accent='primary', value_id='kpiPer100', sub_id='kpiPer100Sub') }}
+    {{ tile(t('report.kpi_regen'), '–', accent='success', value_id='kpiRegen', sub_id='kpiRegenSub') }}
+    {{ tile(t('report.lbl_park'), '–', accent='warning', value_id='kpiPark', sub_id='kpiParkSub') }}
+</div>
+<div class="row g-3">
+    <div class="col-lg-6"><div class="card plot-card">
+        <div class="card-header"><i class="bi bi-graph-up"></i> {{ t('report.plot_efficiency') }}</div>
+        <div class="card-body"><canvas id="plotEfficiency"></canvas></div>
+    </div></div>
+    <div class="col-lg-6"><div class="card plot-card">
+        <div class="card-header"><i class="bi bi-lightning-charge"></i> {{ t('report.plot_energy_by_bucket') }}</div>
+        <div class="card-body"><canvas id="plotKwh"></canvas></div>
+    </div></div>
+    <div class="col-lg-6"><div class="card plot-card">
+        <div class="card-header"><i class="bi bi-arrow-down-circle"></i> {{ t('report.plot_regen') }}</div>
+        <div class="card-body"><canvas id="plotRegen"></canvas></div>
     </div></div>
     <div class="col-lg-6"><div class="card plot-card">
         <div class="card-header"><i class="bi bi-cloud-haze2"></i> {{ t('report.plot_co2_by_bucket') }}</div>
         <div class="card-body"><canvas id="plotCo2"></canvas></div>
     </div></div>
-
+</div>
+<p class="text-muted text-center py-4 d-none" data-empty>{{ t('report.tab_empty') }}</p>
+</div>
+<div class="tab-pane" id="pane-charge" role="tabpanel" aria-labelledby="tab-charge" tabindex="-1">
+<div class="ev-tiles">
+    {{ tile(t('report.lbl_charges'), '–', accent='primary', value_id='kpiCharges', sub_id='kpiChargesSub') }}
+    {{ tile(t('dash.total_kwh'), '–', accent='info', value_id='kpiCharged', sub_id='kpiChargedSub') }}
+    {{ tile(t('report.hl_biggest_charge'), '–', accent='warning', value_id='hlBiggestCharge', sub_id='hlBiggestChargeSub') }}
+    {{ tile(t('report.kpi_loss'), '–', accent='danger', value_id='kpiLoss', sub_id='kpiLossSub') }}
+</div>
+<div class="row g-3">
     <div class="col-lg-6"><div class="card plot-card">
         <div class="card-header"><i class="bi bi-pie-chart"></i> {{ t('report.plot_charge_types') }}</div>
         <div class="card-body"><canvas id="plotChargeTypes"></canvas></div>
     </div></div>
-    <div class="col-lg-6"><div class="card plot-card">
-        <div class="card-header"><i class="bi bi-graph-up"></i> {{ t('report.plot_efficiency') }}</div>
-        <div class="card-body"><canvas id="plotEfficiency"></canvas></div>
-    </div></div>
-
-    <div class="col-lg-6"><div class="card plot-card">
-        <div class="card-header"><i class="bi bi-clock-history"></i> {{ t('report.plot_hour_of_day') }}</div>
-        <div class="card-body"><canvas id="plotHourOfDay"></canvas></div>
-    </div></div>
-    <div class="col-lg-6"><div class="card plot-card">
-        <div class="card-header"><i class="bi bi-calendar-week"></i> {{ t('report.plot_day_of_week') }}</div>
-        <div class="card-body"><canvas id="plotDayOfWeek"></canvas></div>
-    </div></div>
-
-    <div class="col-lg-6"><div class="card plot-card">
-        <div class="card-header"><i class="bi bi-rulers"></i> {{ t('report.plot_trip_length') }}</div>
-        <div class="card-body"><canvas id="plotTripLength"></canvas></div>
-    </div></div>
-    <div class="col-lg-6"><div class="card plot-card">
-        <div class="card-header"><i class="bi bi-currency-euro"></i> {{ t('report.plot_price') }}</div>
-        <div class="card-body"><canvas id="plotPrice"></canvas></div>
-    </div></div>
-
     <div class="col-lg-6"><div class="card plot-card">
         <div class="card-header"><i class="bi bi-building"></i> {{ t('report.plot_top_operators') }}</div>
         <div class="card-body p-2"><canvas id="plotOperators"></canvas></div>
@@ -238,25 +196,44 @@
         <div class="card-header"><i class="bi bi-geo-alt"></i> {{ t('report.plot_top_locations') }}</div>
         <div class="card-body p-2"><canvas id="plotLocations"></canvas></div>
     </div></div>
-
-    <!-- v2.28.60+ additions, paired into a balanced 4-card block -->
+    <div class="col-lg-6"><div class="card plot-card">
+        <div class="card-header"><i class="bi bi-clock-history"></i> {{ t('report.plot_hour_of_day') }}</div>
+        <div class="card-body"><canvas id="plotHourOfDay"></canvas></div>
+    </div></div>
+    <div class="col-lg-6"><div class="card plot-card">
+        <div class="card-header"><i class="bi bi-calendar-week"></i> {{ t('report.plot_day_of_week') }}</div>
+        <div class="card-body"><canvas id="plotDayOfWeek"></canvas></div>
+    </div></div>
     <div class="col-lg-6"><div class="card plot-card">
         <div class="card-header"><i class="bi bi-droplet-half"></i> {{ t('report.plot_loss') }}</div>
         <div class="card-body"><canvas id="plotLoss"></canvas></div>
     </div></div>
+</div>
+<p class="text-muted text-center py-4 d-none" data-empty>{{ t('report.tab_empty') }}</p>
+</div>
+<div class="tab-pane" id="pane-trips" role="tabpanel" aria-labelledby="tab-trips" tabindex="-1">
+<div class="ev-tiles ev-tiles-2">
+    {{ tile(t('report.lbl_trips'), '–', accent='primary', value_id='kpiTrips', sub_id='kpiTripsSub') }}
+    {{ tile(t('report.hl_longest_trip'), '–', accent='success', value_id='hlLongestTrip', sub_id='hlLongestTripSub') }}
+</div>
+<div class="row g-3">
     <div class="col-lg-6"><div class="card plot-card">
-        <div class="card-header"><i class="bi bi-receipt"></i> {{ t('report.plot_extras') }}</div>
-        <div class="card-body"><canvas id="plotExtras"></canvas></div>
+        <div class="card-header"><i class="bi bi-signpost-split"></i> {{ t('report.plot_km_by_bucket') }}</div>
+        <div class="card-body"><canvas id="plotKm"></canvas></div>
     </div></div>
     <div class="col-lg-6"><div class="card plot-card">
-        <div class="card-header"><i class="bi bi-arrow-down-circle"></i> {{ t('report.plot_regen') }}</div>
-        <div class="card-body"><canvas id="plotRegen"></canvas></div>
+        <div class="card-header"><i class="bi bi-rulers"></i> {{ t('report.plot_trip_length') }}</div>
+        <div class="card-body"><canvas id="plotTripLength"></canvas></div>
     </div></div>
     <div class="col-lg-6"><div class="card plot-card">
         <div class="card-header"><i class="bi bi-activity"></i> {{ t('report.plot_activity') }}</div>
         <div class="card-body"><canvas id="plotActivity"></canvas></div>
     </div></div>
 </div>
+<p class="text-muted text-center py-4 d-none" data-empty>{{ t('report.tab_empty') }}</p>
+</div>
+</div>
+<script>if (window.evReportTab) { document.getElementById('pane-cost').classList.remove('active'); document.getElementById('pane-' + window.evReportTab).classList.add('active'); }</script>
 
 <div id="reportOverlay" class="report-loading d-none">
     <div class="spinner-border text-primary"></div>
@@ -310,6 +287,7 @@
     Chart.defaults.plugins.legend.labels.font = {size: 10};
 
     const T = {
+        free: {{ t('dash.h_free')|tojson }},
         loss_split: {{ t('stats.loss_split', n='{n}', e='{e}')|tojson }},
         discount: {{ t('disc.rpdf_saved')|tojson }},
         fees:    {{ t('fee.report_label')|tojson }},
@@ -384,9 +362,9 @@
             card.tabIndex = 0;
             // Add the fullscreen icon to the header on first render only.
             if (!header.querySelector('.report-fs-icon')) {
-                header.classList.add('d-flex', 'justify-content-between', 'align-items-center');
+                header.classList.add('d-flex', 'align-items-center');
                 const ic = document.createElement('i');
-                ic.className = 'bi bi-arrows-fullscreen text-muted report-fs-icon ms-2';
+                ic.className = 'bi bi-arrows-fullscreen text-muted report-fs-icon ms-auto ps-2';
                 ic.style.fontSize = '.8rem';
                 header.appendChild(ic);
             }
@@ -456,12 +434,16 @@
         if (col) col.classList.add('d-none');
     }
 
-    // An odd number of cards leaves no hole: the last one takes the whole row.
+    // Per tab: an odd number of cards leaves no hole (the last one takes the
+    // whole row), and a tab without any card says so.
     function evenGrid() {
-        const cols = [...document.querySelectorAll('.plot-card')].map(c => c.closest('.col-lg-6')).filter(Boolean);
-        cols.forEach(c => c.classList.remove('col-lg-12'));
-        const seen = cols.filter(c => !c.classList.contains('d-none'));
-        if (seen.length % 2) seen[seen.length - 1].classList.add('col-lg-12');
+        document.querySelectorAll('.tab-pane').forEach(pane => {
+            const cols = [...pane.querySelectorAll('.plot-card')].map(c => c.closest('.col-lg-6'));
+            cols.forEach(c => c.classList.remove('col-lg-12'));
+            const seen = cols.filter(c => !c.classList.contains('d-none'));
+            if (seen.length % 2) seen[seen.length - 1].classList.add('col-lg-12');
+            pane.querySelector('[data-empty]').classList.toggle('d-none', seen.length > 0);
+        });
     }
 
     // True when the array has at least one strictly positive value.
@@ -486,18 +468,34 @@
         return U.fmt(n, d);   // v3.0.220: page language, not always German
     }
 
+    // the figure, its unit smaller behind it (same tile as on the dashboard)
+    function put(id, value, unit) {
+        const el = document.getElementById(id);
+        el.textContent = value;
+        if (unit) { const u = document.createElement('small'); u.textContent = unit; el.appendChild(u); }
+        el.classList.toggle('long', el.textContent.length > 11);   // six digits and a currency code still fit the phone tile
+    }
+
+    // facts below a figure: a line break only ever falls between two of them
+    function sub(id, facts) {
+        const el = document.getElementById(id);
+        el.textContent = '';
+        facts.filter(Boolean).forEach((f, i, all) => {
+            const span = document.createElement('span');
+            span.className = 'ev-part';
+            span.textContent = f + (i < all.length - 1 ? ' ·' : '');
+            el.append(span, ' ');
+        });
+    }
+
     function renderKPIs(data) {
         const s = data.summary;
         // Used, not charged: a day without a charge has its energy and its cost too.
         const dr = s.drive || {};
         const ca = dr.estimated ? '≈\u00a0' : '';
-        document.getElementById('kpiKwh').textContent = ca + fmtNum(dr.kwh, 1) + ' kWh';
-        document.getElementById('kpiKwhSub').textContent = (dr.known ? T.at[dr.at] + ' · ' : '') + T.charged + ' ' + fmtNum(s.total_kwh, 1) + ' kWh';
-        document.getElementById('kpiCost').textContent = ca + U.money(dr.total_eur, 2);
-        ['kpiKwh', 'kpiCost'].forEach(id => {        // six digits and a currency code still fit the phone tile
-            const el = document.getElementById(id);
-            el.classList.toggle('long', el.textContent.length > 11);
-        });
+        put('kpiKwh', ca + fmtNum(dr.kwh, 1), 'kWh');
+        sub('kpiKwhSub', [dr.known && T.at[dr.at], T.charged + ' ' + fmtNum(s.total_kwh, 1) + ' kWh']);
+        put('kpiCost', ca + U.money(dr.total_eur, 2));
         renderBooks(s, dr);
         // v3.0.133: the ratio is formed only over the days that have kilometre
         // data; when that is a sub-span of the range, say so (dates only, language-neutral).
@@ -508,14 +506,14 @@
         const costParts = [];
         if (dr.fees_eur > 0) costParts.push(T.power + ' ' + U.money(dr.power_eur, 2) + ' + ' + T.fees + ' ' + U.money(dr.fees_eur, 2));
         if (s.avg_eur_per_100km > 0) costParts.push(U.money(U.r(s.avg_eur_per_100km), 2) + U.per100 + _roadOnly + _ratioSpan);
-        document.getElementById('kpiCostSub').textContent = costParts.join(' · ');
-        document.getElementById('kpiKm').textContent = fmtNum(U.d(s.total_km), 0) + ' ' + U.dist;
-        document.getElementById('kpiKmSub').textContent = [s.count_trips > 0 || !(s.total_km > 0) ? s.count_trips + ' ' + T.trips : '',
-             dr.per100 ? 'Ø ' + ca + fmtNum(U.r(dr.per100), 1) + ' ' + U.cons + (dr.road_only ? _roadOnly : '') : ''].filter(Boolean).join(' · ');
-        document.getElementById('kpiCo2Saved').textContent = ca + fmtNum(s.co2_saved_kg, 1) + ' kg';
-        document.getElementById('kpiCo2Sub').textContent = (s.ice_co2_kg > 0 ? T.fossil_co2 + ' ' + fmtNum(s.ice_co2_kg, 1) + ' kg' : '');
+        sub('kpiCostSub', costParts);
+        put('kpiKm', fmtNum(U.d(s.total_km), 0), U.dist);
+        sub('kpiKmSub', [s.count_trips > 0 || !(s.total_km > 0) ? s.count_trips + ' ' + T.trips : '',
+             dr.per100 ? 'Ø ' + ca + fmtNum(U.r(dr.per100), 1) + ' ' + U.cons + (dr.road_only ? _roadOnly : '') : '']);
+        put('kpiCo2Saved', ca + fmtNum(s.co2_saved_kg, 1), 'kg');
+        document.getElementById('kpiCo2SavedSub').textContent = (s.ice_co2_kg > 0 ? T.fossil_co2 + ' ' + fmtNum(s.ice_co2_kg, 1) + ' kg' : '');
 
-        document.getElementById('hlCostSaved').textContent = ca + U.money(s.cost_saved_eur, 2);
+        put('hlCostSaved', ca + U.money(s.cost_saved_eur, 2));
         document.getElementById('hlCostSavedSub').textContent = T.fossil_eur + ' ' + U.money(s.ice_cost_eur, 2)
             + (s.ice_l_per_100km > 0 && s.ice_cost_source !== 'legacy'
                 ? ' · ' + T.fossil_assumption.replace('{l}', fmtNum(U.r(s.ice_l_per_100km), 1)).replace('{price}', U.money(s.ice_fuel_price, 2)).replace('/L', '/\u2060L')
@@ -525,45 +523,58 @@
         const hl = data.highlights || {};
         const bc = hl.biggest_charge;
         if (bc) {
-            document.getElementById('hlBiggestCharge').textContent = fmtNum(bc.kwh, 1) + ' kWh';
-            document.getElementById('hlBiggestChargeSub').textContent = U.day(bc.date) + ' · ' + (bc.type || '–') + ' · ' + U.money(bc.cost, 2);
+            put('hlBiggestCharge', fmtNum(bc.kwh, 1), 'kWh');
+            sub('hlBiggestChargeSub', [U.day(bc.date), bc.type || '–', U.money(bc.cost, 2)]);
         } else {
             document.getElementById('hlBiggestCharge').textContent = '–';
             document.getElementById('hlBiggestChargeSub').textContent = '';
         }
         const lt = hl.longest_trip;
         if (lt) {
-            document.getElementById('hlLongestTrip').textContent = fmtNum(U.d(lt.km), 1) + ' ' + U.dist;
-            document.getElementById('hlLongestTripSub').textContent = U.day(lt.date) + (lt.drive_min ? ' · ' + lt.drive_min + ' min' : '') + (lt.max_speed ? ' · ⚡' + U.d(lt.max_speed, 0) + ' ' + U.speed : '');
+            put('hlLongestTrip', fmtNum(U.d(lt.km), 1), U.dist);
+            sub('hlLongestTripSub', [U.day(lt.date), lt.drive_min && lt.drive_min + ' min', lt.max_speed && 'max. ' + U.d(lt.max_speed, 0) + ' ' + U.speed]);
         } else {
             document.getElementById('hlLongestTrip').textContent = '–';
             document.getElementById('hlLongestTripSub').textContent = '';
         }
         const cc = hl.cheapest_charge;
         if (cc) {
-            document.getElementById('hlCheapestCharge').textContent = U.money(cc.eur_per_kwh, 4) + '/kWh';
-            document.getElementById('hlCheapestChargeSub').textContent = U.day(cc.date) + ' · ' + fmtNum(cc.kwh, 1) + ' kWh';
+            if (cc.eur_per_kwh > 0) put('hlCheapestCharge', U.money(cc.eur_per_kwh, 3), '/kWh');
+            else put('hlCheapestCharge', T.free);
+            sub('hlCheapestChargeSub', [U.day(cc.date), fmtNum(cc.kwh, 1) + ' kWh']);
         } else {
             document.getElementById('hlCheapestCharge').textContent = '–';
             document.getElementById('hlCheapestChargeSub').textContent = '';
         }
 
         // Secondary KPI row: Verlust / Rekup / Zusatzkosten / Ø-Preis
-        document.getElementById('kpiLoss').textContent = fmtNum(s.total_loss_kwh, 1) + ' kWh';
+        put('kpiLoss', fmtNum(s.total_loss_kwh, 1), 'kWh');
         document.getElementById('kpiLossSub').textContent = (s.avg_loss_pct > 0 ? '∅ ' + fmtNum(s.avg_loss_pct, 1) + ' %' : '') + (s.loss_estimated_n > 0 ? (s.avg_loss_pct > 0 ? ' · ' : '') + T.loss_split.replace('{n}', s.loss_measured_n).replace('{e}', s.loss_estimated_n) : '');
-        document.getElementById('kpiRegen').textContent = '+ ' + fmtNum(s.total_regen_kwh, 1) + ' kWh';
+        put('kpiRegen', '+ ' + fmtNum(s.total_regen_kwh, 1), 'kWh');
         document.getElementById('kpiRegenSub').textContent = (s.total_km > 0 && s.total_regen_kwh > 0)
             ? fmtNum(U.r(s.total_regen_kwh / s.total_km * 100), 2) + ' ' + U.cons : '';
-        document.getElementById('kpiExtras').textContent = U.money(s.total_extras_eur, 2);
+        put('kpiExtras', U.money(s.total_extras_eur, 2));
         const eParts = [];
         if (s.total_start_fee_eur > 0) eParts.push(T.start_fee + ' ' + U.money(s.total_start_fee_eur, 2));
         if (s.total_blocking_fee_eur > 0) eParts.push(T.block_fee + ' ' + U.money(s.total_blocking_fee_eur, 2));
         if (s.total_fees_eur > 0) eParts.push(T.sum_label + ': ' + T.sum_line.replace('{charges}', U.money(s.charges_cost_eur, 2)).replace('{fees}', U.money(s.total_fees_eur, 2)).replace('{sum}', U.money(s.total_cost, 2)));
         if (s.total_discount_eur > 0) eParts.push(T.discount + ' −' + U.money(s.total_discount_eur, 2));
-        document.getElementById('kpiExtrasSub').textContent = eParts.join(' · ');
-        document.getElementById('kpiAvgPrice').textContent = s.avg_eur_per_kwh > 0
-            ? U.money(s.avg_eur_per_kwh, 3) + '/kWh' : '–';
+        sub('kpiExtrasSub', eParts);
+        if (s.avg_eur_per_kwh > 0) put('kpiAvgPrice', U.money(s.avg_eur_per_kwh, 3), '/kWh'); else put('kpiAvgPrice', '–');
         document.getElementById('kpiAvgPriceSub').textContent = s.count_charges + ' × ' + T.charges;
+        // the tabs' own figures, all from the same answer
+        if (dr.per100) put('kpiPer100', ca + fmtNum(U.r(dr.per100), 1), U.cons); else put('kpiPer100', '–');
+        document.getElementById('kpiPer100Sub').textContent = dr.per100 && dr.road_only ? {{ t('report.road_only')|tojson }} : '';
+        if (dr.park_kwh > 0) put('kpiPark', ca + fmtNum(dr.park_kwh, 1), 'kWh'); else put('kpiPark', '–');
+        sub('kpiParkSub', [dr.park_eur > 0.005 ? U.money(dr.park_eur, 2) : '',
+            dr.climate_kwh > 0 ? T.climate_part + ' ' + fmtNum(dr.climate_kwh, 1) + ' kWh' : '']);
+        put('kpiCharges', fmtNum(s.count_charges, 0));
+        document.getElementById('kpiChargesSub').textContent = dr.charged_eur > 0 ? T.paid + ' ' + U.money(dr.charged_eur, 2) : '';
+        put('kpiCharged', fmtNum(s.total_kwh, 1), 'kWh');
+        const ct = data.charge_type || {labels: [], kwh: []};
+        sub('kpiChargedSub', ct.labels.map((l, i) => l + ' ' + fmtNum(ct.kwh[i], 1) + ' kWh'));
+        put('kpiTrips', fmtNum(s.count_trips, 0));
+        document.getElementById('kpiTripsSub').textContent = s.total_km > 0 ? fmtNum(U.d(s.total_km), 0) + ' ' + U.dist : '';
     }
 
     // Two sums side by side: what driving cost, and how it follows from what
@@ -979,6 +990,7 @@
     }
 
     async function load(preset, custom) {
+        remember({range: preset, start: custom && custom.start, end: custom && custom.end});
         const overlay = document.getElementById('reportOverlay');
         overlay.classList.remove('d-none');
         try {
@@ -1001,6 +1013,17 @@
             overlay.classList.add('d-none');
         }
     }
+
+    // Tab and range live in the address: a link, a reload and "back" show the same thing.
+    function remember(change) {
+        const q = new URLSearchParams(location.search);
+        // what a plain /report shows anyway needs no word in the address
+        Object.entries(change).forEach(([k, v]) => v && v !== 'month' && v !== 'cost' ? q.set(k, v) : q.delete(k));
+        const text = q.toString();
+        history.replaceState(null, '', location.pathname + (text ? '?' + text : '') + location.hash);
+    }
+    document.querySelectorAll('#reportSeg [data-tab]').forEach(b =>
+        b.addEventListener('shown.bs.tab', () => remember({tab: b.dataset.tab})));
 
     // Wire range buttons
     document.querySelectorAll('[data-preset]').forEach(btn => {
@@ -1036,8 +1059,16 @@
         load('custom', {start: s, end: e});
     });
 
-    // Initial load
-    load('month');
+    // Initial load: what the address asks for, else the month
+    const asked = new URLSearchParams(location.search), day = /^\d{4}-\d\d-\d\d$/;
+    const btn = document.querySelector(`[data-preset="${CSS.escape(asked.get('range') || 'month')}"]`)
+        || document.querySelector('[data-preset="month"]');
+    if (btn.dataset.preset === 'custom' && day.test(asked.get('start')) && day.test(asked.get('end'))) {
+        document.getElementById('customStart').value = asked.get('start');
+        document.getElementById('customEnd').value = asked.get('end');
+        btn.click();
+        load('custom', {start: asked.get('start'), end: asked.get('end')});
+    } else (btn.dataset.preset === 'custom' ? document.querySelector('[data-preset="month"]') : btn).click();
 })();
 </script>
 {% endif %}

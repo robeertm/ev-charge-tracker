@@ -58,31 +58,11 @@
 <h4 class="ev-page-title mb-3"><i class="bi bi-signpost-split"></i> {{ t('trips.title') }}</h4>
 
 <!-- Summary -->
-<div class="row g-2 mb-3">
-    <div class="col-4">
-        <div class="card kpi-card border-primary">
-            <div class="card-body text-center p-2">
-                <div class="kpi-label">{{ t('trips.total_trips') }}</div>
-                <div class="kpi-value text-primary">{{ summary.count }}</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-4">
-        <div class="card kpi-card border-info">
-            <div class="card-body text-center p-2">
-                <div class="kpi-label">{{ t('trips.total_km') }}</div>
-                <div class="kpi-value text-info">{{ num(summary.total_km|dist, 0) }} {{ dist_unit() }}</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-4">
-        <div class="card kpi-card border-success">
-            <div class="card-body text-center p-2">
-                <div class="kpi-label">{{ t('trips.home_work') }}</div>
-                <div class="kpi-value text-success">{{ num(summary.home_work_km|dist, 0) }} {{ dist_unit() }}</div>
-            </div>
-        </div>
-    </div>
+{% from '_tiles.html' import tile %}
+<div class="ev-tiles ev-tiles-3 ev-tiles-row">
+    {{ tile(t('trips.total_trips'), num(summary.count, 0), accent='primary') }}
+    {{ tile(t('trips.total_km'), num(summary.total_km|dist, 0), dist_unit(), accent='success') }}
+    {{ tile(t('trips.home_work'), num(summary.home_work_km|dist, 0), dist_unit(), accent='info') }}
 </div>
 
 <!-- Toolbar -->

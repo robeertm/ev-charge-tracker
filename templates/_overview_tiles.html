@@ -1,4 +1,4 @@
-{# v3.0.283: overview strip of the dashboard and the charge pages — last charge, this month's energy, cost and
+{# v3.0.283: overview strip of the charge pages — last charge, this month's energy, cost and
    price per kWh next to the month before. Same monthly figures as the cost
    chart below (stats_service.get_overview_tiles). #}
 {% if overview %}
@@ -21,14 +21,14 @@
     <div class="ev-tile" id="ovMonthCost">
         <div class="kpi-label" style="--ev-accent: var(--ev-text-success)">{{ t('dash.ov_month_cost') }}</div>
         <div class="ev-tile-v">{{ money(_om.cost, 2) }}</div>
-        <div class="ev-tile-sub">{{ t('dash.ov_prev', v=money(_op.cost, 2)) }}</div>
+        <div class="ev-tile-sub"><div>{{ t('dash.ov_prev', v=money(_op.cost, 2)) }}</div>
         {% if _om.drive and _om.drive.known %}
         {# paid is not driven: a month without a charge still cost its kilometres #}
-        <div class="ev-tile-sub" id="ovMonthDriven">{{ t('dash.ov_driven', v=('≈ ' if _om.drive.estimated else '') ~ money(_om.drive.total_eur, 2)) }}</div>
-        {% endif %}
+        <div id="ovMonthDriven">{{ t('dash.ov_driven', v=('≈ ' if _om.drive.estimated else '') ~ money(_om.drive.total_eur, 2)) }}</div>
+        {% endif %}</div>
     </div>
     <div class="ev-tile" id="ovMonthPrice">
-        <div class="kpi-label" style="--ev-accent: #d39e00">{{ t('dash.ov_month_price') }}</div>
+        <div class="kpi-label" style="--ev-accent: var(--ev-text-warning)">{{ t('dash.ov_month_price') }}</div>
         <div class="ev-tile-v">{% if _om.price is not none %}{{ money(_om.price, 2) }}<small>/kWh</small>{% else %}–{% endif %}</div>
         <div class="ev-tile-sub">
             {%- if _om.price is not none and _op.price is not none -%}

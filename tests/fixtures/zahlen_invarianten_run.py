@@ -107,11 +107,12 @@ def tags(html):
 
 
 def kpi(html, label_key):
-    """(value, sub-line) of the dashboard tile whose label is ``label_key``."""
+    """(value, sub-line) of the tile whose label is ``label_key`` in the
+    dashboard's section over all time (this month has tiles of the same name)."""
     from services.i18n import t
     label = re.escape(t(label_key))
-    m = re.search(r'kpi-label[^>]*>\s*' + label + r'\s*(?:<|\Z).*?kpi-value[^>]*>(.*?)</div>'
-                  r'(?:\s*<div class="kpi-label[^>]*>(.*?)</div>)?', html, re.S)
+    m = re.search(r'kpi-label[^>]*>\s*' + label + r'\s*(?:<|\Z).*?ev-tile-v[^>]*>(.*?)</div>'
+                  r'(?:\s*<div class="ev-tile-sub[^>]*>(.*?)</div>)?', html[max(0, html.find('data-fold="total"')):], re.S)
     if not m:
         return None
     return {'value': tags(m.group(1)), 'sub': tags(m.group(2) or '')}

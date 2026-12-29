@@ -70,6 +70,8 @@ ERLAUBT = (
     'ev-demo',
     # A hook of the charge list without a rule of its own.
     'ev-table-card',
+    # Class stems the dashboard completes (state of the car, of the link, number of tiles).
+    'ev-state-', 'ev-sync-', 'ev-tiles-',
 )
 
 #: sha256 of lower-case words (letters/digits only) that must not occur.

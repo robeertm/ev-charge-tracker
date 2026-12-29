@@ -8,10 +8,10 @@
 {% set last = ec.last %}
 {% set s30 = ec.summary30 %}
 <div class="card mb-3 energy-card" id="energyCard{{ ec.vehicle_id }}" data-cap="energy_daily">
-    <div class="card-header py-2 d-flex justify-content-between align-items-center gap-2">
-        <span class="fw-bold small"><i class="bi bi-lightning-charge"></i> {{ t('dash.energy_title') }}{% if ec_name %} · {{ ec_name }}{% endif %}</span>
-        <a href="/report/energy" class="btn btn-sm btn-outline-primary ec-more flex-shrink-0">{{ t('dash.energy_details') }} <i class="bi bi-chevron-right"></i></a>
-    </div>
+    {# the section around it carries the title; a head only where cars must be told apart #}
+    {% if ec_name %}
+    <div class="card-header py-2"><i class="bi bi-car-front"></i> {{ ec_name }}</div>
+    {% endif %}
     <div class="card-body ec-body">
         {% if ec.state and ec.state.session == 'expired' %}
         <div class="alert alert-warning py-2 px-3 small mb-3 d-flex gap-2 align-items-start" role="status">
@@ -59,11 +59,13 @@
                 {% endif %}
             </div>
             <div class="col-lg-7 ec-days">
+                <div class="d-flex justify-content-between align-items-start gap-2"><div>
                 <div class="ec-head">{{ t('dash.energy_30d') }}
                     · <span class="text-nowrap">Ø {{ n(s30.kwh_per_100km|per_dist) }} {{ cons_unit() }}</span>
                     · <span class="text-nowrap">{{ n(s30.km|dist) }} {{ dist_unit() }}</span>
                     · <span class="text-nowrap">{{ n(s30.kwh_total) }} kWh</span></div>
                 {% if ec.w30_to %}<div class="small text-muted ec-30-note">{{ t('dash.energy_30d_note', drive=n(s30.kwh_per_100km_drive|per_dist), first=day(ec.w30_from, short=true), last=day(ec.w30_to, short=true)) }}</div>{% endif %}
+                </div><a href="/report/energy" class="btn btn-sm btn-outline-primary ec-more flex-shrink-0">{{ t('dash.energy_details') }} <i class="bi bi-chevron-right"></i></a></div>
                 {% set ch = ec.chart %}
                 {% if ch %}
                 {% set top_per = ch.top_per|per_dist %}{% set dk = 0 if ch.top_kwh >= 10 else 1 %}{% set dp = 0 if top_per >= 10 else 1 %}
