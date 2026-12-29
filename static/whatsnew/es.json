@@ -1,4 +1,7 @@
 {
+ "3.0.336": [
+  "Entre bastidores: solo mejoras internas; en la aplicación no cambia nada."
+ ],
  "3.0.335": [
   "Cada recarga tiene ahora un precio: si la app conoce el operador y tu tarifa, rellena ambos al momento y basta con tocar «Correcto».",
   "Si no se conoce el precio, se estima (lugar, operador, país) y se marca en todas partes con ≈ y «de ello estimado», también en recargas antiguas.",

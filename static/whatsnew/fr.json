@@ -1,4 +1,7 @@
 {
+ "3.0.336": [
+  "En coulisses : uniquement des améliorations internes ; rien ne change dans l'application."
+ ],
  "3.0.335": [
   "Chaque recharge a maintenant un prix : si l'app connaît l'opérateur et ton tarif, elle remplit les deux aussitôt, un appui sur « C'est juste » suffit.",
   "Si aucun prix n'est connu, il est estimé (lieu, opérateur, pays) et marqué partout avec ≈ et « dont estimé », aussi pour les anciennes recharges.",

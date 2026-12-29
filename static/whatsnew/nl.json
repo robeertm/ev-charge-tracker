@@ -1,4 +1,7 @@
 {
+ "3.0.336": [
+  "Achter de schermen: alleen interne verbeteringen; in de app verandert niets."
+ ],
  "3.0.335": [
   "Elke laadbeurt heeft nu een prijs: kent de app de aanbieder en jouw tarief, dan vult ze beide meteen in en is een tik op “Klopt” genoeg.",
   "Is er geen prijs bekend, dan wordt hij geschat (plek, aanbieder, land) en overal gemarkeerd met ≈ en “waarvan geschat”, ook bij oude laadbeurten.",

@@ -1,4 +1,7 @@
 {
+ "3.0.336": [
+  "Hinter den Kulissen: nur interne Verbesserungen; in der App ändert sich nichts."
+ ],
  "3.0.335": [
   "Jede Ladung hat jetzt einen Preis: Kennt die App den Anbieter und deinen Tarif, füllt sie beides sofort aus, ein Tipp auf „Stimmt“ genügt.",
   "Ist kein Preis bekannt, wird er geschätzt (Ort, Anbieter, Land) und überall mit ≈ und „davon geschätzt“ gekennzeichnet, auch für alte Ladungen.",

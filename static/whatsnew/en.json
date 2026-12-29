@@ -1,4 +1,7 @@
 {
+ "3.0.336": [
+  "Behind the scenes: internal improvements only; nothing changes in the app."
+ ],
  "3.0.335": [
   "Every charge has a price now: when the app knows the operator and your tariff it fills in both at once, a tap on “Correct” is enough.",
   "When no price is known it is estimated (place, operator, country) and marked with ≈ and “of which estimated” everywhere, for old charges too.",

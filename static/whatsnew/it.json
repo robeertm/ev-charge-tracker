@@ -1,4 +1,7 @@
 {
+ "3.0.336": [
+  "Dietro le quinte: solo miglioramenti interni; nell'app non cambia nulla."
+ ],
  "3.0.335": [
   "Ogni ricarica ora ha un prezzo: se l'app conosce l'operatore e la tua tariffa, compila subito entrambi e basta toccare «Giusto».",
   "Se il prezzo non è noto viene stimato (luogo, operatore, paese) e segnato ovunque con ≈ e «di cui stimato», anche per le ricariche vecchie.",
