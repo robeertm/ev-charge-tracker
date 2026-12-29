@@ -1,4 +1,7 @@
 {
+ "3.0.333": [
+  "Updates und Neustarts gehen schneller: Die App beendet sich sofort und schreibt vorher zu Ende, was sie gerade speichert."
+ ],
  "3.0.332": [
   "Neu im Dashboard: „Akku und Reichweite“ zeigt, wie weit ein voller Akku Woche für Woche reicht und was Kälte ausmacht.",
   "Daneben steht, was das Auto im Stand verbraucht, je Nacht und Ort, in kWh und Geld. Ein Hinweis erscheint nur, wenn eine Nacht deutlich aus dem Rahmen fällt."

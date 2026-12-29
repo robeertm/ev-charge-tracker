@@ -1,4 +1,7 @@
 {
+ "3.0.333": [
+  "Les mises à jour et les redémarrages sont plus rapides : l'application se ferme aussitôt, après avoir terminé l'enregistrement en cours."
+ ],
  "3.0.332": [
   "Nouveau sur le tableau de bord : « Batterie et autonomie » montre jusqu'où va une batterie pleine, semaine après semaine, et l'effet du froid.",
   "À côté figure ce que la voiture consomme à l'arrêt, par nuit et par lieu, en kWh et en argent. Un avis n'apparaît que si une nuit sort nettement de l'ordinaire."
