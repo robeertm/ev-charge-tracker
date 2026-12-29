@@ -1,4 +1,8 @@
 {
+ "3.0.330": [
+  "Le carnet de bord montre maintenant pour chaque trajet l'électricité consommée et son coût, aussi sur la carte et dans le fichier CSV.",
+  "Au-dessus des trajets figure le jour : trajets, temps à l'arrêt et abonnement donnent exactement le coût du rapport. ≈ signifie estimé."
+ ],
  "3.0.329": [
   "Le tableau de bord commence par l'essentiel : charge et autonomie en grand, et si la voiture charge, roule ou est garée.",
   "En dessous, ce mois-ci en quatre chiffres : coût de conduite, consommation, distance, payé.",

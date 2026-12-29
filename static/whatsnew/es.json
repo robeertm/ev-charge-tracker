@@ -1,4 +1,8 @@
 {
+ "3.0.330": [
+  "El libro de viajes muestra ahora para cada viaje cuánta electricidad consumió y cuánto costó, también en el mapa y en el archivo CSV.",
+  "Encima de los viajes está el día: viajes, tiempo parado y cuota suman exactamente el coste del informe. ≈ significa estimado."
+ ],
  "3.0.329": [
   "El panel empieza ahora por lo que quieres saber primero: carga y autonomía en grande, y si el coche está cargando, en marcha o aparcado.",
   "Debajo, este mes en cuatro cifras: coste de conducir, consumo, distancia y pagado.",

@@ -1,4 +1,8 @@
 {
+ "3.0.330": [
+  "De ritregistratie toont nu voor elke rit hoeveel stroom hij heeft verbruikt en wat hij heeft gekost, ook op de kaart en in het CSV-bestand.",
+  "Boven de ritten staat de dag: ritten, stilstand en abonnement vormen samen precies de kosten in het rapport. ≈ betekent geschat."
+ ],
  "3.0.329": [
   "Het dashboard begint nu met wat je het eerst wilt weten: laadstand en bereik groot, en of de auto laadt, rijdt of stilstaat.",
   "Daaronder deze maand in vier cijfers: rijkosten, verbruik, afstand, betaald.",

@@ -1,4 +1,8 @@
 {
+ "3.0.330": [
+  "Il libro di bordo mostra ora per ogni singolo viaggio quanta energia ha consumato e quanto è costato, anche sulla mappa e nel file CSV.",
+  "Sopra i viaggi c'è il giorno: viaggi, tempo da fermo e canone danno esattamente il costo del rapporto. ≈ significa stimato."
+ ],
  "3.0.329": [
   "Il cruscotto inizia da ciò che vuoi sapere per primo: carica e autonomia in grande, e se l'auto sta caricando, viaggiando o è parcheggiata.",
   "Sotto, questo mese in quattro cifre: costo di guida, consumo, distanza, pagato.",

@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.0.330 (2026-12-29)
+
 ### Added
 - Driving log: what every single trip used and cost (kWh, kWh/100 km, cost, cost per 100 km), also in the pop-ups of the map and in the CSV. A line over the trips of a day holds its total, and the trips, the time parked, drives missing in the log and the base fee add up to it to the cent; it is the same figure as in the report. The driving of a day is shared out by the consumption a source states for the trip, else by the drop of the state of charge, else by distance; ≈ marks what is estimated (`services/trip_cost.py`).
 

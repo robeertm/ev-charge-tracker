@@ -1,4 +1,8 @@
 {
+ "3.0.330": [
+  "Das Fahrtenbuch zeigt jetzt für jede einzelne Fahrt, wie viel Strom sie gebraucht und was sie gekostet hat, auch auf der Karte und in der CSV-Datei.",
+  "Über den Fahrten steht der Tag: Fahrten, Stand und Grundgebühr ergeben zusammen genau die Kosten im Bericht. ≈ heißt geschätzt."
+ ],
  "3.0.329": [
   "Die Übersicht beginnt jetzt mit dem, was du zuerst wissen willst: Ladestand und Reichweite groß, dazu ob das Auto lädt, fährt oder steht.",
   "Darunter steht dieser Monat in vier Zahlen: Fahrtkosten, Verbrauch, gefahrene Strecke, bezahlt.",
