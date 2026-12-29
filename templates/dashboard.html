@@ -306,6 +306,8 @@
         pos_age_min: {{ t('trips.position_age_min', minutes='{n}')|tojson }},
         pos_age_hr: {{ t('trips.position_age_hr', hours='{n}')|tojson }},
         api_prefix: '{{ t("dash.api_prefix") }}',
+        fl: '{{ t("dash.corner_fl") }}', fr: '{{ t("dash.corner_fr") }}',
+        rl: '{{ t("dash.corner_rl") }}', rr: '{{ t("dash.corner_rr") }}',
         trunk: '{{ t("dash.trunk") }}',
         hood: '{{ t("dash.hood") }}',
         all_closed: '{{ t("dash.all_closed") }}',
@@ -390,8 +392,8 @@
             const anyOpen = dr.fl || dr.fr || dr.bl || dr.br || dr.trunk || dr.hood;
             if (anyOpen) {
                 let open = [];
-                if (dr.fl) open.push('VL'); if (dr.fr) open.push('VR');
-                if (dr.bl) open.push('HL'); if (dr.br) open.push('HR');
+                if (dr.fl) open.push(T.fl); if (dr.fr) open.push(T.fr);
+                if (dr.bl) open.push(T.rl); if (dr.br) open.push(T.rr);
                 if (dr.trunk) open.push(T.trunk); if (dr.hood) open.push(T.hood);
                 setHtml('vDoors', '<span class="text-danger"><i class="bi bi-exclamation-triangle"></i> ' + open.join(', ') + '</span>');
             } else {
@@ -401,8 +403,8 @@
         if (d.tires) {
             if (d.tires.warn) {
                 let warn = [];
-                if (d.tires.fl) warn.push('VL'); if (d.tires.fr) warn.push('VR');
-                if (d.tires.rl) warn.push('HL'); if (d.tires.rr) warn.push('HR');
+                if (d.tires.fl) warn.push(T.fl); if (d.tires.fr) warn.push(T.fr);
+                if (d.tires.rl) warn.push(T.rl); if (d.tires.rr) warn.push(T.rr);
                 setHtml('vTires', '<span class="text-danger"><i class="bi bi-exclamation-triangle"></i> ' + (warn.length ? warn.join(', ') : T.tire_warning) + '</span>');
             } else {
                 setHtml('vTires', '<span class="text-success"><i class="bi bi-check-circle"></i> ' + T.tire_ok + '</span>');

@@ -224,3 +224,47 @@ def test_the_range_uses_what_left_the_battery(app):
     c = H.range_consumption(vid)
     assert c['per100'] == pytest.approx(20.0, abs=0.1) and c['temp_c'] is None
     assert D.window(TODAY - timedelta(days=30), TODAY, vid)['km'] == 200
+
+
+# ── every kind of source ────────────────────────────────────────────────
+@pytest.mark.parametrize('model, feed, counter, currency', [
+    ('Niro EV', True, True, 'EUR'),         # trip feed and a recuperation counter
+    ('Enyaq', True, False, 'CZK'),          # trip feed, no counter
+    ('G6', False, False, 'NOK'),            # state of charge and odometer only
+])
+def test_dashboard_and_report_agree_whatever_the_car_sends(app, model, feed, counter, currency):
+    """Invented figures: eight days of 50 km, 9 kWh each, charged every other
+    night. Dashboard, report over all time and report of the year agree."""
+    units.set_currency(currency)
+    vid = car(battery_kwh=60.0, model=model)
+    odo, regen = 5000, 0.0
+    for d in range(9, 1, -1):
+        odd = d % 2
+        top = 80 if odd else 65
+        sync(vid, d, 7, top, odo)
+        db.session.flush()
+        odo, regen = odo + 50, regen + 2.0
+        sync(vid, d, 19, top - 15, odo)
+        if feed:
+            db.session.add(VehicleTrip(vehicle_id=vid, trip_date=TODAY - timedelta(days=d), distance_km=50.0,
+                                       drive_minutes=45, start_time=datetime.combine(
+                                           TODAY - timedelta(days=d), datetime.min.time()) + timedelta(hours=8)))
+        if not odd:
+            charge(vid, d - 1, 20.0, 6.0, odo=odo, soc_from=50, soc_to=80, charge_hour=1, charge_end_hour=4)
+    if counter:
+        for i, row in enumerate(VehicleSync.query.order_by(VehicleSync.timestamp).all()):
+            row.regen_cumulative_kwh = 100.0 + i
+    db.session.commit()
+    s, a = S.get_summary_stats(vid), report(FIRST, vid)
+    assert s['km_basis'] == 400 == a['total_km']
+    assert 15 <= s['consumption_with_recup'] <= 25
+    assert a['avg_efficiency_kwh_per_100km'] == pytest.approx(s['consumption_with_recup'], abs=0.01)
+    assert a['avg_eur_per_100km'] == s['cost_per_100km'] > 0
+    assert s['avg_eur_per_kwh'] == 0.3 and a['avg_eur_per_kwh'] == 0.3
+    if feed:
+        assert a['count_trips'] == 8 and a['trip_km'] == 400
+    if counter:
+        assert s['measured_regen_kwh'] == 15.0
+    y = report(date(TODAY.year, 1, 1), vid)
+    if TODAY - timedelta(days=9) >= date(TODAY.year, 1, 1):
+        assert y['avg_efficiency_kwh_per_100km'] == a['avg_efficiency_kwh_per_100km']

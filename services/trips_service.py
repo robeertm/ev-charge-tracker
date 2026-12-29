@@ -2506,7 +2506,8 @@ def get_trips(limit: Optional[int] = None,
     A page such as the dashboard or the driving log asked for the same
     list two or three times (summary, regen buckets, the list itself).
     The full list is kept for the rest of the request and ``limit`` only
-    cuts it; outside a request nothing is cached."""
+    cuts it; across requests ``services.kept`` holds it until a row changes.
+    Outside a request nothing is cached."""
     try:
         from flask import g, has_request_context
         if not has_request_context():
@@ -2516,7 +2517,13 @@ def get_trips(limit: Optional[int] = None,
         return _get_trips_uncached(limit, since, vehicle_id)
     key = (since, vehicle_id)
     if key not in cache:
-        cache[key] = _get_trips_uncached(None, since, vehicle_id)
+        def work():
+            return _get_trips_uncached(None, since, vehicle_id)
+        if since is None:
+            from services import kept
+            cache[key] = kept.get('trips', vehicle_id, work)
+        else:
+            cache[key] = work()
     trips = cache[key]
     return list(trips[:limit] if limit else trips)
 

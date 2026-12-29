@@ -25,6 +25,19 @@ def _homeassistant_memory_in_tmp(tmp_path, monkeypatch):
     yield
 
 
+@pytest.fixture(autouse=True)
+def _one_trips_service():
+    """Some files import ``services.trips_service`` afresh and leave the new
+    one behind. A later file then patches the module it imported itself while
+    the code under test asks the other. The one from before comes back."""
+    name = 'services.trips_service'
+    before = sys.modules.get(name)
+    yield
+    if before is not None and sys.modules.get(name) is not before:
+        sys.modules[name] = before
+        sys.modules['services'].trips_service = before
+
+
 @pytest.fixture
 def fresh_app_modules():
     """Import ``app`` / ``config`` / ``models`` (… ) afresh — and undo it.
@@ -53,8 +66,17 @@ def fresh_app_modules():
             saved_env.setdefault(key, os.environ.get(key))
             os.environ[key] = value
         prefixes = tuple(prefixes)
+        old = sys.modules.get('models.database')
         for name in [m for m in list(sys.modules) if m.startswith(prefixes)]:
             sys.modules.pop(name, None)
+        if old is not None and 'models.database' not in sys.modules:
+            # a service that took ``db`` or a table on import would go on
+            # asking the old instance
+            for name, mod in list(sys.modules.items()):
+                if name.startswith('services.') and any(
+                        v is old.db or (isinstance(v, type) and v.__module__ == 'models.database')
+                        for v in list(vars(mod).values())):
+                    sys.modules.pop(name, None)
 
     yield purge
 

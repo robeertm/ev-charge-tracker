@@ -820,8 +820,16 @@ def _build(vid, today):
     return led
 
 
+def _this_hour():
+    """The books depend on the day, and a day of the maker's report is
+    provisional until a certain hour of the next."""
+    now = datetime.now()
+    return now.date(), now.hour
+
+
 def ledger(vid, today=None) -> Ledger:
-    """The books of one car, worked out once per request."""
+    """The books of one car, worked out once per request and kept across
+    requests until a row changes (``services.kept``)."""
     today = today or date.today()
     try:
         from flask import g, has_request_context
@@ -831,7 +839,11 @@ def ledger(vid, today=None) -> Ledger:
     if cache is None:
         return _build(vid, today)
     if (vid, today) not in cache:
-        cache[(vid, today)] = _build(vid, today)
+        if today == date.today():
+            from services import kept
+            cache[(vid, today)] = kept.get('ledger', vid, lambda: _build(vid, date.today()), _this_hour)
+        else:
+            cache[(vid, today)] = _build(vid, today)
     return cache[(vid, today)]
 
 

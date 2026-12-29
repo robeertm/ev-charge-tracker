@@ -3393,6 +3393,11 @@ def register_routes(app):
                                '/manifest.webmanifest', '/sw.js', '/favicon.ico')
 
     @app.before_request
+    def _kept_results_begin():
+        from services import kept
+        kept.begin()
+
+    @app.before_request
     def _setup_guard():
         from services.setup_service import is_setup_pending
         if not is_setup_pending():

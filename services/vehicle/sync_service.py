@@ -901,6 +901,17 @@ def _melde_erholung():
         logger.debug(f"recovery notice not sent: {e}")
 
 
+def _renew_kept(app):
+    """Work out the driving log and the battery's books again right after a
+    sync, so the next page finds them ready."""
+    try:
+        with app.app_context():
+            from services import kept
+            kept.refresh()
+    except Exception as e:
+        logger.debug(f"renewing kept results failed: {e}")
+
+
 def _sync_loop(app):
     """Background loop that syncs at configured interval.
 
@@ -931,6 +942,7 @@ def _sync_loop(app):
             # so it fires at a predictable time instead of "whenever the
             # smart window opens".
             _maybe_post_move_reconcile(app)
+            _renew_kept(app)
         else:
             _last_bg_loop_outcome = 'sleep'
             logger.info(
