@@ -409,7 +409,9 @@
     var row = document.getElementById('prTabs'), next = row.parentElement.querySelector('.ev-tabs-next');
     function edges(){
         row.classList.toggle('more-left', row.scrollLeft > 4);
-        row.classList.toggle('more-right', row.scrollLeft + row.clientWidth < row.scrollWidth - 4);
+        var on = row.scrollLeft + row.clientWidth < row.scrollWidth - 4;
+        row.classList.toggle('more-right', on);
+        row.parentElement.classList.toggle('goes-on', on);
     }
     row.addEventListener('scroll', edges, {passive: true});
     window.addEventListener('resize', edges);

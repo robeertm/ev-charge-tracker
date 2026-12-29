@@ -1000,4 +1000,4 @@ tr.table-danger > :first-child  { border-left: 3px solid #dc3545; }
 .ev-tabs-scroll.more-left.more-right { -webkit-mask-image: linear-gradient(to right, transparent, #000 56px calc(100% - 76px), transparent calc(100% - 30px)); mask-image: linear-gradient(to right, transparent, #000 56px calc(100% - 76px), transparent calc(100% - 30px)); }
 .ev-tabs-wrap { position: relative; }
 .ev-tabs-wrap > .ev-tabs-next { position: absolute; right: -8px; top: 0; height: 44px; width: 44px; display: none; place-items: center; border: 0; padding: 0; background: none; color: var(--ev-text-primary); font-size: 1.1rem; }
-.ev-tabs-wrap:has(> .more-right) > .ev-tabs-next { display: grid; }
+.ev-tabs-wrap.goes-on > .ev-tabs-next { display: grid; }
