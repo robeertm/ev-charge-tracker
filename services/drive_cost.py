@@ -68,6 +68,8 @@ VIRTUAL_LEVEL = 80.0
 #: difference carried over; the rest stays in the books for the next one.
 CARRY_SHARE, CARRY_MIN = 0.25, 0.05
 MAX_KM_STEP = 3000
+#: How long after the state of charge the odometer of the same drive may come.
+LATE_ODOMETER = timedelta(minutes=90)
 
 
 @dataclass
@@ -139,6 +141,7 @@ class Ledger:
     reported: bool = False              # the maker reports the energy of the days
     battery_basis: str = 'own'          # own | name | model | class | default
     priced: bool = False                # at least one charge gave a price
+    idle: list = field(default_factory=list)    # [(from, to, kWh)] the state of charge fell while parked
 
     def value_before(self, d: date) -> float:
         """Money in the battery at the start of day ``d``."""
@@ -175,6 +178,23 @@ def _merge(reads):
         else:
             out.append(Reading(r.t, r.soc, r.odo, r.charging))
     return out
+
+
+def _late_odometer(reads, cap, per_km):
+    """Some cars report the state of charge after a drive before the odometer:
+    82 % and 57 % at the same kilometres, ten minutes later 101 km more at
+    57 %. The drop is the drive's when the kilometres that follow at once
+    used far too little without it; then the odometer of the reading in
+    between is filled in by its share of the drop."""
+    full = [r for r in reads if r.soc is not None and r.odo is not None]
+    for p, q, r in zip(full, full[1:], full[2:]):
+        first, own, km = p.soc - q.soc, q.soc - r.soc, r.odo - q.odo
+        need = km * per_km
+        if q.odo == p.odo and first > NOISE_POINTS and own >= 0 and 0 < km <= MAX_KM_STEP \
+                and r.t - q.t <= LATE_ODOMETER and own / 100.0 * cap < 0.6 * need \
+                and (first + own) / 100.0 * cap <= 1.6 * need:
+            q.odo = p.odo + km * first / (first + own)
+    return reads
 
 
 def _rises(reads):
@@ -353,7 +373,8 @@ def compute(charges, readings, capacity, measured=None, trips=None, temps=None,
     led = Ledger()
     if cap <= 0:
         return led
-    reads = _despike(_merge(sorted(readings, key=lambda r: r.t)))
+    reads = _late_odometer(_despike(_merge(sorted(readings, key=lambda r: r.t))), cap,
+                           (fallback_rate or typical) / 100.0)
     placed = _place(charges, reads, cap)
     windows = [(a, b) for a, b, _ in placed]
     known_km = {}
@@ -420,6 +441,7 @@ def compute(charges, readings, capacity, measured=None, trips=None, temps=None,
                     spans = _trip_days(trips, t_level, t)
                 else:
                     spans = _overlap_days(t_level, t)
+                    led.idle.append((t_level, t, d / 100.0 * cap))
                 for day, share in spans:
                     pieces.append([day, len(segs), d / 100.0 * cap * share, moved])
             if d:

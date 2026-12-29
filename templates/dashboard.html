@@ -679,6 +679,8 @@
 {{ fold_end() }}
 
 
+{% include '_battery_over_time.html' %}
+
 {{ fold_begin('total', t('dash.fold_total'), 'bi-collection', hint=parts([
     money(stats.total_cost, 0) if stats.total_charges else '≈ ' ~ money(stats.drive.total_eur, 0),
     (nf(stats.total_kwh, 0) if stats.total_charges else '≈ ' ~ nf(stats.drive.kwh, 0)) ~ ' kWh',

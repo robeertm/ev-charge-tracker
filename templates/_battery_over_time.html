@@ -1,0 +1,93 @@
+{# Range of a full battery over the weeks and what standing takes. The figures
+   come from /api/battery-over-time after the page, so it does not wait for them. #}
+<div id="batteryOverTime" hidden>
+{{ fold_begin('battery', t('dash.fold_battery'), 'bi-battery-charging', hint='<span id="botHint"></span>'|safe) }}
+<div class="alert alert-warning py-2 px-3 small" id="standNote" hidden></div>
+<div class="row g-3">
+    <div class="col-lg-6" id="fullRangeCol" hidden>
+        <div class="card h-100 ev-plot-card">
+            <div class="card-header bg-white fw-bold"><i class="bi bi-speedometer2"></i> {{ t('dash.full_range') }}</div>
+            <div class="card-body">
+                <div class="bot-lead"><strong id="fullRangeNow"></strong> <span class="text-muted" id="fullRangeSub"></span></div>
+                <div class="ev-plot"><div><canvas id="fullRangeChart"></canvas></div></div>
+                <div class="text-muted small mt-2" id="fullRangeText"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6" id="standCol" hidden>
+        <div class="card h-100 ev-plot-card">
+            <div class="card-header bg-white fw-bold"><i class="bi bi-moon-stars"></i> {{ t('dash.stand') }}</div>
+            <div class="card-body">
+                <div class="bot-lead"><strong id="standNow"></strong> <span class="text-muted" id="standSub"></span></div>
+                <div class="ev-plot"><div><canvas id="standChart"></canvas></div></div>
+                <table class="table table-sm mb-0 mt-2 stand-places"><thead><tr>
+                    <th>{{ t('dash.stand_place') }}</th><th class="text-end">{{ t('dash.stand_time') }}</th><th class="text-end">{{ t('dash.stand_per_day') }}</th><th class="text-end">{{ t('trips.col_cost') }}</th>
+                </tr></thead><tbody id="standPlaces"></tbody></table>
+                <div class="text-muted small mt-2" id="standText"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{{ fold_end() }}
+</div>
+<script>
+// the drawing helpers of the page come further down, so not before it is complete
+document.addEventListener('DOMContentLoaded', () => fetch('/api/battery-over-time').then(r => r.json()).then(d => {
+    const T = {
+        at100: {{ t('dash.full_range_at')|tojson }}, week: {{ t('dash.full_range_week')|tojson }}, own: {{ t('dash.full_range_own')|tojson }},
+        span: {{ t('dash.full_range_span')|tojson }}, year: {{ t('dash.full_range_year')|tojson }}, cold: {{ t('dash.full_range_cold')|tojson }},
+        night: {{ t('dash.stand_per_night')|tojson }}, none: {{ t('dash.stand_none')|tojson }}, sub: {{ t('dash.stand_sub')|tojson }},
+        note: {{ t('dash.stand_note')|tojson }}, maker: {{ t('dash.stand_maker')|tojson }}, soc: {{ t('dash.stand_soc')|tojson }},
+        open: {{ t('dash.stand_open')|tojson }}, rest: {{ t('dash.stand_rest')|tojson }}, hours: {{ t('dash.stand_hours')|tojson }},
+        range: {{ t('dash.full_range')|tojson }}, stand: {{ t('dash.stand')|tojson }},
+    };
+    const $ = id => document.getElementById(id), fill = (s, o) => s.replace(/\{(\w+)\}/g, (m, k) => k in o ? o[k] : m);
+    const km = v => U.fmt(U.d(v), 0) + ' ' + U.dist, R = d.range, S = d.standing, hint = [];
+    if (!R && !S) return;
+    if (d.car) hint.push(d.car);
+    const small = { font: { size: 9 }, maxRotation: 0, autoSkip: true };
+    if (R) {
+        const about = R.source === 'car' ? '' : '≈ ';
+        $('fullRangeNow').textContent = about + km(R.km);
+        $('fullRangeSub').textContent = fill(T.week, { day: U.day(R.last) });
+        hint.push(about + fill(T.at100, { km: km(R.km) }));
+        const text = [fill(T.span, { best: km(R.best.km), bestday: U.day(R.best.week), least: km(R.least.km), leastday: U.day(R.least.week) })];
+        text.push(R.change_pct !== null ? fill(T.year, { pct: (R.change_pct > 0 ? '+' : R.change_pct < 0 ? '−' : '±') + U.fmt(Math.abs(R.change_pct), 1), km: km(R.year_ago) }) : T.cold);
+        if (R.source !== 'car') text.push(T.own);
+        $('fullRangeText').textContent = text.join(' ');
+        const temp = R.weeks.filter(w => w.temp !== null).length >= R.weeks.length / 2;
+        const sets = [{ type: 'line', label: T.range + ' (' + U.dist + ')', data: R.weeks.map(w => U.d(w.km, 0)), borderColor: 'rgba(33, 150, 243, 1)', backgroundColor: 'rgba(33, 150, 243, .12)', fill: true, borderWidth: 2, pointRadius: R.weeks.length > 30 ? 0 : 2, tension: .25, yAxisID: 'y' }];
+        if (temp) sets.push({ type: 'line', label: '°C', data: R.weeks.map(w => w.temp), borderColor: 'rgba(244, 67, 54, .7)', borderWidth: 1.5, borderDash: [4, 3], pointRadius: 0, spanGaps: true, tension: .25, yAxisID: 'y2' });
+        const low = Math.min(...sets[0].data);
+        $('fullRangeCol').hidden = false;
+        makeExpandableChart('fullRangeChart', { data: { labels: R.weeks.map(w => R.weeks.length > 26 ? w.week.slice(5, 7) + '/' + w.week.slice(2, 4) : U.day(w.week, true)), datasets: sets }, options: {
+            maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { display: temp, position: 'bottom', labels: { font: { size: 9 }, boxWidth: 10 } },
+                tooltip: { callbacks: { title: c => U.day(R.weeks[c[0].dataIndex].week), label: c => c.datasetIndex ? U.fmt(c.parsed.y, 1) + ' °C' : about + U.fmt(c.parsed.y, 0) + ' ' + U.dist } } },
+            scales: { x: { ticks: Object.assign({ maxTicksLimit: 8 }, small), grid: { display: false } }, y: { min: Math.floor(low * .8 / 50) * 50, ticks: { font: { size: 9 } } },
+                y2: { display: temp, position: 'right', grid: { drawOnChartArea: false }, ticks: { font: { size: 9 }, callback: v => v + '°' } } } } }, T.range);
+    }
+    if (S) {
+        const kwh = (v, nd) => U.fmt(v, nd) + ' kWh', eur = v => S.money ? U.money(v, 2) : '–', about = S.measured ? '' : '≈ ';
+        const some = S.per_night >= .05;
+        $('standNow').textContent = some ? about + fill(T.night, { kwh: kwh(S.per_night, 1) }) + (S.money ? ' · ' + eur(S.eur_night) : '') : T.none;
+        $('standSub').textContent = fill(T.sub, { days: S.days, kwh: kwh(S.all.kwh + S.open_kwh, 1) }) + (S.money ? ' · ' + eur(S.all.eur + S.open_eur) : '');
+        if (some) hint.push(about + fill(T.night, { kwh: kwh(S.per_night, 1) }));
+        const body = $('standPlaces');
+        const row = cells => { const tr = document.createElement('tr'); cells.forEach((c, i) => { const td = document.createElement('td'); td.textContent = c; if (i) td.className = 'text-end text-nowrap'; tr.appendChild(td); }); body.appendChild(tr); };
+        S.places.forEach(p => row([p.name || T.rest, fill(T.hours, { h: U.fmt(p.hours, 0) }), p.per_day === null ? '–' : kwh(p.per_day, 1), eur(p.eur)]));
+        if (S.open_kwh >= .1) row([T.open + ' (' + kwh(S.open_kwh, 1) + ')', '–', '–', eur(S.open_eur)]);
+        $('standText').textContent = S.measured ? T.maker : T.soc;
+        if (S.note) { const n = $('standNote'); n.hidden = false; n.textContent = fill(T.note, { day: U.day(S.note.day), place: S.note.place, kwh: kwh(S.note.kwh, 1), usual: kwh(Math.max(S.note.usual, .1), 1) }); }
+        $('standCol').hidden = false;
+        makeExpandableChart('standChart', { type: 'bar', data: { labels: S.nights.map(n => U.day(n.day, true)), datasets: [{ label: 'kWh', data: S.nights.map(n => n.kwh), backgroundColor: S.nights.map(n => n.odd ? 'rgba(255, 152, 0, .9)' : 'rgba(103, 58, 183, .55)') }] }, options: {
+            maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { title: c => U.day(S.nights[c[0].dataIndex].day) + ' · ' + S.nights[c[0].dataIndex].place,
+                label: c => about + kwh(c.parsed.y, 1) + (S.money ? ' · ' + eur(S.nights[c.dataIndex].eur) : '') + ' · ' + fill(T.hours, { h: U.fmt(S.nights[c.dataIndex].hours, 0) }) } } },
+            scales: { x: { ticks: Object.assign({ maxTicksLimit: 8 }, small), grid: { display: false } }, y: { beginAtZero: true, suggestedMax: 1, ticks: { font: { size: 9 } }, title: { display: true, text: 'kWh', font: { size: 9 } } } } } }, T.stand);
+    }
+    if (!R || !S) document.querySelectorAll('#fullRangeCol, #standCol').forEach(c => { c.className = 'col-12'; });
+    hint.forEach((h, n) => { const x = document.createElement('span'); x.className = n === hint.length - 1 && n ? 'd-none d-md-inline-block' : 'd-inline-block'; x.textContent = h; if (n) { const p = document.createElement('span'); p.className = 'd-none d-md-inline'; p.textContent = ' · '; $('botHint').append(p, ' '); } $('botHint').append(x); });
+    if (S && S.note) { const i = document.createElement('i'); i.className = 'bi bi-exclamation-triangle-fill text-warning ms-2'; i.title = $('standNote').textContent; i.setAttribute('role', 'img'); i.setAttribute('aria-label', i.title); $('battery').querySelector('.ev-fold-title').append(i); }
+    $('batteryOverTime').hidden = false;
+}).catch(() => {}));
+</script>

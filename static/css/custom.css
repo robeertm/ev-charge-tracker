@@ -921,6 +921,8 @@ tr.table-danger > :first-child  { border-left: 3px solid #dc3545; }
 .trips-table > tbody > tr.trip-day:nth-of-type(n) > td { --bs-table-bg-type: var(--ev-surface-2); background: var(--ev-surface-2); padding-top: .45rem; padding-bottom: .45rem; }
 .trip-day-line { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .trip-day-parts { font-size: .8rem; text-align: right; }
+.bot-lead { margin-bottom: .5rem; } .bot-lead > strong { font-size: 1.25rem; }
+.stand-places { font-size: .85rem; } .stand-places td:first-child { overflow-wrap: anywhere; }
 .map-trip { margin-top: .25rem; } .map-trip > span { color: var(--ev-text-muted); }
 /* Units that the column head says on a wide screen and the row itself on a phone. */
 .ph-unit { display: none; }
@@ -1057,7 +1059,7 @@ tr.table-danger > :first-child  { border-left: 3px solid #dc3545; }
 .ev-fold-head > .bi:first-child { color: var(--ev-text-primary); font-size: 1.1rem; }
 .ev-fold-title { flex: 0 0 auto; max-width: 62%; font-weight: 600; color: var(--ev-title); }
 .ev-fold-hint { flex: 1 1 0; min-width: 0; text-align: right; font-size: .875rem; color: var(--ev-text-muted); font-variant-numeric: tabular-nums; }
-.ev-fold-chev { color: var(--ev-text-muted); transition: transform .15s ease; }
+.ev-fold-chev { flex: none; color: var(--ev-text-muted); transition: transform .15s ease; }
 .ev-fold[open] > .ev-fold-head > .ev-fold-chev { transform: rotate(180deg); }
 .ev-fold-body { display: flex; flex-direction: column; gap: var(--ev-s3); padding: var(--ev-s3) 0; }
 .ev-fold-body > * { margin-bottom: 0 !important; }
@@ -1067,7 +1069,7 @@ tr.table-danger > :first-child  { border-left: 3px solid #dc3545; }
 @media (max-width: 575.98px) {
     .ev-fold-hint { font-size: .75rem; } .ev-fold-head { gap: .4rem; }
     .ev-fold[open] .ev-fold-hint { visibility: hidden; height: 0; }   /* what it sums up is in sight */
-    .ev-fold[open] .ev-fold-title { max-width: none; }
+    .ev-fold[open] .ev-fold-title { max-width: none; flex-shrink: 1; min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .ev-fold-chev { transition: none; } }
 

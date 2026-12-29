@@ -1,6 +1,13 @@
 
 ## [Unreleased]
 
+### Added
+- Dashboard, section "Battery and range": the range at 100 % week by week over up to two years, with the outside temperature, the best and the weakest week and, once there is one, the comparison with the same season a year before. It is the range the car states divided by its state of charge; a car that states none gets it from battery size and consumption, marked ≈ (`services/full_range.py`).
+- Same section: what the car uses while parked, per night and per place, in kWh and money, for the last 30 days. With a daily energy report of the maker it is that figure, else what the state of charge lost. A hint appears only for a night far out of line for this car (`services/standing.py`).
+
+### Fixed
+- Some cars report the state of charge after a drive some minutes before the odometer. The drop was booked as used while parked; now it belongs to the drive.
+
 ## v3.0.331 (2026-12-29)
 
 ### Fixed
