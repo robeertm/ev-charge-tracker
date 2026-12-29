@@ -2,6 +2,7 @@
 from typing import Optional
 
 from models.database import Charge, ParkingEvent, VehicleSync
+from services.price_estimate import priced_kwh
 from services.trips_service import get_trips
 
 
@@ -21,7 +22,8 @@ def get_highlights(vehicle_id: Optional[int] = None) -> dict:
 
     # Cheapest / most expensive charge per kWh (must have meaningful kWh)
     charges = _of(Charge.query
-                  .filter(Charge.eur_per_kwh.isnot(None), Charge.kwh_loaded.isnot(None),
+                  .filter(Charge.eur_per_kwh.isnot(None), Charge.cost_estimated.isnot(True),
+                          Charge.kwh_loaded.isnot(None),
                           Charge.kwh_loaded > 1), Charge, vehicle_id).all()
     if charges:
         cheap = min(charges, key=lambda c: c.eur_per_kwh)
@@ -102,6 +104,7 @@ def get_charging_stations(limit: int = 10, vehicle_id: Optional[int] = None):
             'count': 0,
             'total_kwh': 0.0,
             'total_cost': 0.0,
+            'priced_kwh': 0.0,
             'cheapest_eur_per_kwh': None,
             'fastest_kw': None,
             'last_used': None,
@@ -112,7 +115,9 @@ def get_charging_stations(limit: int = 10, vehicle_id: Optional[int] = None):
             s['total_kwh'] += c.kwh_loaded
         if c.total_cost:
             s['total_cost'] += c.total_cost
-        if c.eur_per_kwh is not None:
+        if c.total_cost is not None:
+            s['priced_kwh'] += priced_kwh([c])
+        if c.eur_per_kwh is not None and not c.cost_estimated:
             if s['cheapest_eur_per_kwh'] is None or c.eur_per_kwh < s['cheapest_eur_per_kwh']:
                 s['cheapest_eur_per_kwh'] = c.eur_per_kwh
         if c.date and (s['last_used'] is None or c.date > s['last_used']):
@@ -122,7 +127,7 @@ def get_charging_stations(limit: int = 10, vehicle_id: Optional[int] = None):
 
     out = []
     for s in stations.values():
-        avg_eur = (s['total_cost'] / s['total_kwh']) if s['total_kwh'] else None
+        avg_eur = (s['total_cost'] / s['priced_kwh']) if s['priced_kwh'] else None
         out.append({
             'lat': s['lat'],
             'lon': s['lon'],

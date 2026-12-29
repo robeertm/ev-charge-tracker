@@ -440,9 +440,10 @@ def build_report(start: date, end: date, lang: str = 'de',
 
     # ── Totals ──────────────────────────────────────────────────────
     total_kwh = sum(_safe(c.kwh_loaded) for c in charges)
+    from services.price_estimate import estimated_sum as _estimated_sum, priced_kwh as _priced_kwh
     home = [c for c in charges if c.total_cost is not None and in_home_currency(c)]
     charges_cost = sum(_safe(c.total_cost) for c in home)
-    priced_kwh = sum(_safe(c.kwh_loaded) for c in home)
+    priced_kwh = _priced_kwh(home)
     total_cost = charges_cost + total_fees
     total_discount = sum(_safe(c.discount_eur) for c in charges)
     total_co2_kg = sum(_safe(c.co2_kg) for c in charges)
@@ -747,9 +748,11 @@ def build_report(start: date, end: date, lang: str = 'de',
             return {'date': c.date.isoformat(), 'kwh': round(_safe(c.kwh_loaded), 1),
                     'cost': None, 'type': c.charge_type}
         return {'date': c.date.isoformat(), 'kwh': round(_safe(c.kwh_loaded), 1),
-                'cost': round(_safe(c.total_cost), 2), 'type': c.charge_type}
+                'cost': None if c.total_cost is None else round(c.total_cost, 2),
+                'estimated': bool(c.cost_estimated), 'type': c.charge_type}
     def _cheapest_charge():
-        priced = [c for c in charges if c.eur_per_kwh and c.eur_per_kwh > 0 and in_home_currency(c)]
+        priced = [c for c in charges if c.eur_per_kwh and c.eur_per_kwh > 0
+                  and not c.cost_estimated and in_home_currency(c)]
         if not priced: return None
         c = min(priced, key=lambda x: x.eur_per_kwh)
         return {'date': c.date.isoformat(), 'eur_per_kwh': round(c.eur_per_kwh, 4),
@@ -767,6 +770,7 @@ def build_report(start: date, end: date, lang: str = 'de',
             'total_cost': round(total_cost, 2),
             'total_fees_eur': round(total_fees, 2),
             'charges_cost_eur': round(charges_cost, 2),
+            'estimated_cost_eur': _estimated_sum(home),   # the part nobody confirmed
             'total_discount_eur': round(total_discount, 2),
             'total_gross_eur': round(total_cost + total_discount, 2),
             'total_co2_kg': round(total_co2_kg, 1),

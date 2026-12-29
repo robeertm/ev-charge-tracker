@@ -533,6 +533,7 @@ def get_summary_stats(vehicle_id=None):
     other_cost = {k: v for k, v in _pricing.cost_by_currency(
         [c for c in charges if not _pricing.in_home_currency(c)]).items()
         if k != _pricing._store.default_currency() and v}
+    from services.price_estimate import estimated_sum as _estimated_sum
     charges_cost = sum(c.total_cost or 0 for c in home)
     # v3.0.234: the monthly base fees of the providers (periods, one rule in
     # services.operator_fees) belong to what the charging cost.
@@ -548,7 +549,8 @@ def get_summary_stats(vehicle_id=None):
     dc_count = sum(1 for c in charges if c.charge_type == 'DC')
     # A charge nobody priced is not a free one: only the kWh a price is known
     # for divide the money.
-    priced_kwh = sum(c.kwh_loaded or 0 for c in home if c.total_cost is not None)
+    from services.price_estimate import priced_kwh as _priced_kwh
+    priced_kwh = _priced_kwh(c for c in home if c.total_cost is not None)
     avg_eur = total_cost / priced_kwh if priced_kwh > 0 else 0
     # v3.0.306: the same price without the base fees (the fee shown apart).
     avg_eur_ex_fees = charges_cost / priced_kwh if priced_kwh > 0 else 0
@@ -659,6 +661,7 @@ def get_summary_stats(vehicle_id=None):
         'total_cost': round(total_cost, 2),
         'total_fees': round(total_fees, 2),
         'charges_cost': round(charges_cost, 2),
+        'estimated_cost': _estimated_sum(home),      # the part nobody confirmed
         'cost_other_currencies': other_cost,
         'total_discount': round(total_discount, 2),
         'gross_cost': round(total_cost + total_discount, 2),
@@ -733,8 +736,12 @@ def get_monthly_stats(vehicle_id=None):
         extract('year', Charge.date).label('year'),
         extract('month', Charge.date).label('month'),
         func.sum(Charge.kwh_loaded).label('kwh'),
-        func.sum(case((_home_priced(), Charge.kwh_loaded), else_=0)).label('priced_kwh'),
+        # like price_estimate.priced_kwh: an estimate without kWh in its entry
+        # names the energy it was worked out with
+        func.sum(case((_home_priced(), func.coalesce(
+            Charge.kwh_loaded, func.json_extract(Charge.price_basis_json, '$.kwh'), 0)), else_=0)).label('priced_kwh'),
         func.sum(case((_home_priced(), Charge.total_cost), else_=0)).label('cost'),
+        func.max(case((and_(_home_priced(), Charge.cost_estimated.is_(True)), 1), else_=0)).label('estimated'),
         func.sum(Charge.co2_kg).label('co2'),
         func.count(Charge.id).label('count'),
         func.avg(case((Charge.loss_estimated_clause(), None), else_=Charge.loss_pct)).label('avg_loss_pct'),
@@ -765,6 +772,7 @@ def get_monthly_stats(vehicle_id=None):
         m['kwh'] += r.kwh or 0
         m['priced_kwh'] = m.get('priced_kwh', 0.0) + (r.priced_kwh or 0)
         m['cost'] += r.cost or 0
+        m['estimated'] = m.get('estimated', False) or bool(r.estimated)
         m['co2'] += r.co2 or 0
         m['count'] += r.count
         if r.odo_min and r.odo_max and r.odo_max > r.odo_min:
@@ -805,6 +813,7 @@ def get_monthly_stats(vehicle_id=None):
             'label': f"{month:02d}/{year}",
             'kwh': round(m['kwh'], 1),
             'cost': round(m['cost'], 2),
+            'estimated': m.get('estimated', False),     # a price in it nobody confirmed: ≈
             'fees': round(m['fees'], 2),
             'co2': round(m['co2'], 2),
             'count': m['count'],
@@ -825,6 +834,7 @@ def get_yearly_stats(vehicle_id=None):
         extract('year', Charge.date).label('year'),
         func.sum(Charge.kwh_loaded).label('kwh'),
         func.sum(case((_home_priced(), Charge.total_cost), else_=0)).label('cost'),
+        func.max(case((and_(_home_priced(), Charge.cost_estimated.is_(True)), 1), else_=0)).label('estimated'),
         func.sum(Charge.co2_kg).label('co2'),
         func.count(Charge.id).label('count'),
     )
@@ -863,6 +873,7 @@ def get_yearly_stats(vehicle_id=None):
             'drive_km': round(used[y]['km'], 1),
             'kwh': round((r.kwh or 0) if r else 0, 1),
             'cost': round(cost + fees, 2),
+            'estimated': bool(r and r.estimated),
             'fees': round(fees, 2),
             'co2': round((r.co2 or 0) if r else 0, 2),
             'count': r.count if r else 0,
@@ -875,6 +886,7 @@ def get_yearly_stats(vehicle_id=None):
 def get_ac_dc_stats(vehicle_id=None):
     """Get AC vs DC comparison stats."""
     from services import tariff_pricing as _pricing
+    from services.price_estimate import priced_kwh as _priced_kwh
     stats = {}
     for ct in ['AC', 'DC', 'PV']:
         q = Charge.query.filter_by(charge_type=ct)
@@ -884,7 +896,7 @@ def get_ac_dc_stats(vehicle_id=None):
             total_kwh = sum(c.kwh_loaded or 0 for c in charges)
             priced = [c for c in charges if c.total_cost is not None and _pricing.in_home_currency(c)]
             total_cost = sum(c.total_cost for c in priced)
-            priced_kwh = sum(c.kwh_loaded or 0 for c in priced)
+            priced_kwh = _priced_kwh(priced)
             # Losses of charges to 100 % on an LFP pack are rough estimates
             # (balancing): they stay out of the average and are counted apart.
             _meas = [c for c in charges if c.loss_pct and not c.loss_estimated]
@@ -893,6 +905,7 @@ def get_ac_dc_stats(vehicle_id=None):
                 'count': len(charges),
                 'total_kwh': round(total_kwh, 1),
                 'total_cost': round(total_cost, 2),
+                'estimated': any(c.cost_estimated for c in priced),
                 # None: no price known, which is not a price of zero
                 'avg_eur_per_kwh': round(total_cost / priced_kwh, 2) if priced_kwh > 0 else None,
                 'avg_kwh_per_charge': round(total_kwh / len(charges), 1),
@@ -1116,16 +1129,18 @@ def get_overview_tiles(vehicle_id=None, today=None):
     def _month(y, m):
         r = by_key.get((y, m))
         if not r:
-            return {'kwh': 0.0, 'cost': 0.0, 'count': 0, 'price': None, 'drive': None, 'km': 0.0}
+            return {'kwh': 0.0, 'cost': 0.0, 'count': 0, 'price': None, 'drive': None, 'km': 0.0,
+                    'estimated': False}
         price = round(r['cost'] / r['priced_kwh'], 3) if r['priced_kwh'] > 0 and r['cost'] else None
         return {'kwh': r['kwh'], 'cost': r['cost'], 'count': r['count'], 'price': price,
-                'drive': r['drive'], 'km': r['drive_km']}
+                'drive': r['drive'], 'km': r['drive_km'], 'estimated': r['estimated']}
 
     q = _filter_by_vehicle(Charge.query, Charge, vehicle_id)
     last = q.order_by(Charge.date.desc(), Charge.charge_hour.desc().nullslast(), Charge.id.desc()).first()
     last_d = None
     if last is not None:
         last_d = {'date': last.date, 'kwh': last.kwh_loaded, 'cost': last.total_cost,
+                  'estimated': bool(last.cost_estimated),
                   'type': last.charge_type, 'id': last.id}
     return {'last': last_d, 'month': _month(today.year, today.month),
             'prev': _month(prev_y, prev_m), 'today': today}

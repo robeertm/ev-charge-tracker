@@ -143,7 +143,7 @@ def test_charge_place_prefers_the_tariff(app, tar, monkeypatch):
     start, end = datetime(2026, 12, 13, 8, 0), datetime(2026, 12, 13, 9, 0)
     # before a tariff exists: the price of the older charge is suggested
     place = charge_kind.charge_place(_vid(), start, end, 'DC')
-    assert place['operator'] == OP and place['eur'] == 0.507 and place['price_src'] is None
+    assert place['operator'] == OP and place['eur'] == 0.507 and place['price_src'] == 'place'
     # with a tariff for that day the tariff wins, and says so
     tar.add(OP, '2026-12-12', 0.39)
     place = charge_kind.charge_place(_vid(), start, end, 'DC')
@@ -152,7 +152,7 @@ def test_charge_place_prefers_the_tariff(app, tar, monkeypatch):
     # a day before the tariff: no re-pricing backwards
     early = charge_kind.charge_place(_vid(), datetime(2026, 12, 11, 8, 0),
                                      datetime(2026, 12, 11, 9, 0), 'DC')
-    assert early['eur'] == 0.507 and early['price_src'] is None
+    assert early['eur'] == 0.507 and early['price_src'] == 'place'
     # switch off: back to the old behaviour
     tar.set_enabled(False)
     assert charge_kind.charge_place(_vid(), start, end, 'DC')['eur'] == 0.507

@@ -346,7 +346,8 @@ class Charge(db.Model):
     # a person changes the price.
     price_source = db.Column(db.String(16))
     # Tariff tables: the tariff behind the price (services/tariff_store.py).
-    # ``price_source`` values: 'manual' | 'tariff' | 'invoice' | 'flat';
+    # ``price_source`` values: 'manual' | 'tariff' | 'invoice' | 'flat' |
+    # 'place' (the price confirmed for this place) | 'estimate' (see below);
     # NULL on older rows = typed in, from the car or the old provider list.
     # ``price_snapshot_json`` is the rule as it was applied, so a charge keeps
     # its price when the tariff is changed later. Plain integers, no foreign
@@ -354,6 +355,14 @@ class Charge(db.Model):
     tariff_id = db.Column(db.Integer, index=True)
     tariff_price_id = db.Column(db.Integer)
     price_snapshot_json = db.Column(db.Text)
+    # Nobody knows this price: ``eur_per_kwh`` and ``total_cost`` hold an
+    # estimate (services/price_estimate.py), like ``co2_estimated`` does for
+    # the grid figure. Then ``price_source`` is 'estimate', ``price_quality``
+    # 'sure' | 'likely' | 'rough' and ``price_basis_json`` says what it rests
+    # on. A confirmed, typed, tariff or invoice price always replaces it.
+    cost_estimated = db.Column(db.Boolean, default=False)
+    price_quality = db.Column(db.String(8))
+    price_basis_json = db.Column(db.Text)
     # Where the provider of the station came from and how sure that is:
     # history | osm | register:<cc> | wallbox | place | manual; sure | guess.
     operator_source = db.Column(db.String(24))
@@ -435,17 +444,9 @@ class Charge(db.Model):
         return and_(Charge.soc_to.isnot(None), Charge.soc_to >= 100,
                     Charge.vehicle_id.in_(lfp.subquery().select()))
 
-    def calculate_fields(self, battery_kwh=None, efficiency=None):
-        """Auto-calculate derived fields.
-
-        ``efficiency`` (0<e<1) is the per-vehicle AC/PV charge efficiency
-        (net energy in battery ÷ gross energy from the wall). v3.0.15
-        uses it to recover a sensible loss when ``kwh_loaded`` was filled
-        from the *theoretical* SoC delta (live timer / SoC-delta path
-        write the loss-free figure, so ``gross − net`` collapses to ~0
-        and the old guard then froze a false ``loss_kwh = 0.0`` in place
-        forever via the intermediate-save round-trip).
-        """
+    def calculate_cost(self):
+        """``total_cost`` (and ``gross_cost``) from price, kWh, fees and
+        discount. Leaves both alone when none of them says anything."""
         gross = None
         if self.eur_per_kwh is not None and self.kwh_loaded is not None:
             base_cost = self.eur_per_kwh * self.kwh_loaded
@@ -471,6 +472,19 @@ class Charge(db.Model):
         elif self.discount_eur and self.gross_cost is not None:
             self.total_cost = round(
                 max(float(self.gross_cost) - float(self.discount_eur), 0.0), 2)
+
+    def calculate_fields(self, battery_kwh=None, efficiency=None):
+        """Auto-calculate derived fields.
+
+        ``efficiency`` (0<e<1) is the per-vehicle AC/PV charge efficiency
+        (net energy in battery ÷ gross energy from the wall). v3.0.15
+        uses it to recover a sensible loss when ``kwh_loaded`` was filled
+        from the *theoretical* SoC delta (live timer / SoC-delta path
+        write the loss-free figure, so ``gross − net`` collapses to ~0
+        and the old guard then froze a false ``loss_kwh = 0.0`` in place
+        forever via the intermediate-save round-trip).
+        """
+        self.calculate_cost()
         if self.soc_from is not None and self.soc_to is not None:
             self.soc_charged = self.soc_to - self.soc_from
             # v3.0.15: treat a stored 0.0 as "not set". A real charge
@@ -540,9 +554,33 @@ class Charge(db.Model):
             'blocking_fee_eur': self.blocking_fee_eur,
             'invoice_mark': self.invoice_mark,
             'price_source': self.price_source,
+            'cost_estimated': bool(self.cost_estimated),
+            'price_quality': self.price_quality if self.cost_estimated else None,
             'tariff_id': self.tariff_id,
             'currency': self.currency,
         }
+
+
+@db.event.listens_for(Charge, 'before_update')
+def _estimate_ends_when_replaced(_mapper, _connection, c):
+    """One rule for every writer (forms, imports, wallbox, invoices): the
+    moment somebody else sets the price, it is no estimate any more. Only
+    services/price_estimate.py writes estimates (it marks the object)."""
+    if c.__dict__.pop('_estimate_write', False):
+        return
+    state = db.inspect(c)
+    if c.price_source == 'estimate':
+        if state.attrs.price_source.history.has_changes():
+            c.cost_estimated = True         # an undone change put it back
+            return
+        if not state.attrs.eur_per_kwh.history.has_changes():
+            return
+        c.price_source = None
+    elif not c.cost_estimated:
+        return
+    c.cost_estimated = False
+    c.price_quality = None
+    c.price_basis_json = None
 
 
 class Discount(db.Model):
@@ -872,6 +910,11 @@ class TariffPrice(db.Model):
     idle_per_min = db.Column(db.Float)      # blocking fee per minute …
     idle_after_min = db.Column(db.Integer)  # … after this many minutes
     idle_cap = db.Column(db.Float)          # … at most this much per charge
+    # Time of day the price applies to, in minutes after midnight (start of
+    # the charge counts); both NULL = all day. ``time_to`` before
+    # ``time_from`` runs over midnight.
+    time_from = db.Column(db.Integer)
+    time_to = db.Column(db.Integer)
     # Both days included. ``valid_from`` NULL = an undated price taken over
     # from the old flat provider list; it is never used for a dated lookup.
     valid_from = db.Column(db.Date, index=True)

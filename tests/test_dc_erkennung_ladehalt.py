@@ -329,7 +329,9 @@ def test_10_bestand_heilen_offene_ja_bestaetigte_nie(app_ctx):
     pruefe('offen -> DC', offen.charge_type, 'DC')
     pruefe('offen: Ende 15:44', (offen.charge_end_hour, offen.charge_end_min), (15, 44))
     pruefe('offen: Start-SoC ohne Heimfahrt', offen.soc_from, 36)
-    pruefe('offen: kein Arbeitstarif', (offen.operator, offen.eur_per_kwh), (None, None))
+    pruefe('offen: kein Arbeitstarif', (offen.operator, offen.price_source, offen.cost_estimated),
+           (None, 'estimate', True))
+    assert offen.eur_per_kwh != 0.30
     pruefe('offen: Ort vom Ladehalt', (offen.location_lat, offen.location_lon), SAEULE)
     pruefe('offen: Verlust unbekannt', offen.loss_kwh, None)
     pruefe('bestätigte Ladung unverändert',

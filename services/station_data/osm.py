@@ -74,7 +74,8 @@ def parse(data) -> list[dict]:
             lat, lon = el['center'].get('lat'), el['center'].get('lon')
         power, dc = _power_and_dc(tags)
         st = station(lat, lon, operator_of(tags), tags.get('name'), power,
-                     kind_from(power, dc), tags.get('capacity'))
+                     kind_from(power, dc), tags.get('capacity'),
+                     price=tags.get('charge'))
         if st:
             out.append(st)
     return out

@@ -127,6 +127,8 @@ def _merge(acc: dict, st: dict, ident=None) -> None:
         old['power_kw'] = st['power_kw']
     if st['kind'] == 'DC' or old['kind'] is None:
         old['kind'] = st['kind'] or old['kind']
+    if st.get('price') != old.get('price'):
+        old.pop('price', None)           # two prices at one spot: neither
     if st['capacity']:
         old['capacity'] = (old['capacity'] or 0) + st['capacity']
 
@@ -184,7 +186,8 @@ def parse_fr(path: str) -> list[dict]:
             dc = _true(row.get('prise_type_combo_ccs')) or _true(row.get('prise_type_chademo'))
             op = (row.get('nom_operateur') or '').strip() or (row.get('nom_enseigne') or '').strip() \
                 or (row.get('nom_amenageur') or '').strip()
-            st = station(lat, lon, op, row.get('nom_station'), power, kind_from(power, dc), 1)
+            st = station(lat, lon, op, row.get('nom_station'), power, kind_from(power, dc), 1,
+                         price=row.get('tarification'))
             if st:
                 # by spot and operator: some operators give every charging point
                 # its own station id

@@ -86,7 +86,8 @@
                         <div class="col-6">
                             <label class="form-label">{{ t('edit.eur_kwh') }}</label>
                             <input type="number" class="form-control" name="eur_per_kwh"
-                                   value="{{ charge.eur_per_kwh }}" step="0.0001">
+                                   value="{{ charge.eur_per_kwh if charge.eur_per_kwh is not none and not charge.cost_estimated else '' }}" step="0.0001"
+                                   placeholder="{{ '≈ %g'|format(charge.eur_per_kwh) if charge.cost_estimated else '' }}">
                             <div class="form-text small d-none" id="eurPriceSource"></div>
                             <input type="hidden" name="price_manual" id="priceManual" value="">
                             <button type="button" class="btn btn-sm btn-outline-secondary mt-1 d-none" id="btnPriceManual">

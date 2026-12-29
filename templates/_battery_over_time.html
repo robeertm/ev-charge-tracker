@@ -71,7 +71,7 @@ document.addEventListener('DOMContentLoaded', () => fetch('/api/battery-over-tim
                 y2: { display: temp, position: 'right', grid: { drawOnChartArea: false }, ticks: { font: { size: 9 }, callback: v => v + '°' } } } } }, T.range);
     }
     if (S) {
-        const kwh = (v, nd) => U.fmt(v, nd) + ' kWh', eur = v => S.money ? U.money(v, 2) : '–', about = S.measured ? '' : '≈ ';
+        const kwh = (v, nd) => U.fmt(v, nd) + ' kWh', eur = v => S.money ? (S.money_est ? '≈ ' : '') + U.money(v, 2) : '–', about = S.measured ? '' : '≈ ';
         const some = S.per_night >= .05;
         $('standNow').textContent = some ? about + fill(T.night, { kwh: kwh(S.per_night, 1) }) + (S.money ? ' · ' + eur(S.eur_night) : '') : T.none;
         $('standSub').textContent = fill(T.sub, { days: S.days, kwh: kwh(S.all.kwh + S.open_kwh, 1) }) + (S.money ? ' · ' + eur(S.all.eur + S.open_eur) : '');

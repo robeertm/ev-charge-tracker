@@ -168,7 +168,8 @@ def test_01_schnellladung_ueber_die_luecke_bleibt_dc_am_ladehalt(app_ctx):
            (c.charge_end_hour, c.charge_end_min), (14, 16))
     pruefe('Ort vom Ladehalt, nicht Zuhause', (c.location_lat, c.location_lon), SAEULE)
     pruefe('Name "Schnellladen · Ort"', c.location_name, 'Schnellladen · Am Ring 3, Musterstadt')
-    pruefe('kein Heimtarif', c.eur_per_kwh, None)
+    pruefe('kein Heimtarif, nur eine Schätzung', (c.cost_estimated, c.price_source, c.tariff_id),
+           (True, 'estimate', None))
     pruefe('kWh bei DC = ins Akku (70 % x 80)', c.kwh_loaded, 56.0)
     pruefe('Verlust bei DC ohne Zähler unbekannt', (c.loss_kwh, c.loss_pct), (None, None))
     codes = [r.split(':')[0] for r in c.review_reason.split(',')]

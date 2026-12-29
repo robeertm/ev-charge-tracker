@@ -1,0 +1,106 @@
+{# Estimated prices, named places and what is assumed in this country
+   (services/price_estimate.py, services/charge_places.py). #}
+<style>
+    .pl-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem .75rem; padding: .6rem 0; border-bottom: 1px solid var(--bs-border-color-translucent); }
+    .pl-row:last-child { border-bottom: 0; }
+    .pl-name { flex: 1 1 11rem; min-width: 0; overflow-wrap: anywhere; }
+    .pl-form { display: flex; gap: .5rem; flex: 0 1 17rem; }
+    .pl-form .input-group { flex-wrap: nowrap; }
+    .pl-form .form-control { min-height: 44px; min-width: 4rem; }
+</style>
+<section class="card mb-3 pr-card" id="estimates"><div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+        <h2 class="h5 mb-0">{{ t('pest.title') }}</h2>
+        {% if est_mode == 'wait' and est.n %}
+        <button type="button" class="btn btn-primary pr-btn" data-price-call="/api/price-estimates" data-price-body='{"on": true}'>{{ t('pest.fill_in') }}</button>
+        {% else %}
+        <button type="button" class="btn btn-outline-secondary pr-btn" data-price-call="/api/price-estimates" data-price-body='{"on": {{ 'false' if est_mode == 'on' else 'true' }}}'>{{ t('pest.switch_off') if est_mode == 'on' else t('pest.switch_on') }}</button>
+        {% endif %}
+    </div>
+    {% if est_mode == 'off' %}
+    <p class="text-muted mb-0 pr-note">{{ t('pest.is_off') }}</p>
+    {% elif not est.n %}
+    <p class="text-muted mb-0 pr-note">{{ t('pest.none') }}</p>
+    {% else %}
+    <div class="pr-big price-est">≈ {{ money(est.eur, 2) }}</div>
+    <p class="text-muted small pr-note mb-2">{{ (t('pest.sum_one') if est.n == 1 else t('pest.sum_n', n=est.n)) }} {{ t('pest.waits') if est_mode == 'wait' else t('pest.how') }}</p>
+    <table class="pr-table">
+        <thead><tr>
+            <th>{{ t('pest.col_why') }}</th>
+            <th class="pr-hide-s">{{ t('pest.col_quality') }}</th>
+            <th class="r">{{ t('pr.col_charges') }}</th>
+            <th class="r pr-hide-s">kWh</th>
+            <th class="r pr-hide-s">{{ cur() }}/kWh</th>
+            <th class="r">{{ t('hist.cost') }}</th>
+            <th class="r"><span class="visually-hidden">{{ t('pest.confirm') }}</span></th>
+        </tr></thead>
+        <tbody>
+        {% for g in est.groups %}
+        <tr>
+            <td>{{ g.why }}{% if g.type not in g.why %} <span class="pr-nw text-muted">· {{ g.type }}</span>{% endif %}</td>
+            <td class="pr-hide-s"><span class="pr-chip {{ {'sure': 'bg-success-subtle text-success-emphasis', 'likely': 'bg-primary-subtle text-primary-emphasis'}.get(g.quality, 'bg-warning-subtle text-warning-emphasis') }}">{{ t('pest.q_' ~ (g.quality or 'rough')) }}</span></td>
+            <td class="r">{{ g.n }}</td>
+            <td class="r pr-hide-s">{{ num(g.kwh, 1) }}</td>
+            <td class="r pr-hide-s">≈ {{ money(g.lo, 2) }}{% if g.hi - g.lo >= 0.005 %} – {{ money(g.hi, 2) }}{% endif %}</td>
+            <td class="r price-est">≈ {{ money(g.eur, 2) }}</td>
+            <td class="r"><button type="button" class="btn btn-outline-primary btn-sm pr-btn" data-price-for="{{ g.charge_id }}" aria-label="{{ t('pest.confirm') }}: {{ g.why }}"><i class="bi bi-check-lg"></i></button></td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+    {% if est_undo %}
+    <div class="pr-actions">
+        <button type="button" class="btn btn-outline-secondary pr-btn" data-price-call="/api/price-estimates/undo"><i class="bi bi-arrow-counterclockwise"></i> {{ t('pest.undo', n=est_undo.rows|length) }}</button>
+    </div>
+    {% endif %}
+</div></section>
+
+<div class="pr-grid pr-card">
+<section class="card"><div class="card-body">
+    <h2 class="h5">{{ t('pest.places') }}</h2>
+    <p class="text-muted small pr-note mb-1">{{ t('pest.places_hint') }}</p>
+    {% for s in est_suggest %}
+    <div class="pl-row">
+        <div class="pl-name"><b>{{ s.name or t('pest.unnamed') }}</b><div class="small text-muted">{{ t('pest.suggest_' ~ s.kind, n=s.n) }}</div></div>
+        <button type="button" class="btn btn-primary pr-btn" data-price-for="{{ s.charge_id }}">{{ t('pest.name_it') }}</button>
+    </div>
+    {% endfor %}
+    {% for p in est_places %}
+    <div class="pl-row">
+        <div class="pl-name"><b>{{ p.name }}</b>
+            <div class="small text-muted">{% if p.eur is none %}{{ t('pest.p_none') }}{% elif p.estimated %}{{ t('pest.p_assumed') }}{% else %}{{ t('pest.p_confirmed') }}{% endif %}{% if p.type %} · {{ p.type }}{% endif %}</div>
+        </div>
+        <form class="pl-form" data-place="{{ {'kind': p.kind, 'index': p.index, 'lat': p.lat if p.kind == 'favorite' else none, 'lon': p.lon if p.kind == 'favorite' else none, 'type': p.type}|tojson|forceescape }}">
+            <div class="input-group"><input type="text" inputmode="decimal" class="form-control" name="eur" aria-label="{{ t('pest.real_price') }}: {{ p.name }}" value="{{ '%g'|format(p.eur) if p.eur is not none else '' }}"><span class="input-group-text">{{ cur() }}/kWh</span></div>
+            <button type="submit" class="btn btn-outline-primary pr-btn" aria-label="{{ t('fee.save') }}"><i class="bi bi-check-lg"></i></button>
+        </form>
+        {% if p.open and p.eur is not none and not p.estimated %}
+        <button type="button" class="btn btn-outline-secondary pr-btn" data-price-for="{{ p.charge_id }}">{{ t('pest.take_over', n=p.open) }}</button>
+        {% endif %}
+    </div>
+    {% endfor %}
+    {% if not est_places and not est_suggest %}<p class="text-muted mb-0">{{ t('pest.places_none') }}</p>{% endif %}
+</div></section>
+<section class="card"><div class="card-body">
+    <h2 class="h5">{{ t('pest.usual', country=est_country) }}</h2>
+    <p class="text-muted small pr-note mb-1">{{ t('pest.usual_hint') }}</p>
+    {% for use, eur in est_usual %}
+    <div class="pr-line"><span>{{ t('pest.use_' ~ use) }}</span><span class="pr-nw">≈ {{ money(eur, 2) }}/kWh</span></div>
+    {% endfor %}
+    <p class="text-muted small mt-2 mb-0">{{ t('pest.usual_source') }}</p>
+</div></section>
+</div>
+{% include '_price_dialog.html' %}
+<script>
+document.querySelectorAll('.pl-form').forEach(function (f) {
+    f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var body = JSON.parse(f.dataset.place), eur = f.elements.eur.value.trim();
+        body.eur = eur;
+        fetch(eur ? '/api/places' : '/api/places/forget', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
+            .then(function (r) { if (!r.ok) throw 0; location.reload(); })
+            .catch(function () { f.elements.eur.classList.add('is-invalid'); });
+    });
+});
+</script>

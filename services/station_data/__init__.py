@@ -31,7 +31,7 @@ from collections import deque
 from datetime import datetime, timedelta
 
 from . import net, ocm, osm, registers
-from .base import MATCH_M, best_match
+from .base import FAR_DC_M, MATCH_M, best_match
 from .tiles import in_tile, tile_key, tiles_around
 
 logger = logging.getLogger(__name__)
@@ -337,7 +337,7 @@ def _country_points(adapter, lat, lon, keys, fetch: str) -> list:
 
 
 # ── the lookup ──────────────────────────────────────────────────────────
-def lookup(lat, lon, kind=None, *, fetch: str = 'async'):
+def lookup(lat, lon, kind=None, *, fetch: str = 'async', power_kw=None, used=None):
     """The charging station the car stood at, from open data.
 
     ``fetch``: ``async`` (default) answers from local data and fetches what
@@ -345,8 +345,9 @@ def lookup(lat, lon, kind=None, *, fetch: str = 'async'):
     (a person is waiting for the answer); ``never`` stays local.
 
     Returns ``{'operator', 'name', 'distance_m', 'power_kw', 'station_kind',
-    'confidence', 'source'}`` for the nearest station with an operator within
-    50 m, or ``None``."""
+    'confidence', 'source', 'price', 'candidates'}`` for the nearest station
+    with an operator within 50 m (:func:`~.base.best_match`; ``power_kw`` and
+    ``used`` go there), or ``None``."""
     try:
         lat, lon = float(lat), float(lon)
     except (TypeError, ValueError):
@@ -355,7 +356,7 @@ def lookup(lat, lon, kind=None, *, fetch: str = 'async'):
         return None
     if not enabled():
         return None
-    keys = tiles_around(lat, lon, MATCH_M + 20)
+    keys = tiles_around(lat, lon, (FAR_DC_M if kind == 'DC' else MATCH_M) + 20)
     for adapter in ADAPTERS:
         if not active(adapter) or not adapter.covers(lat, lon):
             continue
@@ -367,11 +368,40 @@ def lookup(lat, lon, kind=None, *, fetch: str = 'async'):
         except Exception:
             logger.warning('station source %s failed', adapter.key, exc_info=True)
             continue
-        hit = best_match(pts, lat, lon, kind)
+        hit = best_match(pts, lat, lon, kind, power_kw=power_kw, used=used)
         if hit:
             hit['source'] = adapter.key
             return hit
     return None
+
+
+def none_nearby(lat, lon, metres: float = 120.0):
+    """True: the data of this area is here and names no station within
+    ``metres``; False: there is one; None: nobody knows (switched off, not
+    fetched yet). Local data only."""
+    from .base import haversine_m
+    try:
+        lat, lon = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return None
+    if not enabled():
+        return None
+    known = False
+    keys = tiles_around(lat, lon, metres + 20)
+    for adapter in ADAPTERS:
+        if not active(adapter) or not adapter.covers(lat, lon):
+            continue
+        if adapter.mode == 'country':
+            pts = _country_points(adapter, lat, lon, keys, 'never')
+            here = bool(pts)
+        else:
+            rows = [_row(adapter.key, k) for k in keys]
+            here = all(r is not None and r.status in ('ok', 'empty') for r in rows)
+            pts = [p for r in rows for p in _points(r)]
+        known = known or here
+        if any(haversine_m(lat, lon, p['lat'], p['lon']) <= metres for p in pts):
+            return False
+    return True if known else None
 
 
 def status() -> dict:
@@ -393,5 +423,5 @@ def status() -> dict:
     return out
 
 
-__all__ = ['ADAPTERS', 'attribution', 'enabled', 'lookup', 'refresh_register',
+__all__ = ['ADAPTERS', 'attribution', 'enabled', 'lookup', 'none_nearby', 'refresh_register',
            'fetch_tile', 'status', 'tile_key']

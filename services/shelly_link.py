@@ -1107,6 +1107,8 @@ def apply_measurement(wc, charge, battery_kwh=None, efficiency=None, pv_co2=None
     odometer, location and notes belong to the car and the meter knows nothing
     about them.
     """
+    from services.price_estimate import clear as _clear_estimate
+    _clear_estimate(charge)     # the meter's price replaces a guess, for good
     _before = charge.loss_basis()
     if wc.applied_at is None:
         wc.prev_kwh_loaded = charge.kwh_loaded

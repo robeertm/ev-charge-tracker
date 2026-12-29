@@ -298,6 +298,14 @@ def create_app(config_class=Config):
         db.session.execute(text(
             'CREATE INDEX IF NOT EXISTS ix_charges_tariff_id ON charges (tariff_id)'))
 
+        # Migrate: an estimated price is marked as one (services/price_estimate.py)
+        for _col, _typ in (('cost_estimated', 'BOOLEAN DEFAULT 0'),
+                           ('price_quality', 'VARCHAR(8)'),
+                           ('price_basis_json', 'TEXT')):
+            if _col not in columns:
+                db.session.execute(text(f'ALTER TABLE charges ADD COLUMN {_col} {_typ}'))
+                db.session.commit()
+
         # Migrate: needs_review flag (v3.0.18) — set on auto-detected
         # charges (car charged somewhere but the user forgot to start a
         # session in the app). The row is created from the is_charging
@@ -395,6 +403,12 @@ def create_app(config_class=Config):
             if _tariff_columns and 'network' not in _tariff_columns:
                 db.session.execute(text('ALTER TABLE tariffs ADD COLUMN network TEXT'))
                 db.session.commit()
+            # Prices by time of day (minutes after midnight, NULL = all day)
+            _price_columns = [c['name'] for c in inspector.get_columns('tariff_prices')]
+            for _col in ('time_from', 'time_to'):
+                if _price_columns and _col not in _price_columns:
+                    db.session.execute(text(f'ALTER TABLE tariff_prices ADD COLUMN {_col} INTEGER'))
+                    db.session.commit()
         except Exception:
             db.session.rollback()   # fresh install — create_all() built it already
 
@@ -946,6 +960,18 @@ def create_app(config_class=Config):
             db.session.rollback()
             logger.warning(f"missed-charge look-back failed: {_e}")
 
+        # ── a price for every charge: estimate what nobody priced ──
+        # At every start, for all cars and all years; marked as estimates and
+        # never over a price somebody knows (services/price_estimate.py).
+        try:
+            from services import price_estimate as _pest
+            _pe = _pest.refresh(_get_battery_kwh, _get_charge_efficiency)
+            if _pe:
+                logger.info("price estimates: %d charge(s) without a price updated" % _pe)
+        except Exception as _e:
+            db.session.rollback()
+            logger.warning(f"price estimates failed: {_e}")
+
         # ── v3.0.92 CO2 self-heal on every boot ──────────────────────
         # The v3.0.65 cleanup above fires only once (guarded by its
         # AppConfig flag), so simply *deploying* a new version never
@@ -1350,6 +1376,10 @@ def create_app(config_class=Config):
         except Exception:
             pass
         return response
+
+    from services import price_estimate_web as _price_estimate_web
+    _price_estimate_web.register(app, battery_kwh_fn=_get_battery_kwh,
+                                 efficiency_fn=_get_charge_efficiency)
 
     # Standard security headers on every response. ``setdefault`` so a
     # route that sets its own value keeps it. Framing is limited to the
@@ -5700,7 +5730,10 @@ def register_routes(app):
                             db.session.commit()
                             hour_label = f" ({charge.charge_hour}:00)" if charge.charge_hour is not None else ""
                             flash(t('flash.co2_fetched', value=co2, hour=hour_label), 'info')
-                cost_str = (f'{_units.cur_pre()}{charge.total_cost:.2f}' if charge.total_cost is not None
+                from services import price_estimate as _pest_i
+                _pest_i.refresh(_get_battery_kwh, _get_charge_efficiency, ids=[charge.id])
+                cost_str = (f'{"≈ " if charge.cost_estimated else ""}{_units.cur_pre()}{charge.total_cost:.2f}'
+                            if charge.total_cost is not None
                             else f'{_units.cur_pre()}—')
                 flash(t('flash.charge_saved', date=charge.date.strftime("%d.%m.%Y"), kwh=charge.kwh_loaded or 0, cost=cost_str), 'success')
                 return redirect(url_for('input_charge'))
@@ -5961,7 +5994,13 @@ def register_routes(app):
                 charge.odometer = _units.km_input(request.form.get('odometer'),
                                                   request.form.get('odometer__km'))
                 charge.eur_per_kwh = _float(request.form.get('eur_per_kwh'))
-                if charge.eur_per_kwh != _prev_price or request.form.get('price_manual') == '1':
+                if (charge.cost_estimated and request.form.get('price_manual') != '1'
+                        and charge.eur_per_kwh in (None, _prev_price)):
+                    # nobody typed a price: the estimate is made again below
+                    from services import price_estimate as _pest_e
+                    charge.eur_per_kwh = _prev_price
+                    _pest_e.clear(charge)
+                elif charge.eur_per_kwh != _prev_price or request.form.get('price_manual') == '1':
                     charge.price_source = 'manual'   # a person set this price
                     from services import tariff_store as _tariff_store
                     _tariff_store.stamp_charge(charge, None, None)
@@ -5996,25 +6035,10 @@ def register_routes(app):
                 # loss of the old figures standing.
                 charge.drop_stale_loss(_before)
                 # v3.0.18: editing+saving an auto-detected charge confirms
-                # it — clear the red needs_review flag.
-                # v3.0.245: and the app's own "please check" note goes with
-                # it — a confirmed entry that still asks to be checked is the
-                # contradiction of 12.12.2026. A note somebody typed stays.
-                if charge.needs_review:
-                    from services.charge_kind import (CONFIRMED_NOTE,
-                                                      WALLBOX_REASONS,
-                                                      is_review_note)
-                    if is_review_note(charge.notes):
-                        charge.notes = CONFIRMED_NOTE
-                    if charge.review_reason:
-                        charge.review_reason = ','.join(
-                            r for r in charge.review_reason.split(',')
-                            if r and r not in WALLBOX_REASONS) or 'ok'
-                if charge.needs_review and charge.operator:
-                    # v3.0.306: a confirmed operator is certain and feeds
-                    # the detection of the next charge at this spot.
-                    charge.operator_source = 'manual-confirmed'
-                    charge.operator_confidence = 'sure'
+                # it — clear the red needs_review flag, the app's own note
+                # and the wallbox reasons; the operator is certain then.
+                from services.charge_kind import confirm_entry as _confirm_entry
+                _confirm_entry(charge)
                 charge.needs_review = False
                 _bk_e = _get_battery_kwh(vehicle_id=charge.vehicle_id)
                 _eff_e = _get_charge_efficiency(vehicle_id=charge.vehicle_id)
@@ -7436,7 +7460,7 @@ def register_routes(app):
         d['wallbox_pending'] = waits_for_wallbox(charge)
         d['vehicle_id'] = charge.vehicle_id
         from services.charge_kind import review_texts
-        d['review_texts'] = review_texts(charge.review_reason) if charge.needs_review else []
+        d['review_texts'] = review_texts(charge.review_reason, charge.cost_estimated) if charge.needs_review else []
         return jsonify(d)
 
     @app.route('/api/charges/bulk_type', methods=['POST'])
@@ -10223,7 +10247,8 @@ def register_routes(app):
     _pricing_web.register(
         app, active_vehicle_id=_active_vehicle_id, t=t,
         invoice_ctx=_invoice_import_ctx, discounts_ctx=_discounts_ctx,
-        operators_ctx=_pricing_operators_ctx, fill_fn=_fill_open_charges)
+        operators_ctx=_pricing_operators_ctx, fill_fn=_fill_open_charges,
+        battery_kwh_fn=_get_battery_kwh, efficiency_fn=_get_charge_efficiency)
 
     # Comparison fuel car: suggestions, catalogue search and status
     from services import ice_web as _ice_web
