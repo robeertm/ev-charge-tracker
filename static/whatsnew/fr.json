@@ -1,4 +1,8 @@
 {
+ "3.0.334": [
+  "Le carnet de route est repensé sur téléphone : chaque trajet avec départ et arrivée reliés par une ligne, distance, consommation et coût alignés. Un appui montre les adresses complètes, modifier et diviser.",
+  "La liste des recharges suit la même présentation sur téléphone, et le menu du haut ne répète plus ce qui se trouve dans la barre du bas."
+ ],
  "3.0.333": [
   "Les mises à jour et les redémarrages sont plus rapides : l'application se ferme aussitôt, après avoir terminé l'enregistrement en cours."
  ],

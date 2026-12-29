@@ -1,4 +1,8 @@
 {
+ "3.0.334": [
+  "El libro de viajes tiene un nuevo aspecto en el móvil: cada viaje con salida y destino como una línea, y distancia, consumo y coste alineados. Al tocar se ven las direcciones completas, editar y dividir.",
+  "La lista de cargas en el móvil sigue el mismo diseño, y el menú de arriba ya no repite lo que está en la barra de abajo."
+ ],
  "3.0.333": [
   "Las actualizaciones y los reinicios son más rápidos: la aplicación se cierra enseguida y antes termina de guardar lo que esté guardando."
  ],

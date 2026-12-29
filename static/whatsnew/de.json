@@ -1,4 +1,8 @@
 {
+ "3.0.334": [
+  "Das Fahrtenbuch ist am Handy neu gestaltet: jede Fahrt mit Start und Ziel als Linie, Strecke, Verbrauch und Kosten an einer Kante. Antippen zeigt die vollen Adressen sowie Bearbeiten und Teilen.",
+  "Die Ladeliste am Handy ist genauso aufgebaut, und das Menü oben wiederholt nicht mehr, was unten in der Leiste steht."
+ ],
  "3.0.333": [
   "Updates und Neustarts gehen schneller: Die App beendet sich sofort und schreibt vorher zu Ende, was sie gerade speichert."
  ],

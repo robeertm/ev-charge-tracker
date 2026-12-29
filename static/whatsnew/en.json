@@ -1,4 +1,8 @@
 {
+ "3.0.334": [
+  "The driving log has a new look on a phone: every trip with start and destination as a line, distance, consumption and cost on one edge. A tap shows the full addresses, edit and split.",
+  "The charge list on a phone is built the same way, and the menu at the top no longer repeats what is in the bar at the bottom."
+ ],
  "3.0.333": [
   "Updates and restarts are quicker: the app closes at once and first finishes whatever it is saving."
  ],
