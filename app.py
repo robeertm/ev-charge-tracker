@@ -5510,7 +5510,7 @@ def register_routes(app):
                                vehicle_history_last_gps=last_gps,
                                battery_kwh=_get_battery_kwh(vid_filter if isinstance(vid_filter, int) else None),
                                month=_overview_tiles(need_charge=False) if stats else None,
-                               hero=_head(_dash_vid),
+                               hero=_head(_dash_vid), battery_card=_dash_vid is not None,
                                hero_name=(_dash_v.name if _dash_v is not None else '') or AppConfig.get('car_model', '') or 'EV',
                                **dash_ctx)
 
@@ -9843,6 +9843,27 @@ def register_routes(app):
         result['consumption'] = round(cons, 1)
         result['temp_c'] = round(temp_c, 1) if temp_c is not None else None
         return jsonify(result)
+
+    @app.route('/api/battery-over-time')
+    def api_battery_over_time():
+        """Range of a full battery by week and what standing takes, for the car
+        the dashboard is about."""
+        from services import full_range, kept, standing
+        _b, _c, vid, car = _active_vehicle_api()
+        out = {'range': None, 'standing': None, 'car': None}
+        if vid is None:
+            return jsonify(out)
+        def _clock():
+            _now = datetime.now()
+            return _now.date(), _now.hour
+        for name, work in (('range', full_range.card), ('standing', standing.card)):
+            try:
+                out[name] = kept.get('over_time_' + name, vid, lambda: work(vid), _clock)
+            except Exception as e:                  # one card must not take the other along
+                logger.warning(f"battery over time: {name} skipped: {e}")
+        if _picked_int() is None and Vehicle.query.filter_by(is_archived=False).count() > 1:
+            out['car'] = car.name if car is not None else None
+        return jsonify(out)
 
     @app.route('/api/weather/correlation')
     def api_weather_correlation():

@@ -20,6 +20,7 @@ history gets mixed with invented numbers.
 motorway services, never at a home — this file lives in a public repository.
 """
 import os
+import math
 import random
 import sys
 from datetime import date, datetime, timedelta
@@ -77,7 +78,6 @@ def _energietage(vid, heute, gefahren, tage=60):
     dashboard's energy card and Report -> Energy have something to show in
     screenshots. Own generator: the numbers above stay what they were.
     Consumption rises when it is cold, like a real car."""
-    import math
     from services import energy_days as ed
     rng = random.Random(20261207)
     days = []
@@ -255,7 +255,9 @@ def baue(app):
                     timestamp=um(stunde),
                     soc_percent=int(round(stand)),
                     odometer_km=km_stand, is_charging=False,
-                    estimated_range_km=int(64 * 0.9 * stand / 100 * 5.6),
+                    # less range in winter, as every car shows it
+                    estimated_range_km=int(64 * 0.9 * stand / 100 * 5.6 * (
+                        0.94 - 0.13 * math.cos((tag.timetuple().tm_yday - 20) / 365.0 * 2 * math.pi))),
                     battery_12v_percent=RNG.randint(82, 100),
                     battery_soh_percent=round(100.0 - (heute - tag).days / TAGE * 3.4, 1),
                     consumption_30d_kwh_per_100km=round(RNG.uniform(14.5, 20.5), 1),
@@ -317,7 +319,6 @@ def baue(app):
         d = start
         while d <= heute:
             jahrestag = d.timetuple().tm_yday
-            import math
             mittel = 9.5 - 9.0 * math.cos(2 * math.pi * (jahrestag - 15) / 365.0)
             db.session.add(WeatherCache(
                 date=d, lat_key=lat_k, lon_key=lon_k,
