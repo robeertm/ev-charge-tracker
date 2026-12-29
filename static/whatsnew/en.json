@@ -1,4 +1,8 @@
 {
+ "3.0.327": [
+  "Dashboard, driving log and report open much faster, even with years of data: figures are only worked out again when something has changed.",
+  "Doors and tyres are named in the language of the page."
+ ],
  "3.0.326": [
   "Cost per 100 km, recuperation and average price are the same figure on the dashboard and in the report. Charges without a known price no longer pull the average down.",
   "The report counts all trips, even when the manufacturer's trip list knows only some of the days.",

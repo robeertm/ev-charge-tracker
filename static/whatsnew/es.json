@@ -1,4 +1,8 @@
 {
+ "3.0.327": [
+  "El panel, el registro de viajes y el informe se abren mucho más rápido, incluso con años de datos: solo se vuelve a calcular cuando algo ha cambiado.",
+  "Las puertas y los neumáticos aparecen en el idioma de la página."
+ ],
  "3.0.326": [
   "El coste por 100 km, la recuperación y el precio medio son ahora la misma cifra en el panel y en el informe. Las cargas sin precio conocido ya no bajan la media.",
   "El informe cuenta todos los viajes, aunque la lista del fabricante solo conozca parte de los días.",

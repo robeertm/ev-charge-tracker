@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.0.327 (2026-12-29)
+
 ### Changed
 - Dashboard, driving log, report and history open in well under a second of computing time, however long the history. The driving log and the books of the battery used to be worked out from all rows on every page; now the result is kept until a row changes (`services/kept.py`) and is renewed right after a sync. Every write counts, whether through the models or plain SQL; when in doubt it is worked out again.
 - Doors and tyres are named in the page language (FL, FR, RL, RR in English) instead of the German short forms, and the button that fetches the last known state says "Refresh".

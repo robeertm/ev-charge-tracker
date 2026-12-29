@@ -1,4 +1,8 @@
 {
+ "3.0.327": [
+  "Übersicht, Fahrtenbuch und Bericht öffnen deutlich schneller, auch mit vielen Jahren Daten: Gerechnet wird nur noch, wenn sich etwas geändert hat.",
+  "Türen und Reifen stehen in der Sprache der Seite."
+ ],
  "3.0.326": [
   "Kosten je 100 km, Rekuperation und Durchschnittspreis sind auf Übersicht und Bericht jetzt überall dieselbe Zahl. Ladungen ohne bekannten Preis drücken den Durchschnitt nicht mehr.",
   "Der Bericht zählt alle Fahrten, auch wenn die Fahrtenliste des Herstellers nur einen Teil der Tage kennt.",

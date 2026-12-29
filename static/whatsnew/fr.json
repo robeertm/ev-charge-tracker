@@ -1,4 +1,8 @@
 {
+ "3.0.327": [
+  "Le tableau de bord, le carnet de trajets et le rapport s'ouvrent bien plus vite, même avec des années de données : le calcul n'est refait que si quelque chose a changé.",
+  "Portes et pneus sont nommés dans la langue de la page."
+ ],
  "3.0.326": [
   "Le coût aux 100 km, la récupération et le prix moyen sont désormais identiques sur le tableau de bord et dans le rapport. Les recharges sans prix connu ne font plus baisser la moyenne.",
   "Le rapport compte tous les trajets, même si la liste du constructeur ne connaît qu'une partie des jours.",

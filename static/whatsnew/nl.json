@@ -1,4 +1,8 @@
 {
+ "3.0.327": [
+  "Dashboard, rittenlogboek en rapport openen veel sneller, ook met jaren aan gegevens: er wordt alleen opnieuw gerekend als er iets is veranderd.",
+  "Deuren en banden staan in de taal van de pagina."
+ ],
  "3.0.326": [
   "Kosten per 100 km, recuperatie en gemiddelde prijs zijn nu op het dashboard en in het rapport hetzelfde getal. Laadbeurten zonder bekende prijs drukken het gemiddelde niet meer.",
   "Het rapport telt alle ritten, ook als de rittenlijst van de fabrikant maar een deel van de dagen kent.",

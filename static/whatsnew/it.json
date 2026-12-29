@@ -1,4 +1,8 @@
 {
+ "3.0.327": [
+  "Pannello, registro dei viaggi e report si aprono molto più in fretta, anche con anni di dati: si ricalcola solo quando qualcosa è cambiato.",
+  "Porte e pneumatici sono indicati nella lingua della pagina."
+ ],
  "3.0.326": [
   "Il costo per 100 km, il recupero e il prezzo medio sono ora lo stesso valore nella panoramica e nel rapporto. Le ricariche senza prezzo noto non abbassano più la media.",
   "Il rapporto conta tutti i viaggi, anche quando l'elenco del costruttore conosce solo una parte dei giorni.",
