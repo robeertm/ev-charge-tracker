@@ -44,6 +44,7 @@
 
                 <form method="POST" action="{{ url_for('login_page') }}">
                     <input type="hidden" name="next" value="{{ next_url }}">
+                    <input type="hidden" name="{{ OWN_FIELD }}" value="{{ own_page_token() }}">
 
                     <div class="mb-3">
                         <label class="form-label">{{ t('login.username') }}</label>

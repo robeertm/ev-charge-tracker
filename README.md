@@ -323,6 +323,15 @@ never mix with a real history.
 - **Flask signed session cookie** with a per-install random 32-byte secret that's generated on first boot and persisted — sessions survive restarts and updates
 - **Use case**: when the Tailscale share link is known to other devices but you still want a password in front of your charge data
 
+### Changes only from the app's own pages
+- **Every request that changes something** (forms, buttons, uploads, asking the car) is a `POST` and is taken only from the app's own pages. A page of another website open in the same browser is answered with `403` and a plain message, and nothing is changed. This works with and without the web login
+- **Reading changes nothing:** opening an address (`GET`) stores nothing, does not ask the car and does not count towards its daily limit. `GET /api/vehicle/status` returns the last stored readings; the same address with `POST` asks the car (`?force=1` wakes it). What the app still does by itself while reading: it keeps outside temperatures and map pictures it has fetched, and remembers country and currency of the very first browser
+- **Nothing to set up** for a direct address with a port, Tailscale, an app on the home screen or a proxy that passes the host name on (`Host` or `X-Forwarded-Host`)
+- **Proxy that replaces the host name:** let it forward the original one, or name your own address in `EV_ALLOWED_ORIGINS`. The message shows both addresses, and Logs has a line for it
+- **Your own scripts and home automation** send the header `X-EV-Request` with any value when they change something, for example `curl -X POST -H 'X-EV-Request: 1' http://<address>:7654/api/update/install`. The imports with their own token (`/api/energy-days/import`, `/api/import/charging-invoice`) and `/api/readonly/vehicle` depend on the token alone, `/api/health` stays open
+- **Page still open from before an update:** the first change asks you to open it again
+- **Not a replacement for the web login:** whoever can open the app without a login can use it. Switch the login on when others share your network or the app has a public name
+
 ### Read-only API token (for assistants and dashboards)
 - **`GET /api/readonly/vehicle`** with `Authorization: Bearer <token>` returns, per vehicle, the state of charge, range, charging / plugged in, charge power, target, odometer, when the car reported it (`data_ts` — with `data_source` = `poll` for a fresh poll or `stored` for the newest stored status row, so old values come with their age), when the app last polled it (and whether that worked) and the last logged charge (`start`, `end`, `kwh`, `soc_from`, `soc_to`, `location_kind` = `home` / `public` / `null`), and for a car on the Pleos API the days its key has left (`key_expires`: `key_expires_days`, `source`). Values the app does not have are `null`
 - **Read-only and narrow**: no GPS coordinates, no VIN, no plates, no place names or addresses, no credentials, no account or tariff data. It cannot change anything
@@ -459,6 +468,8 @@ computer instead, and re-running the installer brings the service back.
 | `ENTSOE_API_KEY` | empty | Enables the real CO2 intensity of your grid |
 | `EV_PRICE_ESTIMATES` | on | `wait`: show the estimated prices under Charging & prices, fill them in only on request; `off`: no estimates |
 | `SECRET_KEY` | — | Required. Signs the session cookie |
+| `EV_ALLOWED_ORIGINS` | empty | Further addresses of your own the app may be used from, e.g. `https://ev.example.org`. Only needed behind a reverse proxy that replaces the host name (see [Changes only from the app's own pages](#changes-only-from-the-apps-own-pages)) |
+| `EV_TRUSTED_PROXIES` | this machine and private networks | Addresses or networks whose `X-Forwarded-Host` is believed |
 
 > The app speaks plain HTTP. Put it behind a reverse proxy, a VPN or Tailscale
 > before exposing it to the internet.

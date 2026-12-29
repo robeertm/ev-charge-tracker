@@ -1274,6 +1274,11 @@ def create_app(config_class=Config):
             db.session.rollback()
             logger.error(f"v3.0.155 region settle skipped: {_e}")
 
+    # Writing requests only from the app's own pages. First of all hooks, so
+    # no route and no other hook runs for a refused request.
+    from services.origin_guard import init_app as init_origin_guard
+    init_origin_guard(app)
+
     register_routes(app)
 
     # Initialize i18n
@@ -2011,12 +2016,32 @@ def _archived_status_payload(vehicle):
     """What ``/api/vehicle/status`` answers for an archived car: the last
     stored readings, flagged ``archived`` — no vendor call, no counter."""
     from services import vehicle_archive as _va
-    vals = _va.last_values(vehicle.id)
     info = _va.info(vehicle.id) or {}
     return {
         'archived': True,
         'archived_since': info.get('since'),
         'last_data_at': info.get('last_data_at'),
+        **_last_readings(vehicle.id, vehicle),
+    }
+
+
+def _stored_status_payload(vehicle_id, vehicle):
+    """What a reading ``/api/vehicle/status`` answers for an active car."""
+    from services import vehicle_archive as _va
+    row = _va.last_sync(vehicle_id) if vehicle_id is not None else None
+    return {
+        'stored': True,
+        'is_charging': row.is_charging if row is not None else None,
+        'charge_power_kw': row.charge_power_kw if row is not None else None,
+        'state': _live_state(vehicle_id),
+        **_last_readings(vehicle_id, vehicle),
+    }
+
+
+def _last_readings(vehicle_id, vehicle):
+    from services import vehicle_archive as _va
+    vals = _va.last_values(vehicle_id)
+    return {
         'soc': vals.get('soc'),
         'range_km': vals.get('range_km'),
         'odometer': vals.get('odometer_km'),
@@ -2025,8 +2050,8 @@ def _archived_status_payload(vehicle):
         'location_lat': vals.get('lat'),
         'location_lon': vals.get('lon'),
         'last_updated': vals.get('synced_at'),
-        'vehicle_name': vehicle.name,
-        'vehicle_model': vehicle.model,
+        'vehicle_name': vehicle.name if vehicle is not None else None,
+        'vehicle_model': vehicle.model if vehicle is not None else None,
     }
 
 
@@ -4081,6 +4106,8 @@ def register_routes(app):
     @app.route('/logout', methods=['GET', 'POST'])
     def logout_page():
         from services.auth_service import logout_user
+        if request.method != 'POST':        # an old bookmark signs nobody out
+            return redirect(url_for('dashboard'))
         logout_user()
         return redirect(url_for('login_page'))
 
@@ -4681,6 +4708,8 @@ def register_routes(app):
                    or _V.query.order_by(_V.id.asc()).first())
         if primary is not None and primary.id == v.id:
             mirror_primary_vehicle_to_legacy_config(v)
+        from services import ice_web as _iw_save
+        _iw_save.auto_pick_all()            # comparison car of a new car
         if _ajax:
             return jsonify({'ok': True, 'vehicle_id': v.id, 'name': v.name,
                             'api_brand': v.api_brand or ''})
@@ -5526,11 +5555,6 @@ def register_routes(app):
             else:
                 _ivs = (_IV.query.filter_by(is_archived=False)
                         .order_by(_IV.id.asc()).all())
-            _auto_n = sum(1 for _iv in _ivs if _iw.auto_pick(_iv))
-            if _auto_n:
-                db.session.commit()
-                for _iv in _ivs:
-                    _iw._mirror(_iv)
             _ice_ref = _iw.ref_lines(_ivs)
             for _iv in _ivs:
                 _ice_hint = _iw.hint(_iv)
@@ -7377,9 +7401,10 @@ def register_routes(app):
         )
 
     # ── API ENDPOINTS ──────────────────────────────────────────
-    @app.route('/api/co2/<date_str>')
+    @app.route('/api/co2/<date_str>', methods=['POST'])
     def api_get_co2(date_str):
-        """Fetch CO2 intensity for a date (and optional hour) via ENTSO-E."""
+        """Fetch CO2 intensity for a date (and optional hour) via ENTSO-E.
+        POST: it asks a service with the owner's key."""
         # Parsed outside the try: a malformed date is the CALLER's mistake,
         # and answering it with 500 plus the raw strptime text ("time data
         # '1' does not match format '%Y-%m-%d'") reports our own server as
@@ -7405,7 +7430,7 @@ def register_routes(app):
         except Exception as e:
             return jsonify({'error': str(e)}), 500
 
-    @app.route('/api/co2/range')
+    @app.route('/api/co2/range', methods=['POST'])
     def api_get_co2_range():
         """Fetch average CO2 intensity for a time range (start_hour to end_hour on a date)."""
         try:
@@ -7544,15 +7569,15 @@ def register_routes(app):
             return jsonify({'success': True})
         return jsonify({'error': 'Läuft bereits'}), 409
 
-    @app.route('/api/vehicle/token/status')
+    @app.route('/api/vehicle/token/status', methods=['GET', 'POST'])
     def api_vehicle_token_status():
-        """Poll token fetch status. v2.29: when ``vehicle_id`` query
-        param is set, write the captured refresh token onto that
-        vehicle's row instead of the legacy AppConfig key."""
+        """Poll token fetch status. POST also stores a captured refresh
+        token: on the vehicle ``vehicle_id`` names (v2.29), else under the
+        legacy AppConfig key. GET only tells the status."""
         from services.vehicle.token_fetch import get_state
         from models.database import Vehicle
         state = get_state()
-        if state.get('token'):
+        if state.get('token') and request.method == 'POST':
             vid_arg = request.args.get('vehicle_id')
             if vid_arg:
                 try:
@@ -7718,14 +7743,15 @@ def register_routes(app):
         except Exception as e:
             return jsonify({'success': False, 'error': str(e)}), 500
 
-    @app.route('/api/vehicle/history')
+    @app.route('/api/vehicle/history', methods=['GET', 'POST'])
     def api_vehicle_history():
         """Time-series history of tracked vehicle metrics, filtered to
         the last ``days`` days. ``days=0`` returns the full history.
 
         Used by the dashboard when the user switches the range dropdown —
         the initial page load is rendered server-side with the stored
-        default so the charts draw on first paint.
+        default so the charts draw on first paint. POST keeps ``days`` as
+        that default, GET only reads.
         """
         try:
             days = int(request.args.get('days', '30') or '0')
@@ -7734,7 +7760,7 @@ def register_routes(app):
         days = max(0, min(days, 3650))  # sanity clamp: 0..10 years
 
         # Persist the user's choice for the next page load
-        if request.args.get('persist') == '1':
+        if request.method == 'POST':
             AppConfig.set('dash_history_days', str(days))
 
         from services.stats_service import get_vehicle_history
@@ -7829,9 +7855,22 @@ def register_routes(app):
         except Exception:
             return None
 
-    @app.route('/api/vehicle/status')
+    @app.route('/api/vehicle/status', methods=['GET'])
+    def api_vehicle_status_stored():
+        """The last stored readings of the picked car. Asks nobody, writes
+        nothing and does not count towards the daily limit; the live
+        question is the POST below."""
+        brand, _creds, vid, v = _active_vehicle_api()
+        if v is not None and v.is_archived:
+            return jsonify(_archived_status_payload(v))
+        if not brand:
+            return jsonify({'error': 'not_configured'}), 400
+        return jsonify(_stored_status_payload(vid, v))
+
+    @app.route('/api/vehicle/status', methods=['POST'])
     def api_vehicle_status():
-        """Fetch current vehicle status with full details.
+        """Fetch current vehicle status with full details. ``?force=1``
+        wakes the car.
 
         Brand, credentials and the id the row is stamped with all come
         from one resolution (``_active_vehicle_api``) so the car that is
@@ -8099,11 +8138,18 @@ def register_routes(app):
         data = read_last_rollback() or {}
         return jsonify(data)
 
-    @app.route('/api/update/check')
+    _update_seen = {'found': (None, None), 'at': None}
+
+    @app.route('/api/update/check', methods=['GET', 'POST'])
     def api_update_check():
-        """Check GitHub for a strictly newer release."""
+        """Check GitHub for a strictly newer release (POST). GET repeats what
+        the last check found since the start of the app, ``checked_at`` null
+        when there was none yet."""
         from updater import check_for_update, updates_by_image, last_check_error
-        new_version, zip_url = check_for_update()
+        if request.method == 'POST':
+            _update_seen['found'] = check_for_update()
+            _update_seen['at'] = datetime.now().isoformat(timespec='seconds')
+        new_version, zip_url = _update_seen['found']
         pruef_fehler = last_check_error()
         # Where updates install themselves there is nothing to act on, so
         # the push stays silent — see services/update_mode. It changes
@@ -8117,11 +8163,13 @@ def register_routes(app):
             # without the key it would notify on every page load.
             try:
                 from services import notify_service
-                notify_service.notify_once(
-                    'update', f'available:{new_version}',
-                    f"Version {new_version} is available (this install runs {Config.APP_VERSION}).",
-                    title='EV: update available',
-                    repeat_after_s=7 * 24 * 3600)
+                # Only a check that was asked for speaks up, reading does not.
+                if request.method == 'POST':
+                    notify_service.notify_once(
+                        'update', f'available:{new_version}',
+                        f"Version {new_version} is available (this install runs {Config.APP_VERSION}).",
+                        title='EV: update available',
+                        repeat_after_s=7 * 24 * 3600)
             except Exception:
                 logger.debug('update notice not sent', exc_info=True)
         # A container install still learns that a new version exists and
@@ -8160,6 +8208,7 @@ def register_routes(app):
             # None when the question was actually asked. Anything else
             # means the page must not claim this install is current.
             'check_error': pruef_fehler,
+            'checked_at': _update_seen['at'],
             'image_ref': Config.CONTAINER_IMAGE if by_image else None,
             'release_url': f"https://github.com/{Config.GITHUB_REPO}/releases/tag/v{new_version}" if new_version else None,
         })
@@ -8516,27 +8565,6 @@ def register_routes(app):
         # loop (smart mode wakes the car at most once per
         # ``smart_force_max_hours`` window), and the "Jetzt
         # synchronisieren" button remains for on-demand pulls.
-
-        # Kick off a background worker that fills in missing addresses for
-        # parking events. Uses Nominatim (1 req/s, permanent DB cache), so
-        # after the first full pass this becomes a no-op.
-        try:
-            from services.trips_service import ParkingEvent as _PE
-            missing = (_PE.query.filter(_PE.address.is_(None))
-                       .count())
-            if missing:
-                def _bg_geocode(captured_app):
-                    with captured_app.app_context():
-                        try:
-                            from services.trips_service import geocode_missing_events
-                            n = geocode_missing_events(limit=200)
-                            logger.info(f"trips_page: geocoded {n} events")
-                        except Exception as e:
-                            logger.warning(f"trips_page geocode failed: {e}")
-                import threading as _th2
-                _th2.Thread(target=_bg_geocode, args=(app,), daemon=True).start()
-        except Exception as e:
-            logger.warning(f"trips_page geocode dispatch failed: {e}")
 
         # v2.29 fleet picker
         _picker = _active_vehicle_id()
@@ -9202,10 +9230,30 @@ def register_routes(app):
             return jsonify({'error': str(e)}), 500
         return jsonify({'ok': True, 'new_event_ids': new_ids})
 
+    import threading as _thr_geo
+    _geocoding = _thr_geo.Lock()
+
     @app.route('/api/trips/geocode_missing', methods=['POST'])
     def api_trips_geocode_missing():
-        """Resolve addresses for parking events without one (manual trigger)."""
+        """Resolve addresses for parking events without one. With
+        ``{"background": true}`` (the trips page) it answers at once and one
+        worker at a time does the asking."""
         from services.trips_service import geocode_missing_events
+        if (request.get_json(silent=True) or {}).get('background'):
+            import threading as _thg
+
+            def _work():
+                try:
+                    with app.app_context():
+                        logger.info(f"trips: geocoded {geocode_missing_events(limit=200)} events")
+                except Exception as e:
+                    logger.warning(f"trips geocode failed: {e}")
+                finally:
+                    _geocoding.release()
+            started = _geocoding.acquire(blocking=False)
+            if started:
+                _thg.Thread(target=_work, daemon=True, name='trip-addresses').start()
+            return jsonify({'ok': True, 'started': started})
         try:
             n = geocode_missing_events(limit=100)
             return jsonify({'ok': True, 'filled': n})
@@ -9218,9 +9266,8 @@ def register_routes(app):
 
         Body: ``{ids: [int, ...]}``. Returns ``{addresses: {id: addr}}``
         with only the events that already have a non-null address.
-        Does NOT trigger any geocoding work — the page-load background
-        worker (services.trips_service.geocode_missing_events) does
-        that. Caller polls every couple of seconds to patch
+        Does NOT trigger any geocoding work — the page asks for that
+        once with /api/trips/geocode_missing. Caller polls every couple of seconds to patch
         "Resolving…" cells into actual addresses without a reload.
         """
         from models.database import ParkingEvent
@@ -9559,7 +9606,7 @@ def register_routes(app):
             reclassify_all_events()
             return jsonify({'ok': True, 'favorites': favs})
 
-    @app.route('/api/locations/reverse')
+    @app.route('/api/locations/reverse', methods=['POST'])
     def api_locations_reverse():
         try:
             lat = float(request.args.get('lat'))
@@ -9571,12 +9618,13 @@ def register_routes(app):
         addr = reverse(lat, lon, language=_gl())
         return jsonify({'address': addr})
 
-    @app.route('/api/locations/operator')
+    @app.route('/api/locations/operator', methods=['POST'])
     def api_locations_operator():
         """Suggest the charging operator (CPO) at a coordinate for the charge
         form: own earlier charges first, then open charging-station data
         (registers, OpenStreetMap, Open Charge Map with a key) — asked per
-        coarse 0.25° tile, never for this position. Read-only for the charge;
+        coarse 0.25° tile, never for this position. POST because of that
+        question and the station data it keeps; the charge is not touched;
         returns ``{operator: null}`` when nothing is close enough, so the form
         can call it unconditionally and degrade silently."""
         try:

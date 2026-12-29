@@ -258,6 +258,8 @@
         </div>
     </div>
 
+    <meta name="own-page" content="{{ own_page_token() }}" data-field="{{ OWN_FIELD }}">
+    <script src="{{ url_for('static', filename='js/own_page.js') }}" data-close="{{ t('common.close') }}"></script>
     <script>
         const SETUP_STATE = {{ setup_state | tojson }};
         // LUKS is optional: plain installs have no passphrase step, so the

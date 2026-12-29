@@ -557,7 +557,7 @@ document.getElementById('btnFetchCo2').addEventListener('click', async () => {
     try {
         let url = '/api/co2/' + dateVal;
         if (hourVal !== '') url += '?hour=' + hourVal;
-        const resp = await fetch(url);
+        const resp = await fetch(url, {method: 'POST'});
         const data = await resp.json();
         if (data.co2_g_per_kwh) {
             document.getElementById('co2_g_per_kwh').value = data.co2_g_per_kwh;
@@ -638,7 +638,7 @@ document.getElementById('btnFetchCo2').addEventListener('click', async () => {
 
     async function reverseGeocode(lat, lon) {
         try {
-            const r = await fetch(`/api/locations/reverse?lat=${lat}&lon=${lon}`);
+            const r = await fetch(`/api/locations/reverse?lat=${lat}&lon=${lon}`, {method: 'POST'});
             if (!r.ok) return null;
             const data = await r.json();
             return data.address || null;
@@ -651,7 +651,7 @@ document.getElementById('btnFetchCo2').addEventListener('click', async () => {
     // {operator: null} and we do nothing. Never blocks the GPS flow.
     async function suggestOperator(lat, lon) {
         try {
-            const r = await fetch(`/api/locations/operator?lat=${lat}&lon=${lon}`);
+            const r = await fetch(`/api/locations/operator?lat=${lat}&lon=${lon}`, {method: 'POST'});
             if (!r.ok) return;
             const d = await r.json();
             if (d && d.operator && typeof window.__suggestOperator === 'function') {

@@ -2,6 +2,7 @@
 """Routes and page helpers of the comparison fuel car.
 
 * ``GET  /api/ice/suggest``         profile of the electric car + 3 suggestions
+  (``POST`` also fetches the catalogue when there is none yet)
                                     (starts the first fetch when there is no table)
 * ``GET  /api/ice/search?q=``       free search in the downloaded catalogue
 * ``POST /api/ice/choose``          take a suggestion for a car (dashboard hint)
@@ -305,7 +306,7 @@ def register(app):
             return None
         return db.session.get(Vehicle, vid)
 
-    @app.route('/api/ice/suggest')
+    @app.route('/api/ice/suggest', methods=['GET', 'POST'])
     def api_ice_suggest():
         a = request.args
         veh = _vehicle(a.get('vehicle_id'))
@@ -327,10 +328,11 @@ def register(app):
         if veh is not None:
             cur = {'g_km': veh.fossil_co2_per_km, 'label': veh.fossil_ref_label,
                    'source': veh.fossil_ref_source}
-        try:
-            kick_if_empty(app)
-        except Exception as exc:  # noqa: BLE001
-            logger.debug('ice catalogue kick failed: %s', exc)
+        if request.method == 'POST':        # a read starts nothing
+            try:
+                kick_if_empty(app)
+            except Exception as exc:  # noqa: BLE001
+                logger.debug('ice catalogue kick failed: %s', exc)
         cat = IC.status()
         cat['running'] = _update_running['on']
         return jsonify({'profile': prof, 'suggestions': sugg, 'current': cur,

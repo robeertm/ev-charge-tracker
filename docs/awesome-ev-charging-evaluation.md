@@ -61,7 +61,7 @@ for home charging) and a few pure references.
     cache (`OcmCache`), every error path returns `None` (the form must never hang on a third-party
     API). The pure core logic (haversine, nearest station, operator extraction, distance gate) is
     unit-tested offline: `tests/test_openchargemap.py`.
-  - Read-only endpoint `GET /api/locations/operator?lat=&lon=` (analogous to `/api/locations/reverse`).
+  - Endpoint `POST /api/locations/operator?lat=&lon=` (analogous to `/api/locations/reverse`).
   - Charge form (`input.html`): after the GPS lookup the operator is suggested, but **only** if the
     field is empty and the station is less than 150 m away; a manually chosen provider always wins.
     Purely additive, wrapped in `try/catch`.

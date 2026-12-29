@@ -48,7 +48,7 @@ import urllib.request
 
 from flask import Response, jsonify, render_template, request
 
-from services import container_update
+from services import container_update, origin_guard
 
 logger = logging.getLogger(__name__)
 
@@ -188,14 +188,6 @@ def _current_login(login_id: str | None):
         _drop_login()
         return None
     return cur
-
-
-def _same_origin() -> bool:
-    """JSON posts must come from the tracker's own pages."""
-    origin = request.headers.get('Origin')
-    if not origin:
-        return True
-    return urllib.parse.urlparse(origin).netloc == request.host
 
 
 def _json_body() -> dict:
@@ -353,8 +345,6 @@ def register(app, *, active_vehicle_id):
     def xpeng_connect_start():
         global _login
         from models.database import Vehicle, db
-        if not _same_origin():
-            return jsonify({'error': 'origin'}), 403
         try:
             vid = int(_json_body().get('vehicle_id'))
         except (TypeError, ValueError):
@@ -398,8 +388,6 @@ def register(app, *, active_vehicle_id):
 
     @app.route('/api/xpeng/connect/finish', methods=['POST'])
     def xpeng_connect_finish():
-        if not _same_origin():
-            return jsonify({'error': 'origin'}), 403
         data = _json_body()
         car_key = data.get('car') or None
         with _lock:
@@ -439,8 +427,6 @@ def register(app, *, active_vehicle_id):
 
     @app.route('/api/xpeng/connect/cancel', methods=['POST'])
     def xpeng_connect_cancel():
-        if not _same_origin():
-            return jsonify({'error': 'origin'}), 403
         with _lock:
             data = _json_body()
             if _current_login(data.get('login')):
@@ -453,8 +439,6 @@ def register(app, *, active_vehicle_id):
     def xpeng_connect_upload():
         """Fallback without the helper: a session file from a sign-in tool."""
         from models.database import Vehicle, db
-        if not _same_origin():
-            return jsonify({'error': 'origin'}), 403
         try:
             vid = int(request.form.get('vehicle_id', ''))
         except ValueError:
@@ -486,8 +470,6 @@ def register(app, *, active_vehicle_id):
         set fits and the driver confirmed the other client is stopped.
         """
         from services import xpeng_app_import as takeover
-        if not _same_origin():
-            return jsonify({'ok': False, 'error': 'origin'}), 403
         # A browser always states the size of a form upload; without it the
         # body could not be bounded before it is read.
         if request.content_length is None:
@@ -514,14 +496,10 @@ def register(app, *, active_vehicle_id):
 
     @app.route('/api/xpeng/accounts/<int:vid>/run', methods=['POST'])
     def xpeng_account_run(vid):
-        if not _same_origin():
-            return jsonify({'error': 'origin'}), 403
         return jsonify({'ok': xpeng_accounts.request_run(vid)})
 
     @app.route('/api/xpeng/accounts/<int:vid>/remove', methods=['POST'])
     def xpeng_account_remove(vid):
-        if not _same_origin():
-            return jsonify({'error': 'origin'}), 403
         return jsonify({'ok': xpeng_accounts.remove(vid)})
 
     @app.route('/xpeng/connect/vnc/<path:name>')
@@ -555,7 +533,9 @@ def register(app, *, active_vehicle_id):
         if (not cur or time.time() > cur['expires'] or not token
                 or not hmac.compare_digest(cur['token'], token)):
             return jsonify({'error': 'forbidden'}), 403
-        if not _same_origin() or not request.headers.get('Origin'):
+        # The POST routes are covered by services/origin_guard; a WebSocket
+        # starts as a GET and is checked here.
+        if not origin_guard.origin_is_own(request):
             return jsonify({'error': 'origin'}), 403
         if (request.headers.get('Upgrade') or '').lower() != 'websocket':
             return jsonify({'error': 'upgrade_required'}), 426

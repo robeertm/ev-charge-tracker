@@ -3313,5 +3313,10 @@
   "pr.f_time_from": "From (time)",
   "pr.f_time_to": "To (time)",
   "pr.f_hours_hint": "The start of the charge counts. Empty = all day, may run over midnight.",
-  "pest.why": "Estimated: {why}"
+  "pest.why": "Estimated: {why}",
+  "guard.title": "Not carried out",
+  "guard.text": "The request came from a page at {origin}, this app runs at {host}. For safety the app only changes something when the request comes from its own pages. Nothing was changed.",
+  "guard.reload": "This page was opened before the last update or sign-in. Nothing was changed. Open the page again and retry.",
+  "guard.hint": "If both addresses are yours, a proxy in front does not pass the name on. Let the proxy forward the original host, or put the address from the address bar into {env}.",
+  "guard.back": "Open the app"
 }

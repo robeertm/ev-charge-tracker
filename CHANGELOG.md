@@ -1,6 +1,20 @@
 
 ## [Unreleased]
 
+### Security
+- Requests that change something are only taken from the app's own pages: one check in front of all routes (`services/origin_guard.py`) replaces the single checks of the XPENG assistant. It goes by what the browser says about the sender (`Sec-Fetch-Site`, `Origin`, `Referer`) and by a mark the app's pages add to what they send (`static/js/own_page.js`). Anything else gets `403` with a plain message in all six languages and a line in the log. Direct addresses with a port, Tailscale, the app on the home screen and the imports with their own token work as before.
+- Reading requests (`GET`) have no effect any more. `tests/test_reads_have_no_effect.py` opens every one of them and checks it.
+
+### Added
+- `EV_ALLOWED_ORIGINS` and `EV_TRUSTED_PROXIES` for a reverse proxy that replaces the host name. `X-Forwarded-Host` counts only from this machine, a private network or the listed proxies.
+
+### Changed
+- For your own scripts: a request that changes something needs the header `X-EV-Request` (any value). The imports with a token and `/api/readonly/vehicle` do not.
+- `GET /api/vehicle/status` returns the last stored readings (`stored: true`, with or without `force`); `POST` asks the car as `GET` did before.
+- `POST` instead of `GET` where something is stored or looked up elsewhere: `/api/co2/<date>`, `/api/co2/range`, `/api/locations/reverse`, `/api/locations/operator`, `/logout`. `/api/vehicle/history` keeps the chosen range, `/api/vehicle/token/status` keeps the captured token, `/api/ice/suggest` fetches a missing catalogue and `/api/update/check` asks for a new version only with `POST`; `GET` reads.
+- Missing addresses of stops are looked up when the driving log shows one, the comparison car is chosen when a car is saved.
+- While waiting for a restart the settings page asks `/api/health` instead of checking for an update every few seconds.
+
 ## v3.0.336 (2026-12-29)
 
 ### Fixed

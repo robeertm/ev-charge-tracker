@@ -1607,7 +1607,7 @@
 
                     function pollStatus() {
                         const url = '/api/vehicle/token/status' + (ACTIVE_VID ? ('?vehicle_id=' + ACTIVE_VID) : '');
-                        fetch(url).then(r => r.json()).then(d => {
+                        fetch(url, {method: 'POST'}).then(r => r.json()).then(d => {
                             if (d.token) {
                                 statusEl.innerHTML = '<span class="text-success fw-bold"><i class="bi bi-check-circle"></i> ' + T.api_token_saved + '</span>';
                                 stopPolling();
@@ -2731,7 +2731,7 @@
                                 data-confirm-msg="{{ t('set.auth_disable_confirm') }}">
                             <i class="bi bi-shield-slash"></i> {{ t('set.auth_disable_btn') }}
                         </button>
-                        <a href="/logout" class="btn btn-outline-secondary">
+                        <a href="/logout" data-post class="btn btn-outline-secondary">
                             <i class="bi bi-box-arrow-right"></i> {{ t('set.auth_logout_btn') }}
                         </a>
                         <span id="auth-change-result" class="small"></span>
@@ -3727,7 +3727,7 @@
         setBusy(T.app_checking);
         result.innerHTML = '';
         try {
-            const r = await fetch('/api/update/check');
+            const r = await fetch('/api/update/check', {method: 'POST'});
             const data = await r.json();
             if (data.update_available) {
                 pendingVersion = data.latest;
@@ -3913,13 +3913,13 @@
         const maxTries = 60;  // ~3 minutes at 3s intervals
         while (tries < maxTries) {
             try {
-                const r = await fetch('/api/update/check', { cache: 'no-store' });
+                const r = await fetch('/api/health', { cache: 'no-store' });
                 if (r.ok) {
                     const data = await r.json();
-                    if (data.current && data.current !== '{{ app_version }}') {
+                    if (data.version && data.version !== '{{ app_version }}') {
                         result.innerHTML =
                             '<div class="alert alert-success">' +
-                            '<i class="bi bi-check-circle"></i> ' + T.app_install_done + ' v' + data.current +
+                            '<i class="bi bi-check-circle"></i> ' + T.app_install_done + ' v' + data.version +
                             '</div>';
                         setTimeout(() => location.reload(), 1500);
                         return;
@@ -3954,8 +3954,7 @@
         const maxTries = 60;
         while (tries < maxTries) {
             try {
-                // /api/update/check is a tiny harmless GET — perfect heartbeat
-                const r = await fetch('/api/update/check', { cache: 'no-store' });
+                const r = await fetch('/api/health', { cache: 'no-store' });
                 if (r.ok) {
                     result.innerHTML = '<div class="alert alert-success py-2 mb-0"><i class="bi bi-check-circle"></i> ' + T_RST.back + '</div>';
                     setTimeout(() => location.reload(), 1200);

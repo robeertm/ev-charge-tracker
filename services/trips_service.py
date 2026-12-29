@@ -3863,7 +3863,8 @@ def count_missing_addresses() -> int:
 def geocode_missing_events(limit: int = 50, offset: int = 0) -> int:
     """Resolve addresses for parking events that don't yet have one.
 
-    Called on /trips page load (background thread) and from /api/trips/geocode_missing.
+    Called by the maintenance loop and from /api/trips/geocode_missing, which
+    the trips page asks for when a stop has no address yet.
     Hits Nominatim with the in-service 1.1s rate limiter + permanent DB cache,
     so repeat calls are cheap. Returns the number of events that got filled in.
     """

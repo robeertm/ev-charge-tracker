@@ -28,6 +28,12 @@ services:
       # Leave empty and the app simply does without it.
       ENTSOE_API_KEY: "${ENTSOE_API_KEY:-}"
       TZ: "${TZ:-Europe/Berlin}"
+      # Only for a reverse proxy that replaces the host name: your own
+      # address as the browser shows it, e.g. https://ev.example.org
+      EV_ALLOWED_ORIGINS: "${EV_ALLOWED_ORIGINS:-}"
+      # Whose X-Forwarded-Host counts (addresses or networks). Empty: this
+      # machine and private networks.
+      EV_TRUSTED_PROXIES: "${EV_TRUSTED_PROXIES:-}"
     volumes:
       - ev-tracker-data:/app/data
       # Drop-box to the updater sibling. The app writes a marker here and

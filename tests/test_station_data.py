@@ -395,7 +395,7 @@ def test_operator_route_and_settings_switch(app, net, monkeypatch):
         {'type': 'node', 'lat': _north(LAT, 8), 'lon': LON,
          'tags': {'operator': 'Theta', 'socket:type2:output': '22 kW'}}]))]
     client = app.test_client()
-    d = client.get(f'/api/locations/operator?lat={LAT}&lon={LON}').get_json()
+    d = client.post(f'/api/locations/operator?lat={LAT}&lon={LON}').get_json()
     assert d['operator'] == 'Theta' and d['source'] == 'osm' and d['station_kind'] == 'AC'
     _assert_no_position(net)
     html = client.get('/settings').get_data(as_text=True)

@@ -183,13 +183,15 @@ class _Sitzung:
         req = urllib.request.Request(
             self.base + '/api/vehicles/select', method='POST',
             data=json.dumps({'vehicle_id': vid}).encode(),
-            headers={'Content-Type': 'application/json'})
+            headers={'Content-Type': 'application/json', 'X-EV-Request': '1'})
         with self.op.open(req) as r:
             return json.loads(r.read())
 
     def status(self):
         try:
-            with self.op.open(self.base + '/api/vehicle/status') as r:
+            req = urllib.request.Request(self.base + '/api/vehicle/status', method='POST',
+                                         headers={'X-EV-Request': '1'})
+            with self.op.open(req) as r:
                 return r.status, json.loads(r.read())
         except urllib.error.HTTPError as e:
             return e.code, json.loads(e.read())
@@ -339,7 +341,7 @@ def test_wallbox_zwei_autos_der_besitzer_darf_entscheiden(zwei_autos):
         base + '/api/wallbox/assign', method='POST',
         data=json.dumps({'reading_id': rid, 'charge_id': 'new',
                          'vehicle_id': ids[1]}).encode(),
-        headers={'Content-Type': 'application/json'})
+        headers={'Content-Type': 'application/json', 'X-EV-Request': '1'})
     with s.op.open(req) as r:
         d = json.loads(r.read())
     assert d['ok'] is True, d
@@ -383,7 +385,7 @@ def test_wallbox_ein_unbekanntes_auto_wird_abgewiesen(zwei_autos):
         base + '/api/wallbox/assign', method='POST',
         data=json.dumps({'reading_id': rid3, 'charge_id': 'new',
                          'vehicle_id': 999999}).encode(),
-        headers={'Content-Type': 'application/json'})
+        headers={'Content-Type': 'application/json', 'X-EV-Request': '1'})
     with s.op.open(req) as r:
         d = json.loads(r.read())
     assert d['ok'] is False, d

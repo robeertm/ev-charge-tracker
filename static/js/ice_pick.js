@@ -161,7 +161,7 @@
         if (qs === lastQuery) return;
         lastQuery = qs;
         var mine = ++seq;
-        fetch('/api/ice/suggest?' + qs).then(function (r) { return r.json(); }).then(function (d) {
+        fetch('/api/ice/suggest?' + qs, {method: 'POST'}).then(function (r) { return r.json(); }).then(function (d) {
           if (mine !== seq) return;
           if (d.profile && d.profile.power_kw && opts.onProfile) opts.onProfile(d.profile);
           render(d);

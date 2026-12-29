@@ -141,18 +141,20 @@ def detect_language():
     return None
 
 
+def apply_request_language():
+    """The language of this request, from AppConfig or the browser."""
+    from models.database import AppConfig
+    # v3.0.155: no stored choice (or "auto") → the browser's language,
+    # if the app speaks it. A stored choice always wins.
+    lang = AppConfig.get('app_language') or 'auto'
+    if lang == 'auto':
+        lang = detect_language() or _DEFAULT_LANG
+    set_language(lang)
+
+
 def init_app(app):
     """Register t() as Jinja2 global and set language from AppConfig."""
-    from models.database import AppConfig
-
-    @app.before_request
-    def _set_lang():
-        # v3.0.155: no stored choice (or "auto") → the browser's language,
-        # if the app speaks it. A stored choice always wins.
-        lang = AppConfig.get('app_language') or 'auto'
-        if lang == 'auto':
-            lang = detect_language() or _DEFAULT_LANG
-        set_language(lang)
+    app.before_request(apply_request_language)
 
     app.jinja_env.globals['t'] = t
     app.jinja_env.globals['current_lang'] = get_language

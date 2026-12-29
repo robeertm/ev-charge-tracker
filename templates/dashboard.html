@@ -408,7 +408,7 @@
             const qs = [];
             if (force) qs.push('force=1');
             if (confirmLow12v) qs.push('confirm_low_12v=1');
-            const r = await fetch('/api/vehicle/status' + (qs.length ? '?' + qs.join('&') : ''));
+            const r = await fetch('/api/vehicle/status' + (qs.length ? '?' + qs.join('&') : ''), { method: 'POST' });
             // 423 Locked → 12 V lockout, prompt the user.
             if (r.status === 423) {
                 const lj = await r.json();
@@ -1411,7 +1411,7 @@
             overlay.classList.remove('d-none');
             overlay.classList.add('d-flex');
             try {
-                const r = await fetch(`/api/vehicle/history?days=${encodeURIComponent(days)}&persist=1`, { cache: 'no-store' });
+                const r = await fetch(`/api/vehicle/history?days=${encodeURIComponent(days)}`, { method: 'POST' });
                 const data = await r.json();
                 if (data && data.series) {
                     VH = data.series;
@@ -1916,7 +1916,7 @@ makeExpandableChart('chartCumulativeCo2', {
             if (cached && (now - cached.t) < CACHE_TTL_MS) return cached.data;
         } catch(e) {}
         try {
-            const r = await fetch('/api/update/check', { cache: 'no-store' });
+            const r = await fetch('/api/update/check', { method: 'POST' });
             if (!r.ok) return null;
             const data = await r.json();
             try { sessionStorage.setItem(CACHE_KEY, JSON.stringify({ t: now, data })); } catch(e) {}

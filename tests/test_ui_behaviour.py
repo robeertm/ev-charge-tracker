@@ -387,7 +387,8 @@ def test_the_switch_over_also_updates_the_legacy_config_keys(live_app):
     body = json.dumps({'api_key': 'not-a-real-key',
                        'vin': 'TMBTESTVIN000001'}).encode()
     req = urllib.request.Request(base + '/api/vehicle/1/skoda/switch', data=body,
-                                 headers={'Content-Type': 'application/json'})
+                                 headers={'Content-Type': 'application/json',
+                                          'X-EV-Request': '1'})
     try:
         answer = json.loads(urllib.request.urlopen(req, timeout=30).read())
     except urllib.error.HTTPError as e:

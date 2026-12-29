@@ -651,7 +651,7 @@
     }catch(e){ q('cwTokenStatus').innerHTML='<span class="text-danger">'+evFriendly(e)+'</span>'; cwBrowserStartBtn.disabled=false; }
   }); }
   function pollToken(){
-    fetch('/api/vehicle/token/status?vehicle_id='+savedId).then(r=>r.json()).then(d=>{
+    fetch('/api/vehicle/token/status?vehicle_id='+savedId,{method:'POST'}).then(r=>r.json()).then(d=>{
       if(d.token){ stopPoll(); q('cwBrowserWrap').style.display='none';
         q('cwTokenStatus').innerHTML='<span class="text-success fw-bold"><i class="bi bi-check-circle"></i> '+(T.wiz_connected||'Verbunden!')+'</span>';
         nextBtn.disabled=false; showStep(4); }

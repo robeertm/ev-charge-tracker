@@ -3313,5 +3313,10 @@
   "pr.f_time_from": "Van (tijd)",
   "pr.f_time_to": "Tot (tijd)",
   "pr.f_hours_hint": "Het begin van de laadbeurt telt. Leeg = de hele dag, mag over middernacht lopen.",
-  "pest.why": "Geschat: {why}"
+  "pest.why": "Geschat: {why}",
+  "guard.title": "Niet uitgevoerd",
+  "guard.text": "Het verzoek kwam van een pagina op {origin}, deze app draait op {host}. Voor de veiligheid wijzigt de app alleen iets als het verzoek van de eigen pagina's komt. Er is niets gewijzigd.",
+  "guard.reload": "Deze pagina was al open vóór de laatste update of aanmelding. Er is niets gewijzigd. Open de pagina opnieuw en probeer het nog eens.",
+  "guard.hint": "Zijn beide adressen van jou, dan geeft een proxy ervoor de naam niet door. Laat de proxy de oorspronkelijke host doorgeven of zet het adres uit de adresbalk in {env}.",
+  "guard.back": "Naar de app"
 }

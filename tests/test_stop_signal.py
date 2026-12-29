@@ -114,7 +114,8 @@ class App:
         return self.out.read_text(encoding='utf-8', errors='replace')
 
     def call(self, path, method='GET', timeout=30):
-        req = urllib.request.Request('http://127.0.0.1:%d%s' % (self.port, path), method=method)
+        req = urllib.request.Request('http://127.0.0.1:%d%s' % (self.port, path), method=method,
+                                     headers={'X-EV-Request': '1'})
         try:
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.status, r.read()

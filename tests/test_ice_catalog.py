@@ -559,17 +559,17 @@ def test_the_dialog_starts_the_first_fetch(app, monkeypatch, tmp_path):
     monkeypatch.setattr(W, 'run_update_async', lambda a: calls.append(1) or True)
     monkeypatch.setitem(W.KICK_UNDER_TESTS, 'on', True)
     c = app.test_client()
-    d = c.get('/api/ice/suggest?power_kw=200').get_json()
+    d = c.post('/api/ice/suggest?power_kw=200').get_json()
     assert calls == [1] and d['catalog']['bundled'] and 'running' in d['catalog']
     # a fresh failed attempt is not repeated at once
     IC._write_state({'checked_at': datetime.now().isoformat(timespec='seconds'),
                      'last_result': 'failed'}, str(empty))
-    c.get('/api/ice/suggest?power_kw=200')
+    c.post('/api/ice/suggest?power_kw=200')
     assert calls == [1]
     # switched off → never
     IC._write_state({}, str(empty))
     monkeypatch.setenv('EV_ICE_CATALOG', 'off')
-    c.get('/api/ice/suggest?power_kw=200')
+    c.post('/api/ice/suggest?power_kw=200')
     assert calls == [1]
 
 
@@ -642,7 +642,7 @@ def test_auto_pick_takes_the_best_match_for_a_car_on_the_eu_mean(app, monkeypatc
     assert 'id="iceHint"' not in html
 
 
-def test_auto_pick_runs_on_the_first_dashboard_view_of_a_late_connected_car(app, monkeypatch):
+def test_auto_pick_runs_when_a_car_is_saved_and_not_when_a_page_is_read(app, monkeypatch):
     monkeypatch.setenv('EV_ICE_AUTO', 'on')
     v = _car(power_kw=None, brand='', model='')        # connected, but not known yet
     c = _client(app)
@@ -653,6 +653,9 @@ def test_auto_pick_runs_on_the_first_dashboard_view_of_a_late_connected_car(app,
     v.power_kw, v.brand, v.model = 358.0, 'Strom', 'Kreuzer'
     db.session.commit()
     c.get('/')
+    assert not _vehicle(v.id).fossil_ref_source
+    c.post('/vehicles/save', data={'vehicle_id': v.id, 'name': v.name, 'brand': 'Strom',
+                                   'model': 'Kreuzer', 'power_kw': '358'})
     assert _vehicle(v.id).fossil_ref_source == 'auto'
 
 
@@ -750,7 +753,7 @@ def test_kick_still_fetches_when_only_the_shipped_table_is_there(app, monkeypatc
     calls = []
     monkeypatch.setattr(W, 'run_update_async', lambda a: calls.append(1) or True)
     monkeypatch.setitem(W.KICK_UNDER_TESTS, 'on', True)
-    d = app.test_client().get('/api/ice/suggest?power_kw=100').get_json()
+    d = app.test_client().post('/api/ice/suggest?power_kw=100').get_json()
     assert calls == [1] and d['catalog']['available']      # offline suggestions + a fetch started
 
 

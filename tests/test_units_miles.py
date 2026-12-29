@@ -452,7 +452,7 @@ def _get(base, path):
 
 
 def _post(base, path, form):
-    req = urllib.request.Request(base + path, method='POST',
+    req = urllib.request.Request(base + path, method='POST', headers={'X-EV-Request': '1'},
                                  data=urllib.parse.urlencode(form).encode())
     with urllib.request.urlopen(req, timeout=30) as r:
         return r.status

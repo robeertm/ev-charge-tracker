@@ -1,0 +1,42 @@
+{# Answer to a writing request that did not come from the app's own pages (services/origin_guard.py). Shown before the web login, so it holds nothing but the two addresses. #}
+<!DOCTYPE html>
+<html lang="{{ current_lang() }}" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    {% include '_pwa_head.html' %}
+    <title>{{ t('guard.title') }} — EV Charge Tracker</title>
+    <link href="{{ url_for('static', filename='vendor/bootstrap-5.3.3/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css') }}" rel="stylesheet">
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0f2a47 0%, #1e4976 100%);
+            padding: 1rem;
+        }
+        .refused-card { max-width: 520px; width: 100%; }
+        .refused-card .card-header { background: #0f2a47; color: white; }
+        .refused-card p { overflow-wrap: anywhere; }
+    </style>
+</head>
+<body>
+    <main class="refused-card">
+        <div class="card shadow-lg">
+            <div class="card-header py-3 text-center">
+                <i class="bi bi-shield-exclamation fs-2" aria-hidden="true"></i>
+                <h1 class="h5 fw-bold mt-1 mb-0">{{ t('guard.title') }}</h1>
+            </div>
+            <div class="card-body p-4">
+                <p>{{ text }}</p>
+                {% if env_name %}<p class="small text-body-secondary mb-4">{{ t('guard.hint', env=env_name) }}</p>{% endif %}
+                <div class="d-grid">
+                    <a class="btn btn-primary btn-lg" href="/">{{ t('guard.back') }}</a>
+                </div>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

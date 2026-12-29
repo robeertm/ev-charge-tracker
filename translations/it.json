@@ -3313,5 +3313,10 @@
   "pr.f_time_from": "Dalle (ora)",
   "pr.f_time_to": "Alle (ora)",
   "pr.f_hours_hint": "Conta l'inizio della ricarica. Vuoto = tutto il giorno, anche oltre la mezzanotte.",
-  "pest.why": "Stimato: {why}"
+  "pest.why": "Stimato: {why}",
+  "guard.title": "Non eseguito",
+  "guard.text": "La richiesta proveniva da una pagina su {origin}, questa app funziona su {host}. Per sicurezza l'app modifica qualcosa solo se la richiesta arriva dalle proprie pagine. Non è stato modificato nulla.",
+  "guard.reload": "Questa pagina è stata aperta prima dell'ultimo aggiornamento o dell'ultimo accesso. Non è stato modificato nulla. Riapri la pagina e riprova.",
+  "guard.hint": "Se entrambi gli indirizzi sono tuoi, un proxy a monte non trasmette il nome. Fai inoltrare al proxy l'host originale oppure inserisci l'indirizzo della barra del browser in {env}.",
+  "guard.back": "Apri l'app"
 }

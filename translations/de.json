@@ -3313,5 +3313,10 @@
   "pr.f_time_from": "Von (Uhrzeit)",
   "pr.f_time_to": "Bis (Uhrzeit)",
   "pr.f_hours_hint": "Es zählt der Beginn der Ladung. Leer = den ganzen Tag, auch über Mitternacht möglich.",
-  "pest.why": "Geschätzt: {why}"
+  "pest.why": "Geschätzt: {why}",
+  "guard.title": "Nicht ausgeführt",
+  "guard.text": "Die Anfrage kam von einer Seite unter {origin}, diese App läuft unter {host}. Aus Sicherheitsgründen ändert die App nur etwas, wenn die Anfrage von ihren eigenen Seiten kommt. Es wurde nichts geändert.",
+  "guard.reload": "Diese Seite war schon vor dem letzten Update oder der letzten Anmeldung offen. Es wurde nichts geändert. Öffne die Seite neu und versuche es noch einmal.",
+  "guard.hint": "Gehören beide Adressen dir, gibt ein vorgeschalteter Proxy den Namen nicht weiter. Dann den Proxy den ursprünglichen Host weitergeben lassen oder die Adresse aus der Adresszeile in {env} eintragen.",
+  "guard.back": "Zur App"
 }

@@ -151,7 +151,7 @@ def _get(base, path):
 def _post_json(base, path, obj):
     req = urllib.request.Request(
         base + path, data=json.dumps(obj).encode(),
-        headers={'Content-Type': 'application/json'}, method='POST')
+        headers={'Content-Type': 'application/json', 'X-EV-Request': '1'}, method='POST')
     with urllib.request.urlopen(req, timeout=30) as r:
         return json.loads(r.read().decode())
 
@@ -159,7 +159,7 @@ def _post_json(base, path, obj):
 def _post_form(base, path, fields):
     from urllib.parse import urlencode
     req = urllib.request.Request(base + path, data=urlencode(fields).encode(),
-                                 method='POST')
+                                 headers={'X-EV-Request': '1'}, method='POST')
     with urllib.request.urlopen(req, timeout=30) as r:
         return r.read().decode()
 

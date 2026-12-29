@@ -1219,6 +1219,9 @@
     }
     let pending = collectPending();
     if (!pending.length) return;
+    fetch('/api/trips/geocode_missing', {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{"background": true}',
+    }).catch(() => {});
     let attempts = 0;
     const MAX_ATTEMPTS = 30;   // ~60s at 2s cadence
     const INTERVAL_MS = 2000;

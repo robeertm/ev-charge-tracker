@@ -3313,5 +3313,10 @@
   "pr.f_time_from": "Desde (hora)",
   "pr.f_time_to": "Hasta (hora)",
   "pr.f_hours_hint": "Cuenta el inicio de la recarga. Vacío = todo el día, puede pasar de medianoche.",
-  "pest.why": "Estimado: {why}"
+  "pest.why": "Estimado: {why}",
+  "guard.title": "No ejecutado",
+  "guard.text": "La solicitud vino de una página en {origin}; esta aplicación funciona en {host}. Por seguridad, la aplicación solo cambia algo cuando la solicitud viene de sus propias páginas. No se ha cambiado nada.",
+  "guard.reload": "Esta página se abrió antes de la última actualización o del último inicio de sesión. No se ha cambiado nada. Vuelve a abrir la página e inténtalo otra vez.",
+  "guard.hint": "Si ambas direcciones son tuyas, un proxy intermedio no transmite el nombre. Haz que el proxy reenvíe el host original o escribe la dirección de la barra del navegador en {env}.",
+  "guard.back": "Abrir la aplicación"
 }

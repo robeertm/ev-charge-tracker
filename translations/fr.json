@@ -3313,5 +3313,10 @@
   "pr.f_time_from": "De (heure)",
   "pr.f_time_to": "À (heure)",
   "pr.f_hours_hint": "C'est le début de la recharge qui compte. Vide = toute la journée, minuit peut être dépassé.",
-  "pest.why": "Estimé : {why}"
+  "pest.why": "Estimé : {why}",
+  "guard.title": "Non exécuté",
+  "guard.text": "La demande provenait d'une page à l'adresse {origin}, cette application fonctionne à l'adresse {host}. Par sécurité, l'application ne modifie quelque chose que si la demande vient de ses propres pages. Rien n'a été modifié.",
+  "guard.reload": "Cette page a été ouverte avant la dernière mise à jour ou la dernière connexion. Rien n'a été modifié. Rouvrez la page et réessayez.",
+  "guard.hint": "Si les deux adresses sont les vôtres, un proxy placé devant ne transmet pas le nom. Faites transmettre l'hôte d'origine par le proxy ou indiquez l'adresse de la barre d'adresse dans {env}.",
+  "guard.back": "Ouvrir l'application"
 }

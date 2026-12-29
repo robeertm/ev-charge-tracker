@@ -12,6 +12,8 @@
     <link href="{{ url_for('static', filename='vendor/bootstrap-5.3.3/bootstrap.min.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='vendor/bootstrap-icons-1.11.3/bootstrap-icons.min.css') }}" rel="stylesheet">
     <link href="{{ url_for('static', filename='css/custom.css') }}" rel="stylesheet">
+    <meta name="own-page" content="{{ own_page_token() }}" data-field="{{ OWN_FIELD }}">
+    <script src="{{ url_for('static', filename='js/own_page.js') }}" data-close="{{ t('common.close') }}"></script>
     <script>
     // v3.0.155: km or miles. Every API number stays km (Home Assistant and
     // other callers rely on it); the page converts what it shows and what
@@ -102,7 +104,7 @@
                     {% for item in _tools %}{% call nav_link(*item) %}title="{{ item[3] }}" aria-label="{{ item[3] }}"{% endcall %}{% endfor %}
                     {% if can_sign_out %}
                     <li class="nav-item d-xl-none">
-                        <a class="nav-link nav-logout" href="/logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> <span>{{ t('set.auth_logout_btn') }}</span></a>
+                        <a class="nav-link nav-logout" href="/logout" data-post><i class="bi bi-box-arrow-right" aria-hidden="true"></i> <span>{{ t('set.auth_logout_btn') }}</span></a>
                     </li>
                     {% endif %}
                 </ul>
@@ -155,12 +157,12 @@
                     ev.preventDefault();
                     const vid = el.dataset.vid;
                     try {
-                        await fetch('/api/vehicles/select', {
+                        const r = await fetch('/api/vehicles/select', {
                             method: 'POST',
                             headers: {'Content-Type': 'application/json'},
                             body: JSON.stringify({vehicle_id: vid === 'all' ? 'all' : parseInt(vid, 10)}),
                         });
-                        location.reload();
+                        if (r.ok) location.reload();   // a refusal stays readable
                     } catch (e) { console.error('vehicle picker', e); }
                 });
             });
