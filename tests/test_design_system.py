@@ -134,7 +134,7 @@ def test_overview_january_compares_with_december(app):
     _charge(date(2025, 12, 30), 25.0, 7.5)
     db.session.commit()
     o = S.get_overview_tiles(today=date(2026, 1, 5))
-    assert o['month'] == {'kwh': 0.0, 'cost': 0.0, 'count': 0, 'price': None, 'drive': None, 'km': 0.0}
+    assert o['month'] == {'kwh': 0.0, 'cost': 0.0, 'count': 0, 'price': None, 'estimated': False, 'drive': None, 'km': 0.0}
     assert o['prev']['kwh'] == pytest.approx(25.0)
 
 

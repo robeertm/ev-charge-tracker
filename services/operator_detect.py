@@ -106,24 +106,42 @@ def from_own_charges(lat, lon, country, kind, *, exclude_id=None, **_):
     ops = {x.operator for _, x in pool}
     conf = SURE if close and len(ops) == 1 else GUESS
     res = _result(c.operator, 'own_charges', round(dist, 1), conf)
-    res['price'] = c.eur_per_kwh
+    # an estimated price is nobody's confirmation: it is never handed on
+    res['price'] = next((x.eur_per_kwh for _, x in [(dist, c)] + (same or pool)
+                         if x.eur_per_kwh is not None and not x.cost_estimated), None)
     return res
 
 
-def from_station_data(lat, lon, country, kind, *, fetch='async', **_):
+def used_before(operator) -> int:
+    """How well the user knows this operator: a tariff for it counts like a
+    charge, plus the confirmed charges filed under its name."""
+    from services import operator_match, tariff_pricing
+    n = 1 if tariff_pricing.tariff_of(None, operator) is not None else 0
+    from models.database import Charge, db
+    for name, count in (db.session.query(Charge.operator, db.func.count(Charge.id))
+                        .filter(Charge.needs_review.isnot(True), Charge.operator.isnot(None))
+                        .group_by(Charge.operator).all()):
+        if operator_match.same(name, operator):
+            n += count
+    return n
+
+
+def from_station_data(lat, lon, country, kind, *, fetch='async', power_kw=None, **_):
     """Open charging-station data (stage 2). ``fetch='sync'`` only where a
     person waits for the answer; otherwise missing data is fetched in the
     background and this source answers next time."""
     if not _valid(lat, lon):
         return None
     from services import station_data
-    hit = station_data.lookup(lat, lon, kind, fetch=fetch)
+    hit = station_data.lookup(lat, lon, kind, fetch=fetch, power_kw=power_kw, used=used_before)
     if not hit:
         return None
     res = _result(hit['operator'], hit['source'], hit['distance_m'], hit['confidence'],
                   hit.get('power_kw'))
     res['station_kind'] = hit.get('station_kind')
     res['station_name'] = hit.get('name')
+    res['station_price'] = hit.get('price')
+    res['candidates'] = hit.get('candidates') or []
     return res
 
 

@@ -506,6 +506,8 @@
         const costParts = [];
         if (dr.fees_eur > 0) costParts.push(T.power + ' ' + U.money(dr.power_eur, 2) + ' + ' + T.fees + ' ' + U.money(dr.fees_eur, 2));
         if (s.avg_eur_per_100km > 0) costParts.push(U.money(U.r(s.avg_eur_per_100km), 2) + U.per100 + _roadOnly + _ratioSpan);
+        // the part of the driving, not of the charges of this window
+        if (dr.guessed_price_eur >= 0.01) costParts.push({{ t('pest.of_which')|tojson }} + ' ≈ ' + U.money(dr.guessed_price_eur, 2));
         sub('kpiCostSub', costParts);
         put('kpiKm', fmtNum(U.d(s.total_km), 0), U.dist);
         sub('kpiKmSub', [s.count_trips > 0 || !(s.total_km > 0) ? s.count_trips + ' ' + T.trips : '',
@@ -524,7 +526,7 @@
         const bc = hl.biggest_charge;
         if (bc) {
             put('hlBiggestCharge', fmtNum(bc.kwh, 1), 'kWh');
-            sub('hlBiggestChargeSub', [U.day(bc.date), bc.type || '–', U.money(bc.cost, 2)]);
+            sub('hlBiggestChargeSub', [U.day(bc.date), bc.type || '–', (bc.estimated ? '≈ ' : '') + U.money(bc.cost, 2)]);
         } else {
             document.getElementById('hlBiggestCharge').textContent = '–';
             document.getElementById('hlBiggestChargeSub').textContent = '';
@@ -560,7 +562,7 @@
         if (s.total_fees_eur > 0) eParts.push(T.sum_label + ': ' + T.sum_line.replace('{charges}', U.money(s.charges_cost_eur, 2)).replace('{fees}', U.money(s.total_fees_eur, 2)).replace('{sum}', U.money(s.total_cost, 2)));
         if (s.total_discount_eur > 0) eParts.push(T.discount + ' −' + U.money(s.total_discount_eur, 2));
         sub('kpiExtrasSub', eParts);
-        if (s.avg_eur_per_kwh > 0) put('kpiAvgPrice', U.money(s.avg_eur_per_kwh, 3), '/kWh'); else put('kpiAvgPrice', '–');
+        if (s.avg_eur_per_kwh > 0) put('kpiAvgPrice', (s.estimated_cost_eur > 0 ? '≈ ' : '') + U.money(s.avg_eur_per_kwh, 3), '/kWh'); else put('kpiAvgPrice', '–');
         document.getElementById('kpiAvgPriceSub').textContent = s.count_charges + ' × ' + T.charges;
         // the tabs' own figures, all from the same answer
         if (dr.per100) put('kpiPer100', ca + fmtNum(U.r(dr.per100), 1), U.cons); else put('kpiPer100', '–');

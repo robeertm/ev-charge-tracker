@@ -484,8 +484,11 @@ def _fresh_fix(sync) -> bool:
 
 def charge_place(vehicle_id, start: datetime, end: datetime, kind: str, *,
                  fallback_sync=None, exclude_id=None,
-                 during: Optional[datetime] = None) -> dict:
+                 during: Optional[datetime] = None, power_kw=None) -> dict:
     """Place, operator and price of a charge — from its own stop.
+
+    ``power_kw``: what the car took, when it said so (tells the fast charger
+    from the slow one next to it).
 
     Returns ``{'lat', 'lon', 'name', 'operator', 'eur', 'label', 'stop_id',
     'reasons'}``. Never borrows a tariff from a stop the car had left."""
@@ -528,12 +531,16 @@ def charge_place(vehicle_id, start: datetime, end: datetime, kind: str, *,
     if lat is not None or label in ('home', 'work') or start is not None:
         from services import operator_detect
         det = operator_detect.detect(lat, lon, None, kind, label=label, start=start,
-                                     end=end, exclude_id=exclude_id)
+                                     end=end, exclude_id=exclude_id, power_kw=power_kw)
         out['detect'] = det
         if det['operator']:
+            # the name the user's tariff goes by, not the legal one of a register
+            from services import tariff_pricing as _tp
+            det['operator'] = _tp.provider_name(det['operator'])
             out['operator'] = det['operator']
-            if det['source'] == 'own_charges':
+            if det['source'] == 'own_charges' and det['price'] is not None:
                 out['eur'] = det['price']
+                out['price_src'] = 'place'
             if det['confidence'] == operator_detect.GUESS:
                 out['reasons'].append('operator_guess')
 
@@ -565,6 +572,18 @@ def charge_place(vehicle_id, start: datetime, end: datetime, kind: str, *,
             flat = operator_prices().get(out['operator'])
             if flat is not None:
                 out['eur'] = flat
+                out['price_src'] = 'flat'
+
+    # A price confirmed for a named place beats every other source there; at
+    # home and at work a tariff with dates is the more precise answer.
+    from services import charge_places
+    own = charge_places.price_at(lat, lon, kind, label=label)
+    if own is not None and not own['estimated'] and start is not None \
+            and not (own['kind'] in ('home', 'work') and out['price_src'] == 'tariff'):
+        out['eur'], out['price_src'] = own['eur'], 'place'
+        out.pop('pricing', None)
+        out['reasons'] = [r for r in out['reasons']
+                          if r not in ('operator_guess', 'duration_unknown', 'kwh_unknown')]
 
     if lat is None:
         out['reasons'].append('place_unknown')
@@ -584,8 +603,10 @@ def reason_string(*lists) -> Optional[str]:
     return ','.join(seen) if seen else 'ok'
 
 
-def review_texts(reason: Optional[str]) -> list:
-    """The stored reason codes as sentences in the active language."""
+def review_texts(reason: Optional[str], estimated: bool = False) -> list:
+    """The stored reason codes as sentences in the active language.
+    ``estimated``: the charge has an estimated price, which already says that
+    nobody knows the real one."""
     from services.i18n import t
     out = []
     for code in (reason or '').split(','):
@@ -593,6 +614,8 @@ def review_texts(reason: Optional[str]) -> list:
         if not code or code == 'ok':
             continue
         key, _, val = code.partition(':')
+        if estimated and key == 'price_unknown':
+            continue
         text = t(f'chg.why_{key}', kw=val, default='')
         if text:
             out.append(text)
@@ -635,6 +658,8 @@ def apply(c, *, kind, place, reasons, battery_kwh, efficiency,
 
     ``measured``: kWh came from a meter — never recomputed. Returns True when
     anything changed."""
+    from services import price_estimate
+    price_estimate.clear(c)      # an estimate is no state worth comparing; it is made again
     before = (c.charge_type, c.kwh_loaded, c.location_lat, c.location_lon,
               c.location_name, c.operator, c.eur_per_kwh, c.total_cost,
               c.review_reason, c.loss_kwh, c.price_source)
@@ -669,9 +694,12 @@ def apply(c, *, kind, place, reasons, battery_kwh, efficiency,
         c.operator_source = None
         c.operator_confidence = None
     _drop_tariff_fees(c)
-    c.eur_per_kwh = place.get('eur')
-    c.price_source = place.get('price_src') if c.eur_per_kwh is not None else None
-    res = place.get('pricing')
+    # a price a person gave (for all charges at this place) stays
+    typed = c.price_source == 'manual' and c.eur_per_kwh is not None
+    if not typed:
+        c.eur_per_kwh = place.get('eur')
+        c.price_source = place.get('price_src') if c.eur_per_kwh is not None else None
+    res = place.get('pricing') if not typed else None
     if res and res.get('status') in ('priced', 'open') and c.operator:
         # price again now that the kWh of this charge are known
         from services import tariff_pricing as _pricing
@@ -687,12 +715,13 @@ def apply(c, *, kind, place, reasons, battery_kwh, efficiency,
             c.price_snapshot_json = None
             if res.get('status') == 'open':
                 reasons = list(reasons) + [res['review_reason']]
-    else:
+    elif not typed:
         from services import operator_tariffs as _tar
         _tar.stamp_charge(c)
     if c.eur_per_kwh is None and c.start_fee_eur is None and c.blocking_fee_eur is None:
         c.total_cost = None
-    c.review_reason = reason_string(reasons, place.get('reasons'), _wb)
+    c.review_reason = reason_string(
+        reasons, [r for r in place.get('reasons') or () if not typed or r != 'price_unknown'], _wb)
     c.drop_stale_loss(basis)
     if c.charge_type == 'DC' and not measured:
         c.loss_kwh = None
@@ -719,6 +748,24 @@ def _drop_tariff_fees(c):
         c.start_fee_eur = None
     if 'idle' in parts:
         c.blocking_fee_eur = None
+
+
+def confirm_entry(c) -> None:
+    """A person looked at this entry and keeps it: the flag, the app's own
+    "please check" note (v3.0.245) and the wallbox reasons go; a confirmed
+    operator is certain and feeds the detection of the next charge there
+    (v3.0.306). A note somebody typed stays."""
+    if not c.needs_review:
+        return
+    if is_review_note(c.notes):
+        c.notes = CONFIRMED_NOTE
+    if c.review_reason:
+        c.review_reason = ','.join(r for r in c.review_reason.split(',')
+                                   if r and r not in WALLBOX_REASONS) or 'ok'
+    if c.operator:
+        c.operator_source = CONFIRMED_SOURCE
+        c.operator_confidence = 'sure'
+    c.needs_review = False
 
 
 def is_auto_charge(c) -> bool:
@@ -865,7 +912,8 @@ def heal_auto_charges(vehicle_id=None, days: float = HEAL_DAYS, *,
         kind = c.charge_type if keep else cls['type']
         if c.charge_type == 'DC' and kind == 'AC' and not c.review_reason:
             kind = 'DC'      # a DC from reported power before this version stays
-        place = charge_place(vid, start, end, kind, exclude_id=c.id, during=during)
+        place = charge_place(vid, start, end, kind, exclude_id=c.id, during=during,
+                             power_kw=max(powers) if powers else None)
         was_ac = c.charge_type == 'AC'
         if apply(c, kind=kind, place=place, reasons=list(cls['reasons']) + _keep,
                  battery_kwh=bk, efficiency=eff, keep_type=keep):
@@ -885,6 +933,13 @@ def heal_auto_charges(vehicle_id=None, days: float = HEAL_DAYS, *,
         out['tariff'] = _tar.fill_open_charges(battery_kwh_fn, efficiency_fn)
     except Exception as exc:
         logger.warning('tariff fill skipped: %s', exc)
+    # Whatever still has no price gets an estimate, marked as one.
+    try:
+        from services import price_estimate
+        out['estimated'] = price_estimate.daily(battery_kwh_fn, efficiency_fn, days=days + 1)
+    except Exception as exc:
+        db.session.rollback()
+        logger.warning('price estimate skipped: %s', exc)
     return out
 
 
@@ -896,8 +951,9 @@ def backfill_open_operators(battery_kwh_fn, efficiency_fn) -> int:
     wallbox measurement. Returns how many changed."""
     q = Charge.query.filter(Charge.needs_review.is_(True),
                             Charge.wallbox_charge_id.is_(None),
-                            Charge.eur_per_kwh.is_(None),
-                            Charge.total_cost.is_(None),
+                            db.or_(db.and_(Charge.eur_per_kwh.is_(None),
+                                           Charge.total_cost.is_(None)),
+                                   Charge.cost_estimated.is_(True)),
                             Charge.operator_source.is_(None))
     n = 0
     for c in q.all():

@@ -7,39 +7,12 @@ per country, the battery and the consumption of a car by its model or, when
 the model is unknown, by its class. Everything here is an estimate, is shown
 as one, works without the network and gives way to any real figure.
 
-Household prices: Eurostat ``nrg_pc_204`` (2 500-4 999 kWh a year, all taxes
-included, national currency, first half of 2026) for the countries it covers;
-elsewhere the national average household price, rounded. Charging at a fast
-charger costs about 1.7 times as much (median of the public DC prices in
-Europe in 2026 against the household price).
+The price of electricity is not kept here: ``services/charge_prices.py`` has
+the one table, shared with the estimated price of a charge.
 """
 from __future__ import annotations
 
-HOME_PRICE = {
-    # Eurostat, national currency per kWh
-    'AL': 11.4, 'AT': 0.326, 'BA': 0.195, 'BE': 0.358, 'BG': 0.134, 'CY': 0.269,
-    'CZ': 7.01, 'DE': 0.362, 'DK': 1.77, 'EE': 0.212, 'ES': 0.251, 'FI': 0.269,
-    'FR': 0.249, 'GE': 0.229, 'GR': 0.24, 'HR': 0.182, 'HU': 42.4, 'IE': 0.387,
-    'IS': 30.0, 'IT': 0.314, 'LI': 0.274, 'LT': 0.216, 'LU': 0.202, 'LV': 0.242,
-    'MD': 3.76, 'ME': 0.104, 'MK': 7.21, 'MT': 0.127, 'NL': 0.244, 'NO': 2.23,
-    'PL': 1.27, 'PT': 0.237, 'RO': 1.46, 'RS': 14.1, 'SE': 3.30, 'SI': 0.212,
-    'SK': 0.199, 'TR': 3.42, 'XK': 0.087,
-    # national averages, rounded
-    'AE': 0.30, 'AU': 0.33, 'BR': 0.85, 'CA': 0.19, 'CH': 0.28, 'CN': 0.54,
-    'GB': 0.27, 'HK': 1.5, 'IL': 0.64, 'IN': 7.0, 'JP': 31.0, 'KR': 160.0,
-    'MX': 2.0, 'NZ': 0.36, 'PR': 0.27, 'SG': 0.30, 'UA': 4.32, 'US': 0.18,
-    'ZA': 3.4,
-}
-#: Average of the euro area, for a euro installation without a country.
-EURO_AREA = 0.285
-DC_FACTOR = 1.7
-#: One euro in other currencies, rounded: only to say what a price of another
-#: currency area is worth when neither country nor currency has an entry.
-_EUR_IN = {'USD': 1.15, 'GBP': 0.87, 'CHF': 0.93, 'CAD': 1.6, 'AUD': 1.75, 'NZD': 1.95,
-           'SEK': 11.0, 'NOK': 11.7, 'DKK': 7.46, 'ISK': 143.0, 'PLN': 4.25, 'CZK': 24.5,
-           'HUF': 390.0, 'RON': 5.05, 'BGN': 1.956, 'TRY': 48.0, 'JPY': 175.0, 'CNY': 8.2,
-           'KRW': 1650.0, 'INR': 100.0, 'ZAR': 20.0, 'BRL': 6.2, 'MXN': 21.5, 'SGD': 1.5,
-           'HKD': 9.0, 'ILS': 3.9, 'AED': 4.2, 'UAH': 48.0}
+from datetime import date
 
 #: A litre of petrol in other currencies than the euro, rounded national
 #: averages of 2026: only for the comparison with a combustion car, until the
@@ -72,10 +45,11 @@ CLASS_BATTERY = {'hatchback': 50.0, 'sedan': 75.0, 'wagon': 77.0, 'crossover': 7
                  'suv': 77.0, 'van': 75.0}
 
 
-def country() -> str | None:
-    """The country prices are taken from: the home country from Settings, the
-    home coordinates, else the one country that uses the app's currency."""
-    from services import geo_region, units
+def country(currency=None) -> str:
+    """The country prices are taken from when no charge says one: the home
+    country from Settings, the home coordinates, else what currency, browser
+    and app language point to ('EU': an average)."""
+    from services import charge_prices, geo_region, units
     cc, _region = geo_region.get_home()
     if cc:
         return cc
@@ -85,7 +59,14 @@ def country() -> str | None:
         cc = geo_region.country_of_point(home[0], home[1]) if home else None
     except Exception:
         cc = None
-    return cc or geo_region.suggest_home(None, units.get_currency())
+    if cc:
+        return cc
+    try:
+        from models.database import AppConfig
+        language, seen = AppConfig.get('app_language') or '', AppConfig.get('country_seen') or ''
+    except Exception:
+        language = seen = ''
+    return charge_prices.country_hint(currency or units.get_currency(), language, seen)
 
 
 def fuel(currency):
@@ -95,9 +76,10 @@ def fuel(currency):
 
 
 def electricity(kind='AC', cc=None, currency=None):
-    """``(price per kWh at the plug, country or None)`` in the app's currency.
-    Always answers. Solar is free unless Settings names a value for it."""
-    from services import units
+    """``(price per kWh at the plug, country it stands for)`` in the app's
+    currency, today: household electricity, for ``DC`` the usual price of a
+    fast charger. Always answers. Solar is free unless Settings names a value."""
+    from services import charge_prices, units
     kind = (kind or 'AC').upper()
     if kind == 'PV':
         try:
@@ -106,35 +88,12 @@ def electricity(kind='AC', cc=None, currency=None):
         except (TypeError, ValueError):
             return 0.0, None
     currency = (currency or units.get_currency() or 'EUR').upper()
-    cc = (cc or country() or '').upper() or None
-    price = HOME_PRICE.get(cc) if cc else None
-    if price is not None and units.COUNTRY_CURRENCY.get(cc, _OWN.get(cc)) != currency:
-        # the app counts in another currency than the country pays with
-        own = units.COUNTRY_CURRENCY.get(cc, _OWN.get(cc))
-        a, b = _per_eur(own), _per_eur(currency)
-        price = price / a * b if a and b else None
-    if price is None:
-        cc = {'USD': 'US', 'CHF': 'CH'}.get(currency)
-        price = HOME_PRICE.get(cc) if cc else None
-    if price is None:
-        same = [HOME_PRICE[c] for c, u in units.COUNTRY_CURRENCY.items()
-                if u == currency and currency != 'EUR' and c in HOME_PRICE]
-        price = (sum(same) / len(same) if same
-                 else EURO_AREA * (_per_eur(currency) or 1.0))
-    return price * (DC_FACTOR if kind == 'DC' else 1.0), cc
+    return charge_prices.usual_in(currency, cc or country(currency), 'dc' if kind == 'DC' else 'home',
+                                  date.today())
 
 
 def grid_kg_per_kwh(cc=None) -> float:
     return GRID_CO2.get((cc or country() or '').upper(), GRID_CO2_DEFAULT)
-
-
-#: Currency of priced countries the app does not offer as its own currency.
-_OWN = {'AL': 'ALL', 'BA': 'BAM', 'GE': 'GEL', 'MD': 'MDL', 'MK': 'MKD', 'RS': 'RSD'}
-_EUR_IN.update({'ALL': 96.0, 'BAM': 1.956, 'GEL': 3.15, 'MDL': 20.0, 'MKD': 61.6, 'RSD': 117.4})
-
-
-def _per_eur(code):
-    return 1.0 if code == 'EUR' else _EUR_IN.get(code)
 
 
 def battery(brand, model):

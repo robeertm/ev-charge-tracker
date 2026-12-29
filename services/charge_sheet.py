@@ -193,13 +193,23 @@ def _vehicle_names():
         return {}
 
 
+def _known(charge, column):
+    """The stored value; an estimated price is no price for a sheet that
+    comes back as "this is what it cost" (services/price_estimate.py)."""
+    attr = attr_of(column)
+    if getattr(charge, 'cost_estimated', False) and attr in ('eur_per_kwh', 'total_cost',
+                                                            'gross_cost'):
+        return None
+    return getattr(charge, attr, None)
+
+
 def _typed_value(charge, column, names):
     """The value of ``column`` for ``charge``, rounded like the export."""
     if column == 'vehicle':
         return names.get(charge.vehicle_id) or None
     if column == 'delete':
         return None
-    v = getattr(charge, attr_of(column), None)
+    v = _known(charge, column)
     kind = _KIND[column]
     if v is None:
         return None
@@ -547,7 +557,7 @@ def same_value(column, a, b):
 # ── the plan ──────────────────────────────────────────────────────────
 def _charge_state(c) -> dict[str, Any]:
     """Input + derived values of a charge, keyed by column name."""
-    return {col: getattr(c, attr_of(col), None)
+    return {col: _known(c, col)
             for col in INPUT_COLUMNS + ('soc_charged', 'loss_pct', 'co2_kg')}
 
 

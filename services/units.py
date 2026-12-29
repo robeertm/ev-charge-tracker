@@ -440,7 +440,7 @@ def settle_existing_install(db):
 
 
 def init_app(app):
-    from flask import request
+    from flask import g, request
     from models.database import AppConfig
 
     @app.before_request
@@ -453,9 +453,19 @@ def init_app(app):
             AppConfig.get('distance_unit', 'auto'), AppConfig.get('currency'), langs)
         set_unit(unit)
         set_currency(currency)
+        country = country_of(langs)
+        if country and AppConfig.get('country_seen') is None:
+            # the first browser that names one; only ever a hint for the
+            # estimated prices (services/charge_prices.country_hint)
+            try:
+                AppConfig.set('country_seen', country)
+                g.region_learned = True      # services/price_estimate_web.py
+            except Exception:
+                pass
         if remember:
             try:
                 AppConfig.set('currency', remember)
+                g.region_learned = True
                 AppConfig.set('currency_detected_from', ','.join(langs[:3])[:64])
             except Exception:
                 pass

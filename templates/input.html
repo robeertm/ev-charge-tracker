@@ -196,8 +196,8 @@
                         <div class="col-6">
                             <label for="eur_per_kwh" class="form-label fw-bold">{{ t('input.eur_kwh') }}</label>
                             <input type="number" class="form-control form-control-lg" id="eur_per_kwh"
-                                   name="eur_per_kwh" step="0.0001" min="0" max="2"
-                                   placeholder="0.30" inputmode="decimal"
+                                   name="eur_per_kwh" step="0.0001" min="0"
+                                   placeholder="{{ t('pest.form_hint') if price_estimates_on() else '0.30' }}" inputmode="decimal"
                                    value="{{ pre_charge.eur_per_kwh if pre_charge and pre_charge.eur_per_kwh is not none else (auto_loc.eur_per_kwh if auto_loc and auto_loc.eur_per_kwh is not none else '') }}">
                             <div class="form-text small d-none" id="eurPriceSource"></div>
                             <input type="hidden" name="price_manual" id="priceManual" value="">

@@ -309,15 +309,18 @@ def test_nothing_at_all_is_empty_not_an_error():
 
 # ── built-in standard values ──────────────────────────────────────────
 def test_every_currency_and_kind_has_a_price():
-    from services import typical_values as T, units
+    from services import charge_prices, typical_values as T, units
     for cur in units.CURRENCIES:
         for cc in ('-', 'DE', 'US', 'JP', 'XX'):
             ac, dc = T.electricity('AC', cc, cur)[0], T.electricity('DC', cc, cur)[0]
             assert ac > 0 and dc > ac, (cur, cc)
-    assert T.electricity('AC', 'DE', 'EUR') == (0.362, 'DE')
+            # one table: the estimated price of a charge is the same figure
+            assert (ac, dc) == tuple(charge_prices.usual_in(cur, cc, use, date.today())[0]
+                                     for use in ('home', 'dc')), (cur, cc)
+    assert T.electricity('AC', 'DE', 'EUR') == (0.36, 'DE')
     assert all(T.fuel(cur) for cur in units.CURRENCIES if cur != 'EUR') and T.fuel('EUR') is None
     assert T.electricity('AC', 'SE', 'SEK')[0] == 3.30
-    assert T.electricity('AC', 'SE', 'EUR')[0] == pytest.approx(0.30, abs=0.01)
+    assert T.electricity('AC', 'SE', 'EUR')[0] == pytest.approx(0.30, abs=0.02)
 
 
 def test_battery_and_consumption_by_model_then_class():

@@ -824,7 +824,8 @@ def _operator_fits(c, provider):
 
 
 def _price_equal(c, price):
-    return any(v is not None and abs(float(v) - price) <= 0.01
+    # an estimate that happens to match is still no price anybody paid
+    return not c.cost_estimated and any(v is not None and abs(float(v) - price) <= 0.01
                for v in (c.total_cost, c.gross_cost))
 
 

@@ -118,7 +118,11 @@
                carries Save + Delete together. #}
             {% for c in charges.items %}
             {% set _waits = charge_waits_for_wallbox(c) %}
-            <tr class="chargeRow {{ 'table-danger' if (c.needs_review and not _waits) else ('table-success' if c.charge_type == 'AC' else ('table-info' if c.charge_type == 'PV' else 'table-warning')) }}"
+            {% set _est = c.cost_estimated %}
+            {% set _why = charge_review_texts(c.review_reason, _est) if c.needs_review and not _waits else [] %}
+            {# filled in by the app and nothing left to doubt: a look and a tick, no alarm #}
+            {% set _auto = c.needs_review and not _waits and not _why and (_est or c.price_source in ('tariff', 'flat', 'place')) %}
+            <tr class="chargeRow {{ 'table-danger' if (c.needs_review and not _waits and not _auto) else ('table-success' if c.charge_type == 'AC' else ('table-info' if c.charge_type == 'PV' else 'table-warning')) }}"
                 data-charge-id="{{ c.id }}" role="button"
                 style="--bs-table-bg-factor: 0.15; cursor: pointer;">
                 <td class="rowStop c-chk"><input type="checkbox" class="form-check-input row-select" data-id="{{ c.id }}"></td>
@@ -130,8 +134,7 @@
                     <span class="badge bg-info text-dark d-inline-flex align-items-center gap-1" title="{{ t('hist.wallbox_pending_hint') }}">
                         <i class="bi bi-hourglass-split"></i> {{ t('hist.wallbox_pending') }}
                     </span>
-                    {% elif c.needs_review %}
-                    {% set _why = charge_review_texts(c.review_reason) %}
+                    {% elif c.needs_review and not _auto %}
                     <span class="badge bg-danger d-inline-flex align-items-center gap-1" title="{{ t('hist.needs_review_hint') }}{% for r in _why %} — {{ r }}{% endfor %}">
                         <i class="bi bi-exclamation-triangle-fill"></i> {{ t('hist.needs_review') }}
                     </span>
@@ -166,6 +169,21 @@
                         {% if _place %}{% if c.operator %} · {% endif %}{{ _place }}{% endif %}
                     </div>
                     {% endif %}
+                    {% if _est %}
+                    <button type="button" class="price-est-btn rowStop" data-price-for="{{ c.id }}" title="{{ t('pest.tap_hint') }}">
+                        <span>{{ price_why(c) }}</span><i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </button>
+                    {% elif _auto %}
+                    <div class="price-auto rowStop">
+                        <span>{{ t('pest.auto_filled') }}</span>
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-price-accept="{{ c.id }}"><i class="bi bi-check-lg"></i> {{ t('pest.right') }}</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-price-for="{{ c.id }}">{{ t('pest.change') }}</button>
+                    </div>
+                    {% elif c.needs_review and not _waits and c.operator_confidence == 'guess' %}
+                    <button type="button" class="price-est-btn rowStop" data-price-for="{{ c.id }}">
+                        <span>{{ t('pest.which_operator') }}</span><i class="bi bi-chevron-right" aria-hidden="true"></i>
+                    </button>
+                    {% endif %}
                     {# v3.0.29: compact summary under the date on screens
                        below md where the dedicated km/SoC/loss/CO2 columns
                        are hidden. Joining with " · " gives a single readable
@@ -181,7 +199,7 @@
                 </td>
                 <td class="c-type"><span class="badge bg-{{ 'success' if c.charge_type == 'AC' else ('info' if c.charge_type == 'PV' else 'warning') }}">{{ c.charge_type }}</span></td>
                 <td class="text-end c-kwh">
-                    {{ num(c.kwh_loaded or 0, 1) }}<span class="ph-unit"> kWh</span>
+                    {% if c.kwh_loaded is none %}–{% else %}{{ num(c.kwh_loaded, 1) }}<span class="ph-unit"> kWh</span>{% endif %}
                     {% if _wb and _wb.split_known %}
                     {# Die Mischung, die der Hauszähler aufgezeichnet hat — in
                        den drei Farben der Ladekurve. Nur wo die Aufteilung
@@ -202,8 +220,8 @@
                 </td>
                 {# no price known is a dash, never 0.00 #}
                 {% set _no_price = c.eur_per_kwh is none and c.total_cost is none %}
-                <td class="text-end text-nowrap c-price{% if _no_price %} c-none{% endif %}">{{ '–' if _no_price else num(c.eur_per_kwh or 0, 2) }}<span class="ph-unit"> {{ t('hist.eur_kwh') }}</span>{% if c.price_source == 'tariff' %} <i class="bi bi-tags text-muted price-tariff" title="{{ t('tar.badge_hint') }}" aria-label="{{ t('tar.badge_hint') }}"></i>{% elif c.price_source == 'invoice' %} <i class="bi bi-receipt text-muted price-invoice" title="{{ t('tar.badge_invoice') }}" aria-label="{{ t('tar.badge_invoice') }}"></i>{% elif c.price_source == 'manual' %} <i class="bi bi-pencil text-muted price-manual" title="{{ t('tar.badge_manual') }}" aria-label="{{ t('tar.badge_manual') }}"></i>{% endif %}</td>
-                <td class="text-end fw-bold c-cost">{{ '–' if _no_price else money(c.total_cost or 0, 2) }}{% if c.discount_eur %}<div class="small fw-normal text-success" title="{{ t('disc.edit_gross_net', gross=money(c.gross_total or 0, 2), eur=money(c.discount_eur, 2), net=money(c.total_cost or 0, 2)) }}"><i class="bi bi-ticket-perforated"></i> −{{ money(c.discount_eur, 2) }}</div>{% endif %}{% if c.invoice_mark %}<div class="small fw-normal text-body-secondary"><i class="bi bi-receipt"></i> {{ t('inv.mark_price') if c.invoice_mark == 'price' else t('inv.mark_new') }}</div>{% endif %}</td>
+                <td class="text-end text-nowrap c-price{% if _no_price %} c-none{% endif %}">{% if _est %}<span class="price-est">≈ {{ num(c.eur_per_kwh, 2) }}</span>{% else %}{{ '–' if _no_price else num(c.eur_per_kwh or 0, 2) }}{% endif %}<span class="ph-unit"> {{ t('hist.eur_kwh') }}</span>{% if c.price_source == 'tariff' %} <i class="bi bi-tags text-muted price-tariff" title="{{ t('tar.badge_hint') }}" aria-label="{{ t('tar.badge_hint') }}"></i>{% elif c.price_source == 'invoice' %} <i class="bi bi-receipt text-muted price-invoice" title="{{ t('tar.badge_invoice') }}" aria-label="{{ t('tar.badge_invoice') }}"></i>{% elif c.price_source == 'manual' %} <i class="bi bi-pencil text-muted price-manual" title="{{ t('tar.badge_manual') }}" aria-label="{{ t('tar.badge_manual') }}"></i>{% endif %}</td>
+                <td class="text-end fw-bold text-nowrap c-cost">{% if _est %}<span class="price-est">≈ {{ money(c.total_cost, 2) }}</span>{% else %}{{ '–' if _no_price else money(c.total_cost or 0, 2) }}{% endif %}{% if c.discount_eur %}<div class="small fw-normal text-success" title="{{ t('disc.edit_gross_net', gross=money(c.gross_total or 0, 2), eur=money(c.discount_eur, 2), net=money(c.total_cost or 0, 2)) }}"><i class="bi bi-ticket-perforated"></i> −{{ money(c.discount_eur, 2) }}</div>{% endif %}{% if c.invoice_mark %}<div class="small fw-normal text-body-secondary"><i class="bi bi-receipt"></i> {{ t('inv.mark_price') if c.invoice_mark == 'price' else t('inv.mark_new') }}</div>{% endif %}</td>
                 <td class="text-end d-none d-md-table-cell rowStop">
                     <span class="editable-km" data-id="{{ c.id }}" data-km="{{ c.odometer if c.odometer else '' }}" role="button" title="{{ t('hist.click_edit_km') }}"
                           style="cursor:pointer; border-bottom:1px dashed #aaa;">
@@ -225,10 +243,12 @@
     </table>
 </div>
 </div>
+{% set _est_price = [] %}{% for c in charges.items if c.cost_estimated %}{% set _ = _est_price.append(c.total_cost or 0) %}{% endfor %}
 {% set _est_loss = [] %}{% set _unk_dc = [] %}{% set _est_co2 = [] %}
 {% for c in charges.items %}{% if c.loss_pct is not none and c.loss_estimated %}{% set _ = _est_loss.append(1) %}{% elif c.loss_pct is none and c.charge_type == 'DC' %}{% set _ = _unk_dc.append(1) %}{% endif %}{% if c.co2_kg is not none and c.co2_estimated %}{% set _ = _est_co2.append(1) %}{% endif %}{% endfor %}
-{% if _est_loss or _unk_dc or _est_co2 %}
+{% if _est_loss or _unk_dc or _est_co2 or _est_price %}
 <div id="histLossLegend" class="small text-muted mt-2 px-1">
+    {% if _est_price %}<div>≈ {{ t('pest.legend', sum=money(_est_price|sum, 2)) }}</div>{% endif %}
     {% if _est_loss %}<div>≈ {{ t('hist.legend_loss_estimated') }}</div>{% endif %}
     {% if _unk_dc %}<div>? {{ t('hist.legend_loss_unknown_dc') }}</div>{% endif %}
     {% if _est_co2 %}<div>≈ CO₂: {{ t('hist.legend_co2_estimated') }}</div>{% endif %}
@@ -379,7 +399,7 @@
             <div class="col-6">
               <label class="form-label small mb-0 fw-semibold">{{ t('input.eur_kwh') }}</label>
               <input type="number" class="form-control form-control-sm" name="eur_per_kwh" id="chgEditEur"
-                     step="0.0001" min="0" max="2" inputmode="decimal">
+                     step="0.0001" min="0" inputmode="decimal">
               <div class="form-text small d-none" id="chgEditEurSource"></div>
               <div class="form-text small d-none" id="chgEditEurTariff"><i class="bi bi-tags"></i> {{ t('tar.badge_hint') }}</div>
               <input type="hidden" name="price_manual" id="chgEditPriceManual" value="">
@@ -723,7 +743,9 @@
                 F.socFrom.value = d.soc_from != null ? d.soc_from : '';
                 F.socTo.value   = d.soc_to   != null ? d.soc_to   : '';
                 F.kwh.value     = d.kwh_loaded != null ? d.kwh_loaded : '';
-                F.eur.value     = d.eur_per_kwh != null ? d.eur_per_kwh : '';
+                // an estimate is a hint in the empty field, never a value to save
+                F.eur.value     = d.eur_per_kwh != null && !d.cost_estimated ? d.eur_per_kwh : '';
+                F.eur.placeholder = d.cost_estimated ? '≈ ' + d.eur_per_kwh : '';
                 if (editPc) editPc.reset();
                 const tSel = document.getElementById('chgEditTariff');
                 if (tSel) tSel.value = d.tariff_id != null ? String(d.tariff_id) : '';
@@ -784,6 +806,8 @@
     }
 })();
 </script>
+
+{% include '_price_dialog.html' %}
 
 <!-- ── The charge curve as the house meter recorded it ─────────────────── -->
 <div class="modal fade" id="wbCurveModal" tabindex="-1" aria-hidden="true">

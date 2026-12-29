@@ -9,6 +9,12 @@ from dataclasses import dataclass, field
 
 # A station this close counts as "the charger the car stood at".
 MATCH_M = 50.0
+# A car park of fast chargers is larger than that and registers put one point
+# in its middle: for a DC charge a station up to here is still a suggestion.
+FAR_DC_M = 150.0
+# A charger whose rating is below this share of the power the car took is not
+# the one it stood at.
+POWER_FITS = 0.85
 # At or above this power a station is a DC fast charger.
 DC_MIN_KW = 50.0
 
@@ -87,8 +93,27 @@ def kind_from(power_kw: float | None, dc_plug: bool | None = None) -> str | None
     return 'DC' if power_kw >= DC_MIN_KW else 'AC'
 
 
+_PRICE = re.compile(r'(\d{1,4}(?:[.,]\d{1,4})?)\s*(€|eur|euro|chf|gbp|£|usd|\$|[a-z]{3}|kr|zł)?\s*'
+                    r'(?:ttc|ttc\.|inkl\.?)?\s*(?:/|per|pro|par|le|al|por)\s*kwh', re.I)
+_SIGN = {'€': 'EUR', 'EURO': 'EUR', '£': 'GBP', '$': 'USD', 'ZŁ': 'PLN'}
+
+
+def parse_price(value) -> dict | None:
+    """``{'eur_kwh', 'currency'}`` from a published price such as
+    ``"0.49 EUR/kWh"`` or ``"0,45€ / kWh"``. Only a single plain price per
+    kWh counts; anything with several prices says too little."""
+    hits = {(float(n.replace(',', '.')), (u or '').upper()) for n, u in _PRICE.findall(str(value or ''))}
+    if len(hits) != 1:
+        return None
+    price, unit = hits.pop()
+    cur = _SIGN.get(unit, unit) or 'EUR'
+    if len(cur) != 3 or not 0 < price < 1000 or (cur in ('EUR', 'GBP', 'CHF', 'USD') and not 0.05 <= price <= 2):
+        return None
+    return {'per_kwh': round(price, 4), 'currency': cur}
+
+
 def station(lat, lon, operator=None, name=None, power_kw=None, kind=None,
-            capacity=None) -> dict | None:
+            capacity=None, price=None) -> dict | None:
     try:
         lat, lon = float(lat), float(lon)
     except (TypeError, ValueError):
@@ -99,9 +124,13 @@ def station(lat, lon, operator=None, name=None, power_kw=None, kind=None,
         capacity = int(capacity) if capacity not in (None, '') else None
     except (TypeError, ValueError):
         capacity = None
-    return {'lat': round(lat, 6), 'lon': round(lon, 6), 'operator': clean_name(operator),
-            'name': clean_name(name), 'power_kw': power_kw, 'kind': kind,
-            'capacity': capacity}
+    out = {'lat': round(lat, 6), 'lon': round(lon, 6), 'operator': clean_name(operator),
+           'name': clean_name(name), 'power_kw': power_kw, 'kind': kind,
+           'capacity': capacity}
+    price = parse_price(price)
+    if price:
+        out['price'] = price
+    return out
 
 
 def haversine_m(lat1, lon1, lat2, lon2) -> float:
@@ -113,27 +142,53 @@ def haversine_m(lat1, lon1, lat2, lon2) -> float:
     return 2 * r * math.asin(min(1.0, math.sqrt(a)))
 
 
-def best_match(points, lat, lon, kind=None, max_m: float = MATCH_M) -> dict | None:
+def best_match(points, lat, lon, kind=None, max_m: float = MATCH_M, *,
+               power_kw=None, used=None) -> dict | None:
     """Nearest station with an operator within ``max_m``.
 
     A station of the charge's own kind (AC/DC) is preferred over one of the
-    other kind; a station of unknown kind counts as matching. ``confidence``
-    is ``sure`` when every station with an operator in reach names the same
-    operator, otherwise ``guess``."""
+    other kind; a station of unknown kind counts as matching. ``power_kw``
+    (what the car took): a weaker charger was not it. ``used(operator)`` says
+    how often this operator was used before (a tariff counts): among several
+    in reach the only known one wins, when it is about as near as the nearest.
+
+    ``confidence`` is ``sure`` when every station that fits names the same
+    operator or usage decided, otherwise ``guess``; then ``candidates`` lists
+    one entry per operator for the question "which one was it?"."""
+    far = max_m if kind != 'DC' else max(max_m, FAR_DC_M)
     near = []
     for p in points or ():
         if not p or not p.get('operator'):
             continue
         d = haversine_m(lat, lon, p['lat'], p['lon'])
-        if d <= max_m:
+        if d <= far:
             near.append((d, p))
     if not near:
         return None
     near.sort(key=lambda x: x[0])
-    fitting = [x for x in near if not kind or x[1].get('kind') in (None, kind)]
-    d, p = (fitting or near)[0]
-    ops = {x[1]['operator'].casefold() for x in near}
-    return {'operator': p['operator'], 'name': p.get('name'),
-            'distance_m': round(d, 1), 'power_kw': p.get('power_kw'),
-            'station_kind': p.get('kind'),
-            'confidence': 'sure' if len(ops) == 1 else 'guess'}
+    close = [x for x in near if x[0] <= max_m]
+    pool = close or near
+    fitting = [x for x in pool if not kind or x[1].get('kind') in (None, kind)] or pool
+    if power_kw:
+        strong = [x for x in fitting
+                  if not x[1].get('power_kw') or x[1]['power_kw'] >= power_kw * POWER_FITS]
+        fitting = strong or fitting
+    ops = {}
+    for d, p in fitting:
+        ops.setdefault(p['operator'].casefold(), (d, p))
+    d, p = fitting[0]
+    # Without knowing the kind every station in reach has a say.
+    sure = len({x[1]['operator'].casefold() for x in (fitting if power_kw else pool)}) == 1
+    if len(ops) > 1 and used is not None:
+        known = [x for x in ops.values() if used(x[1]['operator'])]
+        if len(known) == 1 and known[0][0] <= d + 30:
+            d, p = known[0]
+            sure = True
+    out = {'operator': p['operator'], 'name': p.get('name'),
+           'distance_m': round(d, 1), 'power_kw': p.get('power_kw'),
+           'station_kind': p.get('kind'), 'price': p.get('price'),
+           'confidence': 'sure' if sure and close else 'guess'}
+    out['candidates'] = [] if out['confidence'] == 'sure' else [
+        {'operator': q['operator'], 'distance_m': round(e, 1), 'power_kw': q.get('power_kw'),
+         'kind': q.get('kind')} for e, q in sorted(ops.values(), key=lambda x: x[0])]
+    return out

@@ -58,6 +58,20 @@ ever named in a request, never a charge's position.
   (<https://creativecommons.org/licenses/by-sa/4.0/>), © Open Charge Map
   contributors (<https://openchargemap.org>).
 
+## Usual electricity and charging prices
+
+`services/bundled/charge_prices.json.gz` (built by `tools/build_charge_prices.py`)
+holds figures used only for estimated prices, always shown as estimates.
+
+- **Eurostat** — electricity prices for household and non-household consumers
+  (`nrg_pc_204`, `nrg_pc_205`), © European Union, Creative Commons Attribution
+  4.0 (<https://creativecommons.org/licenses/by/4.0/>), source:
+  <https://ec.europa.eu/eurostat>. Condensed to one figure per country and
+  half-year.
+- Countries outside Eurostat and the usual prices at public chargers are
+  rounded editorial figures from published national statistics and market
+  overviews; the script names them.
+
 ## Container image
 
 The container image (see `Dockerfile`) is based on the official `python` image:

@@ -601,8 +601,13 @@ def suggest_home(accept_languages=None, currency: Optional[str] = None) -> Optio
 _HOME_SOURCES = ('home', 'work', 'wallbox')
 
 
-def _label_words() -> set:
-    """The names of the "home"/"work" places in every app language."""
+def place_words(kind=None) -> set:
+    """The names of the "home" / "work" place (``kind`` None: of both) in
+    every app language."""
+    if kind in _words_cache:
+        return _words_cache[kind]
+    keys = {'home': ('set.op_home_private',), 'work': ('set.op_work',)}.get(
+        kind, ('set.op_home_private', 'set.op_work'))
     words = set()
     try:
         tr_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -612,11 +617,12 @@ def _label_words() -> set:
                 continue
             with open(os.path.join(tr_dir, fn), encoding='utf-8') as fh:
                 d = json.load(fh)
-            for k in ('set.op_home_private', 'set.op_work'):
+            for k in keys:
                 if d.get(k):
                     words.add(str(d[k]).strip().lower())
     except Exception:
         logger.debug('label words unavailable', exc_info=True)
+    _words_cache[kind] = words
     return words
 
 
@@ -630,11 +636,10 @@ def is_private_place(charge) -> bool:
         return True
     if (getattr(charge, 'operator_source', None) or '') in _HOME_SOURCES:
         return True
-    if 'w' not in _words_cache:
-        _words_cache['w'] = _label_words()
+    words = place_words()
     for field in ('operator', 'location_name'):
         v = (getattr(charge, field, None) or '').strip().lower()
-        if v and v in _words_cache['w']:
+        if v and v in words:
             return True
     return False
 

@@ -1,0 +1,62 @@
+{# The price of one charge: what the app assumed, the user's price, and for
+   which charges it counts. Opened by any element with data-price-for="<id>"
+   (static/js/price_dialog.js, services/price_estimate_web.py). #}
+<div class="modal fade" id="priceDialog" tabindex="-1" aria-labelledby="priceDialogTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+    <form class="modal-content" id="priceDialogForm" novalidate>
+      <div class="modal-header">
+        <h2 class="modal-title h5" id="priceDialogTitle"><i class="bi bi-tag"></i> {{ t('pest.dialog_title') }}</h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ t('common.close') }}"></button>
+      </div>
+      <div class="modal-body">
+        <p class="fw-semibold mb-1 text-break" id="pdCharge"></p>
+        <p class="price-est mb-3" id="pdWhy"></p>
+        <div class="mb-3 d-none" id="pdOperators">
+          <div class="form-label fw-semibold">{{ t('pest.which_operator') }}</div>
+          <div class="vstack gap-2" id="pdOperatorList"></div>
+        </div>
+        <label class="form-label fw-semibold" for="pdEur">{{ t('pest.real_price') }}</label>
+        <div class="input-group mb-1">
+          <input type="text" inputmode="decimal" class="form-control" id="pdEur" autocomplete="off">
+          <span class="input-group-text">{{ cur() }}/kWh</span>
+        </div>
+        <div class="form-text mb-3" id="pdTotal"></div>
+        <div id="pdPlaceBox" class="d-none">
+          <div class="form-label fw-semibold" id="pdPlaceLabel">{{ t('pest.this_is') }}</div>
+          <div class="pd-kinds mb-2" role="radiogroup" aria-labelledby="pdPlaceLabel">
+            {% for k in ('home', 'work', 'favorite') %}
+            <input type="radio" class="btn-check" name="pdKind" id="pdKind_{{ k }}" value="{{ k }}" autocomplete="off">
+            <label class="btn btn-outline-primary" for="pdKind_{{ k }}">{{ t('pest.kind_' ~ k) }}</label>
+            {% endfor %}
+            <input type="radio" class="btn-check" name="pdKind" id="pdKind_none" value="" autocomplete="off">
+            <label class="btn btn-outline-secondary" for="pdKind_none">{{ t('pest.kind_none') }}</label>
+          </div>
+          <div class="d-none mb-2" id="pdNameBox">
+            <label class="form-label small mb-1" for="pdName">{{ t('pest.place_name') }}</label>
+            <input type="text" maxlength="60" class="form-control" id="pdName">
+          </div>
+          <p class="form-text mb-3" id="pdPlaceHint"></p>
+        </div>
+        <label class="form-check d-none pd-all" id="pdAllBox" for="pdAll">
+          <input class="form-check-input" type="checkbox" id="pdAll" checked>
+          <span class="form-check-label" id="pdAllText"></span>
+        </label>
+        <div class="text-danger small d-none" id="pdError" role="alert"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ t('common.cancel') }}</button>
+        <button type="submit" class="btn btn-primary" id="pdSave"><i class="bi bi-check-lg"></i> {{ t('pest.confirm') }}</button>
+      </div>
+    </form>
+  </div>
+</div>
+<script>
+window.PEST_I18N = {
+  total: {{ t('pest.total')|tojson }}, total_soc: {{ t('pest.total_soc')|tojson }},
+  all: {{ t('pest.all')|tojson }}, all_one: {{ t('pest.all_one')|tojson }},
+  place_hint: {{ t('pest.place_hint')|tojson }}, place_known: {{ t('pest.place_known')|tojson }},
+  bad_price: {{ t('pest.bad_price')|tojson }}, failed: {{ t('pest.failed')|tojson }},
+  away: {{ t('pest.away')|tojson }}
+};
+</script>
+<script src="/static/js/price_dialog.js?v={{ app_version if app_version is defined else '' }}"></script>

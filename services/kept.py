@@ -30,9 +30,11 @@ import weakref
 logger = logging.getLogger(__name__)
 
 #: Tables no kept result reads.
-UNRELATED = {'geocode_cache', 'ocm_cache', 'station_cache', 'invoice_imports', 'invoice_items',
-             'vendor_accounts', 'maintenance_log', 'obd_readings', 'discarded_readings',
-             'fuel_prices', 'fx_rates', 'charge_fuel_ref', 'thg_quotas'}
+#: Not here: what the estimated prices rest on (services/price_estimate.py) -
+#: station data, reference rates, the country of a coordinate. The books of the
+#: battery value energy with them.
+UNRELATED = {'invoice_imports', 'invoice_items', 'vendor_accounts', 'maintenance_log',
+             'obd_readings', 'discarded_readings', 'fuel_prices', 'charge_fuel_ref', 'thg_quotas'}
 #: Settings that only note when something ran last.
 _NOTES = re.compile(r'(^|_)(last|api_counter|api_count|count_date)(_|$)')
 #: Another process could write as well; nothing it writes goes unseen longer.

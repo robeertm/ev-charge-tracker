@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import calendar
 import logging
+import re
 from datetime import date, timedelta
 
 from flask import (flash, redirect, render_template, request, url_for)
@@ -200,6 +201,18 @@ def toggle_archive(tid):
     return t
 
 
+def _clock(text):
+    """'22:00' -> minutes after midnight; None for anything else."""
+    m = re.fullmatch(r'(\d{1,2}):(\d{2})(?::\d{2})?', str(text or '').strip())
+    if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
+        return None
+    return int(m.group(1)) * 60 + int(m.group(2))
+
+
+def clock_text(minutes):
+    return '' if minutes is None else '%02d:%02d' % divmod(int(minutes), 60)
+
+
 # ── mutations (prices) ────────────────────────────────────────────────
 def _price_fields(f):
     """(values, error key) from a price form."""
@@ -223,6 +236,7 @@ def _price_fields(f):
         'idle_per_min': _pos(f.get('idle_per_min'), 1000),
         'idle_after_min': None, 'idle_cap': _pos(f.get('idle_cap'), 10000),
         'valid_from': vf, 'valid_to': vt,
+        'time_from': _clock(f.get('time_from')), 'time_to': _clock(f.get('time_to')),
         'note': (f.get('note') or '').strip()[:MAX_NOTE] or None,
     }
     try:
@@ -232,16 +246,23 @@ def _price_fields(f):
         pass
     if not (vals['per_kwh'] or vals['per_min'] or vals['per_session']):
         return None, 'pr.err_amount'
+    if vals['time_from'] is None or vals['time_to'] is None \
+            or vals['time_from'] == vals['time_to']:
+        vals['time_from'] = vals['time_to'] = None
     if vals['idle_per_min'] is None:
         vals['idle_after_min'] = None
         vals['idle_cap'] = None
     return vals, None
 
 
-def _same_rule(tid, scope, kind, exclude_id=None):
+def _same_rule(tid, scope, kind, exclude_id=None, hours=(None, None)):
     q = TariffPrice.query.filter(TariffPrice.tariff_id == tid,
                                  TariffPrice.scope == scope,
                                  TariffPrice.kind == kind,
+                                 TariffPrice.time_from.is_(hours[0]) if hours[0] is None
+                                 else TariffPrice.time_from == hours[0],
+                                 TariffPrice.time_to.is_(hours[1]) if hours[1] is None
+                                 else TariffPrice.time_to == hours[1],
                                  TariffPrice.valid_from.isnot(None))
     if exclude_id is not None:
         q = q.filter(TariffPrice.id != exclude_id)
@@ -258,7 +279,8 @@ def add_price(tid, form):
     if err:
         return None, err
     vf = vals['valid_from']
-    same = _same_rule(tid, vals['scope'], vals['kind'])
+    same = _same_rule(tid, vals['scope'], vals['kind'],
+                      hours=(vals['time_from'], vals['time_to']))
     if any(p.valid_from == vf for p in same):
         return None, 'pr.err_same_day'
     for p in same:
@@ -285,7 +307,8 @@ def edit_price(pid, form):
         return None, err
     lo = vals['valid_from']
     hi = vals['valid_to'] or date.max
-    for p in _same_rule(row.tariff_id, vals['scope'], vals['kind'], exclude_id=row.id):
+    for p in _same_rule(row.tariff_id, vals['scope'], vals['kind'], exclude_id=row.id,
+                        hours=(vals['time_from'], vals['time_to'])):
         if lo <= (p.valid_to or date.max) and p.valid_from <= hi:
             return None, 'pr.err_overlap'
     for k, v in vals.items():
@@ -351,6 +374,7 @@ def _price_on(tariff_id, scope, day):
     best = None
     for p in TariffPrice.query.filter(TariffPrice.tariff_id == tariff_id,
                                       TariffPrice.scope == scope,
+                                      TariffPrice.time_from.is_(None),
                                       TariffPrice.valid_from.isnot(None),
                                       TariffPrice.valid_from <= day,
                                       TariffPrice.per_kwh.isnot(None)).all():
@@ -390,6 +414,9 @@ def month_overview(y, m, vehicle_id=None, today=None):
         if k != tariff_store.default_currency() and v}
     kwh = sum(c.kwh_loaded or 0 for c in home)
     cost = round(sum(c.total_cost or 0 for c in home), 2)
+    from services import price_estimate
+    estimated = price_estimate.estimated_sum(home)
+    priced_kwh = price_estimate.priced_kwh(c for c in home if c.total_cost is not None)
     discount = round(sum(c.discount_eur or 0 for c in home), 2)
 
     fee_rows = fees.rows(first, upto, vehicle_id if isinstance(vehicle_id, int) else None,
@@ -419,7 +446,7 @@ def month_overview(y, m, vehicle_id=None, today=None):
 
     def group(key, label, tariff=None):
         g = groups.setdefault(key, {'label': label, 'tariff': tariff, 'kwh': 0.0,
-                                    'cost': 0.0, 'fee': 0.0, 'n': 0})
+                                    'cost': 0.0, 'fee': 0.0, 'n': 0, 'priced': 0.0})
         return g
 
     for c in home:
@@ -434,6 +461,8 @@ def month_overview(y, m, vehicle_id=None, today=None):
             g = group(('o', label.casefold()), label)   # '' = no tariff, named in the page
         g['kwh'] += c.kwh_loaded or 0
         g['cost'] += c.total_cost or 0
+        if c.total_cost is not None:
+            g['priced'] += price_estimate.priced_kwh([c])
         g['n'] += 1
     for prov, eur in fee_by_prov.items():
         tr = next((x for x in tariffs.values()
@@ -445,7 +474,7 @@ def month_overview(y, m, vehicle_id=None, today=None):
     rows = []
     for g in groups.values():
         total = g['cost'] + g['fee']
-        g['eff'] = (total / g['kwh']) if g['kwh'] else None
+        g['eff'] = (total / g['priced']) if g['priced'] else None
         g['cost'] = round(g['cost'], 2)
         g['fee'] = round(g['fee'], 2)
         g['kwh'] = round(g['kwh'], 1)
@@ -474,10 +503,11 @@ def month_overview(y, m, vehicle_id=None, today=None):
 
     total = round(cost + fee_total, 2)
     return {
+        'estimated': estimated,
         'year': y, 'month': m, 'first': first, 'last': last, 'upto': upto,
         'partial': upto < last, 'n': len(home), 'kwh': round(kwh, 1),
         'cost': cost, 'fee_total': fee_total, 'discount': discount, 'total': total,
-        'eff': (total / kwh) if kwh else None,
+        'eff': (total / priced_kwh) if priced_kwh else None,
         'fee_lines': [{'provider': p, 'eur': e, 'days': fee_days.get(p), 'dim': dim}
                       for p, e in sorted(fee_by_prov.items())],
         'rows': rows, 'worth': worth, 'other': other,
@@ -528,9 +558,34 @@ def places_overview(vehicle_id=None, limit=200):
     return rows[:limit]
 
 
+def estimates_ctx(battery_kwh_fn=None, efficiency_fn=None) -> dict:
+    """The estimated prices, the named places and what is assumed here."""
+    from services import charge_places, charge_prices, price_estimate, tariff_store
+    known = charge_places.places()
+    for p in known:
+        p['open'], p['charge_id'] = 0, None
+    for c in Charge.query.filter(Charge.cost_estimated.is_(True),
+                                 Charge.location_lat.isnot(None)).order_by(Charge.date.asc()):
+        p = charge_places.place_at(c.location_lat, c.location_lon, known=known)
+        if p is not None and not (c.charge_type == 'DC' and p['kind'] != 'favorite') \
+                and c.charge_type != 'PV':
+            p['open'] += 1
+            p['charge_id'] = c.id
+    cc = price_estimate.Book().country()
+    cur = tariff_store.default_currency()
+    usual = [(use, charge_prices.usual_in(cur, cc, use, date.today())[0])
+             for use in charge_prices.USES]
+    est_mode = price_estimate.mode()
+    waiting = price_estimate.preview(battery_kwh_fn, efficiency_fn) if est_mode == 'wait' else None
+    return {'est': price_estimate.summary(waiting), 'est_mode': est_mode,
+            'est_undo': price_estimate.last_step(), 'est_places': known,
+            'est_suggest': charge_places.suggestions(), 'est_usual': usual,
+            'est_country': price_estimate.country_name(cc)}
+
+
 # ── registration ──────────────────────────────────────────────────────
 def register(app, *, active_vehicle_id, t, invoice_ctx, discounts_ctx,
-             operators_ctx, fill_fn):
+             operators_ctx, fill_fn, battery_kwh_fn=None, efficiency_fn=None):
     """``invoice_ctx()`` / ``discounts_ctx()`` / ``operators_ctx()`` return the
     template variables of the embedded tabs, ``fill_fn()`` prices open
     charges again and returns how many it changed."""
@@ -565,7 +620,7 @@ def register(app, *, active_vehicle_id, t, invoice_ctx, discounts_ctx,
                'today_iso': today.isoformat(),
                'currencies': sorted(units.CURRENCIES),
                'default_currency': tariff_store.default_currency(),
-               'money_in': money_in, 'rate': rate}
+               'money_in': money_in, 'rate': rate, 'clock_text': clock_text}
         if tab == 'month':
             y, m = parse_month(request.args.get('m'), today)
             ctx['mo'] = month_overview(y, m, _vid(), today)
@@ -578,6 +633,7 @@ def register(app, *, active_vehicle_id, t, invoice_ctx, discounts_ctx,
             ctx['scopes'] = SCOPES
         elif tab == 'places':
             ctx['places'] = places_overview(_vid())
+            ctx.update(estimates_ctx(battery_kwh_fn, efficiency_fn))
             ctx.update(operators_ctx())
         elif tab == 'discounts':
             ctx.update(discounts_ctx())

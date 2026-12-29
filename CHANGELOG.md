@@ -1,6 +1,23 @@
 
 ## [Unreleased]
 
+### Added
+- A price for every charge (`services/price_estimate.py`). A charge nobody priced gets an estimate in a fixed order: solar price from the settings, price of the named place, last confirmed price at the same spot, household / business electricity at home / at work, the own tariff for the operator, last confirmed price at the same operator, the only roaming card, the price published for the station, the usual AC / DC price of the country, household electricity. Each carries a quality (sure, likely, rough) and one sentence saying what it rests on. Estimates are marked with ≈ in the charge list, dashboard, driving log, standing, report, PDF and month view ("of which estimated"), are left out of the charge sheet export and of cheapest / most expensive, never feed another estimate and never replace a typed, confirmed, tariff or invoice price. Charges with no kWh take the energy from the state of charge and the battery.
+- Estimates are made at the first start after the update for all cars and all years, renewed after every relevant change and once a day, and can be switched off (which removes them) under Charging & prices → Places & operators. With `EV_PRICE_ESTIMATES=wait` in the environment an installation only shows there what would be filled in and writes nothing until "Fill in the prices" is pressed (`off`: no estimates).
+- Built-in prices for 57 countries (`services/bundled/charge_prices.json.gz`, built by `tools/build_charge_prices.py`: household and small-business electricity by half-year, usual public AC / DC price) in the currency of the app, usable without internet; an average for every other country.
+- Price dialog: tap an estimated price, enter the real one, name the place (home, work, favourite) and take it over for all other open charges there; the last confirmation can be undone. The page suggests a name for spots where the car charges often with no public charger nearby.
+- Charges filled in from the tariff are shown as "filled in automatically" with one tap to confirm, instead of as an error to check. When several operators are in reach, the dialog lists them with distance and power.
+- Tariff prices can be limited to hours of the day (start of the charge counts, may run over midnight).
+
+### Changed
+- Station lookup: a charger weaker than the power the car took is ruled out, among several operators the one known from a tariff or earlier charges wins when it is about as near, and a fast charger up to 150 m away is offered as a guess.
+- Driving cost and estimated charge prices use one price table; the household prices in `services/typical_values.py` are gone. A result kept across pages is worked out again when station data, reference rates or the country of a place change.
+- Charges without a price or without kWh show "–" in the list instead of 0.00.
+
+### Fixed
+- A tariff did not apply when the station register writes the operator with its legal form ("Brand AG & Co. KG"): names are now compared by `services/operator_match.py`.
+- The price field of the edit window refused prices above 2 per kWh, which many currencies need.
+
 ## v3.0.333 (2026-12-29)
 
 ### Fixed

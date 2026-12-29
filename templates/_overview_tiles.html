@@ -8,7 +8,7 @@
         <div class="kpi-label" style="--ev-accent: var(--ev-text-primary)">{{ t('dash.ov_last') }}</div>
         {% if overview.last %}
         <div class="ev-tile-v">{{ num(overview.last.kwh, 1) }}<small>kWh</small></div>
-        <div class="ev-tile-sub">{{ day(overview.last.date) }}{% if overview.last.type %} · {{ overview.last.type }}{% endif %}{% if overview.last.cost is not none %} · {{ money(overview.last.cost, 2) }}{% endif %}</div>
+        <div class="ev-tile-sub">{{ day(overview.last.date) }}{% if overview.last.type %} · {{ overview.last.type }}{% endif %}{% if overview.last.cost is not none %} · {{ '≈ ' if overview.last.estimated }}{{ money(overview.last.cost, 2) }}{% endif %}</div>
         {% else %}
         <div class="ev-tile-v">–</div><div class="ev-tile-sub">{{ t('dash.ov_none') }}</div>
         {% endif %}
@@ -20,8 +20,8 @@
     </div>
     <div class="ev-tile" id="ovMonthCost">
         <div class="kpi-label" style="--ev-accent: var(--ev-text-success)">{{ t('dash.ov_month_cost') }}</div>
-        <div class="ev-tile-v">{{ money(_om.cost, 2) }}</div>
-        <div class="ev-tile-sub"><div>{{ t('dash.ov_prev', v=money(_op.cost, 2)) }}</div>
+        <div class="ev-tile-v">{{ '≈ ' if _om.estimated }}{{ money(_om.cost, 2) }}</div>
+        <div class="ev-tile-sub"><div>{{ t('dash.ov_prev', v=('≈ ' if _op.estimated else '') ~ money(_op.cost, 2)) }}</div>
         {% if _om.drive and _om.drive.known %}
         {# paid is not driven: a month without a charge still cost its kilometres #}
         <div id="ovMonthDriven">{{ t('dash.ov_driven', v=('≈ ' if _om.drive.estimated else '') ~ money(_om.drive.total_eur, 2)) }}</div>
@@ -29,13 +29,13 @@
     </div>
     <div class="ev-tile" id="ovMonthPrice">
         <div class="kpi-label" style="--ev-accent: var(--ev-text-warning)">{{ t('dash.ov_month_price') }}</div>
-        <div class="ev-tile-v">{% if _om.price is not none %}{{ money(_om.price, 2) }}<small>/kWh</small>{% else %}–{% endif %}</div>
+        <div class="ev-tile-v">{% if _om.price is not none %}{{ '≈ ' if _om.estimated }}{{ money(_om.price, 2) }}<small>/kWh</small>{% else %}–{% endif %}</div>
         <div class="ev-tile-sub">
             {%- if _om.price is not none and _op.price is not none -%}
             {%- set _d = _om.price - _op.price -%}
             <span class="ev-delta {{ 'ev-delta-up' if _d > 0.005 else ('ev-delta-down' if _d < -0.005 else 'ev-delta-flat') }}"><i class="bi {{ 'bi-arrow-up-right' if _d > 0.005 else ('bi-arrow-down-right' if _d < -0.005 else 'bi-arrow-right') }}" aria-hidden="true"></i></span>
             {% endif -%}
-            {%- if _op.price is not none %}{{ t('dash.ov_prev', v=money(_op.price, 2) ~ '/kWh') }}{% else %}{{ t('dash.ov_prev', v='–') }}{% endif -%}
+            {%- if _op.price is not none %}{{ t('dash.ov_prev', v=('≈ ' if _op.estimated else '') ~ money(_op.price, 2) ~ '/kWh') }}{% else %}{{ t('dash.ov_prev', v='–') }}{% endif -%}
         </div>
     </div>
 </section>

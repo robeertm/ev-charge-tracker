@@ -201,6 +201,9 @@ def card(vehicle_id, today=None) -> dict | None:
                 'per_day': round(kwh * f / hours * 24, 2) if hours > 0 else None,
                 'eur_day': round(cost / hours * 24, 2) if hours > 0 else None}
     window = lay_out(stops, led, since, today)
+    # money at prices nobody confirmed says so (same limit as drive_cost.figures)
+    shown = [x for d, x in led.days.items() if since <= d <= today]
+    guess = sum(x.cost_est for x in shown) > 0.005 * max(sum(x.cost for x in shown), 0.01)
     by_place = {}
     for r in window['stops']:
         by_place.setdefault(r['place'], []).append(r)
@@ -223,7 +226,7 @@ def card(vehicle_id, today=None) -> dict | None:
     kwh, cost = (sum(n[k] for n in nights.values()) for k in ('kwh', 'cost'))
     return {
         'days': (today - since).days + 1, 'at': 'plug' if at_plug else 'battery',
-        'measured': led.reported, 'money': bool(led.priced),
+        'measured': led.reported, 'money': bool(led.priced), 'money_est': guess,
         'nights': [{'day': d.isoformat(), 'kwh': round(n['kwh'] * f, 2), 'eur': round(n['cost'], 2),
                     'hours': round(n['hours'], 1), 'place': _name(places[n['place']]), 'odd': d in odd}
                    for d, n in sorted(nights.items())],

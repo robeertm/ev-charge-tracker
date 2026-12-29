@@ -11,6 +11,7 @@
 {%- elif p.scope.startswith('operator:') %}{{ t('pr.scope_operator', name=p.scope[9:]) }}
 {%- else %}{{ t('pr.scope_place') }}{% endif -%}
 {%- if p.kind == 'ac' %}&nbsp;·&nbsp;AC{% elif p.kind == 'dc' %}&nbsp;·&nbsp;DC{% endif -%}
+{%- if p.time_from is not none and p.time_to is not none %} · <span class="pr-nw">{{ clock_text(p.time_from) }}–{{ clock_text(p.time_to) }}</span>{% endif -%}
 {%- endmacro %}
 
 {# the fields of a price (new or edit); p = the price row or none #}
@@ -36,6 +37,16 @@
         <input type="text" inputmode="decimal" class="form-control" name="per_min" value="{{ ('%g' % p.per_min) if p and p.per_min else '' }}"></label></div>
     <div class="col-6 col-md-4"><label class="form-label small mb-1">{{ t('pr.f_session') }}
         <input type="text" inputmode="decimal" class="form-control" name="per_session" value="{{ ('%g' % p.per_session) if p and p.per_session else '' }}"></label></div>
+    <div class="col-12"><details class="pr-sub" {% if p and p.time_from is not none %}open{% endif %}>
+        <summary>{{ t('pr.f_hours') }}</summary>
+        <div class="row g-2 mt-1">
+            <div class="col-6 col-md-4"><label class="form-label small mb-1">{{ t('pr.f_time_from') }}
+                <input type="time" class="form-control" name="time_from" value="{{ clock_text(p.time_from) if p and p.time_from is not none else '' }}"></label></div>
+            <div class="col-6 col-md-4"><label class="form-label small mb-1">{{ t('pr.f_time_to') }}
+                <input type="time" class="form-control" name="time_to" value="{{ clock_text(p.time_to) if p and p.time_to is not none else '' }}"></label></div>
+        </div>
+        <p class="small text-muted mt-1 mb-0">{{ t('pr.f_hours_hint') }}</p>
+    </details></div>
     <div class="col-12"><details class="pr-sub" {% if p and p.idle_per_min %}open{% endif %}>
         <summary>{{ t('pr.f_idle') }}</summary>
         <div class="row g-2 mt-1">
@@ -104,6 +115,7 @@
     .pr-nw { white-space: nowrap; }
     .pr-table .pr-price { white-space: pre-line; }
     .pr-line { display: flex; justify-content: space-between; gap: .75rem; padding: .35rem 0; border-bottom: 1px solid var(--bs-border-color-translucent); }
+    a.pr-line { min-height: 44px; align-items: center; }
     .pr-line.pr-total { font-weight: 700; border-top: 2px solid var(--bs-body-color); border-bottom: 0; padding-top: .5rem; }
     .pr-big { font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
     .pr-chip { display: inline-flex; align-items: center; border-radius: 999px; padding: .1rem .6rem; font-size: .75rem; font-weight: 600; white-space: nowrap; }
@@ -158,6 +170,9 @@
             {% if mo.eff is not none %}{{ t('pr.eff', p=money(mo.eff, 2)) }} · {% endif %}{{ t('pr.kwh_n', kwh=num(mo.kwh, 1), n=mo.n) }}
         </p>
         <div class="pr-line"><span>{{ t('pr.cost') }}</span><span class="pr-nw">{{ money(mo.cost, 2) }}</span></div>
+        {% if mo.estimated %}
+        <a class="pr-line price-est text-decoration-none" href="/pricing?tab=places#estimates"><span>{{ t('pest.of_which') }}</span><span class="pr-nw">≈ {{ money(mo.estimated, 2) }}</span></a>
+        {% endif %}
         {% for f in mo.fee_lines %}
         <div class="pr-line"><span>{{ t('pr.fee_line', name=f.provider) }}{% if f.days and f.days < f.dim %} <span class="text-muted pr-nw">{{ t('pr.fee_days', d=f.days, n=f.dim) }}</span>{% endif %}</span><span class="pr-nw">+ {{ money(f.eur, 2) }}</span></div>
         {% endfor %}
@@ -360,6 +375,7 @@
 
 {# ─────────────────────────── places ─────────────────────────── #}
 {% elif tab == 'places' %}
+{% include '_pricing_estimates.html' %}
 <section class="card mb-3 pr-card"><div class="card-body">
     <h2 class="h5">{{ t('pr.places_title') }}</h2>
     <p class="text-muted small pr-note">{{ t('pr.places_hint') }}</p>

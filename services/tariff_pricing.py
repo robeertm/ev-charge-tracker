@@ -16,8 +16,13 @@ Choosing the rule (a row of ``tariff_prices``) for a charge:
   ``own`` when the station belongs to the tariff's network (the station's
   provider is the issuer of the tariff or named in one of its
   ``operator:<name>`` prices), else ``roaming``;
+* names are compared by services/operator_match (a register writes "Brand AG
+  & Co. KG" where the tariff says "Brand");
 * kind: a price for exactly AC or DC wins over one for ``any``; a price for the
   other kind never applies;
+* time of day: a price limited to hours applies when the charge began inside
+  them and then wins over the all-day price; it never applies to a charge
+  whose clock time is not known;
 * ties: the later ``valid_from``, then the newer row.
 
 The cost: kWh × ``per_kwh`` + minutes × ``per_min`` + ``per_session`` +
@@ -47,6 +52,7 @@ import logging
 from datetime import date, datetime
 
 from models.database import Charge, Tariff, TariffPrice, db
+from services import operator_match as _om
 from services import tariff_store as _store
 
 logger = logging.getLogger(__name__)
@@ -166,7 +172,7 @@ def network_list(raw):
 
 
 def is_own_network(tariff, operator):
-    return bool(operator) and any(_store.same(n, operator) for n in network_of(tariff))
+    return bool(operator) and any(_om.same(n, operator) for n in network_of(tariff))
 
 
 def _scope_score(scope, *, operator, own, label, place_id):
@@ -176,7 +182,7 @@ def _scope_score(scope, *, operator, own, label, place_id):
         return 50 if place_id is not None and pid == str(place_id) else None
     op = _scope_name(scope, 'operator:')
     if op is not None:
-        return 40 if operator and _store.same(op, operator) else None
+        return 40 if operator and _om.same(op, operator) else None
     if scope in ('home', 'work'):
         return 30 if label == scope else None
     if scope == 'own':
@@ -193,6 +199,26 @@ def _kind_score(price_kind, kind):
     return 2 if kind and pk == kind.lower() else None
 
 
+def _time_score(p, minute):
+    """1 = all day, 2 = limited to hours the charge began in, None = not now."""
+    lo, hi = getattr(p, 'time_from', None), getattr(p, 'time_to', None)
+    if lo is None or hi is None or lo == hi:
+        return 1
+    if minute is None:
+        return None
+    inside = lo <= minute < hi if lo < hi else (minute >= lo or minute < hi)
+    return 2 if inside else None
+
+
+def start_minute(charge, day=None):
+    """Minutes after midnight the charge began, None when not known."""
+    if charge is not None and getattr(charge, 'charge_hour', None) is not None:
+        return int(charge.charge_hour) % 24 * 60 + int(charge.charge_start_min or 0)
+    if isinstance(day, datetime):
+        return day.hour * 60 + day.minute
+    return None
+
+
 def _valid_on(p, day):
     if p.valid_from is None:
         return False
@@ -200,7 +226,7 @@ def _valid_on(p, day):
 
 
 def select_rule(tariff, day, *, operator=None, kind=None, label=None, place_id=None,
-                dated=True):
+                dated=True, minute=None):
     """(TariffPrice, source) of the rule that applies, else (None, None).
     ``source`` is ``'tariff'`` for a dated price, ``'flat'`` for an undated one.
     ``dated=False``: only undated prices (the switch for dated tariffs is off)."""
@@ -216,11 +242,12 @@ def select_rule(tariff, day, *, operator=None, kind=None, label=None, place_id=N
             s = _scope_score(p.scope, operator=operator, own=own, label=label,
                              place_id=place_id)
             k = _kind_score(p.kind, kind)
-            if s is None or k is None:
+            h = _time_score(p, minute)
+            if s is None or k is None or h is None:
                 continue
             if not any(_num(v) for v in (p.per_kwh, p.per_min, p.per_session)):
                 continue        # a network entry without a price of its own
-            scored.append(((s, k, p.valid_from or date.min, p.id), p))
+            scored.append(((s, k, h, p.valid_from or date.min, p.id), p))
         return max(scored, key=lambda x: x[0])[1] if scored else None
 
     hit = best([p for p in rows if _valid_on(p, day)]) if dated else None
@@ -243,10 +270,28 @@ def tariff_of(c, operator=None):
     operator = operator or (getattr(c, 'operator', None) if c is not None else None)
     if not operator:
         return None
-    for t in Tariff.query.order_by(Tariff.archived.asc(), Tariff.id.asc()).all():
+    rows = Tariff.query.order_by(Tariff.archived.asc(), Tariff.id.asc()).all()
+    for t in rows:
         if _store.same(_store.provider_of(t), operator):
             return t
-    return None
+    # the provider's name as a register writes it, then the tariffs that name
+    # it as their network; two tariffs that fit equally = nobody knows
+    name, _how = _om.best(operator, [_store.provider_of(t) for t in rows])
+    if name:
+        return next(t for t in rows if _store.provider_of(t) == name)
+    fits = [t for t in rows if not t.archived and is_own_network(t, operator)]
+    return fits[0] if len(fits) == 1 else None
+
+
+def provider_name(operator):
+    """The spelling the user knows: the provider of the tariff this operator
+    belongs to, else the name as it is."""
+    t = tariff_of(None, operator)
+    if t is not None:
+        own = _store.provider_of(t)
+        if own and _om.same(own, operator):
+            return own
+    return operator
 
 
 # ── the calculation ───────────────────────────────────────────────────
@@ -275,6 +320,7 @@ def price_charge(charge, tariff=None, day=None, *, operator=None, kind=None,
     g = (lambda a: getattr(charge, a, None)) if charge is not None else (lambda a: None)
     operator = operator if operator is not None else g('operator')
     kind = kind if kind is not None else g('charge_type')
+    minute = start_minute(charge, day)
     day = _day(day if day is not None else g('date'))
     kwh = _num(kwh if kwh is not None else g('kwh_loaded'))
     tariff = tariff if tariff is not None else tariff_of(charge, operator)
@@ -284,7 +330,8 @@ def price_charge(charge, tariff=None, day=None, *, operator=None, kind=None,
         from services import operator_tariffs as _tar
         dated = _tar.enabled()
     rule, source = select_rule(tariff, day, operator=operator, kind=kind,
-                               label=label, place_id=place_id, dated=dated)
+                               label=label, place_id=place_id, dated=dated,
+                               minute=minute)
     if rule is None:
         return _empty('none', tariff_id=tariff.id)
     currency = (tariff.currency or '').strip().upper() or _store.default_currency()
@@ -362,6 +409,9 @@ def apply_price(c, result, battery_kwh=None, efficiency=None, *, recalc=True):
         return False
     tariff = db.session.get(Tariff, result['tariff_id'])
     rule = db.session.get(TariffPrice, result['rule_id'])
+    c.cost_estimated = False
+    c.price_quality = None
+    c.price_basis_json = None
     c.eur_per_kwh = result['per_kwh'] if result['per_kwh'] else 0.0
     fixed = _part(result, 'session') + _part(result, 'time')
     if fixed:
@@ -396,7 +446,8 @@ def fill_open_charges(battery_kwh_fn=None, efficiency_fn=None):
     n = 0
     q = Charge.query.filter(Charge.needs_review.is_(True),
                             Charge.operator.isnot(None),
-                            Charge.eur_per_kwh.is_(None))
+                            db.or_(Charge.eur_per_kwh.is_(None),
+                                   Charge.cost_estimated.is_(True)))
     for c in q.all():
         res = price_charge(c)
         # only a dated tariff fills a charge here (the flat price was the
@@ -408,6 +459,8 @@ def fill_open_charges(battery_kwh_fn=None, efficiency_fn=None):
                 n += 1
         elif res['status'] == 'open' and res['source'] == 'tariff':
             before = c.review_reason
+            if c.cost_estimated:
+                continue            # already asked for; the estimate stays
             apply_price(c, res)
             if c.review_reason != before:
                 db.session.flush()

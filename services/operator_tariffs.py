@@ -79,6 +79,7 @@ def _rows_query():
     return TariffPrice.query.filter(TariffPrice.scope == 'own',
                                     TariffPrice.kind == 'any',
                                     TariffPrice.valid_from.isnot(None),
+                                    TariffPrice.time_from.is_(None),
                                     TariffPrice.per_kwh.isnot(None))
 
 
@@ -306,8 +307,10 @@ def price_for(operator, day, data=None):
     if day is None:
         return None
     data = load() if data is None else data
+    from services.operator_match import best as _best
+    name = next((op for op in data if _same(op, operator)), None) or _best(operator, list(data))[0]
     for op, rows in data.items():
-        if not _same(op, operator):
+        if op != name:
             continue
         for r in rows:
             r_to = date.fromisoformat(r['bis']) if r['bis'] else date.max

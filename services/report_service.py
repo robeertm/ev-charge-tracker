@@ -378,18 +378,22 @@ def generate_report(vehicle_id=None, car_name=None):
 
     kpi_rows = [
         [
-            (_t('dash.total_cost'), f"{_U.cur_code()} {stats['total_cost']:,.0f}", ''),
+            (_t('dash.total_cost'), f"{'~ ' if stats.get('estimated_cost') else ''}{_U.cur_code()} {stats['total_cost']:,.0f}", ''),
             (_t('dash.total_kwh'), f"{stats['total_kwh']:,.0f}", 'kWh'),
             (_t('set.db_charges'), str(stats['total_charges']), ''),
             ('CO2', f"{stats['total_co2_kg']:,.1f}", 'kg'),
         ],
         [
-            (_t('report.kpi_avg_price'), f"{_U.cur_code()} {stats['avg_eur_per_kwh']:.2f}", '/kWh'),
+            (_t('report.kpi_avg_price'), f"{'~ ' if stats.get('estimated_cost') else ''}{_U.cur_code()} {stats['avg_eur_per_kwh']:.2f}", '/kWh'),
             (_t('rpdf.co2_saving'), f"{stats['co2_savings_pct']:.0f}", '%'),
             (_t('rpdf.thg_quota'), f"{_U.cur_code()} {stats['total_thg_eur']:,.0f}", ''),
             (_t('rpdf.net_cost'), f"{_U.cur_code()} {stats['net_cost']:,.0f}", ''),
         ],
     ]
+    if stats.get('estimated_cost', 0) > 0:
+        # prices nobody confirmed are part of the cost above
+        kpi_rows.append([(_t('pest.of_which'),
+                          f"~ {_U.cur_code()} {stats['estimated_cost']:,.2f}", '')])
     if stats.get('total_fees', 0) > 0:
         # v3.0.234: the cost above includes the providers' base fees.
         kpi_rows.append([
@@ -633,8 +637,8 @@ def generate_report(vehicle_id=None, car_name=None):
         for ct in ['AC', 'DC', 'PV']:
             if ct in acdc:
                 a = acdc[ct]
-                rows.append([ct, str(a['count']), f"{a['total_kwh']:.1f}", f"{a['total_cost']:.2f}",
-                             '-' if a['avg_eur_per_kwh'] is None else f"{a['avg_eur_per_kwh']:.2f}", f"{a['avg_kwh_per_charge']:.1f}", f"{a['avg_loss_pct']:.1f}"])
+                rows.append([ct, str(a['count']), f"{a['total_kwh']:.1f}", f"{'~ ' if a['estimated'] else ''}{a['total_cost']:.2f}",
+                             '-' if a['avg_eur_per_kwh'] is None else f"{'~ ' if a['estimated'] else ''}{a['avg_eur_per_kwh']:.2f}", f"{a['avg_kwh_per_charge']:.1f}", f"{a['avg_loss_pct']:.1f}"])
         pdf.add_table(headers, rows)
     pdf.ln(5)
 
@@ -643,9 +647,10 @@ def generate_report(vehicle_id=None, car_name=None):
         headers = [_t('dash.year'), _t('dash.count'), 'kWh', _t('rpdf.cost') + ' ' + _U.cur_code(),
                    _t('dash.driven') + ' ' + _U.cur_code(), 'CO₂ kg',
                    _t('dash.thg') + ' ' + _U.cur_code(), _t('dash.net') + ' ' + _U.cur_code()]
-        rows = [[str(y['year']), str(y['count']), f"{y['kwh']:.0f}", f"{y['cost']:.0f}",
+        rows = [[str(y['year']), str(y['count']), f"{y['kwh']:.0f}",
+                 f"{'~ ' if y['estimated'] else ''}{y['cost']:.0f}",
                  f"{y['drive']['total_eur']:.0f}" if y['drive']['known'] else '-',
-                 f"{y['co2']:.0f}", f"{y['thg']:.0f}", f"{y['net_cost']:.0f}"] for y in yearly]
+                 f"{y['co2']:.0f}", f"{y['thg']:.0f}", f"{'~ ' if y['estimated'] else ''}{y['net_cost']:.0f}"] for y in yearly]
         pdf.add_table(headers, rows)
     pdf.ln(5)
 
@@ -654,7 +659,8 @@ def generate_report(vehicle_id=None, car_name=None):
         headers = [_t('dash.regen_month'), _t('dash.count'), 'kWh', _t('rpdf.cost') + ' ' + _U.cur_code(),
                    _t('dash.driven'), 'CO₂ kg', 'Ø ' + _U.cur_code() + '/kWh',
                    _U.dist_label(), _t('report.lbl_loss') + ' %']
-        rows = [[m['label'], str(m['count']), f"{m['kwh']:.0f}", f"{m['cost']:.0f}",
+        rows = [[m['label'], str(m['count']), f"{m['kwh']:.0f}",
+                 f"{'~ ' if m['estimated'] else ''}{m['cost']:.0f}",
                  f"{m['drive']['total_eur']:.0f}" if m['drive']['known'] else '-',
                  f"{m['co2']:.0f}", f"{m['cost_per_kwh']:.2f}", str(_U.dist(round(m['drive_km']) or m['km'], mi_nd=0)), f"{m['avg_loss_pct']:.1f}"]
                 for m in monthly]

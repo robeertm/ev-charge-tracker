@@ -160,6 +160,8 @@ def snapshot(tariff, price, applied=None, per_kwh=None):
         'idle_per_min': price.idle_per_min if price else None,
         'idle_after_min': price.idle_after_min if price else None,
         'idle_cap': price.idle_cap if price else None,
+        'time_from': price.time_from if price else None,
+        'time_to': price.time_to if price else None,
         'valid_from': price.valid_from.isoformat() if price and price.valid_from else None,
         'valid_to': price.valid_to.isoformat() if price and price.valid_to else None,
         'applied_at': (applied or datetime.now()).replace(microsecond=0).isoformat(),
@@ -199,6 +201,7 @@ def dated_price_for(provider, day):
                                       TariffPrice.kind == 'any',
                                       TariffPrice.valid_from.isnot(None),
                                       TariffPrice.per_kwh.isnot(None),
+                                      TariffPrice.time_from.is_(None),
                                       TariffPrice.valid_from <= day)
              .order_by(TariffPrice.valid_from.asc()))
         for p in q.all():
