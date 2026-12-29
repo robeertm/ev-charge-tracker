@@ -55,7 +55,7 @@ def test_sections_remember_only_what_the_user_did():
 
 # ── one tile ──────────────────────────────────────────────────────────
 def test_dashboard_and_report_share_one_tile():
-    for name in ('dashboard.html', 'report.html', 'energy_days.html', 'trips.html'):
+    for name in ('dashboard.html', 'report.html', 'energy_days.html', 'year_review.html', 'trips.html'):
         src = _read('templates', name)
         assert re.search(r"from '_tiles.html' import [\w, ]*\btile\b", src), name
         for old in ('highlight-card', 'report-kpi', 'kpi-card'):

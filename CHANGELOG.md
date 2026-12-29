@@ -3,12 +3,16 @@
 
 ### Added
 - Start page for an installation without data: three steps, connect the car (pick the make), electricity price (the usual one of the country is suggested), first charge or import. Each can be skipped and made up for later; estimates marked with "≈" (cost per 100 km, one full charge, range, CO₂) are there from the first minute. It leaves once a charge or a drive exists; an installation that has data never sees it.
+- Year in review (`/report/year`, a new tab of the report): distance, energy, cost, CO2, number of charges and average price of a calendar year, the cheapest and the most expensive charge, the most used places and the energy per month, as an image (drawn on the device, handed to the share sheet or downloaded) or as PDF through the print dialog. All sums come from the calculation of the report page (`report_range.build_report`), so review, report and dashboard show the same figures.
+- Estimated prices: the cost carries ≈ and "of which estimated" as on the dashboard, an estimate is never the cheapest or the most expensive charge. Costs in another currency are named, not added.
+- A running year says "As of" with the day; from 1 January the finished year comes first. The change against the year before covers the same days of both years and is left out when that year was not recorded from its start. Without an odometer reading the distance is "–", without a comparison.
 
 ### Changed
 - Charge list, driving log, prices, tariffs, discounts, report and maintenance say in one sentence what will be there and offer one button, instead of an empty table or a blank card.
 - The tabs of "Charging & prices" fade at the edge on a phone and carry an arrow while there is more to the side.
 - The car wizard opens where it is asked for, no longer by itself over the settings on the first visit.
 - Estimated driving costs use your own price at home when you entered one, before the usual price of the country.
+- The tabs of the report stay in one line on a phone.
 
 ### Fixed
 - Two browsers with different languages at the same moment no longer mix: a page that was being built could switch to the other language halfway.

@@ -1,7 +1,6 @@
-{# v3.0.220: "Report" has two parts once a vendor energy report delivers
-   days — the charge/trip overview and the per-day energy of the car. One
-   menu entry, two tabs: no second way to the same figures. #}
-{% if has_energy_days %}
+{# The report's pages: the charge/trip overview, the year in review and, once
+   a vendor energy report delivers days, the per-day energy of the car. One
+   menu entry, one line of tabs (on a phone it scrolls sideways if need be). #}
 <ul class="nav nav-tabs report-tabs mb-3">
     <li class="nav-item">
         <a class="nav-link {% if request.endpoint == 'report' %}active{% endif %}" href="/report"
@@ -9,9 +8,16 @@
             <i class="bi bi-bar-chart-line"></i> {{ t('report.tab_overview') }}</a>
     </li>
     <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'report_year' %}active{% endif %}" href="/report/year"
+           {% if request.endpoint == 'report_year' %}aria-current="page"{% endif %}>
+            <i class="bi bi-calendar-check"></i> {{ t('report.tab_year') }}</a>
+    </li>
+    {% if has_energy_days %}
+    <li class="nav-item">
         <a class="nav-link {% if request.endpoint == 'energy_days_page' %}active{% endif %}" href="/report/energy"
            {% if request.endpoint == 'energy_days_page' %}aria-current="page"{% endif %}>
             <i class="bi bi-lightning-charge"></i> {{ t('report.tab_energy') }}</a>
     </li>
+    {% endif %}
 </ul>
-{% endif %}
+<script>(function(u){ var a = u.querySelector('.active'); if (a) u.scrollLeft = a.offsetLeft - u.offsetLeft - 24; })(document.currentScript.previousElementSibling);</script>

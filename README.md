@@ -105,9 +105,12 @@ for you; start/stop asks the car directly.*
 *Any period in four tabs — costs, consumption, charging, trips. Tab and period
 are part of the address, the PDF holds everything on paper.*
 
+*A tab of its own holds the year in review: one calendar year on a page, compared
+with the same days of the year before, to keep as an image or PDF.*
+
 ### Energy per day
 ![Energy per day](docs/screenshots/report-energy.png)
-*The second tab of the report, for cars that deliver the manufacturer's daily
+*A further tab of the report, for cars that deliver the manufacturer's daily
 energy report: driving vs. parked energy per day with the consumption line,
 consumption against outside temperature, where the energy went, the comparison
 with the period before, a month-by-month table, the daily log and CSV export.*

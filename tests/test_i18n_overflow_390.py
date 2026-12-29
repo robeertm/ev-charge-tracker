@@ -30,7 +30,7 @@ sync_api = pytest.importorskip(
     'playwright.sync_api', reason='Playwright not installed')
 
 LANGS = ('de', 'en', 'fr', 'es', 'it', 'nl')
-PAGES = ('/', '/input', '/history', '/trips', '/report', '/report/energy', '/maintenance',
+PAGES = ('/', '/input', '/history', '/trips', '/report', '/report/energy', '/report/year', '/maintenance',
          '/settings', '/obd', '/xpeng/connect')
 
 AUDIT_JS = """(scope) => {

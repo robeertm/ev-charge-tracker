@@ -90,7 +90,7 @@ def test_phone_tab_bar_in_base():
 
 def test_every_page_title_uses_the_same_style():
     for name in ('input', 'trips', 'maintenance', 'pricing', 'obd', 'logs', 'settings',
-                 'report', 'energy_days', 'data_act', 'xpeng_connect', 'vehicle_raw', 'edit', 'vehicle_code'):
+                 'report', 'year_review', 'energy_days', 'data_act', 'xpeng_connect', 'vehicle_raw', 'edit', 'vehicle_code'):
         src = _read('templates', f'{name}.html')
         assert 'ev-page-title' in src, f'{name}.html: page title without .ev-page-title'
 

@@ -42,6 +42,7 @@ PAGES = {
     'trips.html': '/trips',
     'report.html': '/report',
     'energy_days.html': '/report/energy',
+    'year_review.html': '/report/year',
     'maintenance.html': '/maintenance',
     'pricing.html': '/pricing',
     'obd.html': '/obd',

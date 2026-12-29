@@ -460,7 +460,14 @@ footer {
     .energy-card .ec-day .ec-grid { flex: 1 1 auto; grid-auto-rows: 1fr; }
     .energy-card .ec-day .ec-grid > div { display: flex; flex-direction: column; justify-content: center; }
 }
-.report-tabs .nav-link { min-height: 44px; display: inline-flex; align-items: center; gap: .35rem; }
+.report-tabs .nav-link { min-height: 44px; display: inline-flex; align-items: center; gap: .35rem; white-space: nowrap; }
+/* always one line; the rule under the tabs is a shadow, a scrolling box would cut off the border */
+.report-tabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; border-bottom: 0;
+    box-shadow: inset 0 -1px 0 var(--ev-border); }
+.report-tabs::-webkit-scrollbar { display: none; }
+.report-tabs .nav-item { flex: 0 0 auto; }
+.report-tabs .nav-link { margin-bottom: 0; }
+@media (max-width: 575.98px) { .report-tabs .nav-link { padding-inline: .55rem; font-size: .9rem; } .report-tabs .bi { display: none; } }
 /* AA: Bootstrap blue on the tinted page background is 4.27:1; darker blue in light mode */
 [data-bs-theme=light] .report-tabs .nav-link:not(.active) { color: #0a58ca; }
 
