@@ -1,6 +1,12 @@
 
 ## [Unreleased]
 
+### Changed
+- Driving log on a phone (up to 640 px): each trip is a card. Time and duration, the distance large on the right; the way as a line with start and destination in one line each (name before street before town, no postcode); below it consumption and cost, battery, recuperation and cost per 100 km. All figures on the right end on one edge. A tap opens the full addresses, "Edit trip" and "Split trip".
+- The day in the driving log carries its weekday and stays in sight on a phone while its trips scroll past.
+- Charge list on a phone in the same style: energy, cost and price on one edge, place in one line, a coloured edge instead of a filled row.
+- Menu on a phone and tablet: overview, charging, trips and report are only in the bar at the bottom; the button at the top and "More" open the same short menu. With a sign-in it also holds "Sign out".
+
 ## v3.0.333 (2026-12-29)
 
 ### Fixed

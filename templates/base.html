@@ -70,7 +70,7 @@
             <a class="navbar-brand fw-bold" href="/">
                 <i class="bi bi-ev-front"></i> EV Tracker
             </a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="{{ t('nav.tab_more') }}">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
@@ -88,7 +88,8 @@
                     ('/logs', ('logs_page',), 'terminal', t('nav.logs')),
                     ('/settings', ('settings',), 'gear', t('nav.settings'))] %}
                 {% macro nav_link(href, endpoints, icon, label) %}
-                    <li class="nav-item">
+                    {# what the tab bar at the bottom holds is not said twice while that bar is on the screen #}
+                    <li class="nav-item{% if href in ('/', '/input', '/trips', '/report') %} ev-in-tabbar{% endif %}">
                         <a class="nav-link{% if request.endpoint in endpoints %} active{% endif %}" href="{{ href }}"{% if request.endpoint in endpoints %} aria-current="page"{% endif %} {{ caller() if caller }}>
                             <i class="bi bi-{{ icon }}" aria-hidden="true"></i> <span>{{ label }}</span>
                         </a>
@@ -99,6 +100,11 @@
                 </ul>
                 <ul class="navbar-nav ev-nav-tools">
                     {% for item in _tools %}{% call nav_link(*item) %}title="{{ item[3] }}" aria-label="{{ item[3] }}"{% endcall %}{% endfor %}
+                    {% if can_sign_out %}
+                    <li class="nav-item d-xl-none">
+                        <a class="nav-link nav-logout" href="/logout"><i class="bi bi-box-arrow-right" aria-hidden="true"></i> <span>{{ t('set.auth_logout_btn') }}</span></a>
+                    </li>
+                    {% endif %}
                 </ul>
                 <div class="ev-nav-end">
                 {# Fleet picker — only meaningful once at least one
@@ -192,7 +198,7 @@
     </footer>
 
     {# v3.0.283: phone/tablet tab bar — the four main tabs in thumb reach,
-       "More" opens the full menu at the top. Hidden from 1200 px up, where the
+       "More" opens the same menu as the button at the top: what is not in this bar. Hidden from 1200 px up, where the
        top bar shows every tab. #}
     {%- set _ep = request.endpoint -%}
     {%- set _main_tab = _ep in ('dashboard', 'input_charge', 'history', 'trips_page', 'report', 'energy_days_page') -%}
@@ -209,12 +215,6 @@
                 data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false">
             <i class="bi bi-grid" aria-hidden="true"></i><span class="ev-tab-label">{{ t('nav.tab_more') }}</span></button>
     </nav>
-    <script>
-    (function(){
-        var more = document.getElementById('evTabMore');
-        if (more) more.addEventListener('click', function(){ window.scrollTo({top: 0}); });
-    })();
-    </script>
 
     <script src="{{ url_for('static', filename='vendor/bootstrap-5.3.3/bootstrap.bundle.min.js') }}"></script>
     <script>

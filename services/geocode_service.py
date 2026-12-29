@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import threading
 import time
 import urllib.parse
@@ -98,6 +99,24 @@ def _format_short(nominatim_data: dict) -> Optional[str]:
     if city_line:
         return city_line
     return nominatim_data.get('display_name')
+
+
+# "12345 ", "D-12345 ", "1234 AB ", "110 00 ", "1000-001 ", "SW1A 1AA " in front of a town
+_POSTCODE = re.compile(r'^(?:[A-Z]{1,2}-)?(?:\d{3} \d{2}|\d{2}-\d{3}|\d{4}-\d{3}|\d{4} ?[A-Z]{2}|\d{4,6}'
+                       r'|[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2})\s+(?=\S)')
+
+
+def place_parts(address: Optional[str]) -> tuple:
+    """"Street 1, 12345 Town" → ("Street 1", "Town"), "12345 Town" → ("Town", "").
+
+    What a list says about a place: the street (or the name) first, the town
+    behind it, never the postcode. The full address stays where it is stored."""
+    parts = [x.strip() for x in str(address or '').split(',') if x.strip()]
+    if not parts:
+        return '', ''
+    town = next((x for x in parts[1:] if _POSTCODE.match(x)), parts[1] if len(parts) == 2 else '')
+    first, town = _POSTCODE.sub('', parts[0]), _POSTCODE.sub('', town)
+    return first, town if town.lower() != first.lower() else ''
 
 
 def _fetch_nominatim(lat: float, lon: float, language: str) -> Optional[dict]:

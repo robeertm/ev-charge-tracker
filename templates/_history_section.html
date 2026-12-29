@@ -123,7 +123,9 @@
                 style="--bs-table-bg-factor: 0.15; cursor: pointer;">
                 <td class="rowStop c-chk"><input type="checkbox" class="form-check-input row-select" data-id="{{ c.id }}"></td>
                 <td class="c-main">
-                    {{ c.date|day }}
+                    <div class="c-head">
+                    <span class="c-day">{{ c.date|day }}</span>
+                    <span class="badge ph-type bg-{{ 'success' if c.charge_type == 'AC' else ('info' if c.charge_type == 'PV' else 'warning') }}">{{ c.charge_type }}</span>
                     {% if _waits %}
                     {# v3.0.245: the meter's reading is on its way — nothing to
                        check, the kWh and cost are replaced within minutes. #}
@@ -135,9 +137,6 @@
                     <span class="badge bg-danger d-inline-flex align-items-center gap-1" title="{{ t('hist.needs_review_hint') }}{% for r in _why %} — {{ r }}{% endfor %}">
                         <i class="bi bi-exclamation-triangle-fill"></i> {{ t('hist.needs_review') }}
                     </span>
-                    {% if _why %}
-                    <div class="small text-danger-emphasis review-why" style="max-width: 300px; white-space: normal;">{{ _why|join(' · ') }}</div>
-                    {% endif %}
                     {% endif %}
                     {% set _wb = (wallbox_readings or {}).get(c.id) %}
                     {% if _wb %}
@@ -156,6 +155,10 @@
                             {{ t('wb.badge') }}
                         {% endif %}
                     </button>
+                    {% endif %}
+                    </div>
+                    {% if c.needs_review and not _waits and _why %}
+                    <div class="small text-danger-emphasis review-why" style="max-width: 300px; white-space: normal;">{{ _why|join(' · ') }}</div>
                     {% endif %}
                     {# "Home · Home": the same name twice says it once #}
                     {% set _place = c.location_name if (c.location_name or '')|trim|lower != (c.operator or '')|trim|lower else '' %}
@@ -176,7 +179,7 @@
                     {% if c.loss_pct is not none %}{% set _ = _mobile_bits.append('%s%s %s'|format('≈ ' if c.loss_estimated else '', pct(c.loss_pct, 1), t('hist.loss'))) %}{% endif %}
                     {% if c.co2_kg is not none %}{% set _ = _mobile_bits.append('%s%s kg CO₂'|format('≈ ' if c.co2_estimated else '', num(c.co2_kg, 1))) %}{% endif %}
                     {% if _mobile_bits %}
-                    <div class="small text-muted d-md-none"{% if '≈' in (_mobile_bits|join(' ')) %} data-loss-hint role="button"{% endif %}>{{ _mobile_bits|join(' · ') }}</div>
+                    <div class="c-bits small text-muted d-md-none"{% if '≈' in (_mobile_bits|join(' ')) %} data-loss-hint role="button"{% endif %}><div>{% for b in _mobile_bits %}<span class="c-bit">{{ b }}</span> {% endfor %}</div></div>
                     {% endif %}
                 </td>
                 <td class="c-type"><span class="badge bg-{{ 'success' if c.charge_type == 'AC' else ('info' if c.charge_type == 'PV' else 'warning') }}">{{ c.charge_type }}</span></td>

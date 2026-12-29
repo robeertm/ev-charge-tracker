@@ -1350,6 +1350,8 @@
   "trips.unknown_location": "Ubicación desconocida",
   "trips.place_estimated": "Lugar estimado: no llegó ninguna posición reciente tras aparcar. El mismo trayecto desde este inicio siempre ha terminado aquí. Toca para fijarlo.",
   "trips.via": "vía {places}",
+  "trips.batt": "Batería",
+  "trips.more": "Detalles del viaje",
   "trips.work": "Trabajo",
   "wiz.done": "¡Listo!",
   "wiz.done_desc": "Tu frase y tu contraseña están establecidas. Tu instancia de EV Tracker ahora es tuya.",

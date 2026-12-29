@@ -56,6 +56,20 @@
 
 {% block content %}
 {% macro dist_num(km) %}{% set v = (km or 0)|dist(mi_nd=1) %}{{ num(v, 1) if v % 1 else num(v, 0) }}{% endmacro %}
+{# One place, one line: name before street before town, no postcode. #}
+{% macro place(p) %}{% set _a = place_parts(p.address) %}
+<span class="tp"{% if p.address %} title="{{ p.address }}"{% endif %}>
+{%- if p.estimated %}<span class="text-muted trip-estimated" title="{{ t('trips.place_estimated') }}" aria-label="{{ t('trips.place_estimated') }}">≈</span> {% endif -%}
+{%- if p.label == 'home' %}<i class="bi bi-house-fill text-success"></i> {{ p.name or t('trips.home') }}
+{%- elif p.label == 'work' %}<i class="bi bi-briefcase-fill text-warning"></i> {{ p.name or t('trips.work') }}
+{%- elif p.label == 'favorite' %}<i class="bi bi-star-fill text-info"></i> {{ p.name }}
+{%- elif p.label == 'other' and p.name %}<i class="bi bi-geo-alt ph-unit text-muted"></i> {{ p.name }}
+{%- elif p.charge and p.label in ('other', 'unknown') %}<i class="bi bi-lightning-charge-fill text-warning"></i> {{ t('chg.stop_dc') if p.charge == 'DC' else t('chg.stop_ac') }}{% if _a[0] %} · {{ _a[0] }}{% endif %}{% if _a[1] %}<span class="tp-town">, {{ _a[1] }}</span>{% endif %}
+{%- elif p.label == 'unknown' %}<span class="text-muted"><i class="bi bi-geo-alt-slash"></i> {{ t('trips.unknown_location') }}</span>
+{%- elif p.address %}<i class="bi bi-geo-alt ph-unit text-muted"></i> {{ _a[0] }}{% if _a[1] %}<span class="tp-town">, {{ _a[1] }}</span>{% endif %}
+{%- else %}<i class="bi bi-geo-alt ph-unit text-muted"></i> <span class="text-muted fst-italic trip-resolving">{{ t('trips.resolving') }}</span>{% endif -%}
+</span>
+{%- endmacro %}
 <h4 class="ev-page-title mb-3"><i class="bi bi-signpost-split"></i> {{ t('trips.title') }}</h4>
 
 <!-- Summary -->
@@ -154,7 +168,7 @@
                     {% set _d = row.day %}{% set _s = _d.sums %}
                     <tr class="trip-day" data-day="{{ _d.day }}">
                         <td colspan="{{ _cols }}">
-                            <div class="trip-day-line"><span class="fw-semibold">{{ day(_d.day) }}</span>
+                            <div class="trip-day-line"><span class="fw-semibold text-nowrap">{{ weekday(_d.day) }}</span>
                                 {% if _s %}<span class="text-end">{{ dist_num(_s.km) }} {{ dist_unit() }} · {{ num(_s.kwh, 1) }} kWh{% if _s.money %} · <strong>{% if _s.est %}≈ {% endif %}{{ money(_s.eur, 2) }}</strong>{% endif %}</span>{% endif %}</div>
                             {% if _s and _s.parts|length > 1 %}
                             <div class="trip-day-parts text-muted">{% for p in _s.parts %}{% if not loop.first %} + {% endif %}<span class="text-nowrap">{% if p.key == 'rest' %}{{ t('trips.day_rest', km=dist_num(p.km) ~ ' ' ~ dist_unit()) }}{% else %}{{ t('trips.day_' ~ p.key) }}{% endif %} {{ money(p.eur, 2) if _s.money else num(p.kwh, 1) ~ ' kWh' }}</span>{% endfor %}</div>
@@ -172,6 +186,10 @@
                     {% set tr = row.trip %}
                     {% set _dep = tr.from.departed_at or '' %}
                     {% set _arr = tr.to.arrived_at or '' %}
+                    {% set _via_names = [] %}
+                    {% for v in tr.via or [] %}{% set _ = _via_names.append(v.name or (t('trips.home') if v.label == 'home' else t('trips.work') if v.label == 'work' else '')) %}{% endfor %}
+                    {% set _via = t('trips.via', places=_via_names | reject('equalto', '') | join(', ')) if tr.via else '' %}
+                    {% set _speed = (tr.drive_min ~ ' min' ~ (' · Ø ' ~ num(tr.avg_speed_kmh|dist(mi_nd=0), 0) ~ ' ' ~ speed_unit() if tr.avg_speed_kmh else '') ~ (' · max ' ~ num(tr.max_speed_kmh|dist(mi_nd=0), 0) ~ ' ' ~ speed_unit() if tr.max_speed_kmh else '')) if tr.drive_min else '' %}
                     {# The tooltip names where the trip's statistics came from. #}
                     {% set _src_key = {'leapmotor_mate': 'trips.source_mate', 'myskoda': 'trips.source_skoda',
                                        'data_act': 'trips.source_data_act'}.get(tr.sdk_source, 'trips.source_sdk') %}
@@ -182,8 +200,8 @@
                         <td class="small t-when">
                             {% if _dep %}<span class="text-nowrap">{{ _dep[11:16] }}</span>{% endif %}
                             {% if tr.drive_min %}
-                            <i class="bi bi-cloud-check text-info ms-1" style="font-size:.75rem"
-                               title="{{ t(_src_key) }} · {{ tr.drive_min }} min{% if tr.avg_speed_kmh %} · Ø {{ num(tr.avg_speed_kmh|dist(mi_nd=0), 0) }} {{ speed_unit() }}{% endif %}{% if tr.max_speed_kmh %} · max {{ num(tr.max_speed_kmh|dist(mi_nd=0), 0) }} {{ speed_unit() }}{% endif %}"></i>
+                            <i class="bi bi-cloud-check text-info ms-1 t-src" style="font-size:.75rem"
+                               title="{{ t(_src_key) }} · {{ _speed }}"></i>
                             {% endif %}
                             {# Arrival and duration (v3.0.199): a trip without parking events
                                (e.g. from Leapmotor Mate) had no other place showing its end.
@@ -193,46 +211,29 @@
                             {% if tr.source == 'sdk' and _arr and _arr > _dep %}
                             <div class="text-muted trip-arrival text-nowrap">→ {% if _arr[:10] == _dep[:10] %}{{ _arr[11:16] }}{% else %}{{ _arr|when }}{% endif %}{% if tr.drive_min %} · {{ tr.drive_min }} min{% endif %}</div>
                             {% elif tr.drive_min %}
-                            <div class="text-muted trip-arrival text-nowrap">{{ tr.drive_min }} min</div>
+                            <div class="text-muted trip-arrival trip-dur text-nowrap">{{ tr.drive_min }} min</div>
                             {% elif tr.duration_unknown %}
-                            <div class="text-muted trip-arrival">{{ t('trips.duration_unknown') }}<br><span class="small">{{ t('trips.seen_between', start=tr.seen_between[0][11:16], end=tr.seen_between[1][11:16]) }}</span></div>
+                            <div class="text-muted trip-arrival trip-unsure">{{ t('trips.duration_unknown') }}<br><span class="small">{{ t('trips.seen_between', start=tr.seen_between[0][11:16], end=tr.seen_between[1][11:16]) }}</span></div>
                             {% endif %}
+                            <i class="bi bi-chevron-down trip-chev" aria-hidden="true"></i>
+                            <button type="button" class="trip-open" aria-expanded="false" aria-label="{{ t('trips.more') }}"></button>
                         </td>
                         {% if active_vehicle_filter == 'all' %}
                         <td class="small t-car">
                             {% set _v = _veh_by_id.get(tr.vehicle_id) %}
                             {% if _v %}
-                            <span class="d-inline-block rounded-circle me-1" style="width:.6rem; height:.6rem; background:{{ _v.color or '#0d6efd' }};"></span>
+                            <i class="bi bi-car-front-fill me-1" style="color:{{ _v.color or '#0d6efd' }}" aria-hidden="true"></i>
                             {{ _v.name }}
                             {% else %}<span class="text-muted">—</span>{% endif %}
                         </td>
                         {% endif %}
-                        <td class="small trip-endpoint t-from" data-evt-id="{{ tr.from.id or '' }}" role="button"
-                            title="{{ t('trips.edit_title') }}">
-                            {% if tr.from.estimated %}<span class="text-muted trip-estimated" title="{{ t('trips.place_estimated') }}" aria-label="{{ t('trips.place_estimated') }}">≈</span> {% endif %}
-                            {% if tr.from.label == 'home' %}<i class="bi bi-house-fill text-success"></i> {{ tr.from.name or t('trips.home') }}
-                            {% elif tr.from.label == 'work' %}<i class="bi bi-briefcase-fill text-warning"></i> {{ tr.from.name or t('trips.work') }}
-                            {% elif tr.from.label == 'favorite' %}<i class="bi bi-star-fill text-info"></i> {{ tr.from.name }}
-                            {% elif tr.from.label == 'other' and tr.from.name %}{{ tr.from.name }}
-                            {% elif tr.from.charge and tr.from.label in ('other', 'unknown') %}<i class="bi bi-lightning-charge-fill text-warning"></i> {{ t('chg.stop_dc') if tr.from.charge == 'DC' else t('chg.stop_ac') }}{% if tr.from.address %} · {{ tr.from.address }}{% endif %}
-                            {% elif tr.from.label == 'unknown' %}<span class="text-muted"><i class="bi bi-geo-alt-slash"></i> {{ t('trips.unknown_location') }}</span>
-                            {% elif tr.from.address %}{{ tr.from.address }}
-                            {% else %}<span class="text-muted fst-italic trip-resolving">{{ t('trips.resolving') }}</span>{% endif %}
+                        <td class="small trip-endpoint t-from" data-evt-id="{{ tr.from.id or '' }}" title="{{ t('trips.edit_title') }}">
+                            {{ place(tr.from) }}
                         </td>
-                        <td class="small trip-endpoint t-to" data-evt-id="{{ tr.to.id or '' }}" role="button"
-                            title="{{ t('trips.edit_title') }}">
-                            {% if tr.to.estimated %}<span class="text-muted trip-estimated" title="{{ t('trips.place_estimated') }}" aria-label="{{ t('trips.place_estimated') }}">≈</span> {% endif %}
-                            {% if tr.to.label == 'home' %}<i class="bi bi-house-fill text-success"></i> {{ tr.to.name or t('trips.home') }}
-                            {% elif tr.to.label == 'work' %}<i class="bi bi-briefcase-fill text-warning"></i> {{ tr.to.name or t('trips.work') }}
-                            {% elif tr.to.label == 'favorite' %}<i class="bi bi-star-fill text-info"></i> {{ tr.to.name }}
-                            {% elif tr.to.label == 'other' and tr.to.name %}{{ tr.to.name }}
-                            {% elif tr.to.charge and tr.to.label in ('other', 'unknown') %}<i class="bi bi-lightning-charge-fill text-warning"></i> {{ t('chg.stop_dc') if tr.to.charge == 'DC' else t('chg.stop_ac') }}{% if tr.to.address %} · {{ tr.to.address }}{% endif %}
-                            {% elif tr.to.label == 'unknown' %}<span class="text-muted"><i class="bi bi-geo-alt-slash"></i> {{ t('trips.unknown_location') }}</span>
-                            {% elif tr.to.address %}{{ tr.to.address }}
-                            {% else %}<span class="text-muted fst-italic trip-resolving">{{ t('trips.resolving') }}</span>{% endif %}
+                        <td class="small trip-endpoint t-to" data-evt-id="{{ tr.to.id or '' }}" title="{{ t('trips.edit_title') }}">
+                            {{ place(tr.to) }}
                             {# Saved places a drive passed without a stop of its own #}
-                            {% if tr.via %}{% set _via_names = [] %}{% for v in tr.via %}{% set _ = _via_names.append(v.name or (t('trips.home') if v.label == 'home' else t('trips.work') if v.label == 'work' else '')) %}{% endfor %}
-                            <div class="text-muted trip-via">{{ t('trips.via', places=_via_names | reject('equalto', '') | join(', ')) }}</div>{% endif %}
+                            {% if _via %}<div class="text-muted trip-via">{{ _via }}</div>{% endif %}
                         </td>
                         <td class="text-end t-km">{% if tr.km %}{{ num(tr.km|dist(mi_nd=1), 1) if (tr.km|dist(mi_nd=1)) % 1 else num(tr.km|dist, 0) }}<span class="ph-unit"> {{ dist_unit() }}</span>{% endif %}</td>
                         <td class="text-end t-soc">{% if tr.soc_used %}{% if tr.soc_estimated %}<span class="text-muted" title="{{ t('trips.soc_estimated') }}">≈</span> {% endif %}−{{ pct(tr.soc_used, 1 if tr.soc_used % 1 else 0) }}<span class="ph-unit"> SoC</span>{% endif %}</td>
@@ -242,14 +243,24 @@
                             {% endif %}
                         </td>
                         {% set _u = tr.use %}
-                        <td class="text-end t-use">{% if _u %}{% if _u.est_kwh %}<span class="text-muted">≈</span> {% endif %}{{ num(_u.kwh, 1) }} kWh{% if _u.per100 %}<div class="t-sub">{{ num(_u.per100|per_dist, 1) }} {{ cons_unit() }}</div>{% endif %}{% endif %}</td>
+                        <td class="text-end t-use">{% if _u %}<div class="t-fig">{% if _u.est_kwh %}<span class="text-muted">≈</span> {% endif %}{{ num(_u.kwh, 1) }} kWh{% if _u.per100 %}<span class="t-sub">{{ num(_u.per100|per_dist, 1) }} {{ cons_unit() }}</span>{% endif %}</div>{% endif %}
+                            {%- if tr.soc_used or tr.regen_kwh %}<div class="t-more-fig">{% if tr.soc_used %}<span>{{ t('trips.batt') }} {% if tr.soc_estimated %}≈ {% endif %}−{{ pct(tr.soc_used, 1 if tr.soc_used % 1 else 0) }}</span>{% endif %} {% if tr.regen_kwh %}<span>{{ t('dash.recuperation') }} {% if tr.regen_estimated %}≈ {% endif %}+{{ num(tr.regen_kwh, 1) }} kWh</span>{% endif %}</div>{% endif -%}
+                        </td>
                         <td class="text-end t-cost">{% if _u and _u.money %}<span class="fw-semibold">{% if _u.est %}<span class="text-muted">≈</span> {% endif %}{{ money(_u.eur, 2) }}</span>{% if _u.eur100 %}<div class="t-sub">{{ money(_u.eur100|per_dist, 2) }}{{ '/100 ' ~ dist_unit() }}</div>{% endif %}{% endif %}</td>
                         <td class="text-end t-act">
+                            {# phone: what a tap on the card opens #}
+                            <dl class="trip-more">
+                                {% for w, x in ((t('trips.col_from'), tr.from), (t('trips.col_to'), tr.to)) if x.address %}<div><dt>{{ w }}</dt><dd>{{ x.address }}</dd></div>{% endfor %}
+                                {% if _via %}<div><dt></dt><dd>{{ _via }}</dd></div>{% endif %}
+                                {% if tr.drive_min %}<div><dt>{{ t('trips.col_duration') }}</dt><dd>{{ _speed }}<small>{{ t(_src_key) }}</small></dd></div>
+                                {% elif tr.duration_unknown %}<div><dt>{{ t('trips.col_duration') }}</dt><dd>{{ t('trips.duration_unknown') }}<small>{{ t('trips.seen_between', start=tr.seen_between[0][11:16], end=tr.seen_between[1][11:16]) }}</small></dd></div>{% endif %}
+                            </dl>
+                            <button type="button" class="btn btn-sm btn-outline-secondary btn-edit-trip trip-more"><i class="bi bi-pencil"></i> {{ t('trips.edit_trip_heading') }}</button>
                             {% if tr.source == 'polled' and tr.from.id and tr.to.id %}
                             <button type="button" class="btn btn-sm btn-outline-secondary trip-split-btn"
                                     data-from-id="{{ tr.from.id }}" data-to-id="{{ tr.to.id }}"
                                     title="{{ t('trips.split_title') }}">
-                                <i class="bi bi-scissors"></i>
+                                <i class="bi bi-scissors"></i><span class="ph-unit"> {{ t('trips.split_title') }}</span>
                             </button>
                             {% endif %}
                         </td>
@@ -1192,12 +1203,16 @@
         });
         return [...ids];
     }
-    function patch(addresses) {
+    function patch(addresses, parts) {
         for (const [id, addr] of Object.entries(addresses)) {
             if (!addr) continue;
             document.querySelectorAll('.trip-endpoint[data-evt-id="' + id + '"]').forEach(td => {
                 if (td.querySelector('.trip-resolving')) {
-                    td.textContent = addr;
+                    const [name, town] = (parts || {})[id] || [addr, ''];
+                    const line = td.querySelector('.tp'), wait = td.querySelector('.trip-resolving');
+                    line.title = addr;
+                    wait.replaceWith(document.createTextNode(name));
+                    if (town) { const c = document.createElement('span'); c.className = 'tp-town'; c.textContent = ', ' + town; line.appendChild(c); }
                 }
             });
         }
@@ -1217,7 +1232,7 @@
             });
             if (r.ok) {
                 const d = await r.json();
-                if (d && d.addresses) patch(d.addresses);
+                if (d && d.addresses) patch(d.addresses, d.parts);
             }
         } catch (_) { /* ignore — try again next tick */ }
         pending = collectPending();
@@ -1604,6 +1619,16 @@
             },
         );
     }
+    // Phone: a tap on the card shows the full addresses and what can be done with the trip.
+    document.querySelectorAll('.trip-open').forEach(el => {
+        el.addEventListener('click', () => el.setAttribute('aria-expanded', el.closest('tr').classList.toggle('open')));
+    });
+    // Beside the card the two places are buttons of their own (wide screen only).
+    const phone = window.matchMedia('(max-width: 640px)');
+    const roles = () => document.querySelectorAll('.trip-endpoint').forEach(el =>
+        phone.matches ? el.removeAttribute('role') : el.setAttribute('role', 'button'));
+    roles();
+    phone.addEventListener('change', roles);
     document.querySelectorAll('.btn-edit-trip').forEach(el => {
         el.addEventListener('click', () => openFromRow(el.closest('tr')));
     });

@@ -1337,6 +1337,8 @@
   "trips.unknown_location": "Unknown location",
   "trips.place_estimated": "Estimated place: no fresh position arrived after parking. The same drive from this start has always ended here. Tap to set it.",
   "trips.via": "via {places}",
+  "trips.batt": "Battery",
+  "trips.more": "Trip details",
   "trips.work": "Work",
   "wiz.done": "Done!",
   "wiz.done_desc": "Your passphrase and password are set. Your EV Tracker instance is now yours alone.",

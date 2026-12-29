@@ -1,0 +1,27 @@
+{
+ "date": "2026-12-29",
+ "de": [
+  "Das Fahrtenbuch ist am Handy neu gestaltet: jede Fahrt mit Start und Ziel als Linie, Strecke, Verbrauch und Kosten an einer Kante. Antippen zeigt die vollen Adressen sowie Bearbeiten und Teilen.",
+  "Die Ladeliste am Handy ist genauso aufgebaut, und das Menü oben wiederholt nicht mehr, was unten in der Leiste steht."
+ ],
+ "en": [
+  "The driving log has a new look on a phone: every trip with start and destination as a line, distance, consumption and cost on one edge. A tap shows the full addresses, edit and split.",
+  "The charge list on a phone is built the same way, and the menu at the top no longer repeats what is in the bar at the bottom."
+ ],
+ "es": [
+  "El libro de viajes tiene un nuevo aspecto en el móvil: cada viaje con salida y destino como una línea, y distancia, consumo y coste alineados. Al tocar se ven las direcciones completas, editar y dividir.",
+  "La lista de cargas en el móvil sigue el mismo diseño, y el menú de arriba ya no repite lo que está en la barra de abajo."
+ ],
+ "fr": [
+  "Le carnet de route est repensé sur téléphone : chaque trajet avec départ et arrivée reliés par une ligne, distance, consommation et coût alignés. Un appui montre les adresses complètes, modifier et diviser.",
+  "La liste des recharges suit la même présentation sur téléphone, et le menu du haut ne répète plus ce qui se trouve dans la barre du bas."
+ ],
+ "it": [
+  "Il diario di bordo ha un nuovo aspetto sul telefono: ogni viaggio con partenza e arrivo uniti da una linea, distanza, consumo e costo allineati. Un tocco mostra gli indirizzi completi, modifica e dividi.",
+  "L’elenco delle ricariche sul telefono è fatto allo stesso modo, e il menu in alto non ripete più ciò che sta nella barra in basso."
+ ],
+ "nl": [
+  "Het rittenboek ziet er op de telefoon nieuw uit: elke rit met vertrek en bestemming als lijn, afstand, verbruik en kosten op één rand. Tikken toont de volledige adressen, bewerken en splitsen.",
+  "De laadlijst op de telefoon is net zo opgebouwd, en het menu bovenaan herhaalt niet meer wat onderin de balk staat."
+ ]
+}

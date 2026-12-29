@@ -1350,6 +1350,8 @@
   "trips.unknown_location": "Ort unbekannt",
   "trips.place_estimated": "Ort geschätzt: Nach der Ankunft kam keine frische Position. Dieselbe Strecke von diesem Start endete bisher immer hier. Antippen zum Festlegen.",
   "trips.via": "über {places}",
+  "trips.batt": "Akku",
+  "trips.more": "Einzelheiten der Fahrt",
   "trips.work": "Arbeit",
   "wiz.done": "Fertig!",
   "wiz.done_desc": "Deine Passphrase und dein Passwort sind gesetzt. Ab jetzt gehört deine EV-Tracker-Instanz ganz dir.",

@@ -66,6 +66,31 @@ def format_date(d, lang=None, short=False):
     return f'{d.day:02d}.{d.month:02d}.' + ('' if short else f'{d.year}')
 
 
+# Monday first, as each language writes it in front of a date.
+_WEEKDAYS = {'de': ('Mo.,', 'Di.,', 'Mi.,', 'Do.,', 'Fr.,', 'Sa.,', 'So.,'),
+             'en': ('Mon,', 'Tue,', 'Wed,', 'Thu,', 'Fri,', 'Sat,', 'Sun,'),
+             'fr': ('lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'),
+             'es': ('lun,', 'mar,', 'mié,', 'jue,', 'vie,', 'sáb,', 'dom,'),
+             'it': ('lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'),
+             'nl': ('ma', 'di', 'wo', 'do', 'vr', 'za', 'zo')}
+
+
+def format_weekday(d, lang=None):
+    """The day with its weekday: "Mo., 28.12."; the year only when it is not
+    the current one."""
+    from datetime import date
+    if isinstance(d, str):
+        try:
+            d = date.fromisoformat(d[:10])
+        except ValueError:
+            return d
+    if d is None:
+        return ''
+    lang = lang or get_language()
+    name = _WEEKDAYS.get(lang, _WEEKDAYS['de'])[d.weekday()]
+    return f'{name} {format_date(d, lang, short=d.year == date.today().year)}'
+
+
 def format_month(d, lang=None):
     """``12/2026`` / ``Dec 2026``."""
     lang = lang or get_language()

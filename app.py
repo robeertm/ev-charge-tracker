@@ -4421,6 +4421,9 @@ def register_routes(app):
     app.jinja_env.globals['station_sources'] = _station_sources
     from services.i18n import format_date as _format_date
     app.jinja_env.globals['day'] = _format_date      # a date in the page language
+    from services.i18n import format_weekday
+    from services.geocode_service import place_parts
+    app.jinja_env.globals.update(weekday=format_weekday, place_parts=place_parts)
     app.jinja_env.globals['tariff_choices'] = _tariff_choices
 
     @app.context_processor
@@ -4479,7 +4482,12 @@ def register_routes(app):
             'active_archive': _archive_info_cached(active_vid),
             'has_energy_days': _has_energy_days(),
             'discounts_exist': _discounts_exist(),
+            'can_sign_out': _can_sign_out(),
         }
+
+    def _can_sign_out():
+        from services.auth_service import is_auth_enabled, is_logged_in
+        return is_auth_enabled() and is_logged_in()
 
     # ── v2.29 Fleet CRUD ──────────────────────────────────────
     @app.route('/vehicles/save', methods=['POST'])
@@ -9203,7 +9211,9 @@ def register_routes(app):
                 .filter(ParkingEvent.id.in_(ids))
                 .filter(ParkingEvent.address.isnot(None))
                 .all())
-        return jsonify({'addresses': {r[0]: r[1] for r in rows}})
+        from services.geocode_service import place_parts
+        return jsonify({'addresses': {r[0]: r[1] for r in rows},
+                        'parts': {r[0]: place_parts(r[1]) for r in rows}})
 
     @app.route('/api/trips/backfill', methods=['POST'])
     def api_trips_backfill():

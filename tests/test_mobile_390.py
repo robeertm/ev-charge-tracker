@@ -52,7 +52,15 @@ AUDIT_JS = """() => {
     if (e.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),select,textarea')
         && parseFloat(getComputedStyle(e).fontSize) < 16) inputs.push(name(e));
   });
-  return {overflow: document.documentElement.scrollWidth - vw, small, inputs,
+  // a trip or a charge is a card: what stands on the left never runs into the figures on the right
+  const ran = [];
+  const right = e => { if (e.matches('.trip-chev')) return e.getBoundingClientRect(); const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); };
+  document.querySelectorAll('.trips-table > tbody > tr, .charge-table > tbody > tr').forEach(tr => {
+    for (const [a, b] of [['.t-use', '.t-cost'], ['.c-bits', '.c-cost'], ['.trip-chev', '.t-km'], ['.c-head', '.c-kwh']]) {
+      const l = tr.querySelector(a), m = tr.querySelector(b);
+      if (l && m && vis(l) && vis(m) && m.textContent.trim() && right(l).right > right(m).left - 2) ran.push(l.textContent.trim().replace(/\\s+/g, ' ').slice(0, 70)); }
+  });
+  return {overflow: document.documentElement.scrollWidth - vw, small, inputs, ran,
           styled: !!getComputedStyle(document.body).getPropertyValue('--bs-body-font-size')};
 }"""
 
@@ -133,8 +141,48 @@ def test_phone_layout_in_every_language(phone_app):
                     problems.append(f'{where} page scrolls sideways by {r["overflow"]} px')
                 problems += [f'{where} too small: {x}' for x in r['small']]
                 problems += [f'{where} input below 16 px: {x}' for x in r['inputs']]
+                problems += [f'{where} runs into the figure beside it: {x}' for x in r['ran']]
         browser.close()
     assert not problems, '\n'.join(sorted(set(problems))[:40])
+
+
+def test_a_tap_opens_the_trip_and_the_day_stays_in_sight(phone_app):
+    base, data_dir = phone_app
+    _set_language(data_dir, 'en')
+    with sync_api.sync_playwright() as p:
+        try:
+            browser = p.webkit.launch()
+        except Exception:
+            try:
+                browser = p.chromium.launch()
+            except Exception:
+                pytest.skip('no browser available')
+        page = browser.new_context(viewport={'width': 390, 'height': 844}, has_touch=True).new_page()
+        page.route('**/tiles/**', lambda route: route.abort())
+        page.goto(base + '/', wait_until='load')
+        page.goto(base + '/trips', wait_until='load')
+        page.evaluate("document.querySelectorAll('.modal.show, .modal-backdrop').forEach(m => m.remove())")
+        page.add_style_tag(content='html { scroll-behavior: auto !important; }')      # measure where it ends, not on the way
+        row = page.locator('.trips-table tr[data-from-id]').first
+        assert not row.locator('.trip-split-btn').is_visible()
+        row.evaluate("e => e.scrollIntoView({block: 'center'})")
+        b = row.locator('.t-from').bounding_box()
+        page.touchscreen.tap(b['x'] + 60, b['y'] + 12)              # on the place, not on a button
+        assert row.locator('.trip-open').get_attribute('aria-expanded') == 'true'
+        for sel in ('.btn-edit-trip', '.trip-split-btn'):
+            assert row.locator(sel).is_visible() and row.locator(sel).bounding_box()['height'] >= 44
+        assert not page.locator('#tripEditModal.show').count(), 'the first tap opens the card, not the editor'
+        stuck = page.evaluate("""() => {
+            const day = document.querySelectorAll('.trip-day')[1];
+            window.scrollTo(0, day.getBoundingClientRect().bottom + scrollY - 80);
+            return [day.getBoundingClientRect().top, document.querySelector('.ev-topbar').getBoundingClientRect().bottom]; }""")
+        assert abs(stuck[0] - stuck[1]) <= 1.5, stuck
+        page.evaluate('window.scrollTo(0, 0)')
+        page.locator('#evTabMore').click()
+        page.wait_for_selector('#navbarNav.show')
+        shown = page.evaluate("[...document.querySelectorAll('#navbarNav a.nav-link')].filter(a => a.offsetParent).map(a => a.getAttribute('href'))")
+        assert shown == ['/pricing', '/maintenance', '/obd', '/logs', '/settings']
+        browser.close()
 
 
 def test_trips_map_fits_frame_and_markers_are_tappable(phone_app):

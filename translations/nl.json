@@ -1350,6 +1350,8 @@
   "trips.unknown_location": "Onbekende locatie",
   "trips.place_estimated": "Geschatte plaats: na het parkeren kwam geen verse positie binnen. Dezelfde rit vanaf dit vertrekpunt eindigde tot nu toe altijd hier. Tik om vast te leggen.",
   "trips.via": "via {places}",
+  "trips.batt": "Accu",
+  "trips.more": "Details van de rit",
   "trips.work": "Werk",
   "wiz.done": "Klaar!",
   "wiz.done_desc": "Je wachtwoord en passphrase zijn ingesteld. Je EV Tracker-instantie is nu volledig van jou.",

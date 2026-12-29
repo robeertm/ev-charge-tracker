@@ -1350,6 +1350,8 @@
   "trips.unknown_location": "Luogo sconosciuto",
   "trips.place_estimated": "Luogo stimato: dopo l'arrivo non è giunta alcuna posizione recente. Lo stesso tragitto da questa partenza è sempre finito qui. Tocca per impostarlo.",
   "trips.via": "via {places}",
+  "trips.batt": "Batteria",
+  "trips.more": "Dettagli del viaggio",
   "trips.work": "Lavoro",
   "wiz.done": "Fatto!",
   "wiz.done_desc": "La tua passphrase e la tua password sono impostate. La tua istanza di EV Tracker è ora solo tua.",
