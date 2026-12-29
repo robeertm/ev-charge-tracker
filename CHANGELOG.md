@@ -1,6 +1,12 @@
 
 ## [Unreleased]
 
+### Added
+- Maintenance says what comes next: a line on the dashboard when something is due within 30 days or 1000 km, or when the driving of the last 90 days reaches the kilometre limit within 30 days ("tyre change due in 600 km (about 2 weeks)"). No notification.
+
+### Changed
+- An entry without a next date or km is due after the usual interval of its type. A newer entry of the same kind replaces the older due date (summer and winter tyres count as one). With several cars every car is measured by its own odometer. The distance limit is 1000 km (was 1500).
+
 ## v3.0.330 (2026-12-29)
 
 ### Added

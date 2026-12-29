@@ -5501,6 +5501,7 @@ def register_routes(app):
                                low_12v_threshold=_LOW12V,
                                dash_remote=_dash_remote,
                                discount_expiring=_discounts_expiring(),
+                               maint_due=_maintenance_due(vid_filter),
                                stats=stats, chart_data=chart_data,
                                acdc=acdc, yearly=yearly,
                                vehicle_configured=vehicle_configured,
@@ -9706,7 +9707,7 @@ def register_routes(app):
         return render_template('maintenance.html',
                                **_extras_context(only_service=True),
                                entries=list_entries(vehicle_id=_vid),
-                               due_items=get_due_items(current_odo, vehicle_id=_vid),
+                               due_items=get_due_items(vehicle_id=_vid),
                                summary=get_summary(vehicle_id=_vid),
                                current_odo=current_odo,
                                today=date.today().isoformat(),
@@ -10235,6 +10236,16 @@ def _invoice_import_ctx():
                 'open': {'items': [], 'total': 0, 'page': 1, 'pages': 1},
                 'auto': {'items': [], 'total': 0},
                 'url': '/api/import/charging-invoice'}
+
+
+def _maintenance_due(vehicle_id):
+    """What of the maintenance log is due soon, for a line on the dashboard."""
+    try:
+        from services.maintenance_service import dashboard_line
+        return dashboard_line(vehicle_id)
+    except Exception as exc:
+        logger.warning(f"maintenance due line failed ({type(exc).__name__}: {exc})")
+        return []
 
 
 def _discounts_expiring():
