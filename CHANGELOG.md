@@ -1,6 +1,13 @@
 
 ## [Unreleased]
 
+### Fixed
+- The app ends by itself when it is told to stop (SIGTERM, SIGINT), normally in under a second and at the latest after 8, with exit code 0. As PID 1 of its container it ignored the signal: every stop and every update waited for the full grace period, then the app was killed while it may have been writing. Now it refuses new requests, finishes running requests and open write transactions (up to 5 seconds), folds the write-ahead log into the database and exits; a hanging download no longer holds it up. Works with the image alone, without `init` in the compose file (`services/shutdown.py`).
+- The sign-in helper container stops at once as well.
+
+### Changed
+- `docker-compose.yml`: `stop_grace_period: 15s` for the app, `init: true` for the updater.
+
 ## v3.0.332 (2026-12-29)
 
 ### Added

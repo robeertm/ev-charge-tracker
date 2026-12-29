@@ -34,6 +34,7 @@ import os
 import re
 import secrets
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -364,6 +365,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    # PID 1 of its container: without a handler the kernel drops SIGTERM and
+    # every stop waits for the kill. Nothing here needs saving.
+    signal.signal(signal.SIGTERM, lambda *_: os._exit(0))
     srv = ThreadingHTTPServer(('0.0.0.0', PORT), Handler)
     srv.daemon_threads = True
     log.info('login helper %s listening on %d (screen via %d)', app_version(), PORT, VNC_WS_PORT)

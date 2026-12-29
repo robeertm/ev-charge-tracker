@@ -1,0 +1,21 @@
+{
+ "date": "2026-12-29",
+ "de": [
+  "Updates und Neustarts gehen schneller: Die App beendet sich sofort und schreibt vorher zu Ende, was sie gerade speichert."
+ ],
+ "en": [
+  "Updates and restarts are quicker: the app closes at once and first finishes whatever it is saving."
+ ],
+ "es": [
+  "Las actualizaciones y los reinicios son más rápidos: la aplicación se cierra enseguida y antes termina de guardar lo que esté guardando."
+ ],
+ "fr": [
+  "Les mises à jour et les redémarrages sont plus rapides : l'application se ferme aussitôt, après avoir terminé l'enregistrement en cours."
+ ],
+ "it": [
+  "Aggiornamenti e riavvii sono più rapidi: l'app si chiude subito, dopo aver completato il salvataggio in corso."
+ ],
+ "nl": [
+  "Updates en herstarts gaan sneller: de app sluit meteen af en maakt eerst af wat ze aan het opslaan is."
+ ]
+}

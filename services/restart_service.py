@@ -89,6 +89,12 @@ def restart_now(reason: str = '') -> None:
     except Exception as exc:
         logger.info(f"systemd restart unavailable ({exc}) — re-exec instead")
 
+    # systemd's SIGTERM is being handled (services/shutdown.py) and ends this
+    # process within seconds. A re-exec now would throw the signal away.
+    from services import shutdown
+    if shutdown.wait_for_stop(0.5):
+        time.sleep(shutdown.HARD_LIMIT_S + 5)
+
     logger.info("Re-executing %s %s", sys.executable, sys.argv)
     try:
         sys.stdout.flush()

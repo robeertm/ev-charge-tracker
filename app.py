@@ -1,4 +1,10 @@
 """EV Charge Tracker - Main Flask Application."""
+if __name__ == '__main__':
+    # First of all: the imports below take seconds, and a stop signal must
+    # end the app during them too. See services/shutdown.py.
+    from services import shutdown as _shutdown
+    _shutdown.install()
+
 import io
 import json
 import re
@@ -10399,7 +10405,9 @@ def _int(val):
 
 
 if __name__ == '__main__':
+    _shutdown.watch_database()
     app = create_app()
+    _shutdown.guard(app, db)
 
     # ── HTTPS setup ────────────────────────────────────────
     ssl_context = None
