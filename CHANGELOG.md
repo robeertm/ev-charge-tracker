@@ -1,6 +1,10 @@
 
 ## [Unreleased]
 
+### Changed
+- Consumption and temperature: the dashboard card shows kWh/100 km per month (the report's figure) against the mean temperature of the days driven, and names the coldest and the warmest month. It used to show the kWh charged, which mostly followed the kilometres. Without two months to compare the card is left out.
+- Demo data (`tools/seed_demo.py`): the last weeks are a driving log that holds together, home, work and a few invented places with matching times, kilometres and charge levels; nothing lies in the future. New screenshots of the driving log and the charge history; `tools/readme_screenshots.py --only` renews single views.
+
 ## v3.0.327 (2026-12-29)
 
 ### Changed

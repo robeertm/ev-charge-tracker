@@ -252,7 +252,7 @@
             {% endif %}
             {% if 'regen' in caps %}
             <div class="live-tile">
-                <div class="small text-muted">{{ t('dash.regenerated') }} <small>{{ t('dash.regen_window_short') }}</small></div>
+                <div class="small text-muted">{{ t('dash.regenerated') }} <small class="text-nowrap">{{ t('dash.regen_window_short') }}</small></div>
                 <div class="fw-bold" id="vRegen">—</div>
             </div>
             {% endif %}
@@ -1242,7 +1242,7 @@
         </div>
     </div>
     {% if not energy_cards %}
-    <div class="col-md-4">
+    <div class="col-md-4" id="weatherCol">
         <div class="card h-100 border-secondary">
             <div class="card-header bg-white py-2 fw-bold small"><i class="bi bi-thermometer-half"></i> {{ t('dash.weather_corr') }}</div>
             <div class="card-body p-2">
@@ -1293,39 +1293,49 @@
         box.innerHTML = lines.length ? lines.join('<br>') : '<div class="text-muted">{{ t("dash.h_empty") }}</div>';
     }).catch(() => {});
 
-    // Weather correlation chart (absent when an energy report replaces it)
-    if (document.getElementById('weatherChart')) fetch('/api/weather/correlation').then(r => r.json()).then(d => {
-        if (!d.months || !d.months.length) {
-            document.getElementById('weatherHint').textContent = '{{ t("dash.weather_no_data") }}';
-            return;
-        }
-        const labels = d.months.map(m => m.label);
-        const kwh = d.months.map(m => m.kwh);
-        const temp = d.months.map(m => m.temp_avg_c);
+    // Consumption against temperature (absent when an energy report replaces it).
+    // Without two months to compare the card says nothing: it goes, the other two share the row.
+    const weatherCol = document.getElementById('weatherCol');
+    const noWeather = () => {
+        const row = weatherCol.parentElement;
+        weatherCol.remove();
+        row.querySelectorAll(':scope > .col-md-4').forEach(c => c.classList.replace('col-md-4', 'col-md-6'));
+    };
+    if (weatherCol) fetch('/api/weather/correlation').then(r => r.json()).then(d => {
+        const months = d.months || [];
+        if (months.length < 2) return noWeather();
+        const cons = m => (m.estimated ? '≈ ' : '') + rcNum(U.r(m.per100, 1), 1) + ' ' + U.cons;
+        // the answer in words: coldest and warmest month, when they differ enough to say something
+        const byTemp = [...months].sort((a, b) => a.temp_avg_c - b.temp_avg_c);
+        const cold = byTemp[0], warm = byTemp[byTemp.length - 1];
+        if (warm.temp_avg_c - cold.temp_avg_c >= 5)
+            document.getElementById('weatherHint').innerHTML = [cold, warm].map(m => '<span class="d-inline-block mx-2">'
+                + {{ t('dash.weather_at')|tojson }}.replace('{t}', rcNum(m.temp_avg_c, 1)) + ' <strong>' + cons(m) + '</strong></span>').join(' ');
         // makeExpandableChart is defined in the scripts block below — by
         // the time this fetch resolves the whole page has parsed and the
         // helper is available on the global scope.
         makeExpandableChart('weatherChart', {
             data: {
-                labels: labels,
+                labels: months.map(m => m.label),
                 datasets: [
-                    { type: 'bar', label: 'kWh', data: kwh, backgroundColor: 'rgba(33, 150, 243, 0.6)', yAxisID: 'y1' },
-                    { type: 'line', label: '°C', data: temp, borderColor: 'rgba(244, 67, 54, 1)', borderWidth: 2, pointRadius: 2, yAxisID: 'y2' },
+                    { type: 'bar', label: U.cons, data: months.map(m => U.r(m.per100, 1)), backgroundColor: 'rgba(33, 150, 243, 0.6)', yAxisID: 'y1', order: 2 },
+                    { type: 'line', label: '°C', data: months.map(m => m.temp_avg_c), borderColor: 'rgba(244, 67, 54, 1)', borderWidth: 2, pointRadius: 2, yAxisID: 'y2', order: 1 },
                 ]
             },
             options: {
                 maintainAspectRatio: false,
-                plugins: { legend: { display: true, position: 'bottom', labels: { font: { size: 9 }, boxWidth: 10 } } },
+                plugins: {
+                    legend: { display: true, position: 'bottom', labels: { font: { size: 9 }, boxWidth: 10 } },
+                    tooltip: { callbacks: { label: c => c.datasetIndex ? rcNum(c.parsed.y, 1) + ' °C' : cons(months[c.dataIndex]) } },
+                },
                 scales: {
                     x: { ticks: { font: { size: 8 }, maxTicksLimit: 6 } },
-                    y1: { position: 'left', ticks: { font: { size: 8 } } },
+                    y1: { position: 'left', beginAtZero: true, ticks: { font: { size: 8 } } },
                     y2: { position: 'right', ticks: { font: { size: 8 }, callback: v => v + '°' }, grid: { drawOnChartArea: false } },
                 }
             }
-        }, '{{ t("dash.weather_corr") }}');
-    }).catch(() => {
-        document.getElementById('weatherHint').textContent = '{{ t("dash.weather_no_home") }}';
-    });
+        }, {{ t('dash.weather_corr')|tojson }});
+    }).catch(noWeather);
 })();
 </script>
 

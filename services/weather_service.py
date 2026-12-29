@@ -15,7 +15,7 @@ import urllib.request
 from datetime import date, datetime, timedelta
 from typing import Optional
 
-from models.database import db, WeatherCache, AppConfig, Charge
+from models.database import db, WeatherCache, AppConfig
 
 logger = logging.getLogger(__name__)
 
@@ -128,57 +128,56 @@ def fetch_range(start: date, end: date, lat: float, lon: float) -> dict:
 
 
 def get_consumption_temperature_correlation(months: int = 12, vehicle_id=None):
-    """Group charges by month, return points {month, kwh, temp_avg}.
+    """Consumption per 100 km against the outdoor temperature, month by month:
+    ``[{label, per100, km, estimated, temp_avg_c}]``.
 
-    ``vehicle_id``: one car's charges only (None = whole fleet). For an
-    archived car the window ends at its last charge, not today.
+    The consumption is the one the report shows for the same month. How much
+    was charged says nothing here: a month with twice the kilometres charges
+    twice as much at the same temperature. The temperature is the mean of the
+    days driven, weighted by the kilometres. Months without kilometres, or
+    with too few to say anything per 100 km, are left out.
+
+    ``vehicle_id``: one car only (None = whole fleet). For an archived car the
+    window ends at its last day, not today.
     """
+    from services import drive_cost
     home = _get_home_coords()
     if not home:
         return None
-    lat, lon = home
-
-    anchor = date.today()
-    base = Charge.query
+    driven = drive_cost.drive_days(vehicle_id)
+    if not driven:
+        return None
+    last = date.today()
     if isinstance(vehicle_id, int):
-        base = base.filter(Charge.vehicle_id == vehicle_id)
         from services.vehicle_archive import is_archived
         if is_archived(vehicle_id):
-            from models.database import db as _db
-            last = (_db.session.query(_db.func.max(Charge.date))
-                    .filter(Charge.vehicle_id == vehicle_id).scalar())
-            if last is not None:
-                anchor = last
-    cutoff = anchor.replace(day=1) - timedelta(days=months * 31)
-    charges = (base
-               .filter(Charge.date >= cutoff)
-               .order_by(Charge.date.asc()).all())
-    if not charges:
+            last = max(driven)
+    ranges, first = [], last.replace(day=1)
+    for _ in range(months):
+        end = (first + timedelta(days=31)).replace(day=1) - timedelta(days=1)
+        ranges.append((first, end))
+        first = (first - timedelta(days=1)).replace(day=1)
+    ranges.reverse()
+    figures = [(a, b, w, drive_cost.figures(w))
+               for (a, b), w in zip(ranges, drive_cost.windows(ranges, vehicle_id))]
+    figures = [x for x in figures if x[3]['per100'] and not x[3]['road_only']]
+    days = [d for d in driven if any(a <= d <= b for a, b, _w, _f in figures)]
+    if not days:
         return None
-
-    # Bulk fetch temps for the whole charge date range
-    start_d = min(c.date for c in charges)
-    end_d = max(c.date for c in charges)
-    temps_map = fetch_range(start_d, end_d, lat, lon)
-
-    # Group by month
-    monthly = {}
-    for c in charges:
-        key = (c.date.year, c.date.month)
-        bucket = monthly.setdefault(key, {'kwh': 0.0, 'temps': []})
-        bucket['kwh'] += c.kwh_loaded or 0.0
-        t = temps_map.get(c.date.isoformat())
-        if t is not None:
-            bucket['temps'].append(t)
+    temps = fetch_range(min(days), max(days), *home)
 
     out = []
-    for (year, month), bucket in sorted(monthly.items()):
-        if not bucket['temps']:
+    for a, b, w, f in figures:
+        known = [(driven[d], temps[d.isoformat()]) for d in days
+                 if a <= d <= b and temps.get(d.isoformat()) is not None]
+        km = sum(k for k, _t in known)
+        if km <= 0:
             continue
-        avg_t = sum(bucket['temps']) / len(bucket['temps'])
         out.append({
-            'label': f'{month:02d}/{year}',
-            'kwh': round(bucket['kwh'], 1),
-            'temp_avg_c': round(avg_t, 1),
+            'label': f'{a.month:02d}/{a.year}',
+            'per100': f['per100'],
+            'km': round(w['km'], 1),
+            'estimated': f['quality'] != 'measured',
+            'temp_avg_c': round(sum(k * t for k, t in known) / km, 1),
         })
-    return out
+    return out or None

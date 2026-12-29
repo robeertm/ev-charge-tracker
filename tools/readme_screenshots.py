@@ -2,7 +2,7 @@
 """Renew the README screenshots from a demo instance (v3.0.283).
 
     EV_DATA_DIR=/tmp/ev-demo python tools/seed_demo.py
-    EV_DATA_DIR=/tmp/ev-demo python tools/readme_screenshots.py [--out docs/screenshots]
+    EV_DATA_DIR=/tmp/ev-demo python tools/readme_screenshots.py [--out docs/screenshots] [--only trips,history]
 
 Starts the app on a free local port against EV_DATA_DIR (seeded demo data,
 never a real database), opens every view in a headless browser and writes
@@ -51,7 +51,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default=os.path.join(ROOT, 'docs', 'screenshots'))
     ap.add_argument('--lang', default='en')
+    ap.add_argument('--only', default='', help='comma-separated names, e.g. trips,history')
     a = ap.parse_args()
+    only = {n for n in a.only.split(',') if n}
     data = os.environ.get('EV_DATA_DIR')
     if not data:
         sys.exit('EV_DATA_DIR must point at a seeded demo data folder')
@@ -84,7 +86,7 @@ def main():
                 sys.exit('no browser for Playwright')
             for shots, size, scale, sub in ((DESKTOP, (1920, 1080), 1, ''), (MOBILE, (390, 844), 2, 'mobile')):
                 for theme in ('light', 'dark'):
-                    todo = [s for s in shots if s[2] == theme]
+                    todo = [s for s in shots if s[2] == theme and (not only or s[0] in only)]
                     if not todo:
                         continue
                     ctx = browser.new_context(viewport={'width': size[0], 'height': size[1]},

@@ -42,6 +42,16 @@ ORTE = [
     ("Stadtwerke", "Central station, level 2", 51.0400, 13.7320, "AC"),
     ("Highway Charge", "A17 services", 50.9100, 13.8300, "DC"),
 ]
+# Where the drives of the last weeks go: (label, name, address, lat, lon, km one way)
+KETTE_TAGE = 45
+ARBEIT = ("work", "Work", "Business park, gate 2", 51.1105, 13.7950, 18.4)
+ZIELE = [
+    ("favorite", "Supermarket", "Ring road retail park", 50.9800, 13.7900, 9.2),
+    ("favorite", "Swimming pool", "Lido car park", 51.0890, 13.6510, 12.7),
+    ("favorite", "Lake", "Lakeside car park", 51.1660, 13.6020, 24.5),
+    ("favorite", "Old Town", "Market Square car park", 51.0493, 13.7381, 5.6),
+    ("favorite", "Hiking trail", "Forest car park", 50.9160, 14.0560, 38.3),
+]
 WARTUNG = [
     ("inspection", "Annual service", 380.0),
     ("tires_winter", "Winter tyres fitted", 120.0),
@@ -141,6 +151,8 @@ def baue(app):
         ladungen = fahrten = 0
         je_tag = {}                      # kilometres of each day
         soc = 78.0                       # state of charge, carried through the days
+        wege = random.Random(20261229)   # own generator, see _energietage
+        kette = []                       # the drives of the last weeks, out and back
 
         while tag <= heute:
             um = lambda std: datetime.combine(tag, datetime.min.time()) + timedelta(hours=std)  # noqa: E731
@@ -150,9 +162,39 @@ def baue(app):
             # state of charge falls by, so the books of the app add up.
             strecke = round(RNG.uniform(8, 140), 1) if RNG.random() < 0.78 else 0
             los = RNG.randint(7, 12) + RNG.randint(0, 59) / 60
+            ziel = None
+            if strecke and (heute - tag).days < KETTE_TAGE:
+                ziel = ARBEIT if tag.weekday() < 5 and wege.random() < 0.8 else wege.choice(ZIELE)
+                strecke = round(2 * ziel[5] + wege.uniform(-0.6, 1.4), 1)
+                los = (7 if ziel is ARBEIT else 9) + wege.uniform(0.2, 0.9)
+                zurueck = 15.0 + wege.uniform(0.0, 0.5) if ziel is ARBEIT else los + wege.uniform(2.5, 4.5)
+                if tag == heute and um(zurueck + 1) > datetime.now():
+                    strecke = 0                 # not driven yet
             if strecke:
                 fahrzeit = int(strecke / RNG.uniform(0.55, 1.15))
                 verbrauch = round(RNG.uniform(13.2, 22.6), 1)
+            if strecke and ziel:
+                halb = strecke / 2
+                je_weg = max(1, round(halb / wege.uniform(0.75, 1.0)))
+                je_soc, je_km = halb * verbrauch / 64.0, int(halb)
+                hin, her = um(los), um(zurueck)
+                kette.append((ziel, hin, hin + timedelta(minutes=je_weg), her, her + timedelta(minutes=je_weg),
+                              (soc, soc - je_soc, soc - 2 * je_soc), (km, km + je_km, km + int(strecke))))
+                for ab in (hin, her):
+                    db.session.add(VehicleTrip(
+                        vehicle_id=auto.id, trip_date=tag, start_time=ab,
+                        drive_minutes=je_weg, idle_minutes=wege.randint(0, 4),
+                        distance_km=round(halb, 1), avg_speed_kmh=round(halb / (je_weg / 60.0), 1),
+                        max_speed_kmh=wege.randint(85, 130),
+                        regen_kwh_per_100km=round(wege.uniform(1.4, 4.8), 2),
+                        consumption_kwh_per_100km=verbrauch))
+                punkte += [(los + je_weg / 60.0, soc - je_soc, km + je_km, ziel),
+                           (zurueck + je_weg / 60.0, soc - 2 * je_soc, km + int(strecke))]
+                soc -= 2 * je_soc
+                km += int(strecke)
+                je_tag[tag] = strecke
+                fahrten += 2
+            elif strecke:
                 db.session.add(VehicleTrip(
                     vehicle_id=auto.id, trip_date=tag,
                     start_time=um(los),
@@ -205,7 +247,7 @@ def baue(app):
             punkte.append((23.9, soc, km))
 
             # A sync roughly twice a day keeps the vehicle page's history dense.
-            for stunde, stand, km_stand in punkte:
+            for stunde, stand, km_stand, *wo in punkte:
                 if um(stunde) > datetime.now():
                     continue                   # the car has not been there yet
                 db.session.add(VehicleSync(
@@ -221,7 +263,8 @@ def baue(app):
                     # direkt neben "Year 1642 kWh" — sichtbar widerspruechlich.
                     total_regenerated_kwh=round(km_stand * 0.031, 1),
                     regen_cumulative_kwh=round(km_stand * 0.031, 1),
-                    location_lat=ORTE[0][2], location_lon=ORTE[0][3],
+                    location_lat=wo[0][3] if wo else ORTE[0][2],
+                    location_lon=wo[0][4] if wo else ORTE[0][3],
                 ))
             tag += timedelta(days=1)
 
@@ -229,27 +272,24 @@ def baue(app):
         # 🔴 Die App leitet die Fahrten aus PAAREN aufeinanderfolgender
         # Parkereignisse ab (Kilometerstand bei Abfahrt -> naechste Ankunft).
         # Zufaellige Kilometerstaende ergaben dort eine "laengste Fahrt" von
-        # 6678 km — eine Zahl, die im Bildschirmfoto sofort auffaellt. Also
-        # eine echte Kette: chronologisch, Kilometerstand monoton steigend.
-        p_zeit = datetime.combine(heute - timedelta(days=45), datetime.min.time()) \
-            + timedelta(hours=8)
-        p_km = km - 3200
-        for i in range(30):
-            ort = RNG.choice(ORTE)
-            steh = timedelta(hours=RNG.randint(2, 14))
+        # 6678 km. Also die Halte aus den Fahrten selbst: zu Hause, das Ziel,
+        # wieder zu Hause, mit denselben Zeiten, Kilometern und Ladestaenden.
+        def halt(wo, von, bis, soc_an, soc_ab, stand):
             db.session.add(ParkingEvent(
-                vehicle_id=auto.id, arrived_at=p_zeit,
-                last_seen_at=p_zeit + steh - timedelta(minutes=5),
-                departed_at=p_zeit + steh,
-                lat=ort[2], lon=ort[3],
-                label="home" if ort[0] == "Home" else "charger",
-                favorite_name=ort[0], address=ort[1],
-                odometer_arrived=p_km, odometer_departed=p_km,
-                soc_arrived=RNG.randint(22, 55), soc_departed=RNG.randint(60, 98),
-            ))
-            gefahren = RNG.randint(6, 145)          # die Fahrt bis zum naechsten Halt
-            p_km += gefahren
-            p_zeit = p_zeit + steh + timedelta(hours=RNG.randint(1, 20))
+                vehicle_id=auto.id, arrived_at=von, departed_at=bis,
+                last_seen_at=bis - timedelta(minutes=5) if bis else datetime.now(),
+                label=wo[0], favorite_name=wo[1] if wo[0] == "favorite" else None, address=wo[2],
+                lat=wo[3], lon=wo[4], odometer_arrived=stand, odometer_departed=stand if bis else None,
+                soc_arrived=int(round(soc_an)), soc_departed=int(round(soc_ab)) if bis else None))
+
+        zuhause = ("home", "Home", "Home wallbox", ORTE[0][2], ORTE[0][3])
+        if kette:
+            an, soc_an = kette[0][1] - timedelta(hours=13), kette[0][5][0]
+            for ziel, hin, dort, her, daheim, ladung, staende in kette:
+                halt(zuhause, an, hin, soc_an, ladung[0], staende[0])
+                halt(ziel, dort, her, ladung[1], ladung[1], staende[1])
+                an, soc_an = daheim, ladung[2]
+            halt(zuhause, an, None, soc_an, soc_an, km)
         for j, (typ, titel, preis) in enumerate(WARTUNG):
             d = heute - timedelta(days=RNG.randint(30, 700))
             db.session.add(MaintenanceEntry(
@@ -271,6 +311,8 @@ def baue(app):
         from models.database import AppConfig, WeatherCache
         AppConfig.set("home_lat", str(ORTE[0][2]))
         AppConfig.set("home_lon", str(ORTE[0][3]))
+        AppConfig.set("work_lat", str(ARBEIT[3]))
+        AppConfig.set("work_lon", str(ARBEIT[4]))
         lat_k, lon_k = "%.2f" % ORTE[0][2], "%.2f" % ORTE[0][3]
         d = start
         while d <= heute:

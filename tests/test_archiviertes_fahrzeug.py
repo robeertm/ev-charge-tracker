@@ -111,21 +111,19 @@ def test_parking_events_filtered_before_the_limit(app):
     assert [e.vehicle_id for e in got] == [old.id]
 
 
-def test_weather_correlation_takes_only_the_picked_car(app, monkeypatch):
+def test_consumption_and_temperature_take_only_the_picked_car(app, monkeypatch):
     from services import weather_service as W
     old, new = _two_cars()
     db.session.add(Charge(vehicle_id=old.id, date=date(2026, 10, 5), kwh_loaded=40.0,
                           charge_type='AC'))
-    db.session.add(Charge(vehicle_id=new.id, date=date(2026, 12, 5), kwh_loaded=55.0,
-                          charge_type='AC'))
     db.session.commit()
     monkeypatch.setattr(W, '_get_home_coords', lambda: (51.0, 13.0))
     monkeypatch.setattr(W, 'fetch_range', lambda a, b, lat, lon: {
-        d.isoformat(): 5.0 for d in (date(2026, 10, 5), date(2026, 12, 5))})
+        (a + timedelta(days=i)).isoformat(): 5.0 for i in range((b - a).days + 1)})
     rows = W.get_consumption_temperature_correlation(vehicle_id=old.id)
-    assert [r['label'] for r in rows] == ['10/2026'] and rows[0]['kwh'] == 40.0
-    rows = W.get_consumption_temperature_correlation(vehicle_id=new.id)
-    assert [r['label'] for r in rows] == ['12/2026']
+    assert [r['label'] for r in rows] == ['10/2026']       # November: the energy is unknown
+    other = W.get_consumption_temperature_correlation(vehicle_id=new.id) or []
+    assert not {r['label'] for r in other} & {'10/2026', '11/2026'}
 
 
 # ── the log follows the car ────────────────────────────────────────────

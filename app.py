@@ -9819,8 +9819,8 @@ def register_routes(app):
         _p = _active_vehicle_id()
         data = get_consumption_temperature_correlation(
             months=12, vehicle_id=_p if isinstance(_p, int) else None)
-        if not data:
-            return jsonify({'error': 'no_data'}), 404
+        if not data or len(data) < 2:       # one month compares with nothing
+            return jsonify({'months': []})
         return jsonify({'months': data})
 
     @app.route('/api/import/preview', methods=['POST'])
