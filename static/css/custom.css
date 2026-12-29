@@ -1240,3 +1240,10 @@ a.price-est:hover { text-decoration: underline !important; }
 .ev-tabs-wrap { position: relative; }
 .ev-tabs-wrap > .ev-tabs-next { position: absolute; right: -8px; top: 0; height: 44px; width: 44px; display: none; place-items: center; border: 0; padding: 0; background: none; color: var(--ev-text-primary); font-size: 1.1rem; }
 .ev-tabs-wrap.goes-on > .ev-tabs-next { display: grid; }
+
+/* What is due (maintenance): icon, title with the due date, state. On a phone
+   the due date stands under the title, never under the icon. */
+.maint-due-what { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.maint-due .badge { flex: 0 0 auto; margin-left: auto; }
+.maint-due-when { margin-left: .5rem; }
+@media (max-width: 767.98px) { .maint-due-when { display: block; margin-left: 0; } }

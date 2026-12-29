@@ -2,6 +2,7 @@
 {% block title %}{{ t('maint.title') }} — EV Charge Tracker{% endblock %}
 
 {% block content %}
+{% from '_tiles.html' import parts %}
 {# v3.0.30 (Phase 2): same UX as charges/trips. Heading + "+ Neue Wartung"
    on the page, list below. Clicking a row opens the same modal pre-filled
    with that entry plus a red Delete button. The "+" button opens the same
@@ -46,11 +47,11 @@
     </div>
     <ul class="list-group list-group-flush">
         {% for item in due_items %}
-        <li class="list-group-item d-flex justify-content-between align-items-center">
-            <span>
-                {% if item.severity == 'overdue' %}<i class="bi bi-x-circle-fill text-danger"></i>{% else %}<i class="bi bi-clock-fill text-warning"></i>{% endif %}
+        <li class="list-group-item d-flex align-items-center gap-2 maint-due">
+            {% if item.severity == 'overdue' %}<i class="bi bi-x-circle-fill text-danger" aria-hidden="true"></i>{% else %}<i class="bi bi-clock-fill text-warning" aria-hidden="true"></i>{% endif %}
+            <span class="maint-due-what">
                 <strong>{{ item.title }}</strong>
-                <span class="text-muted small ms-2">{{ item.reasons | join(' · ') }}</span>
+                <span class="text-muted small maint-due-when">{{ parts(item.reasons) }}</span>
             </span>
             <span class="badge {% if item.severity == 'overdue' %}bg-danger{% else %}bg-warning text-dark{% endif %}">
                 {{ t('maint.severity_' + item.severity) }}
@@ -167,6 +168,7 @@
               <label class="form-label small mb-1 fw-semibold">{{ t('maint.field_next_date') }}</label>
               <input type="date" name="next_due_date" id="nextDateInput" class="form-control form-control-sm">
             </div>
+            <div class="col-12"><div class="form-text mt-0">{{ t('maint.next_hint') }}</div></div>
           </div>
         </div>
         <div class="modal-footer d-flex justify-content-between">
