@@ -1,0 +1,153 @@
+{# Start page of an installation without data: three steps and what to expect
+   (services/start_guide.py). `start` comes from the dashboard route. #}
+{% macro step(key, n, title) %}
+{% set st = start.state[key] %}
+<li class="ev-step is-{{ st }}" id="start-{{ key }}">
+    <div class="ev-step-head">
+        <span class="ev-step-mark" aria-hidden="true">{% if st == 'done' %}<i class="bi bi-check-lg"></i>{% else %}{{ n }}{% endif %}</span>
+        <h2>{{ title }}</h2>
+        {% if st != 'open' %}<span class="ev-step-state">{{ t('start.st_' ~ st) }}</span>{% endif %}
+    </div>
+    {{ caller() }}
+</li>
+{% endmacro %}
+{% macro skip(key) %}
+{% if start.state[key] == 'open' %}
+<form method="POST" action="/start/skip" class="ev-step-skip">
+    <input type="hidden" name="step" value="{{ key }}">
+    <button type="submit" class="btn btn-link">{{ t('start.skip') }}</button>
+</form>
+{% endif %}
+{% endmacro %}
+{# the first open step carries the filled button #}
+{% set _next = namespace(key='') %}
+{% for k, s in start.state.items() %}{% if s == 'open' and not _next.key %}{% set _next.key = k %}{% endif %}{% endfor %}
+{% macro btn(key) %}btn {{ 'btn-primary' if _next.key == key else 'btn-outline-primary' }}{% endmacro %}
+{% macro price_nd(p) %}{{ 1 if p >= 10 else (2 if p >= 1 else 3) }}{% endmacro %}
+
+<section class="ev-start" id="startGuide">
+    <header class="ev-start-head">
+        <div>
+            <h1>{{ t('start.title') if start.open else t('start.ready') }}</h1>
+            <p>{{ t('start.lead') if start.open else t('start.ready_lead') }}</p>
+        </div>
+        <div class="ev-start-count">
+            <span>{{ t('start.progress', n=start.done) }}</span>
+            <span class="ev-start-bar" aria-hidden="true">{% for s in start.state.values() %}<i class="{{ s }}"></i>{% endfor %}</span>
+        </div>
+    </header>
+
+    <ol class="ev-steps">
+        {% call step('car', 1, t('start.car_title')) %}
+        {% if start.car %}
+        <p>{{ t('start.car_done', name=start.car.name) }}</p>
+        {% elif start.waiting %}
+        <p>{{ t('start.car_wait', name=start.waiting.name) }}</p>
+        <div class="ev-step-act">
+            <a class="{{ btn('car') }}" href="{{ '/settings?setup=car' if start.waiting.api_brand|lower in ('kia', 'hyundai') else '/settings#sec-fleet' }}">{{ t('start.car_signin') }}</a>
+            {{ skip('car') }}
+        </div>
+        {% else %}
+        <p>{{ t('start.car_text') }}</p>
+        <form method="GET" action="/settings" id="startCarForm">
+            <input type="hidden" name="setup" value="car">
+            <label class="form-label" for="startBrand">{{ t('start.car_brand') }}</label>
+            <select class="form-select" name="brand" id="startBrand">
+                <option value="">{{ t('start.car_pick') }}</option>
+                {% for key, label in start.brands %}<option value="{{ key }}">{{ label }}</option>{% endfor %}
+            </select>
+        </form>
+        <div class="ev-step-act">
+            <button type="submit" form="startCarForm" class="{{ btn('car') }}">{{ t('start.car_go') }}</button>
+            {{ skip('car') }}
+        </div>
+        {% endif %}
+        {% endcall %}
+
+        {% call step('price', 2, t('start.price_title')) %}
+        {% if start.state.price == 'done' %}
+        <p>{% if start.home_price %}{{ t('start.price_done', p=money(start.home_price, price_nd(start.home_price)|int)) }}{% else %}{{ t('start.price_done_other') }}{% endif %}</p>
+        {% else %}
+        <p>{{ t('start.price_text') }}</p>
+        <form method="POST" action="/start/price" id="startPriceForm" class="ev-step-pair">
+            <div>
+                <label class="form-label" for="startCountry">{{ t('start.country') }}</label>
+                <select class="form-select" name="country" id="startCountry">
+                    {% if not start.country %}<option value="" data-price="{{ start.suggest.price }}" data-sign="{{ start.suggest.sign }}" selected>{{ t('start.country_pick') }}</option>{% endif %}
+                    {% for c in start.choices %}<option value="{{ c.cc }}" data-price="{{ c.price }}" data-sign="{{ c.sign }}"{% if c.cc == start.country %} selected{% endif %}>{{ c.cc }}</option>{% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="form-label" for="startPrice">{{ t('start.price_label') }}</label>
+                <div class="input-group">
+                    <input type="text" inputmode="decimal" class="form-control" name="price" id="startPrice" value="{{ num(start.suggest.price, price_nd(start.suggest.price)|int) }}" autocomplete="off" required>
+                    <span class="input-group-text" id="startSign">{{ start.suggest.sign }}</span>
+                </div>
+            </div>
+        </form>
+        <div class="ev-step-act">
+            <button type="submit" form="startPriceForm" class="{{ btn('price') }}">{{ t('start.price_go') }}</button>
+            {{ skip('price') }}
+        </div>
+        {% endif %}
+        {% endcall %}
+
+        {% call step('charge', 3, t('start.charge_title')) %}
+        <p>{{ t('start.charge_text') }}</p>
+        <div class="ev-step-act">
+            <a class="{{ btn('charge') }}" href="/input?new=1">{{ t('start.charge_go') }}</a>
+            <a class="btn btn-outline-primary" href="/settings#sec-database">{{ t('start.import_go') }}</a>
+            {{ skip('charge') }}
+        </div>
+        {% endcall %}
+    </ol>
+
+    {% set x = start.expect %}
+    <h2 class="ev-start-sub">{{ t('start.expect_title') }}</h2>
+    <div class="ev-tiles" id="startExpect">
+        <div class="ev-tile">
+            <div class="kpi-label" style="--ev-accent: var(--ev-text-primary)">{{ t('start.x_cost') }}</div>
+            <div class="ev-tile-v">≈ {{ money(x.cost_km|per_dist * 100, 2) }}</div>
+            <div class="ev-tile-sub">{{ t('start.x_cost_sub', v='≈ ' ~ money(x.ice_km|per_dist * 100, 2)) }}</div>
+        </div>
+        <div class="ev-tile">
+            <div class="kpi-label" style="--ev-accent: var(--ev-text-success)">{{ t('start.x_full') }}</div>
+            <div class="ev-tile-v">≈ {{ money(x.full_cost, 2) }}</div>
+            <div class="ev-tile-sub">{{ t('start.x_full_sub', kwh=num(x.full_kwh, 0)) }}</div>
+        </div>
+        <div class="ev-tile">
+            <div class="kpi-label" style="--ev-accent: var(--ev-text-info)">{{ t('start.x_range') }}</div>
+            <div class="ev-tile-v">≈ {{ num((x.range_km|dist / 10)|round * 10, 0) }}<small>{{ dist_unit() }}</small></div>
+            <div class="ev-tile-sub">{{ t('start.x_range_sub', kwh=num(x.cap, 0)) }}</div>
+        </div>
+        <div class="ev-tile">
+            <div class="kpi-label" style="--ev-accent: #d39e00">{{ t('start.x_co2') }}</div>
+            <div class="ev-tile-v">≈ {{ num(x.co2_km|per_dist * 100, 0) }}<small>kg</small></div>
+            <div class="ev-tile-sub">{{ t('start.x_co2_sub') }}</div>
+        </div>
+    </div>
+    <p class="ev-start-note">{{ t('start.note_typical') if x.typical_car else t('start.note_car') }}</p>
+</section>
+<script>
+// Country names in the page language, and the usual price of the chosen country
+// as the suggestion until somebody types a figure of their own.
+(function () {
+    const sel = document.getElementById('startCountry');
+    if (!sel) return;
+    const lang = document.documentElement.lang || 'en';
+    const price = document.getElementById('startPrice'), sign = document.getElementById('startSign');
+    try {
+        const names = new Intl.DisplayNames([lang], {type: 'region'});
+        const opts = Array.from(sel.options).filter(o => o.value);
+        opts.forEach(o => { o.textContent = names.of(o.value) || o.value; });
+        opts.sort((a, b) => a.textContent.localeCompare(b.textContent, lang)).forEach(o => sel.appendChild(o));
+    } catch (e) { /* the codes stay readable */ }
+    let typed = false;
+    price.addEventListener('input', () => { typed = true; });
+    sel.addEventListener('change', () => {
+        const o = sel.selectedOptions[0];
+        sign.textContent = o.dataset.sign;
+        if (!typed) price.value = String(o.dataset.price).replace('.', lang === 'en' ? '.' : ',');
+    });
+})();
+</script>

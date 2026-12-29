@@ -1,0 +1,11 @@
+{# A page or list without anything in it: one sentence, one button. No table
+   head, no card, no figures of zero. Without href the button runs in the page
+   (attrs carries its id or what it opens). #}
+{% macro empty(icon, text, label='', href='', attrs='', btn_icon='bi-plus-circle') -%}
+<div class="ev-empty">
+    <i class="bi {{ icon }}" aria-hidden="true"></i>
+    <p>{{ text }}</p>
+    {% if label and href %}<a class="btn btn-primary" href="{{ href }}"><i class="bi {{ btn_icon }}" aria-hidden="true"></i> {{ label }}</a>
+    {% elif label %}<button type="button" class="btn btn-primary" {{ attrs|safe }}><i class="bi {{ btn_icon }}" aria-hidden="true"></i> {{ label }}</button>{% endif %}
+</div>
+{%- endmacro %}

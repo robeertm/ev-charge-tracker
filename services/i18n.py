@@ -1,11 +1,13 @@
 """Lightweight i18n system using JSON translation files."""
 import json
 import os
+import threading
 
 _TRANSLATIONS = {}
 _LANG_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'translations')
 _DEFAULT_LANG = 'de'
-_current_lang = _DEFAULT_LANG
+_current_lang = _DEFAULT_LANG      # the last one set: for background work, which has no page
+_thread = threading.local()        # each request keeps its own, so two browsers never mix
 
 SUPPORTED_LANGUAGES = [
     ('de', 'Deutsch'),
@@ -31,12 +33,12 @@ def _load_lang(lang):
 def set_language(lang):
     global _current_lang
     if any(code == lang for code, _ in SUPPORTED_LANGUAGES):
-        _current_lang = lang
-    _load_lang(_current_lang)
+        _current_lang = _thread.lang = lang
+    _load_lang(get_language())
 
 
 def get_language():
-    return _current_lang
+    return getattr(_thread, 'lang', None) or _current_lang
 
 
 _MONTHS_EN = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -85,8 +87,9 @@ def t(key, **kwargs):
     placeholder substitution.
     """
     default = kwargs.pop('default', None)
-    text = _load_lang(_current_lang).get(key)
-    if text is None and _current_lang != _DEFAULT_LANG:
+    lang = get_language()
+    text = _load_lang(lang).get(key)
+    if text is None and lang != _DEFAULT_LANG:
         text = _load_lang(_DEFAULT_LANG).get(key)
     if text is None:
         text = default if default is not None else key

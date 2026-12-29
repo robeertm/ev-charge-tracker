@@ -285,6 +285,8 @@
   const INSTALLED = {{ installed_brand_keys|tojson if installed_brand_keys is defined else '[]'|safe }};
   const NOVNC_URL = {{ novnc_url|tojson if novnc_url is defined else '""'|safe }};
   const NO_CAR    = {{ no_car_configured|tojson if no_car_configured is defined else 'false'|safe }};
+  const SETUP = new URLSearchParams(location.search).get('setup') === 'car';
+  const SETUP_BRAND = new URLSearchParams(location.search).get('brand') || '';
   // An already-added-but-not-signed-in Kia/Hyundai car waiting to connect
   // (id/brand/name/username), or null. Drives the jump straight to sign-in.
   const WIZ_CONNECT = {{ wiz_connect|tojson if wiz_connect is defined else 'null'|safe }};
@@ -695,7 +697,7 @@
     }catch(e){ q('cwTestSpinner').style.display='none'; q('cwTestResult').style.display=''; q('cwTestResult').innerHTML='<span class="text-danger">'+evFriendly(e)+'</span>'; }
   }
 
-  finishBtn.addEventListener('click', ()=>{ location.reload(); });
+  finishBtn.addEventListener('click', ()=>{ if(SETUP) location.href='/'; else location.reload(); });
 
   // reset on open
   modalEl.addEventListener('show.bs.modal', ()=>{
@@ -722,11 +724,19 @@
     showStep(3);
   }
 
-  // First run / not-yet-connected car → open the wizard automatically.
-  if(NO_CAR && window.bootstrap && window.bootstrap.Modal){
+  // Opens by itself when the start page sent somebody here (?setup=car, with
+  // the brand picked there), or while a car waits for its first sign-in.
+  // Not on every other visit to Settings.
+  if((SETUP || (NO_CAR && WIZ_CONNECT)) && window.bootstrap && window.bootstrap.Modal){
     try{
       bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      const want = BRANDS.findIndex(b => b.key === SETUP_BRAND);
       if(WIZ_CONNECT){ enterConnectMode(WIZ_CONNECT); }
+      else if(want >= 0){
+        selectBrand(want);
+        if(INSTALLED.indexOf(SETUP_BRAND) !== -1) showStep(2);
+        else document.getElementById('cwBrandInstall').scrollIntoView({block:'nearest'});
+      }
     }catch(e){}
   }
 })();

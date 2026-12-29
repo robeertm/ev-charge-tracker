@@ -20,6 +20,13 @@
     {%- if parts %}?{{ parts|join('&') }}{% endif -%}
 {%- endmacro %}
 
+{% from '_empty.html' import empty %}
+{% if not charges.total and not charge_type and not year %}
+{# nothing logged yet: no filter, no table head #}
+{% if hist_standalone %}<h4 class="ev-page-title mb-0"><i class="bi bi-clock-history"></i> {{ t('hist.title') }}</h4>
+{{ empty('bi-lightning-charge', t('empty.charges'), t('start.charge_go'), '/input?new=1') }}
+{% else %}{{ empty('bi-lightning-charge', t('empty.charges'), t('start.charge_go'), attrs='data-bs-toggle="modal" data-bs-target="#newChargeModal"') }}{% endif %}
+{% else %}
 <div class="d-flex justify-content-between align-items-center mb-3">
     {# v3.0.283: the page title on /history, a section title under /input #}
     <h4 class="mb-0 {{ 'ev-page-title' if hist_standalone else 'ev-section-title fs-5' }}"><i class="bi bi-clock-history"></i> {{ t('hist.title') }}</h4>
@@ -78,6 +85,9 @@
     </div>
 </div>
 
+{% if not charges.total %}
+{{ empty('bi-funnel', t('empty.charges_filter'), t('hist.reset'), request.path, btn_icon='bi-x-lg') }}
+{% else %}
 <div class="card mb-3 border-primary" id="bulkBar" style="display:none">
     <div class="card-body py-2 d-flex flex-wrap align-items-center gap-2">
         <span class="fw-bold"><i class="bi bi-check2-square"></i> <span id="bulkCount">0</span></span>
@@ -816,3 +826,5 @@
   };
 </script>
 <script src="/static/js/wallbox_curve.js"></script>
+{% endif %}
+{% endif %}

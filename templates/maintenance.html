@@ -11,9 +11,11 @@
 
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h4 class="ev-page-title mb-0"><i class="bi bi-tools"></i> {{ t('maint.title') }}</h4>
+    {% if entries %}
     <button type="button" class="btn btn-success" id="btnNewMaint">
         <i class="bi bi-plus-circle"></i> {{ t('maint.new_entry') }}
     </button>
+    {% endif %}
 </div>
 
 {# v3.0.283: key figures first — entries, cost, what is due. #}
@@ -59,6 +61,10 @@
 </div>
 {% endif %}
 
+{% if not entries %}
+{% from '_empty.html' import empty %}
+{{ empty('bi-tools', t('empty.maint'), t('maint.new_entry'), attrs='id="btnNewMaint"') }}
+{% else %}
 <div class="card">
     <div class="card-header bg-white fw-bold d-flex justify-content-between">
         <span><i class="bi bi-list-ul"></i> {{ t('maint.list_title') }}</span>
@@ -96,14 +102,13 @@
                         <td class="text-end">{% if e.odometer_km %}{{ '{:,.0f}'.format(e.odometer_km|dist).replace(',', '.') }}{% endif %}</td>
                         <td class="text-end">{% if e.cost_eur %}{{ num(e.cost_eur, 2) }}{% endif %}</td>
                     </tr>
-                {% else %}
-                    <tr><td colspan="{{ 6 if active_vehicle_filter == 'all' else 5 }}" class="text-center text-muted py-4">{{ t('maint.empty') }}</td></tr>
                 {% endfor %}
                 </tbody>
             </table>
         </div>
     </div>
 </div>
+{% endif %}
 
 <div class="modal fade" id="maintModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-md-down">

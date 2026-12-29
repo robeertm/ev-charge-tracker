@@ -80,8 +80,7 @@
 
 {% block content %}
 <style>
-    .pr-tabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; margin-bottom: 1rem; }
-    .pr-tabs::-webkit-scrollbar { display: none; }
+    .pr-tabs { margin-bottom: 1rem; }
     .pr-tabs .nav-link { white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; font-weight: 600; }
     .pr-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 1fr); align-items: stretch; margin-bottom: 1rem; }
     @media (min-width: 768px) {
@@ -121,11 +120,15 @@
     <p class="text-muted small mb-0 pr-note">{{ t('pr.intro') }}</p>
 </div>
 
-<nav class="nav nav-tabs pr-tabs" id="prTabs" aria-label="{{ t('pr.title') }}">
+<div class="ev-tabs-wrap">
+<nav class="nav nav-tabs ev-tabs-scroll pr-tabs" id="prTabs" aria-label="{{ t('pr.title') }}">
     {% for k in tabs %}
     <a class="nav-link {% if tab == k %}active{% endif %}" {% if tab == k %}aria-current="page"{% endif %} href="/pricing?tab={{ k }}">{{ t('pr.tab_' ~ k) }}</a>
     {% endfor %}
 </nav>
+<button type="button" class="ev-tabs-next" aria-hidden="true" tabindex="-1"><i class="bi bi-chevron-right"></i></button>
+</div>
+{% from '_empty.html' import empty %}
 
 {# ─────────────────────────── month ─────────────────────────── #}
 {% if tab == 'month' %}
@@ -145,7 +148,7 @@
 </div>
 
 {% if not mo.n and not mo.fee_total %}
-<div class="card"><div class="card-body text-center text-muted py-4">{{ t('pr.month_empty') }}</div></div>
+{{ empty('bi-calendar3', t('pr.month_empty'), t('start.charge_go'), '/input?new=1') }}
 {% else %}
 <div class="pr-grid pr-card">
     <section class="card"><div class="card-body">
@@ -249,7 +252,7 @@
 {% endif %}
 
 {% if not cards %}
-<div class="card"><div class="card-body text-center text-muted py-4">{{ t('pr.no_tariffs') }}</div></div>
+{{ empty('bi-tags', t('empty.tariffs'), t('empty.tariffs_go'), '/pricing?tab=places#sec-operators', btn_icon='bi-house') }}
 {% else %}
 {% set _n = cards|length %}
 {% set _cols = 3 if (_n % 3 == 0 and _n > 1) else 2 %}
@@ -402,6 +405,16 @@
 (function(){
     var a = document.querySelector('#prTabs .nav-link.active');
     if (a && a.scrollIntoView) { try { a.scrollIntoView({block: 'nearest', inline: 'center'}); } catch (e) {} }
+    // a row that goes on says so: the edge fades and an arrow leads there
+    var row = document.getElementById('prTabs'), next = row.parentElement.querySelector('.ev-tabs-next');
+    function edges(){
+        row.classList.toggle('more-left', row.scrollLeft > 4);
+        row.classList.toggle('more-right', row.scrollLeft + row.clientWidth < row.scrollWidth - 4);
+    }
+    row.addEventListener('scroll', edges, {passive: true});
+    window.addEventListener('resize', edges);
+    next.addEventListener('click', function(){ row.scrollBy({left: row.clientWidth * 0.6, behavior: 'smooth'}); });
+    edges();
 })();
 </script>
 {% endblock %}

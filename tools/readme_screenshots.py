@@ -3,6 +3,7 @@
 
     EV_DATA_DIR=/tmp/ev-demo python tools/seed_demo.py
     EV_DATA_DIR=/tmp/ev-demo python tools/readme_screenshots.py [--out docs/screenshots] [--only trips,history]
+    python tools/readme_screenshots.py --empty        the start page, from a new installation without data
 
 Starts the app on a free local port against EV_DATA_DIR (seeded demo data,
 never a real database), opens every view in a headless browser and writes
@@ -13,9 +14,11 @@ repository shows no real place names. Needs Playwright with WebKit or Chromium.
 import argparse
 import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.request
 
@@ -37,6 +40,7 @@ MOBILE = [
     ('settings', '/settings', 'light'), ('obd', '/obd', 'light'), ('logs', '/logs', 'light'),
     ('discounts', '/pricing?tab=discounts', 'light'),
 ]
+EMPTY = [('start', '/', 'light')]
 CLEAN_JS = """() => {
   document.querySelectorAll('.modal.show').forEach(m => { m.classList.remove('show'); m.style.display = 'none'; });
   document.querySelectorAll('.modal-backdrop').forEach(b => b.remove());
@@ -52,16 +56,18 @@ def main():
     ap.add_argument('--out', default=os.path.join(ROOT, 'docs', 'screenshots'))
     ap.add_argument('--lang', default='en')
     ap.add_argument('--only', default='', help='comma-separated names, e.g. trips,history')
+    ap.add_argument('--empty', action='store_true', help='the start page, from an empty data folder of its own')
     a = ap.parse_args()
     only = {n for n in a.only.split(',') if n}
-    data = os.environ.get('EV_DATA_DIR')
+    data = tempfile.mkdtemp(prefix='ev-empty-') if a.empty else os.environ.get('EV_DATA_DIR')
+    desktop, mobile = (EMPTY, EMPTY) if a.empty else (DESKTOP, MOBILE)
     if not data:
         sys.exit('EV_DATA_DIR must point at a seeded demo data folder')
     from playwright.sync_api import sync_playwright
     with socket.socket() as s:
         s.bind(('127.0.0.1', 0))
         port = s.getsockname()[1]
-    env = dict(os.environ, APP_HOST='127.0.0.1', APP_PORT=str(port),
+    env = dict(os.environ, EV_DATA_DIR=data, APP_HOST='127.0.0.1', APP_PORT=str(port),
                SECRET_KEY=os.environ.get('SECRET_KEY', 'screenshots-only'))
     proc = subprocess.Popen([sys.executable, 'app.py'], cwd=ROOT, env=env,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -84,7 +90,7 @@ def main():
                     continue
             if browser is None:
                 sys.exit('no browser for Playwright')
-            for shots, size, scale, sub in ((DESKTOP, (1920, 1080), 1, ''), (MOBILE, (390, 844), 2, 'mobile')):
+            for shots, size, scale, sub in ((desktop, (1920, 1080), 1, ''), (mobile, (390, 844), 2, 'mobile')):
                 for theme in ('light', 'dark'):
                     todo = [s for s in shots if s[2] == theme and (not only or s[0] in only)]
                     if not todo:
@@ -117,6 +123,8 @@ def main():
             proc.wait(timeout=15)
         except Exception:
             proc.kill()
+        if a.empty:
+            shutil.rmtree(data, ignore_errors=True)
 
 
 if __name__ == '__main__':
