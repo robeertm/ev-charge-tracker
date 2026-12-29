@@ -71,7 +71,8 @@
 {% endif %}
 
 {% if not rows %}
-<div class="card"><div class="card-body text-center text-muted py-4">{{ t('disc.empty') }}</div></div>
+{% from '_empty.html' import empty %}
+{{ empty('bi-ticket-perforated', t('disc.empty')) }}
 {% else %}
 {# Columns follow the number of cards, so the last row is never a lone half
    row: a multiple of 3 gets 3, anything else 2 with an odd last card

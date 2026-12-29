@@ -1,6 +1,18 @@
 
 ## [Unreleased]
 
+### Added
+- Start page for an installation without data: three steps, connect the car (pick the make), electricity price (the usual one of the country is suggested), first charge or import. Each can be skipped and made up for later; estimates marked with "≈" (cost per 100 km, one full charge, range, CO₂) are there from the first minute. It leaves once a charge or a drive exists; an installation that has data never sees it.
+
+### Changed
+- Charge list, driving log, prices, tariffs, discounts, report and maintenance say in one sentence what will be there and offer one button, instead of an empty table or a blank card.
+- The tabs of "Charging & prices" fade at the edge on a phone and carry an arrow while there is more to the side.
+- The car wizard opens where it is asked for, no longer by itself over the settings on the first visit.
+- Estimated driving costs use your own price at home when you entered one, before the usual price of the country.
+
+### Fixed
+- Two browsers with different languages at the same moment no longer mix: a page that was being built could switch to the other language halfway.
+
 ## v3.0.338 (2026-12-29)
 
 ### Changed

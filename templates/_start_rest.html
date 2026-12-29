@@ -1,0 +1,10 @@
+{# What is still open of the start page, once the dashboard has something to
+   show. One line, gone for good with the cross (services/start_guide.rest). #}
+{% if start_rest %}
+{% set _links = {'car': '/settings?setup=car', 'price': '/pricing?tab=places#sec-operators', 'charge': '/input?new=1'} %}
+<div class="ev-start-rest" id="startRest">
+    <span>{{ t('start.rest') }}</span>
+    {% for k in start_rest %}<a href="{{ _links[k] }}">{{ t('start.' ~ k ~ '_title') }}</a>{% endfor %}
+    <form method="POST" action="/start/close"><button type="submit" class="btn-close" aria-label="{{ t('common.close') }}"></button></form>
+</div>
+{% endif %}

@@ -358,7 +358,7 @@
                             <tr {% if v.is_archived %}class="text-muted"{% endif %}>
                                 <td>
                                     <span class="d-inline-block rounded-circle me-1" style="width:.75rem; height:.75rem; background:{{ v.color or '#0d6efd' }};"></span>
-                                    {{ v.name }}
+                                    {{ car_name(v) }}
                                     {# Pleos-Schlüssel läuft ab: leise ab 14 Tagen, deutlich ab 3 Tagen
                                        und danach. Kein Pop-up, kein Knopf — nur der Hinweis. #}
                                     {% set _pkh = (pleos_key_hints or {}).get(v.id) %}
@@ -804,7 +804,7 @@
                 <span><i class="bi bi-cash-coin"></i> {{ t('set.thg_title') }}</span>
                 {% if active_vehicle %}
                 <span class="badge rounded-pill" style="background:{{ active_vehicle.color or '#0d6efd' }}; color:{{ (active_vehicle.color or '#0d6efd')|badge_text }};">
-                    {{ active_vehicle.name }}
+                    {{ car_name(active_vehicle) }}
                 </span>
                 {% elif active_vehicle_filter == 'all' %}
                 <span class="badge bg-secondary">{{ t('nav.fleet_all') }}</span>
@@ -832,7 +832,7 @@
                                 {% set _v = _veh_by_id.get(thg.vehicle_id) %}
                                 {% if _v %}
                                 <span class="d-inline-block rounded-circle me-1" style="width:.6rem; height:.6rem; background:{{ _v.color or '#0d6efd' }};"></span>
-                                {{ _v.name }}
+                                {{ car_name(_v) }}
                                 {% else %}<span class="text-muted">—</span>{% endif %}
                             </td>
                             {% endif %}
@@ -865,7 +865,7 @@
                             <label class="form-label small">{{ t('set.thg_vehicle') }}</label>
                             <select class="form-select" name="thg_vehicle_id" required>
                                 {% for v in fleet_vehicles if not v.is_archived %}
-                                <option value="{{ v.id }}">{{ v.name }}</option>
+                                <option value="{{ v.id }}">{{ car_name(v) }}</option>
                                 {% endfor %}
                             </select>
                         </div>

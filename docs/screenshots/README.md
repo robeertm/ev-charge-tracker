@@ -2,6 +2,7 @@
 
 Drop your screenshots into this folder with these filenames so they appear in the main README:
 
+- `start.png` — start page of a new installation without data (`tools/readme_screenshots.py --empty`)
 - `dashboard.png` — main dashboard with KPI cards, charts, and live vehicle widget
 - `dashboard-dark.png` — dashboard in dark mode
 - `input.png` — new charge form with Start/Stop buttons

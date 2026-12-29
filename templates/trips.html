@@ -72,6 +72,12 @@
 {%- endmacro %}
 <h4 class="ev-page-title mb-3"><i class="bi bi-signpost-split"></i> {{ t('trips.title') }}</h4>
 
+{% from '_empty.html' import empty %}
+{# Nothing driven yet: no zeros, no blank map, no table head. The tools come
+   back with the first reading that carries a position. #}
+{% set _nothing = not trip_rows and not events %}
+{% set _tools = not _nothing or gps_freshness or active_archive %}
+{% if trip_rows %}
 <!-- Summary -->
 {% from '_tiles.html' import tile %}
 <div class="ev-tiles ev-tiles-3 ev-tiles-row">
@@ -80,6 +86,8 @@
     {{ tile(t('trips.home_work'), num(summary.home_work_km|dist, 0), dist_unit(), accent='info') }}
 </div>
 
+{% endif %}
+{% if _tools %}
 <!-- Toolbar -->
 <div class="card mb-3">
     <div class="card-body py-2">
@@ -127,7 +135,19 @@
         <div id="toolbarStatus" class="small text-muted mt-1"></div>
     </div>
 </div>
+{% endif %}
 
+{% if _nothing %}
+{% if car_connected and not _tools %}
+{{ empty('bi-signpost-split', t('empty.trips'), t('trips.sync_now'), attrs='id="btnSyncNow"', btn_icon='bi-broadcast') }}
+<div id="toolbarStatus" class="small text-muted text-center" role="status"></div>
+{% elif car_connected or active_archive %}
+{{ empty('bi-signpost-split', t('empty.trips')) }}
+{% else %}
+{{ empty('bi-signpost-split', t('empty.trips_nocar'), t('start.car_title'), '/settings?setup=car', btn_icon='bi-car-front') }}
+{% endif %}
+{% else %}
+{% if events %}
 <!-- Map -->
 <div class="card mb-3">
     <div class="card-header bg-white d-flex justify-content-between align-items-center">
@@ -137,7 +157,9 @@
         <div id="tripsMap" style="height:420px;" data-layout-ok="Leaflet map: the tile pane is wider than the frame by design, the frame clips it and the map pans"></div>
     </div>
 </div>
+{% endif %}
 
+{% if trip_rows %}
 <!-- Trips list -->
 <div class="card mb-3">
     <div class="card-header bg-white fw-bold"><i class="bi bi-list-ol"></i> {{ t('trips.list_title') }}</div>
@@ -266,8 +288,6 @@
                         </td>
                     </tr>
                 {% endif %}
-                {% else %}
-                    <tr><td colspan="{{ 8 if active_vehicle_filter == 'all' else 7 }}" class="text-center text-muted py-4">{{ t('trips.empty') }}</td></tr>
                 {% endfor %}
                 </tbody>
             </table>
@@ -284,6 +304,10 @@
     </div>
     {% endif %}
 </div>
+{% else %}
+{{ empty('bi-signpost-split', t('empty.trips')) }}
+{% endif %}
+{% endif %}
 
 <!-- Edit Modal ─────────────────────────────────────────────────── -->
 <div class="modal fade" id="tripEditModal" tabindex="-1" aria-hidden="true">
@@ -1086,7 +1110,7 @@
         sdk_quota_hit:        {{ t('trips.tb_sdk_quota_hit')|tojson }},
     };
     const status = document.getElementById('toolbarStatus');
-    function setStatus(msg) { status.textContent = msg; }
+    function setStatus(msg) { if (status) status.textContent = msg; }
 
     // v3.0.280: no sync button for an archived car
     (document.getElementById('btnSyncNow') || document.createElement('button')).addEventListener('click', async () => {
@@ -1123,7 +1147,7 @@
         btn.innerHTML = orig;
     });
 
-    document.getElementById('btnBackfill').addEventListener('click', async () => {
+    document.getElementById('btnBackfill')?.addEventListener('click', async () => {
         if (!confirm(T_TB.backfill_confirm)) return;
         const btn = document.getElementById('btnBackfill');
         btn.disabled = true;

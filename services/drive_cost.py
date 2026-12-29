@@ -825,11 +825,15 @@ def _build(vid, today):
     trips, measured = _trip_rows(vid)
     report, report_temps = _report_days(vid)
     measured.update(report)
-    prices = {}
+    from services.start_guide import home_price
+    prices, own, assumed = {}, home_price(), set()
 
     def price_of(kind):
+        # what the owner says a kWh costs at home comes before the country's usual price
+        mine = own if kind == 'AC' else None
+        assumed.add(mine is None)
         if kind not in prices:
-            prices[kind] = typ.electricity(kind)[0]
+            prices[kind] = mine if mine is not None else typ.electricity(kind)[0]
         return prices[kind]
 
     led = compute(_charge_rows(vid), _sync_rows(vid), cap, measured=measured, trips=trips,
@@ -838,6 +842,8 @@ def _build(vid, today):
                   typical=typ.consumption(cap, getattr(car, 'brand', None),
                                           getattr(car, 'model', None)),
                   price_of=price_of, co2_of=typ.grid_kg_per_kwh())
+    if assumed == {False}:
+        led.price_basis.discard('country')
     led.battery_basis, led.reported = basis, bool(report)
     return led
 

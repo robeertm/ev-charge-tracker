@@ -29,7 +29,8 @@ logger = logging.getLogger(__name__)
 _TOUCHES = ('/input', '/edit', '/delete', '/settings', '/pricing', '/import', '/api/import',
             '/api/charge', '/api/locations', '/api/places', '/api/price-estimates', '/api/invoice',
             '/invoices', '/discounts', '/api/operator', '/api/tariff', '/api/trips',
-            '/api/wallbox', '/api/data-act', '/api/discounts', '/vehicles', '/api/vehicles')
+            '/api/wallbox', '/api/data-act', '/api/discounts', '/vehicles', '/api/vehicles',
+            '/start')
 
 
 def _num(v):

@@ -40,7 +40,7 @@
                 <label class="form-label small mb-1" for="daVehicle">{{ t('dataact.vehicle') }}</label>
                 <select class="form-select form-select-sm" id="daVehicle">
                     {% for v in vehicles %}
-                    <option value="{{ v.id }}" {% if v.id == default_vehicle %}selected{% endif %}>{{ v.name }}{% if v.is_archived %} ({{ t('dataact.archived') }}){% endif %}</option>
+                    <option value="{{ v.id }}" {% if v.id == default_vehicle %}selected{% endif %}>{{ car_name(v) }}{% if v.is_archived %} ({{ t('dataact.archived') }}){% endif %}</option>
                     {% endfor %}
                 </select>
             </div>

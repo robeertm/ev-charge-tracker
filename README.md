@@ -55,12 +55,19 @@ Built for EV owners who want **full control over their charging data** — runs 
 
 ## Screenshots
 
-Every image below is one real screen of the running app, filled by the demo
-seeder (`tools/seed_demo.py`) — two years of one fictional car, 306 charges,
+Every image below is one real screen of the running app, filled (all but the first)
+by the demo seeder (`tools/seed_demo.py`) — two years of one fictional car, 306 charges,
 42 765 km. No real installation and no real person's data appears here.
 
 Desktop shots are 1920 × 1080, phone shots 390 × 844 (2×). Both are exactly
 one screenful, so what you see is what you get when you open the page.
+
+### First start
+![Start page of a new installation](docs/screenshots/start.png)
+*A new installation, nothing entered yet: connect the car, take the suggested
+electricity price of your country, enter or import the first charge. Each step
+can be skipped, and the estimates marked "≈" are there right away. The page
+makes room for the dashboard as soon as there is a charge or a drive.*
 
 ### Dashboard
 ![Dashboard](docs/screenshots/dashboard.png)
@@ -386,7 +393,7 @@ curl -fsSL https://raw.githubusercontent.com/robeertm/ev-charge-tracker/main/dep
 ```
 
 Then open `http://localhost:7654` — or `http://<your-server-ip>:7654` from
-another machine — and the setup wizard takes it from there.
+another machine — and the start page takes it from there in three steps.
 
 Images are published for **amd64 and arm64**, so this works on a normal server
 as well as on a Raspberry Pi or an ARM NAS.

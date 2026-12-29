@@ -4560,7 +4560,10 @@ def register_routes(app):
         if vid:
             v = db.get_or_404(Vehicle, vid)
         else:
-            v = Vehicle()
+            # the first real car takes the place of the empty one every
+            # installation starts with, else the dashboard keeps showing that
+            from services.start_guide import adopt_placeholder
+            v = adopt_placeholder() or Vehicle()
         # What the sign-in pause (login_state) depends on: new credentials
         # deserve an immediate attempt.
         _creds_before = (v.api_username, v.api_password, v.api_brand)
@@ -4678,7 +4681,7 @@ def register_routes(app):
         except ValueError:
             v.retired_at = None
         v.notes = (request.form.get('notes', '') or '').strip() or None
-        if not vid:
+        if not vid and v.id is None:
             db.session.add(v)
         db.session.commit()
         if vid and (v.api_username, v.api_password, v.api_brand) != _creds_before:
@@ -5428,19 +5431,10 @@ def register_routes(app):
     # ── DASHBOARD ──────────────────────────────────────────────
     @app.route('/')
     def dashboard():
-        # First run / not-yet-connected: if no car is actually CONNECTED
-        # (brand set AND a token/password stored), send the user to the guided
-        # "Auto einrichten" wizard. Fires even when a car was added but never
-        # signed in — that half-set-up car is exactly what needs the wizard.
-        # Once per session so it isn't annoying after they navigate back.
-        from models.database import Vehicle as _WizV
-        if not session.get('cw_shown'):
-            _branded = _WizV.query.filter(_WizV.api_brand.isnot(None),
-                                          _WizV.is_archived.is_(False)).all()
-            _connected = any((v.api_password or '').strip() for v in _branded)
-            if not _connected:
-                session['cw_shown'] = True
-                return redirect('/settings')
+        # A first visit used to be sent to Settings with the car wizard on top.
+        # Now the start page stands here: three steps, the car wizard is the
+        # first of them (services/start_guide.py).
+        from services import start_guide as _start
         from services.stats_service import (
             get_summary_stats, get_chart_data, get_ac_dc_stats,
             get_yearly_stats, get_vehicle_history,
@@ -5570,6 +5564,8 @@ def register_routes(app):
                                dash_remote=_dash_remote,
                                discount_expiring=_discounts_expiring(),
                                stats=stats, chart_data=chart_data,
+                               start=_start.page(_dash_v) if not stats and _start.fresh() else None,
+                               start_rest=_start.rest() if stats else None,
                                acdc=acdc, yearly=yearly,
                                vehicle_configured=vehicle_configured,
                                vehicle_features=vehicle_features,
@@ -5579,7 +5575,7 @@ def register_routes(app):
                                battery_kwh=_get_battery_kwh(vid_filter if isinstance(vid_filter, int) else None),
                                month=_overview_tiles(need_charge=False) if stats else None,
                                hero=_head(_dash_vid), battery_card=_dash_vid is not None,
-                               hero_name=(_dash_v.name if _dash_v is not None else '') or AppConfig.get('car_model', '') or 'EV',
+                               hero_name=_start.car_name(_dash_v) or AppConfig.get('car_model', '') or 'EV',
                                **dash_ctx)
 
     # ── EINGABE ────────────────────────────────────────────────
@@ -6780,16 +6776,9 @@ def register_routes(app):
         # the wizard its id/brand so it can jump straight to the sign-in step.
         _branded_active = (_NoCarV.query.filter_by(is_archived=False)
                            .filter(_NoCarV.api_brand.isnot(None)).all())
-        def _v_connected(v):
-            # A stored token/password, or everything the brand itself needs:
-            # the XPENG live access and a Leapmotor Mate without password
-            # have no password at all, and the wizard used to open on every
-            # visit for them. Only ever adds cars, never drops one.
-            if (v.api_password or '').strip():
-                return True
-            from services.vehicle.catalog import credentials_present
-            return credentials_present(v.api_brand, v.api_username or '', '',
-                                       v.api_vin or '', v.api_pin or '', v.api_region or '')
+        # A stored token/password, or everything the brand itself needs: the
+        # XPENG live access and a Leapmotor Mate without password have none.
+        from services.start_guide import connected as _v_connected
         _no_car_configured = not any(_v_connected(v) for v in _branded_active)
         _wiz_connect = None
         if _no_car_configured:
@@ -7352,7 +7341,9 @@ def register_routes(app):
             # Nor trips: kilometres and a state of charge from the car are enough.
             from services.drive_cost import first_day
             has_any_data = first_day() is not None
+        from services.start_guide import connected as _car_connected
         return render_template('report.html',
+                               car_connected=has_any_data or _car_connected(_active_vehicle_api()[3]),
                                has_any_data=has_any_data,
                                car_model=AppConfig.get('car_model', Config.CAR_MODEL))
 
@@ -8622,10 +8613,12 @@ def register_routes(app):
         except Exception as e:
             logger.warning(f"trips_page position age failed: {e}")
 
+        from services.start_guide import connected as _car_connected
         return render_template('trips.html',
                                gps_freshness=gps_freshness,
                                position_age_min=_pos_age,
                                vehicle_brand=_brand_tp,
+                               car_connected=_car_connected(_v_tp),
                                trips=trips, trip_rows=trip_rows,
                                trip_use_at=next((d['at'] for d in _days.values()), None),
                                trips_total=len(trips_all), trips_shown=len(trips),
@@ -10297,6 +10290,10 @@ def register_routes(app):
         invoice_ctx=_invoice_import_ctx, discounts_ctx=_discounts_ctx,
         operators_ctx=_pricing_operators_ctx, fill_fn=_fill_open_charges,
         battery_kwh_fn=_get_battery_kwh, efficiency_fn=_get_charge_efficiency)
+
+    # Start page of an installation without data (three steps)
+    from services import start_guide as _start_guide
+    _start_guide.register(app, t)
 
     # Comparison fuel car: suggestions, catalogue search and status
     from services import ice_web as _ice_web
