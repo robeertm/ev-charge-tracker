@@ -1,4 +1,8 @@
 {
+ "3.0.332": [
+  "Nieuw op het dashboard: \"Accu en bereik\" toont hoe ver een volle accu week na week komt en wat kou uitmaakt.",
+  "Daarnaast staat wat de auto stilstaand verbruikt, per nacht en plaats, in kWh en geld. Een melding verschijnt alleen als een nacht ver buiten het normale valt."
+ ],
  "3.0.331": [
   "De kaart ‘Verbruik en temperatuur’ blijft staan, ook als de cijfers heel snel binnenkomen."
  ],

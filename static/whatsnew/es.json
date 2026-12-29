@@ -1,4 +1,8 @@
 {
+ "3.0.332": [
+  "Nuevo en el panel: «Batería y autonomía» muestra hasta dónde llega una batería llena semana a semana y cuánto influye el frío.",
+  "Al lado está lo que consume el coche parado, por noche y lugar, en kWh y dinero. Solo aparece un aviso cuando una noche se sale mucho de lo normal."
+ ],
  "3.0.331": [
   "La tarjeta «Consumo y temperatura» se mantiene, aunque sus datos lleguen muy rápido."
  ],

@@ -1,4 +1,8 @@
 {
+ "3.0.332": [
+  "New on the dashboard: \"Battery and range\" shows how far a full battery goes week by week, and what cold does to it.",
+  "Next to it stands what the car uses while parked, per night and place, in kWh and money. A hint appears only when a night is far out of line."
+ ],
  "3.0.331": [
   "The “Consumption and temperature” card stays in place, even when its figures arrive very quickly."
  ],
