@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.0.331 (2026-12-29)
+
 ### Fixed
 - "Consumption and temperature" no longer disappears when its figures arrive before the page has finished loading.
 

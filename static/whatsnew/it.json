@@ -1,4 +1,7 @@
 {
+ "3.0.331": [
+  "La scheda «Consumo e temperatura» resta visibile anche quando i suoi dati arrivano molto in fretta."
+ ],
  "3.0.330": [
   "Il libro di bordo mostra ora per ogni singolo viaggio quanta energia ha consumato e quanto è costato, anche sulla mappa e nel file CSV.",
   "Sopra i viaggi c'è il giorno: viaggi, tempo da fermo e canone danno esattamente il costo del rapporto. ≈ significa stimato."

@@ -1,4 +1,7 @@
 {
+ "3.0.331": [
+  "La carte « Consommation et température » reste affichée, même si ses chiffres arrivent très vite."
+ ],
  "3.0.330": [
   "Le carnet de bord montre maintenant pour chaque trajet l'électricité consommée et son coût, aussi sur la carte et dans le fichier CSV.",
   "Au-dessus des trajets figure le jour : trajets, temps à l'arrêt et abonnement donnent exactement le coût du rapport. ≈ signifie estimé."

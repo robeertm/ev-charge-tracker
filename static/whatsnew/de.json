@@ -1,4 +1,7 @@
 {
+ "3.0.331": [
+  "Die Karte „Verbrauch und Temperatur“ bleibt stehen, auch wenn ihre Zahlen sehr schnell da sind."
+ ],
  "3.0.330": [
   "Das Fahrtenbuch zeigt jetzt für jede einzelne Fahrt, wie viel Strom sie gebraucht und was sie gekostet hat, auch auf der Karte und in der CSV-Datei.",
   "Über den Fahrten steht der Tag: Fahrten, Stand und Grundgebühr ergeben zusammen genau die Kosten im Bericht. ≈ heißt geschätzt."

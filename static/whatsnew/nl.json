@@ -1,4 +1,7 @@
 {
+ "3.0.331": [
+  "De kaart ‘Verbruik en temperatuur’ blijft staan, ook als de cijfers heel snel binnenkomen."
+ ],
  "3.0.330": [
   "De ritregistratie toont nu voor elke rit hoeveel stroom hij heeft verbruikt en wat hij heeft gekost, ook op de kaart en in het CSV-bestand.",
   "Boven de ritten staat de dag: ritten, stilstand en abonnement vormen samen precies de kosten in het rapport. ≈ betekent geschat."

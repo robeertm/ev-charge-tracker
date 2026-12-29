@@ -1,4 +1,7 @@
 {
+ "3.0.331": [
+  "The “Consumption and temperature” card stays in place, even when its figures arrive very quickly."
+ ],
  "3.0.330": [
   "The driving log now shows for every single trip how much electricity it used and what it cost, also on the map and in the CSV file.",
   "Above the trips stands the day: trips, time parked and base fee add up exactly to the cost in the report. ≈ means estimated."
