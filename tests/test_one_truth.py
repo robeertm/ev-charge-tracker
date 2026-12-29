@@ -169,6 +169,19 @@ def test_five_kilometres_do_not_read_sixty_kwh_per_100_km(app):
 
 
 # ── recuperation ────────────────────────────────────────────────────────
+def test_kilometres_by_recuperation_are_one_figure(app):
+    vid = car()
+    for i in range(6):
+        charge(vid, 100 - 15 * i, 30.0, 9.0, odo=5000 + 150 * i)
+        db.session.add(VehicleSync(vehicle_id=vid, timestamp=datetime.combine(TODAY - timedelta(days=100 - 15 * i),
+                       datetime.min.time()), regen_cumulative_kwh=10.0 + 20 * i, odometer_km=5000 + 150 * i))
+    db.session.commit()
+    s = S.get_summary_stats(vid)
+    assert s['recup_extra_km'] > 0
+    assert s['regen_stats']['lifetime_km_equiv'] == s['recup_extra_km']
+    assert abs(S.get_regen_stats(vid)['lifetime_km_equiv'] - s['recup_extra_km']) <= 1
+
+
 def test_a_period_never_recuperates_more_than_there_was_altogether(app, monkeypatch):
     vid = car()
     charge(vid, 9, 20.0, 5.0)

@@ -491,19 +491,14 @@ def get_regen_stats(vehicle_id=None):
         'sync_count': sync_count,
         'rate_kwh_per_km': rate,
     }
-    # km equivalents (how many km you could drive from that recuperated energy)
-    # Using the average consumption as rough equivalence
-    # v3.0.224: the car's own tracked kilometres and energy, not the
-    # absolute odometer (which counted the km before tracking began).
+    # The kilometres this energy was good for: at the consumption the car would
+    # have without it, the same figure as the "km by recuperation" tile.
     try:
-        _b = tracked_basis(vehicle_id)
-        kwh_per_100km = (_b['kwh'] / _b['km'] * 100) if _b['ok'] else 17
+        basis = tracked_basis(vehicle_id)
+        gross = (basis['kwh'] + stats['lifetime']) / basis['km'] if basis['ok'] else 0.17
     except Exception:
-        kwh_per_100km = 17
-    if kwh_per_100km > 0:
-        stats['lifetime_km_equiv'] = int(round(stats['lifetime'] / kwh_per_100km * 100))
-    else:
-        stats['lifetime_km_equiv'] = 0
+        gross = 0.17
+    stats['lifetime_km_equiv'] = int(round(stats['lifetime'] / gross)) if gross > 0 else 0
     return stats
 
 
@@ -623,6 +618,8 @@ def get_summary_stats(vehicle_id=None):
     consumption_without_recup = round((basis_kwh + total_recuperation) / (km_basis / 100), 3) if km_basis > 0 else 0
     # km extra durch Rekuperation
     recup_extra_km = round(total_recuperation / (consumption_without_recup / 100), 0) if consumption_without_recup > 0 else 0
+    if regen_stats and recup_extra_km:
+        regen_stats['lifetime_km_equiv'] = int(recup_extra_km)      # one figure on the page, to the kilometre
     # Ladezyklen: energy that reached the battery (charging losses left
     # out) per battery capacity — a full cycle is one battery's worth.
     into_battery = sum(max((c.kwh_loaded or 0) - (c.loss_kwh or 0), 0) for c in charges)

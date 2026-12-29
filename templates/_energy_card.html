@@ -15,7 +15,7 @@
     <div class="card-body ec-body">
         {% if ec.state and ec.state.session == 'expired' %}
         <div class="alert alert-warning py-2 px-3 small mb-3 d-flex gap-2 align-items-start" role="status">
-            <i class="bi bi-person-lock"></i><span><strong>{{ t('energy.expired_title') }}</strong> · {{ t('energy.expired_text', since=(ec.state.since or '')[:10]) }}</span>
+            <i class="bi bi-person-lock"></i><span><strong>{{ t('energy.expired_title') }}</strong> · {{ t('energy.expired_text', since=(ec.state.since or '')|day) }}</span>
         </div>
         {% elif ec.state and ec.state.stale %}
         <div class="alert alert-secondary py-2 px-3 small mb-3 d-flex gap-2 align-items-start" role="status">
