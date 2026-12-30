@@ -1,6 +1,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Top bar at 1400-1479 px: the car name in the picker gets a narrower maximum width (full name as tooltip), so a long name no longer pushes the bar past the window edge in French.
+
 ## v3.1.0 (2026-12-30)
 
 ### Added

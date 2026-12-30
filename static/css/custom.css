@@ -772,6 +772,10 @@ tr.table-danger > :first-child  { border-left: 3px solid #dc3545; }
     .ev-nav-tools .nav-link > span { display: none; }
     .ev-topbar .ev-nav-tools .nav-link { padding-inline: .6rem; }
 }
+/* 1400-1479 px with the longest labels (French) and a scroll bar: the car name gives way first. */
+@media (min-width: 1400px) and (max-width: 1479.98px) {
+    .ev-car-pick > span { max-width: 10rem; }
+}
 @media (min-width: 1200px) and (max-width: 1399.98px) {
     .ev-car-pick > span { max-width: 9rem; }
     .ev-topbar .ver-link-nav { display: none; }   /* the footer has it */

@@ -117,7 +117,7 @@
                             id="vehiclePickerBtn" data-bs-toggle="dropdown" aria-expanded="false"
                             title="{{ t('nav.vehicle_picker_title') }}">
                         <i class="bi bi-car-front-fill"></i>
-                        <span>{% if active_vehicle_filter == 'all' %}{{ t('nav.fleet_all') }}{% elif active_vehicle %}{{ car_name(active_vehicle) }}{% else %}{{ t('nav.vehicle_pick') }}{% endif %}</span>
+                        <span title="{% if active_vehicle_filter == 'all' %}{{ t('nav.fleet_all') }}{% elif active_vehicle %}{{ car_name(active_vehicle) }}{% else %}{{ t('nav.vehicle_pick') }}{% endif %}">{% if active_vehicle_filter == 'all' %}{{ t('nav.fleet_all') }}{% elif active_vehicle %}{{ car_name(active_vehicle) }}{% else %}{{ t('nav.vehicle_pick') }}{% endif %}</span>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="vehiclePickerBtn">
                         <li><h6 class="dropdown-header">{{ t('nav.vehicle_picker_title') }}</h6></li>
