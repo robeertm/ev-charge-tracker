@@ -13,6 +13,9 @@ The order, first answer wins (``basis['code']``):
 
 ====================  =======  =============================================
 ``pv``                sure     the user's own price for solar power
+``home_own``          sure     the user's price per kWh at home that was valid
+                      /likely  on the day (likely: entered without a date;
+                               services/home_price.py)
 ``place``             sure     price the user confirmed for this named place
 ``place_assumed``     likely   price the user assumed for it
 ``same_place``        likely   last confirmed price at the same spot
@@ -22,9 +25,18 @@ The order, first answer wins (``basis['code']``):
 ``card``              likely   roaming price of the user's only card
 ``station``           likely   price the operator publishes for the station
 ``public``            rough    usual AC / DC price in the country
+``home_guess``        rough    AC at an unknown place while no home is set: the
+                               user's price at home on that day
 ``own_usual``         likely   middle of the user's own prices of that kind
 ``house``             rough    AC without a charger nearby: household power
 ====================  =======  =============================================
+
+At home a price with a date goes before the confirmed price of the place, one
+without a date after it. An estimate that already rests on the price of the
+place, on the last one paid there or on the user's usual price keeps that: only what came from the usual
+price of the country is replaced by the price at home. The first time that
+happens a copy of the database is made and the old and new figures are kept
+(:data:`SWITCHED`).
 
 No kWh in the entry: the state of charge and the battery give the energy for
 the cost, the entry itself keeps its empty field. Nothing here asks the
@@ -50,6 +62,7 @@ SOURCE = 'estimate'
 QUALITIES = ('sure', 'likely', 'rough')
 SWITCH = 'price_estimates'
 UNDO = 'price_confirm_last'
+SWITCHED = 'price_estimates_home_own'       # what the first change to the price at home did
 NEAR_DAYS = 365
 MIN_OWN = 3
 DEFAULT_EFFICIENCY = 0.88
@@ -110,8 +123,9 @@ class Book:
     """What the estimates of one pass rest on, read once."""
 
     def __init__(self):
-        from services import tariff_pricing, tariff_store
+        from services import home_price, tariff_pricing, tariff_store
         self.pricing = tariff_pricing
+        self.home = home_price.Own()
         self.currency = tariff_store.default_currency()
         self.places = charge_places.places()
         self.confirmed = [c for c in Charge.query.filter(
@@ -265,15 +279,30 @@ def estimate(c, book, battery_kwh=None, efficiency=None):
     priced = charge_places.price_at(c.location_lat, c.location_lon, kind, label=private,
                                     known=book.places)
     name = place['name'] if place else None
-    if priced:
+    was = basis_of(c).get('code') if c.cost_estimated else None
+    own = None
+    if kind == 'AC' and (private == 'home' or (place and place['kind'] == 'home')):
+        there = charge_places.place_at(c.location_lat, c.location_lon, known=book.places)
+        if there is None or there['kind'] == 'home':        # another named place has another meter
+            own = book.home.on(_start(c), kwh, book.pricing.duration_minutes(c))
+    if priced and not (own and was not in ('place', 'place_assumed')
+                       and (own['dated'] or priced['estimated'])):
         return out(priced['eur'], 'likely' if priced['estimated'] else 'sure',
                    'place_assumed' if priced['estimated'] else 'place', place=priced['name'])
     before = book.same_spot(c, kind)
-    if before is not None:
+    if before is not None and not (own and was != 'same_place'):
         return out(before.eur_per_kwh, 'likely', 'same_place', day=before.date.isoformat(),
                    place=name)
+    if own:
+        return out(own['eur'], 'sure' if own['dated'] else 'likely', 'home_own',
+                   place=name or charge_places.name_of('home'), since=own['since'])
     if place and place['kind'] in ('home', 'work') and kind == 'AC':
         private = place['kind']
+    if private == 'home':
+        other = charge_places.price_at(c.location_lat, c.location_lon, kind, known=book.places)
+        if other:                               # called "home", but it is a second one with its own price
+            return out(other['eur'], 'likely' if other['estimated'] else 'sure',
+                       'place_assumed' if other['estimated'] else 'place', place=other['name'])
     if private:
         return usual(private, 'likely', private,
                      place=name or charge_places.name_of(private))
@@ -313,6 +342,13 @@ def estimate(c, book, battery_kwh=None, efficiency=None):
     own = book.own_usual(c, kind)
     if kind == 'DC':
         return out(own, 'likely', 'own_usual', use='dc') or usual('dc', 'rough', 'public')
+    if place is None and station is None and none_near is not False \
+            and not any(p['kind'] == 'home' for p in book.places) \
+            and not (was == 'own_usual' and own is not None and not none_near):
+        # nobody said where home is, and nothing speaks for a public charger
+        mine = book.home.on(_start(c), kwh, book.pricing.duration_minutes(c))
+        if mine:
+            return out(mine['eur'], 'rough', 'home_guess', since=mine['since'])
     if none_near:
         return usual('home', 'rough', 'house')
     return out(own, 'likely', 'own_usual', use='ac') or usual('home', 'rough', 'house')
@@ -406,19 +442,46 @@ def refresh(battery_kwh_fn=None, efficiency_fn=None, *, days=None, ids=None) -> 
     if now == 'off':
         n = sum(clear(c) for c in rows)
     else:
-        book, cars = Book(), {}
+        book, cars, todo = Book(), {}, []
         for c in rows:
             vid = c.vehicle_id
             if vid not in cars:
                 cars[vid] = (_figures(battery_kwh_fn, vid), _figures(efficiency_fn, vid))
-            est = estimate(c, book, *cars[vid])
+            todo.append((c, estimate(c, book, *cars[vid])))
+        log = _before_switch(todo)
+        for c, est in todo:
             if est is None:
                 n += clear(c)
             else:
-                n += apply(c, est, *cars[vid])
+                n += apply(c, est, *cars[c.vehicle_id])
+        if log:
+            _after_switch(log)
     if n:
         db.session.commit()
     return n
+
+
+def _before_switch(todo):
+    """The first time estimates change from the usual price of the country to
+    the user's price at home: a copy of the database, and what they were."""
+    if AppConfig.get(SWITCHED):
+        return None
+    rows = [c for c, est in todo if est and est['basis']['code'] in ('home_own', 'home_guess')
+            and c.cost_estimated and basis_of(c).get('code') in ('home', 'house')]
+    if not rows:
+        return None
+    from services import tariff_store
+    return {'at': datetime.now().isoformat(timespec='seconds'), 'backup': tariff_store.backup_db('home-price'),
+            'charges': rows, 'rows': [{'id': c.id, 'old': [c.eur_per_kwh, c.total_cost]} for c in rows]}
+
+
+def _after_switch(log):
+    for c, row in zip(log.pop('charges'), log['rows']):
+        row['new'] = [c.eur_per_kwh, c.total_cost]
+    before, after = (round(sum(r[k][1] or 0 for r in log['rows']), 2) for k in ('old', 'new'))
+    logger.info('price estimates: %d charge(s) now with the own price at home instead of the usual one '
+                '(%.2f -> %.2f); backup %s', len(log['rows']), before, after, log['backup'] or '-')
+    AppConfig.set(SWITCHED, json.dumps(dict(log, before=before, after=after)))    # commits, together with the prices
 
 
 def daily(battery_kwh_fn=None, efficiency_fn=None, *, days=3) -> int:

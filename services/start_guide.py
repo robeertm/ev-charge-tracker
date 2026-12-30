@@ -117,15 +117,8 @@ def _price_map():
 
 def home_price():
     """The price per kWh at home somebody typed in, or None."""
-    m = _price_map()
-    for name in _home_names():
-        try:
-            p = float(m.get(name) or 0)
-        except (TypeError, ValueError):
-            continue
-        if p > 0:
-            return p
-    return None
+    from services import home_price as own
+    return own.today()
 
 
 def _any_price() -> bool:

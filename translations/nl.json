@@ -3304,6 +3304,8 @@
   "pest.why_place_assumed": "{place}, aangenomen prijs",
   "pest.why_same_place": "jouw laatste prijs op deze plek",
   "pest.why_home": "{place}, gebruikelijke huishoudstroom ({country})",
+  "pest.why_home_own": "jouw prijs thuis",
+  "pest.why_home_guess": "plek onbekend, jouw prijs thuis",
   "pest.why_work": "{place}, gebruikelijke zakelijke stroom ({country})",
   "pest.why_tariff": "jouw tarief bij {operator}",
   "pest.why_operator": "jouw laatste prijs bij {operator}",

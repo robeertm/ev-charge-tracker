@@ -211,7 +211,7 @@ def test_a_car_with_nothing_but_readings_costs_what_its_country_pays():
 
 def test_only_kilometres_are_enough():
     reads = [Reading(at(0, 8), None, 500), Reading(at(1, 18), None, 560)]
-    led = books([], reads, price_of=lambda k: 0.25, typical=16.0)
+    led = books([], reads, price_of=lambda k, d: 0.25, typical=16.0)
     f = D.figures(total(led))
     assert f['known'] and f['per100'] == pytest.approx(16.0 / 0.9, abs=0.1)
     assert f['power_eur'] == pytest.approx(60 * 0.16 / 0.9 * 0.25, abs=0.01)

@@ -3304,6 +3304,8 @@
   "pest.why_place_assumed": "{place}, prix supposé",
   "pest.why_same_place": "ton dernier prix à cet endroit",
   "pest.why_home": "{place}, électricité des ménages habituelle ({country})",
+  "pest.why_home_own": "ton prix à la maison",
+  "pest.why_home_guess": "lieu inconnu, ton prix à la maison",
   "pest.why_work": "{place}, électricité professionnelle habituelle ({country})",
   "pest.why_tariff": "ton tarif chez {operator}",
   "pest.why_operator": "ton dernier prix chez {operator}",

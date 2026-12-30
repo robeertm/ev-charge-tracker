@@ -3304,6 +3304,8 @@
   "pest.why_place_assumed": "{place}, angenommener Preis",
   "pest.why_same_place": "dein letzter Preis an diesem Ort",
   "pest.why_home": "{place}, üblicher Haushaltsstrom ({country})",
+  "pest.why_home_own": "dein Preis zu Hause",
+  "pest.why_home_guess": "Ort unbekannt, dein Preis zu Hause",
   "pest.why_work": "{place}, üblicher Gewerbestrom ({country})",
   "pest.why_tariff": "dein Tarif bei {operator}",
   "pest.why_operator": "dein letzter Preis bei {operator}",

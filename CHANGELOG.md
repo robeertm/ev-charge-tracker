@@ -16,6 +16,7 @@
 - The tabs of the report stay in one line on a phone.
 - An entry without a next date or km is due after the usual interval of its type. A newer entry of the same kind replaces the older due date (summer and winter tyres count as one). With several cars every car is measured by its own odometer. The distance limit is 1000 km (was 1500).
 - Due dates are written out ("due in 1 day", "due in 5 days", "due today") with the right singular in all six languages. On a phone they stand under the title in the list of what is due, and a number never parts from its unit.
+- The estimated price of a charge at home uses your own price at home, the one that was valid on the day of the charge (start page, provider list, price per period or a contract with a price for home), instead of the usual price of the country. The reason says "your price at home", the charge stays marked with "≈". Solar charges, confirmed and typed prices stay as they are, a second home keeps its own price. While no home is set, an AC charge at an unknown place uses it as well ("place unknown, your price at home"); once a home is set, only charges there do. Existing estimates change only where they came from the price of the country; before the first change a copy of the database is made (`backups/ev_tracker-pre-home-price-…`) and the old and new figures are kept.
 
 ### Fixed
 - Two browsers with different languages at the same moment no longer mix: a page that was being built could switch to the other language halfway.

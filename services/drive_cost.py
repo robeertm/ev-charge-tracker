@@ -365,7 +365,7 @@ def compute(charges, readings, capacity, measured=None, trips=None, temps=None,
     """The books of one car. ``trips`` is ``[(start, km)]``, ``measured``
     ``{day: Measured}``, ``temps`` ``{day: degrees}``, ``fallback_rate`` the
     car's own overall kWh per 100 km, ``typical`` that of its model in mild
-    weather. ``price_of(kind)`` is the usual price per kWh at the plug,
+    weather. ``price_of(kind, day)`` is the usual price per kWh at the plug,
     ``co2_of`` the usual kg CO2 per kWh, both for energy nobody logged."""
     measured, trips, temps = measured or {}, sorted(trips or []), temps or {}
     today = today or date.today()
@@ -592,7 +592,7 @@ def compute(charges, readings, capacity, measured=None, trips=None, temps=None,
         rows = [p for p in paid_for if p[1] == kind]
         if not rows and price_of is not None:
             led.price_basis.add('country')
-            return price_of(kind) / EFFICIENCY.get(kind, 0.9)
+            return price_of(kind, d) / EFFICIENCY.get(kind, 0.9)
         rows = rows or paid_for
         rows = [p for p in rows if p[0] <= d][-10:] or rows[:10]
         kwh = sum(p[3] for p in rows)
@@ -825,15 +825,17 @@ def _build(vid, today):
     trips, measured = _trip_rows(vid)
     report, report_temps = _report_days(vid)
     measured.update(report)
-    from services.start_guide import home_price
-    prices, own, assumed = {}, home_price(), set()
+    from services import home_price
+    prices, own, assumed = {}, home_price.Own(), set()
 
-    def price_of(kind):
+    def price_of(kind, day):
         # what the owner says a kWh costs at home comes before the country's usual price
-        mine = own if kind == 'AC' else None
+        mine = own.on(day) if kind == 'AC' else None
         assumed.add(mine is None)
+        if mine:
+            return mine['eur']
         if kind not in prices:
-            prices[kind] = mine if mine is not None else typ.electricity(kind)[0]
+            prices[kind] = typ.electricity(kind)[0]
         return prices[kind]
 
     led = compute(_charge_rows(vid), _sync_rows(vid), cap, measured=measured, trips=trips,

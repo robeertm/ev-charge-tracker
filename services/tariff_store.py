@@ -314,7 +314,7 @@ def _legacy_periods(key, amount_field, max_amount, nd):
     return out
 
 
-def _backup_db():
+def backup_db(tag='tariff-tables'):
     """Safety copy of the database through the backup API. Returns the path,
     or None (in-memory database, or the copy failed — logged)."""
     try:
@@ -327,12 +327,12 @@ def _backup_db():
             return None
         d = path.parent / 'backups'
         d.mkdir(parents=True, exist_ok=True)
-        target = d / f"ev_tracker-pre-tariff-tables-{datetime.now():%Y%m%d-%H%M%S}.db"
+        target = d / f"ev_tracker-pre-{tag}-{datetime.now():%Y%m%d-%H%M%S}.db"
         from services.db_guard import copy_live_db
         copy_live_db(path, target)
         return str(target)
     except Exception as exc:  # the old keys stay as the way back
-        logger.warning('tariff tables: safety copy failed: %s', exc)
+        logger.warning('%s: safety copy failed: %s', tag, exc)
         return None
 
 
@@ -367,7 +367,7 @@ def migrate():
                'backup': None, 'tariffs': 0, 'prices': 0, 'flat': 0, 'fees': 0,
                'charges': 0}
     if flat or periods or fees:
-        summary['backup'] = _backup_db()
+        summary['backup'] = backup_db()
     try:
         names = []
         for src in (periods, fees, flat):
