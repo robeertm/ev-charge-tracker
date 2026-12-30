@@ -1,4 +1,7 @@
 {
+ "3.1.1": [
+  "Dietro le quinte: solo miglioramenti interni; nell'app non cambia nulla."
+ ],
  "3.1.0": [
   "Se hai inserito il prezzo dell'elettricità di casa, le ricariche stimate a casa lo usano, sempre con il prezzo del giorno della ricarica.",
   "La manutenzione dice cosa arriva: una riga nella dashboard appena qualcosa scade entro 30 giorni o 1000 km.",

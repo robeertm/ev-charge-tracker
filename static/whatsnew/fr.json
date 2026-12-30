@@ -1,4 +1,7 @@
 {
+ "3.1.1": [
+  "En coulisses : uniquement des améliorations internes ; rien ne change dans l'application."
+ ],
  "3.1.0": [
   "Si tu as saisi ton prix de l'électricité à la maison, les recharges estimées à la maison l'utilisent, toujours avec le prix du jour de la recharge.",
   "L’entretien annonce la suite : une ligne sur le tableau de bord dès qu’une échéance tombe dans 30 jours ou 1000 km.",

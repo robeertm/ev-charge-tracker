@@ -1,4 +1,7 @@
 {
+ "3.1.1": [
+  "Entre bastidores: solo mejoras internas; en la aplicación no cambia nada."
+ ],
  "3.1.0": [
   "Si has introducido tu precio de la luz en casa, las cargas estimadas en casa lo usan, siempre con el precio del día de la carga.",
   "El mantenimiento dice qué toca: una línea en el panel en cuanto algo vence en 30 días o 1000 km.",

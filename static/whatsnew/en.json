@@ -1,4 +1,7 @@
 {
+ "3.1.1": [
+  "Behind the scenes: internal improvements only; nothing changes in the app."
+ ],
  "3.1.0": [
   "If you entered your electricity price at home, estimated charges at home use it, always the price of the day of the charge.",
   "Maintenance says what comes next: a line on the dashboard as soon as something is due within 30 days or 1000 km.",

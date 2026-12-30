@@ -1,4 +1,7 @@
 {
+ "3.1.1": [
+  "Hinter den Kulissen: nur interne Verbesserungen; in der App ändert sich nichts."
+ ],
  "3.1.0": [
   "Hast du deinen Strompreis zu Hause eingetragen, rechnen geschätzte Ladungen zu Hause damit, immer mit dem Preis vom Ladetag.",
   "Die Wartung sagt, was als Nächstes kommt: Eine Zeile auf dem Dashboard, sobald etwas in 30 Tagen oder 1000 km fällig ist.",
