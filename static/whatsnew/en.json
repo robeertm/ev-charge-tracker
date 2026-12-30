@@ -1,4 +1,13 @@
 {
+ "3.1.0": [
+  "If you entered your electricity price at home, estimated charges at home use it, always the price of the day of the charge.",
+  "Maintenance says what comes next: a line on the dashboard as soon as something is due within 30 days or 1000 km.",
+  "New start page: set up in three steps, with estimates from the first minute.",
+  "Empty pages say in one sentence what will be there and offer one button for the next step.",
+  "On a phone the tabs of \"Charging & prices\" show that there is more to the side.",
+  "New in the report: the year in review. Distance, energy, cost, CO₂, the cheapest and the most expensive charge and the most used places of a year on one page, to take away as an image or PDF.",
+  "The comparison with the year before always covers the same days, and estimated prices are named separately."
+ ],
  "3.0.338": [
   "Behind the scenes: internal improvements only; nothing changes in the app."
  ],

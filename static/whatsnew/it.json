@@ -1,4 +1,13 @@
 {
+ "3.1.0": [
+  "Se hai inserito il prezzo dell'elettricità di casa, le ricariche stimate a casa lo usano, sempre con il prezzo del giorno della ricarica.",
+  "La manutenzione dice cosa arriva: una riga nella dashboard appena qualcosa scade entro 30 giorni o 1000 km.",
+  "Nuova pagina iniziale: pronta in tre passi, con valori stimati dal primo minuto.",
+  "Le pagine vuote dicono in una frase cosa ci sarà e offrono un pulsante per il passo successivo.",
+  "Sul telefono le schede di ricarica e prezzi mostrano che c'è altro di lato.",
+  "Novità nel rapporto: il riepilogo annuale. Distanza, energia, costo, CO₂, la ricarica più economica e la più cara e i luoghi più usati di un anno in una pagina, da portare con sé come immagine o PDF.",
+  "Il confronto con l'anno precedente copre sempre gli stessi giorni e i prezzi stimati sono indicati a parte."
+ ],
  "3.0.338": [
   "Dietro le quinte: solo miglioramenti interni; nell'app non cambia nulla."
  ],

@@ -1,4 +1,13 @@
 {
+ "3.1.0": [
+  "Si tu as saisi ton prix de l'électricité à la maison, les recharges estimées à la maison l'utilisent, toujours avec le prix du jour de la recharge.",
+  "L’entretien annonce la suite : une ligne sur le tableau de bord dès qu’une échéance tombe dans 30 jours ou 1000 km.",
+  "Nouvelle page d'accueil : prête en trois étapes, avec des valeurs estimées dès la première minute.",
+  "Les pages vides disent en une phrase ce qui y apparaîtra et proposent un bouton pour l'étape suivante.",
+  "Sur téléphone, les onglets de recharge et de prix montrent qu'il y a une suite sur le côté.",
+  "Nouveau dans le rapport : le bilan annuel. Distance, énergie, coût, CO₂, la recharge la moins chère et la plus chère et les lieux les plus utilisés d'une année sur une page, à emporter en image ou en PDF.",
+  "La comparaison avec l'année précédente porte toujours sur les mêmes jours, et les prix estimés sont indiqués à part."
+ ],
  "3.0.338": [
   "En coulisses : uniquement des améliorations internes ; rien ne change dans l'application."
  ],

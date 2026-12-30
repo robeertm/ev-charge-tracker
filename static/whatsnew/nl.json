@@ -1,4 +1,13 @@
 {
+ "3.1.0": [
+  "Heb je je stroomprijs thuis ingevuld, dan rekenen geschatte laadbeurten thuis daarmee, altijd met de prijs van de laaddag.",
+  "Onderhoud zegt wat eraan komt: een regel op het dashboard zodra iets binnen 30 dagen of 1000 km nodig is.",
+  "Nieuwe startpagina: klaar in drie stappen, met geschatte waarden vanaf de eerste minuut.",
+  "Lege pagina's zeggen in één zin wat er komt en hebben één knop voor de volgende stap.",
+  "Op de telefoon laten de tabbladen van laden en prijzen zien dat er opzij meer is.",
+  "Nieuw in het rapport: het jaaroverzicht. Afstand, energie, kosten, CO₂, de goedkoopste en de duurste laadbeurt en de meest gebruikte plekken van een jaar op één pagina, als afbeelding of pdf om mee te nemen.",
+  "De vergelijking met het jaar ervoor gaat altijd over dezelfde dagen, en geschatte prijzen staan apart vermeld."
+ ],
  "3.0.338": [
   "Achter de schermen: alleen interne verbeteringen; in de app verandert niets."
  ],

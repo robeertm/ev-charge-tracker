@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.1.0 (2026-12-30)
+
 ### Added
 - Start page for an installation without data: three steps, connect the car (pick the make), electricity price (the usual one of the country is suggested), first charge or import. Each can be skipped and made up for later; estimates marked with "≈" (cost per 100 km, one full charge, range, CO₂) are there from the first minute. It leaves once a charge or a drive exists; an installation that has data never sees it.
 - Year in review (`/report/year`, a new tab of the report): distance, energy, cost, CO2, number of charges and average price of a calendar year, the cheapest and the most expensive charge, the most used places and the energy per month, as an image (drawn on the device, handed to the share sheet or downloaded) or as PDF through the print dialog. All sums come from the calculation of the report page (`report_range.build_report`), so review, report and dashboard show the same figures.

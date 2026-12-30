@@ -1,4 +1,13 @@
 {
+ "3.1.0": [
+  "Hast du deinen Strompreis zu Hause eingetragen, rechnen geschätzte Ladungen zu Hause damit, immer mit dem Preis vom Ladetag.",
+  "Die Wartung sagt, was als Nächstes kommt: Eine Zeile auf dem Dashboard, sobald etwas in 30 Tagen oder 1000 km fällig ist.",
+  "Neue Startseite: in drei Schritten eingerichtet, mit geschätzten Werten von der ersten Minute an.",
+  "Leere Seiten sagen in einem Satz, was hier entsteht, und haben einen Knopf für den nächsten Schritt.",
+  "Am Handy zeigt die Reiterleiste bei „Laden & Preise“, dass es seitlich weitergeht.",
+  "Neu im Bericht: der Jahresrückblick. Strecke, Energie, Kosten, CO₂, günstigste und teuerste Ladung und die häufigsten Ladeorte eines Jahres auf einer Seite, als Bild oder PDF zum Mitnehmen.",
+  "Der Vergleich mit dem Vorjahr nimmt immer dieselben Tage, geschätzte Preise stehen getrennt dabei."
+ ],
  "3.0.338": [
   "Hinter den Kulissen: nur interne Verbesserungen; in der App ändert sich nichts."
  ],

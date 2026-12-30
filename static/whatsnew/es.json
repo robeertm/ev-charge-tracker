@@ -1,4 +1,13 @@
 {
+ "3.1.0": [
+  "Si has introducido tu precio de la luz en casa, las cargas estimadas en casa lo usan, siempre con el precio del día de la carga.",
+  "El mantenimiento dice qué toca: una línea en el panel en cuanto algo vence en 30 días o 1000 km.",
+  "Nueva página de inicio: lista en tres pasos, con valores estimados desde el primer minuto.",
+  "Las páginas vacías dicen en una frase qué habrá allí y ofrecen un botón para el siguiente paso.",
+  "En el móvil, las pestañas de carga y precios muestran que hay más hacia el lado.",
+  "Nuevo en el informe: el resumen anual. Distancia, energía, coste, CO₂, la carga más barata y la más cara y los lugares más usados de un año en una página, para llevar como imagen o PDF.",
+  "La comparación con el año anterior abarca siempre los mismos días y los precios estimados se indican aparte."
+ ],
  "3.0.338": [
   "Entre bastidores: solo mejoras internas; en la aplicación no cambia nada."
  ],
