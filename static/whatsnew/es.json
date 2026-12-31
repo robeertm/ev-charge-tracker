@@ -1,4 +1,8 @@
 {
+ "3.3.0": [
+  "La comparación con el coche de combustión usa el precio del combustible del día y lugar de cada carga; una vez, tras la actualización, la app pregunta el combustible y recalcula las cargas anteriores.",
+  "En Ajustes hay una sección nueva «Precios del combustible» con el coche de comparación, un precio fijo, las fuentes de precios y un recargo opcional por el consumo diario."
+ ],
  "3.2.2": [
   "Renault Twingo E-Tech: las cargas importadas que fueron con seguridad más rápidas que el cargador AC de 11 kW del coche aparecen ahora directamente como DC."
  ],

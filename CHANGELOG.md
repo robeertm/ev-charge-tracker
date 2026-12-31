@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.3.0 (2026-12-31)
+
 ### Added
 - One-time window after the update to fuel prices per charge: one sentence on what is new with a small preview, the fuel of each comparison car (taken from the catalogue where known), the home country only if no charge has a position, and an optional Tankerkönig key for Germany. "Recalculate now" starts the background run and shows its progress; the window can be closed, the run goes on. It opens at most once per installation (marker `fuel_intro_v1`), never together with the "What's new" window, and not at all on a new installation.
 - "Later" leaves a slim line in the report, "Fuel prices not recalculated yet · Recalculate now".

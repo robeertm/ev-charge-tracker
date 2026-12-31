@@ -1,4 +1,8 @@
 {
+ "3.3.0": [
+  "The comparison with the combustion car uses the fuel price of the day and place of each charge; once after the update the app asks for the fuel and recalculates older charges.",
+  "Settings has a new section \"Fuel prices\" with the comparison car, a fixed price, the price sources and an optional surcharge for everyday consumption."
+ ],
  "3.2.2": [
   "Renault Twingo E-Tech: imported charges that were certainly faster than the car's 11 kW AC charger are now filed as DC right away."
  ],
