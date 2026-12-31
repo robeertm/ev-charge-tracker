@@ -704,6 +704,10 @@ with *Sync now* on the trip log. A session is filed once; one you corrected stay
 deleted stays deleted. An entry you typed or confirmed, one with a wallbox reading or an invoice is
 never touched; a charge the tracker had only estimated and you have not confirmed takes Renault's
 times and kWh. New entries wait for your review, because Renault knows neither place nor price.
+Renault does not say AC or DC either: a charge is filed as DC when its average power is clearly above
+the car's AC charger, so enter *Max AC (kW)* for your car (Settings → Vehicles; empty counts as 22 kW,
+for a Twingo E-Tech electric with 27.5 kWh as 11 kW). A DC charge slower than that is filed as AC —
+change the type in the history.
 The energy is the figure Renault reports. Renault does not document where it is measured; on a
 Twingo E-Tech it matched the rise of the battery level, so it is most likely the energy that reached
 the battery — the socket delivers noticeably more, above all a household socket. Correct the kWh when

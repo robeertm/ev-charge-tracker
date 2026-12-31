@@ -227,13 +227,22 @@ def _derive(vehicle_id, s, battery_kwh, exclude_id=None):
     kind, reasons = 'AC', []
     if s.get('soc_from') is not None and s.get('soc_to') is not None and battery_kwh:
         stop = ck.charging_stop(vehicle_id, t0, t1)
+        limit = ck.ac_limit_kw(vehicle_id)
+        dc_place = ck.known_dc_place(stop)
         cls = ck.classify(s['soc_from'], s['soc_to'], battery_kwh,
                           (s['end'] - s['start']) / 60.0,
                           place_label=stop.label if stop else None,
                           ac_place=ck.known_ac_place(stop),
-                          ac_limit=ck.ac_limit_kw(vehicle_id), bracketed=False,
-                          dc_place=ck.known_dc_place(stop))
+                          ac_limit=limit, bracketed=False,
+                          dc_place=dc_place)
         kind, reasons = cls['type'], cls['reasons']
+        # The battery level can jump without energy behind it (an LFP pack
+        # corrects itself near full). DC by power needs Renault's kWh to say
+        # so as well; otherwise it stays AC, with the doubt noted.
+        kw = s['kwh'] * 3600.0 / (s['end'] - s['start'])
+        if kw <= limit * ck.DC_FACTOR and not dc_place and any(
+                r.split(':')[0] in ('dc_power', 'dc_over_car', 'dc_unsure') for r in reasons):
+            kind, reasons = 'AC', ['power_unsure:%d' % round(cls['avg_kw'])]
     return kind, reasons, ck.charge_place(vehicle_id, t0, t1, kind, exclude_id=exclude_id)
 
 

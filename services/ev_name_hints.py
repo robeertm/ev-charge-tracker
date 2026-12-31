@@ -127,3 +127,28 @@ def builtin_rows(brand, model) -> list[dict]:
                      'wheelbase_mm': None, 'builtin': True}
                     for v in versions]
     return []
+
+
+# ── on-board charger, where the manufacturer leaves no doubt ────────────
+# (match words, usable..gross battery kWh, the most any version takes on AC).
+# Only cars whose EVERY version is known: the figure decides that a charge
+# above it was DC, so a version with a bigger charger would be misread. The
+# spec table is no source for this: it lists one charger per model, also for
+# models sold with a stronger one as an option.
+# Twingo E-Tech electric (2026, 27.5 kWh usable): 6.6 kW as standard, without
+# DC; 11 kW with the DC option (Renault's price list and charging page). The
+# battery tells it from the Twingo of 2020-2024 (about 22 kWh, 22 kW AC).
+ONBOARD_AC = [
+    ({'twingo'}, (25.0, 30.0), 11.0),
+]
+
+
+def onboard_ac_kw(battery_kwh, *names) -> float | None:
+    """The most this car can draw on AC, or None when it is not certain."""
+    if not battery_kwh:
+        return None
+    words = set(re.split(r'[\s,;/()·-]+', fold(' '.join(n for n in names if n))))
+    for key, (low, high), kw in ONBOARD_AC:
+        if key <= words and low <= battery_kwh <= high:
+            return kw
+    return None

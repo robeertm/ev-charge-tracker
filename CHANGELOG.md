@@ -1,6 +1,10 @@
 
 ## [Unreleased]
 
+### Fixed
+- Renault / Dacia charging log: a slower DC charge of a Twingo E-Tech electric (27.5 kWh) was filed as AC when "Max AC (kW)" was empty, because the tracker then assumed 22 kW. Every version of this car takes at most 11 kW on AC, so a charge whose average power is clearly above that is now filed as DC. The figure entered for the car always goes first; other models are unchanged. Entries already in the history keep their type.
+- The same log: a jump of the battery level alone no longer makes a charge DC; Renault's kWh over the duration must be above the car's AC charger as well. Otherwise the entry stays AC with the note to check it.
+
 ## v3.2.1 (2026-12-31)
 
 ### Fixed

@@ -282,6 +282,53 @@ def test_fast_charge_and_missing_battery_level(app):
     assert plain.charge_type == 'AC' and plain.soc_from is None and plain.kwh_loaded == 2.0
 
 
+def _car(**kw):
+    from models.database import db, Vehicle
+    v = db.session.get(Vehicle, 1)
+    for k, x in kw.items():
+        setattr(v, k, x)
+    db.session.commit()
+
+
+# 24 % in 23:55 min with 5.95 kWh: 14.9 kW, more than an 11 kW charger gives.
+SLOW_DC = (_at(12), _at(12, 23) + timedelta(seconds=55), 5.95, (56, 80))
+
+
+@pytest.mark.parametrize('car, kind', [
+    (dict(brand='Renault', model='Twingo E-Tech'), 'DC'),              # known: 11 kW at most
+    (dict(name='Twingo'), 'DC'),
+    (dict(model='Twingo Electric', battery_kwh=21.4), 'AC'),           # the older one: 22 kW
+    (dict(model='Twingo E-Tech', battery_kwh=None), 'AC'),             # which one?
+    (dict(brand='Renault', model='Megane E-Tech'), 'AC'),              # 22 kW version exists
+    (dict(model='Twingo E-Tech', max_ac_kw=22.0), 'AC'),               # the owner's figure wins
+    (dict(model='Megane E-Tech', max_ac_kw=11.0), 'DC'),
+])
+def test_a_slow_fast_charge_by_the_cars_own_charger(app, car, kind):
+    _car(**car)
+    _file(_s(*SLOW_DC))
+    row, = _rows()
+    assert (row.charge_type, row.kwh_loaded, row.needs_review) == (kind, 5.95, True)
+    assert ('dc_over_car' in row.review_reason) == (kind == 'DC')
+
+
+@pytest.mark.parametrize('minutes, kwh, soc', [
+    (109, 15.9, (40, 99)), (5, 0.8, (71, 74)), (39, 6.05, (48, 70)), (29, 4.2, (53, 68)),
+])
+def test_charges_at_an_11_kw_wallbox_stay_ac(app, minutes, kwh, soc):
+    _car(model='Twingo E-Tech')
+    _file(_s(_at(12), _at(12, minutes), kwh, soc))
+    row, = _rows()
+    assert row.charge_type == 'AC' and 'power_unsure' not in (row.review_reason or '')
+
+
+def test_a_jump_of_the_battery_level_is_not_a_fast_charge(app):
+    _car(model='Twingo E-Tech')
+    _file(_s(_at(12), _at(12, 20), 3.0, (78, 100)))         # 9 kW by energy, 18 kW by SoC
+    row, = _rows()
+    assert row.charge_type == 'AC' and row.needs_review
+    assert 'power_unsure:18' in row.review_reason
+
+
 # ══ 3  when it is asked ═══════════════════════════════════════════════
 
 def test_ninety_days_until_it_worked_then_thirty_every_six_hours(app, monkeypatch):

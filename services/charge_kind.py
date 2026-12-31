@@ -160,12 +160,18 @@ def reported_kw(sync) -> Optional[float]:
 
 
 def ac_limit_kw(vehicle_id) -> float:
-    """The most an AC charge can deliver to this car."""
+    """The most an AC charge can deliver to this car: the owner's figure, else
+    the on-board charger of a model where it is certain, else 22 kW."""
     try:
         v = db.session.get(Vehicle, vehicle_id) if vehicle_id is not None else None
         mk = float(v.max_ac_kw) if v is not None and v.max_ac_kw else None
         if mk and mk > 0:
             return mk
+        if v is not None:
+            from services.ev_name_hints import onboard_ac_kw
+            known = onboard_ac_kw(v.battery_kwh, v.brand, v.model, v.name)
+            if known:
+                return known
     except (TypeError, ValueError):
         pass
     return AC_DEFAULT_MAX_KW
