@@ -1,7 +1,7 @@
 {# Settings → Fuel prices (plan S7): the comparison car's fuel and litres, the fixed value, the home for charges
-   without a position, the price sources with their licences and the background run. #}
+   without a position, the price sources with their licences and the background run. The card itself is in
+   settings.html, this is its content. #}
 {% from '_fuel_progress.html' import progress %}
-<div class="card mb-4 settings-card" id="sec-fuel">
     <div class="card-header bg-white fw-bold"><i class="bi bi-fuel-pump"></i> {{ t('fuelset.title') }}</div>
     <div class="card-body">
         <p class="text-muted small">{{ t('fuelset.intro') }}</p>
@@ -134,5 +134,4 @@
             <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> {{ t('set.save') }}</button>
         </form>
     </div>
-</div>
 {% include '_fuel_strings.html' %}
