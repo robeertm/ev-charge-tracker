@@ -2893,6 +2893,13 @@ def _detect_auto_charge(end_sync):
         Charge.vehicle_id == vid,
         Charge.date == charge_date,
     ).all()
+    # A row from the car maker's own charging log (Renault/Dacia) already
+    # stands for this charge, or it is another charge: either way its
+    # reported kWh are never merged with, or recomputed from, a guess.
+    from services import renault_charge_import as _rci
+    if _rci.covered(vid, start_ts, end_sync.timestamp, soc_from, soc_to, {charge_date}):
+        return
+    existing = [c for c in existing if not _rci.is_renault_charge(c)]
     # Collect every un-reviewed auto charge that touches this session
     # (the buggy v3.0.47 SoC-rise detector could leave several shards
     # behind from one physical charge). Keep the oldest as the merge
@@ -3284,6 +3291,11 @@ def _detect_auto_charge_from_soc_rise(end_sync, heal=False):
         Charge.vehicle_id == vid,
         Charge.date.in_(_days),
     ).all()
+    # The car maker's own charging log wins here too (Renault/Dacia).
+    from services import renault_charge_import as _rci
+    if _rci.covered(vid, t0, t1, soc_from, soc_to, _days):
+        return None
+    existing = [c for c in existing if not _rci.is_renault_charge(c)]
     merge_target = None
     for c in existing:
         if heal:
@@ -9514,6 +9526,8 @@ def register_routes(app):
             from services.vehicle.sync_service import log_sync_result
             import json as _json
             connector = get_connector(brand, _creds_t)
+            from services import renault_charge_import as _rci
+            _rci.prepare(connector, _vid_t, force=True)
             status = connector.get_status(force=True)
             _stamp_vid = _vid_t
             sync = _save_vehicle_sync(status, _get_battery_kwh(vehicle_id=_stamp_vid),
@@ -9528,6 +9542,8 @@ def register_routes(app):
                 mate = import_all(_stamp_vid, connector,
                                   _get_battery_kwh(vehicle_id=_stamp_vid),
                                   _get_charge_efficiency(vehicle_id=_stamp_vid))
+            _rci.collect(connector, _stamp_vid, _get_battery_kwh(vehicle_id=_stamp_vid),
+                         lambda: _get_charge_efficiency(vehicle_id=_stamp_vid))
             return jsonify({
                 'ok': True,
                 'brand': brand,

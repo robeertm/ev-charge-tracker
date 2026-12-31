@@ -94,6 +94,7 @@ Each brand fills the tables through the functions below. Every car's poll lands 
 | XPENG app / web (energy report) | `services/energy_days.py:apply_import` | `energy_days` |
 | Renault and other poll-only brands | `services/trips_service.py:update_parking_from_sync` | `parking_events` |
 |  | `services/trip_reconcile.py:synthesize_day` | `parking_events`, `vehicle_trips` |
+| Renault / Dacia (charging log) | `services/renault_charge_import.py:import_sessions` | `charges` |
 | Leapmotor Mate (CSV exports) | `services/leapmotor_mate_import.py:import_trips` | `vehicle_trips` |
 |  | `services/leapmotor_mate_import.py:import_sessions` | `charges` |
 | XPENG Data Act file | `services/data_act_apply.py:apply_plan` | `charges`, `vehicle_trips` |
@@ -108,6 +109,9 @@ Other functions that touch `vehicle_trips` without serving a page or a brand fee
 - `app.py:vehicles_delete`
 - `app.py:api_trip_sdk_create_pes`
 - `services/data_act_apply.py:make_plan`
+- `services/start_guide.py:placeholder`
+- `services/trip_cost.py:_own_figures`
+- `services/trips_service.py:_cars_with_trips`
 - `services/trips_service.py:_records_own_trips`
 - `services/vehicle/capabilities.py:observed`
 - `services/vehicle_archive.py:last_data_at`

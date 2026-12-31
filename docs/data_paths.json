@@ -553,6 +553,17 @@
    ]
   },
   {
+   "brand": "Renault / Dacia (charging log)",
+   "writes": [
+    {
+     "fn": "services/renault_charge_import.py:import_sessions",
+     "tables": [
+      "charges"
+     ]
+    }
+   ]
+  },
+  {
    "brand": "Leapmotor Mate (CSV exports)",
    "writes": [
     {
@@ -596,6 +607,9 @@
   "app.py:vehicles_delete",
   "app.py:api_trip_sdk_create_pes",
   "services/data_act_apply.py:make_plan",
+  "services/start_guide.py:placeholder",
+  "services/trip_cost.py:_own_figures",
+  "services/trips_service.py:_cars_with_trips",
   "services/trips_service.py:_records_own_trips",
   "services/vehicle/capabilities.py:observed",
   "services/vehicle_archive.py:last_data_at",

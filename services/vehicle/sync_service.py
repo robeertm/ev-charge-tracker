@@ -489,6 +489,8 @@ def _sync_one_vehicle_tagged(app, vehicle):
         AppConfig.set('last_12v_lockout_at', datetime.now().isoformat())
 
     connector = get_connector(brand, creds)
+    from services import renault_charge_import
+    renault_charge_import.prepare(connector, vehicle.id)
     status = connector.get_status(force=force)
 
     if force:
@@ -530,6 +532,14 @@ def _sync_one_vehicle_tagged(app, vehicle):
             from models.database import db as _db
             _db.session.rollback()
             logger.warning(f"Vehicle sync [{vehicle.name}]: charge import failed: {e}")
+
+    # Renault / Dacia: the car's own charging log, when it was asked for with
+    # this read. After the detectors above (an open guess takes Renault's
+    # figures), before the CO2 backfill below fills the new rows.
+    def _efficiency():
+        from app import _get_charge_efficiency
+        return _get_charge_efficiency(vehicle_id=vehicle.id)
+    renault_charge_import.collect(connector, vehicle.id, battery_kwh, _efficiency)
 
     # v3.0.114: a charge detected by the sync above usually has no CO2
     # yet — ENTSO-E publishes the current hour late, so the detector

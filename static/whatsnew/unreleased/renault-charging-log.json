@@ -1,0 +1,27 @@
+{
+ "date": "2026-12-31",
+ "de": [
+  "Renault und Dacia: Die Ladevorgänge, die das Auto an Renault meldet, werden automatisch eingetragen, mit den kWh von Renault. Beim ersten Mal bis zu 90 Tage zurück, danach alle 6 Stunden.",
+  "Neue Einträge warten auf deine Prüfung. Was du eingetragen oder bestätigt hast, bleibt unverändert, nichts wird doppelt angelegt."
+ ],
+ "en": [
+  "Renault and Dacia: the charging sessions the car reports to Renault are filed automatically, with Renault's kWh. The first time up to 90 days back, then every 6 hours.",
+  "New entries wait for your review. Whatever you typed or confirmed stays as it is, and nothing is filed twice."
+ ],
+ "es": [
+  "Renault y Dacia: las cargas que el coche comunica a Renault se registran automáticamente, con los kWh de Renault. La primera vez hasta 90 días atrás, después cada 6 horas.",
+  "Las entradas nuevas esperan tu revisión. Lo que has introducido o confirmado no cambia y nada se registra dos veces."
+ ],
+ "fr": [
+  "Renault et Dacia : les recharges que la voiture transmet à Renault sont enregistrées automatiquement, avec les kWh de Renault. La première fois jusqu'à 90 jours en arrière, puis toutes les 6 heures.",
+  "Les nouvelles entrées attendent ta vérification. Ce que tu as saisi ou confirmé reste inchangé et rien n'est enregistré en double."
+ ],
+ "it": [
+  "Renault e Dacia: le ricariche che l'auto comunica a Renault vengono registrate automaticamente, con i kWh di Renault. La prima volta fino a 90 giorni indietro, poi ogni 6 ore.",
+  "Le nuove voci attendono la tua verifica. Ciò che hai inserito o confermato resta invariato e nulla viene registrato due volte."
+ ],
+ "nl": [
+  "Renault en Dacia: de laadsessies die de auto aan Renault meldt, worden automatisch ingevoerd, met de kWh van Renault. De eerste keer tot 90 dagen terug, daarna elke 6 uur.",
+  "Nieuwe posten wachten op je controle. Wat je hebt ingevoerd of bevestigd blijft zoals het is en niets komt er dubbel in."
+ ]
+}
