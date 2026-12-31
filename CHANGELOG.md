@@ -1,6 +1,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Report, comparison with the fuel car: the accuracy card keeps its column when no price source is listed, so its frame no longer reaches past the page edge.
+
 ## v3.3.0 (2026-12-31)
 
 ### Added
