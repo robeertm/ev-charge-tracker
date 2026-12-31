@@ -36,11 +36,19 @@ def _refs(ids: list) -> dict:
     return out
 
 
+def usable(r, fuel: str, currency: str) -> bool:
+    """A stored row counts with its own price (else the fixed value does)."""
+    return (r is not None and r.level != 'fixed' and r.price_app is not None
+            and r.price_app > 0 and r.fuel == fuel
+            and (r.app_currency or currency) == currency)
+
+
 def weighted(charges: Iterable, model: dict, fuel: Optional[str] = None,
              currency: Optional[str] = None) -> dict:
     """``model`` = ``vehicle_figures.ice_cost_model``: litres, fixed price,
     source. Returns the price figures and ``cost_per_100km``."""
-    from . import core
+    from . import bridge, core
+    bridge.ensure_registered()      # the sources' credits, not their short names
     charges = list(charges)
     fixed_price = float(model.get('price') or 0.0)
     litres = float(model.get('l_per_100km') or 0.0)
@@ -49,15 +57,15 @@ def weighted(charges: Iterable, model: dict, fuel: Optional[str] = None,
     refs = _refs([c.id for c in charges if getattr(c, 'id', None) is not None])
     levels = {k: 0 for k in LEVEL_KEYS}
     sources: dict = {}
+    grades: dict = {}
     kwh_all = kwh_real = acc_real = 0.0
     n_fixed = n_missing = n_est = 0
     for c in charges:
         kwh = float(getattr(c, 'kwh_loaded', None) or 0.0)
         r = refs.get(getattr(c, 'id', None))
-        ok = (r is not None and r.level != 'fixed' and r.price_app is not None
-              and r.price_app > 0 and r.fuel == fuel
-              and (r.app_currency or currency) == currency)
-        if ok:
+        if usable(r, fuel, currency):
+            if r.grade:
+                grades[r.grade] = grades.get(r.grade, 0.0) + max(kwh, 0.0)
             levels[r.level if r.level in levels else 'country'] += 1
             if r.level == 'estimate':
                 n_est += 1
@@ -95,6 +103,7 @@ def weighted(charges: Iterable, model: dict, fuel: Optional[str] = None,
             'cost_per_100km': cost_per_100km, 'share_real': share_real,
             'levels': levels, 'sources': out_sources, 'n': len(charges),
             'fixed_n': n_fixed, 'missing_n': n_missing, 'estimated_n': n_est,
+            'grade': max(sorted(grades), key=grades.get) if grades else None,
             'currency': currency}
 
 

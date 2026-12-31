@@ -73,6 +73,52 @@ def _stromkosten(art):
     return round(RNG.uniform(0.49, 0.79), 4)         # public fast charging
 
 
+# Fuel prices of the demo (EUR per litre, invented but plausible) and places
+# abroad some older fast charges move to, so the comparison with the fuel car
+# has more than one country. Invented names, general areas, no real address.
+SPRIT = {"DE": 1.72, "FR": 1.84, "AT": 1.57, "IT": 1.81}
+AUSLAND = [
+    ("FR", "FR-GES", "Autoroute Est", "Services on the eastern motorway", 47.7508, 7.3359),
+    ("AT", "AT-5", "Alpen Ladepark", "A1 services near the lakes", 47.8314, 13.0006),
+    ("IT", "IT-32", "Brenner Sud", "A22 services, south ramp", 46.4820, 11.3308),
+]
+
+
+def _spritpreise(heute, start):
+    """Weekly pump prices per country in the price cache, the country of every
+    place in the geocode cache, then the price of every charge - all local,
+    nothing is fetched."""
+    import json
+    from models.database import AppConfig, GeocodeCache
+    from services import geo_region
+    from services.fuel_price import bridge, core
+    rng = random.Random(20261231)
+    bridge.ensure_registered()
+    AppConfig.set("fuel_prices_auto", "false")       # the demo keeps its own figures
+    rows = []
+    monday = start - timedelta(days=start.weekday() + 28)
+    w = 0
+    while monday <= heute:
+        for land, basis in SPRIT.items():
+            welle = 0.09 * math.sin(w / 8.0) + 0.04 * math.sin(w / 2.7)
+            rows.append({"source": "eu_oil_bulletin", "country": land, "fuel": "petrol", "grade": "e5",
+                         "period_start": monday, "period_end": monday + timedelta(days=6),
+                         "price": round(basis + welle + rng.uniform(-0.012, 0.012), 3),
+                         "currency": "EUR", "unit": "l", "level": "country"})
+        monday += timedelta(days=7)
+        w += 1
+    core.store_rows(rows)
+    plaetze = [("DE", "DE-SN", o[2], o[3]) for o in ORTE] + [(a[0], a[1], a[4], a[5]) for a in AUSLAND]
+    for land, region, lat, lon in plaetze:
+        db.session.add(GeocodeCache(
+            lat_key=geo_region._key(lat), lon_key=geo_region._key(lon),
+            raw_json=json.dumps({"address": {"country_code": land.lower(), "ISO3166-2-lvl4": region}})))
+    AppConfig.set("home_country", "DE")
+    db.session.commit()
+    for c in Charge.query.order_by(Charge.date.asc()).all():
+        core.resolve_and_store(c)
+
+
 def _energietage(vid, heute, gefahren, tage=60):
     """v3.0.220: a vendor energy report for the last ``tage`` days, so the
     dashboard's energy card and Report -> Energy have something to show in
@@ -325,7 +371,18 @@ def baue(app):
                 temp_mean_c=round(mittel + RNG.uniform(-4.0, 4.0), 1)))
             d += timedelta(days=1)
 
+        db.session.flush()
+        # every fourth older fast charge happened abroad (own order, the
+        # numbers above stay what they were)
+        alte = [c for c in Charge.query.filter(Charge.charge_type == "DC",
+                                                Charge.date < heute - timedelta(days=KETTE_TAGE))
+                .order_by(Charge.date.asc()).all()]
+        for n, c in enumerate(alte[1::4]):
+            land, _region, betreiber, name, lat, lon = AUSLAND[n % len(AUSLAND)]
+            c.location_lat, c.location_lon = lat, lon
+            c.operator, c.location_name = betreiber, name
         db.session.commit()
+        _spritpreise(heute, start)
         tage_energie = _energietage(auto.id, heute, je_tag)
         print("Seeded: %d charges, %d trips, %d km driven, %d maintenance entries, "
               "%d energy-report days."

@@ -7392,7 +7392,7 @@ def register_routes(app):
         _picker = _active_vehicle_id()
         _vid = _picker if isinstance(_picker, int) else None
         s, e, label = resolve_range(preset, start, end, lang=lang, vehicle_id=_vid)
-        data = build_report(s, e, lang=lang, vehicle_id=_vid)
+        data = build_report(s, e, lang=lang, vehicle_id=_vid, with_fuel_section=True)
         data['label'] = label
         data['preset'] = preset
         return jsonify(data)

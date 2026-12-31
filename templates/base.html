@@ -40,6 +40,7 @@
           return m[3] + p + m[2] + (short ? (p === '.' ? '.' : '') : p + m[1]); },
         mi: c.unit === 'mi', dist: c.dist, speed: c.speed, cons: c.cons, per: c.per, per100: c.per100,
         cur: c.cur, curPre: c.curPre, curCode: c.curCode,   // money: the sign only, never converted
+        vol: c.vol, volL: c.volL,   // fuel: 'L' or 'gal', litres in one of it
         d: function(km, nd){ var v = n(km); return v === null ? null : fix(v * f, nd); },
         r: function(x, nd){ var v = n(x); return v === null ? null : fix(v / f, nd); },
         toKm: function(v, nd){ v = n(v); return v === null ? null : fix(v / f, nd); },

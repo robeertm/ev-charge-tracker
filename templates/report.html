@@ -26,6 +26,35 @@
 .books .part dt{padding-left:.9rem}
 .books .sum{border-top:1px solid var(--bs-border-color);margin-top:.2rem;padding-top:.35rem}
 .books .sum dt,.books .sum dd{font-weight:700}
+/* comparison with the fuel car (plan S6) */
+.fcmp-note{color:var(--bs-secondary-color);font-size:.8rem;max-width:80ch;margin:0}
+.fcmp-bar{display:flex;height:14px;border-radius:999px;overflow:hidden;background:var(--bs-tertiary-bg);margin-bottom:.75rem}
+.fcmp-legend{list-style:none;margin:0 0 .75rem;padding:0;font-size:.9rem}
+.fcmp-legend li{display:flex;align-items:baseline;gap:.5rem;padding:.15rem 0}
+.fcmp-legend i{width:.7rem;height:.7rem;border-radius:50%;flex:0 0 auto;align-self:center}
+.fcmp-legend b{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fcmp-text{font-size:.85rem;color:var(--bs-secondary-color);max-width:70ch;margin:0}
+.fcmp-sources{list-style:none;margin:0;padding:0}
+.fcmp-sources li{border-bottom:1px solid var(--bs-border-color);padding:.35rem 0;font-size:.9rem}
+.fcmp-sources li:last-child{border-bottom:0}
+.fcmp-sources a,.fcmp-sources .fcmp-src{display:flex;align-items:center;min-height:44px;overflow-wrap:anywhere}
+.fcmp-sources small{color:var(--bs-secondary-color);display:block}
+.fcmp-table{margin:0;font-size:.9rem}
+.fcmp-table td,.fcmp-table th{vertical-align:baseline}
+.fcmp-table .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.fcmp-table td:first-child{font-weight:600}
+@media (max-width:767.98px){
+    .fcmp-table thead{display:none}
+    .fcmp-table,.fcmp-table tbody{display:block}
+    .fcmp-table tr{display:block;padding:.6rem 0;border-bottom:1px solid var(--bs-border-color)}
+    .fcmp-table tr:last-child{border-bottom:0}
+    .fcmp-table td{display:flex;justify-content:space-between;gap:1rem;border:0;padding:.1rem 0}
+    .fcmp-table td::before{content:attr(data-label);color:var(--bs-secondary-color);font-weight:400;flex:0 0 auto}
+    .fcmp-table td:first-child{display:block}
+    .fcmp-table td:first-child::before{content:none}
+    .fcmp-table td.num{text-align:right}
+    .fcmp-table td>span{min-width:0;text-align:right}
+}
 .report-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
     background:rgba(255,255,255,.7);z-index:5;border-radius:.5rem}
 [data-bs-theme="dark"] .report-loading{background:rgba(0,0,0,.5)}
@@ -149,6 +178,58 @@
         <div class="card-body"><canvas id="plotExtras"></canvas></div>
     </div></div>
 </div>
+<!-- Comparison with the fuel car: price over time, saving per month, where the prices come from -->
+<section id="fcmp" class="d-none mt-4" aria-labelledby="fcmpTitle">
+    <h5 class="mb-3" id="fcmpTitle"><i class="bi bi-fuel-pump" aria-hidden="true"></i> {{ t('report.fcmp_title') }}</h5>
+    <div class="ev-tiles ev-tiles-3">
+        {{ tile(t('report.fcmp_ice_cost'), '–', accent='warning', value_id='fcmpIce', sub_id='fcmpIceSub') }}
+        {{ tile(t('report.fcmp_ev_cost'), '–', accent='primary', value_id='fcmpEv', sub_id='fcmpEvSub') }}
+        {{ tile(t('report.fcmp_saved'), '–', accent='success', id='fcmpDiffTile', value_id='fcmpDiff', sub_id='fcmpDiffSub') }}
+    </div>
+    <div class="row g-3">
+        <div class="col-lg-6"><div class="card plot-card h-100">
+            <div class="card-header"><i class="bi bi-fuel-pump"></i> <span id="fcmpPriceTitle"></span></div>
+            <div class="card-body"><canvas id="plotFuelPrice"></canvas></div>
+        </div></div>
+        <div class="col-lg-6"><div class="card plot-card h-100">
+            <div class="card-header"><i class="bi bi-signpost-2"></i> {{ t('report.fcmp_per100_title') }}</div>
+            <div class="card-body"><canvas id="plotFuelPer100"></canvas></div>
+        </div></div>
+        <div class="col-12 d-none" id="fcmpDashed"><p class="fcmp-note">{{ t('report.fcmp_dashed') }}</p></div>
+        <div class="col-12"><div class="card plot-card">
+            <div class="card-header"><i class="bi bi-piggy-bank"></i> <span id="fcmpSavedTitle"></span></div>
+            <div class="card-body"><canvas id="plotFuelSaved"></canvas></div>
+            <div class="card-footer bg-transparent"><p class="fcmp-note">{{ t('report.fcmp_saved_note') }}</p></div>
+        </div></div>
+        <div class="col-12" id="fcmpRegionsCol"><div class="card">
+            <div class="card-header bg-transparent fw-semibold"><i class="bi bi-map"></i> {{ t('report.fcmp_regions') }}</div>
+            <div class="card-body py-2">
+                <table class="table fcmp-table">
+                    <thead><tr>
+                        <th scope="col">{{ t('report.fcmp_col_region') }}</th>
+                        <th scope="col" class="num">{{ t('report.fcmp_col_charges') }}</th>
+                        <th scope="col" class="num">{{ t('report.fcmp_col_price') }}</th>
+                        <th scope="col">{{ t('report.fcmp_col_level') }}</th>
+                        <th scope="col">{{ t('report.fcmp_col_source') }}</th>
+                    </tr></thead>
+                    <tbody id="fcmpRegions"></tbody>
+                </table>
+            </div>
+        </div></div>
+        <div class="col-lg-6" id="fcmpAccuracyCol"><div class="card h-100">
+            <div class="card-header bg-transparent fw-semibold"><i class="bi bi-bullseye"></i> {{ t('report.fcmp_accuracy') }}</div>
+            <div class="card-body">
+                <div class="fcmp-bar" id="fcmpBar" aria-hidden="true"></div>
+                <ul class="fcmp-legend" id="fcmpLegend"></ul>
+                <p class="fcmp-text" id="fcmpText"></p>
+            </div>
+        </div></div>
+        <div class="col-lg-6" id="fcmpSourcesCol"><div class="card h-100">
+            <div class="card-header bg-transparent fw-semibold"><i class="bi bi-journal-text"></i> {{ t('report.fcmp_sources') }}</div>
+            <div class="card-body py-2"><ul class="fcmp-sources" id="fcmpSources"></ul></div>
+        </div></div>
+    </div>
+</section>
 <p class="text-muted text-center py-4 d-none" data-empty>{{ t('report.tab_empty') }}</p>
 </div>
 <div class="tab-pane" id="pane-use" role="tabpanel" aria-labelledby="tab-use" tabindex="-1">
@@ -334,6 +415,20 @@
         no_data:    {{ t('report.no_data_short')|tojson }},
         loss:       {{ t('report.lbl_loss')|tojson }},
         regen:      {{ t('report.lbl_regen')|tojson }},
+        fcmp: {
+            price_title: {{ t('report.fcmp_price_title')|tojson }},
+            price: {{ t('report.fcmp_col_price')|tojson }},
+            ev: {{ t('report.fcmp_ev')|tojson }},
+            ice: {{ t('report.fcmp_ice')|tojson }},
+            saved: {{ t('report.fcmp_saved')|tojson }},
+            dearer: {{ t('report.fcmp_dearer')|tojson }},
+            month: {{ t('report.fcmp_saved_month')|tojson }},
+            week: {{ t('report.fcmp_saved_week')|tojson }},
+            licence: {{ t('report.fcmp_licence')|tojson }},
+            col: [{{ t('report.fcmp_col_region')|tojson }}, {{ t('report.fcmp_col_charges')|tojson }},
+                  {{ t('report.fcmp_col_price')|tojson }}, {{ t('report.fcmp_col_level')|tojson }},
+                  {{ t('report.fcmp_col_source')|tojson }}],
+        },
         start_fee:  {{ t('input.start_fee')|tojson }},
         block_fee:  {{ t('input.blocking_fee')|tojson }},
     };
@@ -442,11 +537,14 @@
     // whole row), and a tab without any card says so.
     function evenGrid() {
         document.querySelectorAll('.tab-pane').forEach(pane => {
-            const cols = [...pane.querySelectorAll('.plot-card')].map(c => c.closest('.col-lg-6'));
-            cols.forEach(c => c.classList.remove('col-lg-12'));
-            const seen = cols.filter(c => !c.classList.contains('d-none'));
-            if (seen.length % 2) seen[seen.length - 1].classList.add('col-lg-12');
-            pane.querySelector('[data-empty]').classList.toggle('d-none', seen.length > 0);
+            pane.querySelectorAll('.row').forEach(row => {
+                const cols = [...row.children].filter(c => c.classList.contains('col-lg-6') && c.querySelector('.plot-card'));
+                cols.forEach(c => c.classList.remove('col-lg-12'));
+                const seen = cols.filter(c => !c.classList.contains('d-none'));
+                if (seen.length % 2) seen[seen.length - 1].classList.add('col-lg-12');
+            });
+            const any = [...pane.querySelectorAll('.plot-card')].some(c => !c.closest('.d-none'));
+            pane.querySelector('[data-empty]').classList.toggle('d-none', any);
         });
     }
 
@@ -525,12 +623,13 @@
         // and are named. The sources stand in the tooltip.
         const _fn = s.fuel_charges_n || 0, _ff = s.fuel_fixed_n || 0;
         const _real = _fn > 0 && _ff < _fn;
-        const _price = s.fuel_price_avg != null ? s.fuel_price_avg : s.ice_fuel_price;
+        const _price = (s.fuel_price_avg != null ? s.fuel_price_avg : s.ice_fuel_price) * U.volL;
         const _subEl = document.getElementById('hlCostSavedSub');
         _subEl.textContent = T.fossil_eur + ' ' + U.money(s.ice_cost_eur, 2)
             + (s.ice_l_per_100km > 0 && (s.ice_cost_source !== 'legacy' || _real)
                 ? ' · ' + (_real ? T.fuel_assumption_avg : T.fossil_assumption)
-                        .replace('{l}', fmtNum(U.r(s.ice_l_per_100km), 1)).replace('{price}', ((s.fuel_estimated_n || 0) > 0 ? '≈\u00a0' : '') + U.money(_price, 2)).replace('/L', '/\u2060L')
+                        .replace('{grade}', s.fuel_grade_label || '')
+                        .replace('{l}', fmtNum(U.r(s.ice_l_per_100km) / U.volL, 1)).replace('{price}', ((s.fuel_estimated_n || 0) > 0 ? '≈\u00a0' : '') + U.money(_price, 2)).replace('/' + U.vol, '/\u2060' + U.vol)
                     + (!_real ? (s.ice_cost_source === 'default' ? ' ' + T.fossil_assumption_fixed : '')
                         : (_ff > 0 ? ' · ' + T.fuel_fixed_part.replace('{n}', _ff).replace('{total}', _fn) : ''))
                 : '');
@@ -678,9 +777,149 @@
         });
     }
 
+    // ── Comparison with the fuel car ────────────────────────────────
+    const LEVEL_COLORS = {station: C.green, area: 'rgba(139,195,74,0.9)', region: C.blue, country: C.cyan,
+                          world: C.orange, estimate: C.purple, fixed: C.grey};
+    // money per litre/gallon or per 100 km/mi: as many decimals as the step needs
+    const moneyTick = (v, i, ts) => {
+        const st = ts.length > 1 ? Math.abs(ts[1].value - ts[0].value) : 1;
+        return U.money(v, st < 0.01 - 1e-9 ? 3 : 2);
+    };
+
+    function el(tag, cls, text) {
+        const n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text != null) n.textContent = text;
+        return n;
+    }
+
+    function renderFuel(data) {
+        const f = data.fuel_compare, s = data.summary, box = document.getElementById('fcmp');
+        const show = !!(f && f.available);
+        box.classList.toggle('d-none', !show);
+        if (!show) return;
+        const ca = s.drive && s.drive.estimated ? '≈\u00a0' : '';
+        const diff = s.ice_cost_eur - s.ratio_cost;
+        const dearer = diff < -0.005;
+        const tileEl = document.getElementById('fcmpDiffTile');
+        const label = tileEl.querySelector('.kpi-label');
+        label.textContent = dearer ? T.fcmp.dearer : T.fcmp.saved;
+        label.style.setProperty('--ev-accent', 'var(--ev-text-' + (dearer ? 'danger' : 'success') + ')');
+        put('fcmpIce', ca + U.money(s.ice_cost_eur, 2));
+        put('fcmpEv', ca + U.money(s.ratio_cost, 2));
+        put('fcmpDiff', ca + U.money(Math.abs(diff), 2));
+        const km = fmtNum(U.d(s.ratio_km), 0) + '\u00a0' + U.dist;
+        const per100 = v => s.ratio_km > 0 ? U.money(U.r(v / s.ratio_km * 100), 2) + U.per100 : '';
+        sub('fcmpIceSub', [km, per100(s.ice_cost_eur)]);
+        sub('fcmpEvSub', [km, per100(s.ratio_cost)]);
+        sub('fcmpDiffSub', [per100(Math.abs(diff))]);
+
+        const kinds = f.price_kind;
+        const price = f.price.map(v => v == null ? null : +(v * U.volL).toFixed(4));
+        const solid = i => kinds[i] === 'measured';
+        document.getElementById('fcmpPriceTitle').textContent =
+            T.fcmp.price_title.replace('{grade}', f.grade_label);
+        document.getElementById('fcmpDashed').classList.toggle('d-none', !kinds.some(k => k && k !== 'measured'));
+        charts.plotFuelPrice = makeChart('plotFuelPrice', {
+            type: 'line',
+            data: {labels: f.labels, datasets: [{
+                label: T.fcmp.price, data: price, borderColor: C.purple, backgroundColor: C.purple,
+                pointRadius: 3.5, spanGaps: true, tension: 0,
+                pointBackgroundColor: price.map((v, i) => solid(i) ? C.purple : 'transparent'),
+                segment: {borderDash: c => solid(c.p1DataIndex) && solid(c.p0DataIndex) ? undefined : [6, 4]},
+            }]},
+            options: {
+                plugins: {legend: {display: false},
+                          tooltip: {callbacks: {label: c => U.money(c.raw, 3) + '/' + U.vol}}},
+                scales: {x: {ticks: {font: {size: 9}, maxTicksLimit: 12, autoSkip: true}},
+                         y: {grace: '8%', ticks: {font: {size: 10}, callback: moneyTick}}},
+            }
+        });
+
+        const r = v => v == null ? null : U.r(v, 2);
+        const line = (label, d, color) => ({label, data: d.map(r), borderColor: color, backgroundColor: color,
+                                            pointRadius: 3, spanGaps: true, tension: 0});
+        charts.plotFuelPer100 = makeChart('plotFuelPer100', {
+            type: 'line',
+            data: {labels: f.labels, datasets: [line(T.fcmp.ev, f.ev_per100, C.blue),
+                                                line(T.fcmp.ice, f.ice_per100, C.orange)]},
+            options: {
+                interaction: {mode: 'index', intersect: false},
+                plugins: {legend: {position: 'bottom', labels: {font: {size: 10}, boxWidth: 12}},
+                          tooltip: {callbacks: {label: c => c.dataset.label + ': ' + U.money(c.raw, 2)}}},
+                scales: {x: {ticks: {font: {size: 9}, maxTicksLimit: 12, autoSkip: true}},
+                         y: {beginAtZero: true, ticks: {font: {size: 10}, callback: moneyTick}}},
+            }
+        });
+
+        const title = data.fuel_compare.by === 'week' ? T.fcmp.week : T.fcmp.month;
+        document.getElementById('fcmpSavedTitle').textContent = title;
+        charts.plotFuelSaved = makeChart('plotFuelSaved', {
+            type: 'bar',
+            data: {labels: f.labels, datasets: [{data: f.saved, borderRadius: 3,
+                backgroundColor: f.saved.map(v => v < 0 ? C.red : C.green)}]},
+            options: {
+                plugins: {legend: {display: false},
+                          tooltip: {callbacks: {label: c =>
+                              (c.raw < 0 ? T.fcmp.dearer : T.fcmp.saved) + ': ' + U.money(Math.abs(c.raw), 2)}}},
+                scales: {x: {ticks: {font: {size: 9}, maxTicksLimit: 12, autoSkip: true}},
+                         y: {beginAtZero: true, ticks: {font: {size: 10}, callback: evAxisTick((v, d) => U.money(v, d), 0)}}},
+            }
+        });
+
+        const rows = document.getElementById('fcmpRegions');
+        rows.textContent = '';
+        f.regions.forEach(g => {
+            const tr = el('tr');
+            const cells = [
+                [g.region], [fmtNum(g.charges, 0), 'num'],
+                [(g.level === 'estimate' ? '≈\u00a0' : '') + U.money(g.price * U.volL, 3) + '/' + U.vol, 'num'],
+                [g.level_label], [g.source],
+            ];
+            cells.forEach(([text, cls], i) => {
+                const td = el('td', cls);
+                td.dataset.label = T.fcmp.col[i];
+                td.append(el('span', null, text));
+                tr.append(td);
+            });
+            rows.append(tr);
+        });
+        document.getElementById('fcmpRegionsCol').classList.toggle('d-none', !f.regions.length);
+
+        const bar = document.getElementById('fcmpBar'), legend = document.getElementById('fcmpLegend');
+        bar.textContent = '';
+        legend.textContent = '';
+        f.accuracy.rows.forEach(a => {
+            const seg = el('div');
+            seg.style.width = a.pct + '%';
+            seg.style.background = LEVEL_COLORS[a.level];
+            bar.append(seg);
+            const li = el('li'), dot = el('i');
+            dot.style.background = LEVEL_COLORS[a.level];
+            li.append(dot, el('span', null, a.label), el('b', null, fmtNum(a.n, 0) + ' · ' + fmtNum(a.pct, 0) + ' %'));
+            legend.append(li);
+        });
+        document.getElementById('fcmpText').textContent = f.accuracy.text;
+
+        const list = document.getElementById('fcmpSources');
+        list.textContent = '';
+        f.sources.forEach(q => {
+            const li = el('li');
+            const link = q.link && /^https?:\/\//.test(q.link);
+            const a = el(link ? 'a' : 'span', link ? null : 'fcmp-src', q.title);
+            if (link) { a.href = q.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+            li.append(a);
+            if (q.licence) li.append(el('small', null, T.fcmp.licence.replace('{name}', q.licence)));
+            list.append(li);
+        });
+        document.getElementById('fcmpSourcesCol').classList.toggle('d-none', !f.sources.length);
+        document.getElementById('fcmpAccuracyCol').classList.toggle('col-lg-6', !!f.sources.length);
+    }
+
     function render(data) {
         destroyAll();
         renderKPIs(data);
+        renderFuel(data);
         const s = data.series || {};
         const labels = s.bucket_labels || [];
 

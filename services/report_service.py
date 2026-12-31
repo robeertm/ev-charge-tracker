@@ -1,5 +1,6 @@
 """PDF Report Generator for EV Charge Tracker."""
 import io
+import logging
 import os
 import tempfile
 from datetime import date, datetime
@@ -19,6 +20,8 @@ from services.trips_service import get_trips, get_trip_summary
 from services.maintenance_service import list_entries as list_maintenance, get_summary as get_maint_summary
 from services.highlights_service import get_highlights
 from services.i18n import format_date
+
+logger = logging.getLogger(__name__)
 
 # name of the car the PDF being built is about (set by generate_report)
 _REPORT_CAR = None
@@ -338,6 +341,65 @@ class EVReport(FPDF):
             self.ln(3)
 
 
+def _fuel_page(pdf, vehicle_id, tmp_dir):
+    """One page "comparison with the fuel car" (plan S6): the figures of the
+    report page over everything logged, a chart and one sentence. Nothing is
+    added when there is nothing to compare."""
+    from services.i18n import get_language
+    from services.report_range import build_report, resolve_range
+    lang = get_language()
+    start, end, _label = resolve_range('all', lang=lang, vehicle_id=vehicle_id)
+    data = build_report(start, end, lang=lang, vehicle_id=vehicle_id, with_fuel_section=True)
+    section, s = data.get('fuel_compare'), data['summary']
+    if not section or not section['available']:
+        return
+    vol = _U.L_PER_GAL if _U.is_gal() else 1.0
+    labels = section['labels']
+    step = max(1, len(labels) // 14)
+    fig, (top, low) = plt.subplots(2, 1, figsize=(8, 5.4), sharex=True)
+    saved = [v or 0 for v in section['saved']]
+    x = range(len(labels))
+    top.bar(x, saved, color=[C_DANGER if v < 0 else C_SUCCESS for v in saved])
+    top.axhline(0, color=C_DARK, linewidth=0.8)
+    top.set_ylabel(_U.cur_code())
+    top.set_title(_t('report.fcmp_saved_week' if section['by'] == 'week' else 'report.fcmp_saved_month'),
+                  fontweight='bold')
+    pts = [(i, v * vol) for i, v in enumerate(section['price']) if v is not None]
+    low.plot([i for i, _ in pts], [v for _, v in pts], color=C_PRIMARY, marker='o', markersize=3)
+    low.set_ylabel(f'{_U.cur_code()}/{_U.vol_label()}')
+    low.set_title(_t('report.fcmp_price_title', grade=section['grade_label']), fontweight='bold')
+    low.set_xticks(range(0, len(labels), step))
+    low.set_xticklabels(labels[::step], rotation=45, ha='right')
+    plt.tight_layout()
+    path = _save_chart(fig, tmp_dir, 'fuel_compare')
+
+    pdf.add_page()
+    pdf.section_title(_t('report.fcmp_title'))
+    pdf.add_chart(path)
+    diff = s['ice_cost_eur'] - s['ratio_cost']
+    money = lambda v: _U.money_in(v, _U.cur_code())
+    text = _t(
+        'rpdf.fcmp_sentence',
+        km=f"{_U.num(_U.dist(s['ratio_km']), 0)} {_U.dist_label()}",
+        ice=money(s['ice_cost_eur']), ev=money(s['ratio_cost']),
+        price=money(s['fuel_price_avg'] * vol), grade=s['fuel_grade_label'],
+        l=_U.num(_U.per_dist(s['ice_l_per_100km']) / vol, 1),
+        diff=_t('rpdf.fcmp_dearer' if diff < 0 else 'rpdf.fcmp_saved', x=money(abs(diff))))
+    pdf.set_font('Helvetica', '', 9)
+    pdf.set_text_color(33, 33, 33)
+    pdf.multi_cell(0, 5, pdf._clean(text), new_x='LMARGIN', new_y='NEXT')
+    if section['accuracy']['text']:
+        pdf.ln(2)
+        pdf.multi_cell(0, 5, pdf._clean(section['accuracy']['text']), new_x='LMARGIN', new_y='NEXT')
+    if section['sources']:
+        pdf.ln(2)
+        pdf.set_font('Helvetica', 'I', 8)
+        pdf.set_text_color(120, 120, 120)
+        pdf.multi_cell(0, 4, pdf._clean(_t('report.fuel_sources',
+                                            list=', '.join(x['title'].removeprefix('Source: ') for x in section['sources']))),
+                       new_x='LMARGIN', new_y='NEXT')
+
+
 def generate_report(vehicle_id=None, car_name=None):
     """Generate a full PDF report. Returns bytes.
 
@@ -466,6 +528,11 @@ def generate_report(vehicle_id=None, car_name=None):
 
     pdf.section_title(_t('rpdf.co2_vs_ice'), need=100)
     pdf.add_chart(charts.get('co2_breakeven', ''))
+
+    try:
+        _fuel_page(pdf, vehicle_id, tmp_dir)
+    except Exception:  # noqa: BLE001 - never lose the report over the comparison
+        logger.exception('fuel comparison page failed')
 
     pdf.add_page()
     pdf.section_title(_t('rpdf.price_trend'), need=100)

@@ -9,6 +9,7 @@ outputs stay in sync.
 """
 from __future__ import annotations
 
+import logging
 from calendar import monthrange
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
@@ -16,6 +17,18 @@ from typing import Optional
 
 from services.i18n import format_date, format_month
 from models.database import db, Charge, VehicleTrip, ParkingEvent, AppConfig
+
+
+logger = logging.getLogger(__name__)
+
+
+def _grade_label(grade, fuel):
+    """"Super E5" of the price, or the fuel's name when no grade is known."""
+    try:
+        from services.fuel_price.section import grade_label
+        return grade_label(grade, fuel or 'petrol')
+    except Exception:  # noqa: BLE001
+        return ''
 
 
 DAY_NAMES_DE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']
@@ -351,7 +364,8 @@ def _trip_list(feed, log_rows):
 
 
 def build_report(start: date, end: date, lang: str = 'de',
-                 vehicle_id: int | None = None) -> dict:
+                 vehicle_id: int | None = None,
+                 with_fuel_section: bool = False) -> dict:
     """The heavy lifter — queries Charge + VehicleTrip + ParkingEvent for
     the window and shapes them into the JSON structure the /report page
     consumes. All numbers are rounded server-side so the frontend can
@@ -362,7 +376,8 @@ def build_report(start: date, end: date, lang: str = 'de',
     from ``AppConfig['app_language']``.
 
     ``vehicle_id`` (v2.29) restricts every aggregation to one car;
-    None means fleet-wide.
+    None means fleet-wide. ``with_fuel_section`` adds ``fuel_compare``
+    (services.fuel_price.section) for the report page and the PDF.
     """
     cq = Charge.query.filter(Charge.date >= start, Charge.date <= end)
     if vehicle_id is not None:
@@ -567,6 +582,23 @@ def build_report(start: date, end: date, lang: str = 'de',
     avg_efficiency = (per100_kwh / ratio_km * 100) if ratio_km > 0 else 0
     if whole and drive['at'] == 'plug':
         drive['per100'] = round(avg_efficiency, 1)
+
+    section = None
+    if with_fuel_section and ratio_km > 0:
+        try:
+            from services.fuel_price import section as _fsec
+            last = min(end, today)
+            parts = list(_iter_buckets(start, last, _fsec.granularity(start, last), lang)) \
+                if start <= last else []
+            spans = [(b[0], b[1]) for b in parts]
+            section = _fsec.build(
+                parts, _dc.windows(spans, vehicle_id, today),
+                _fees.in_buckets(spans, km_from, km_to, vehicle_id),
+                ratio_charges, ice_model, fuel_cmp)
+            section['by'] = _fsec.granularity(start, last)
+        except Exception:  # noqa: BLE001 - never lose the report over the section
+            logger.exception('fuel comparison section failed')
+            section = None
 
     # ── Charge type split (AC/DC/PV) ───────────────────────────────
     type_totals = Counter()
@@ -773,7 +805,7 @@ def build_report(start: date, end: date, lang: str = 'de',
         return {'date': c.date.isoformat(), 'eur_per_kwh': round(c.eur_per_kwh, 4),
                 'kwh': round(_safe(c.kwh_loaded), 1)}
 
-    return {
+    out = {
         'range': {
             'start': start.isoformat(),
             'end': end.isoformat(),
@@ -829,6 +861,8 @@ def build_report(start: date, end: date, lang: str = 'de',
             'fuel_charges_n': int(fuel_cmp.get('n') or 0),
             'fuel_fixed_n': int(fuel_cmp.get('fixed_n') or 0),
             'fuel_estimated_n': int(fuel_cmp.get('estimated_n') or 0),
+            'fuel_grade': fuel_cmp.get('grade'),
+            'fuel_grade_label': _grade_label(fuel_cmp.get('grade'), ice_model.get('fuel')),
             'cost_saved_eur': round(cost_saved_eur, 2),
         },
         'series': {
@@ -882,3 +916,6 @@ def build_report(start: date, end: date, lang: str = 'de',
             'cheapest_charge': _cheapest_charge(),
         },
     }
+    if section is not None:
+        out['fuel_compare'] = section
+    return out

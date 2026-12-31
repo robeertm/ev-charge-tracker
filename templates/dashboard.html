@@ -311,7 +311,7 @@
             (f.state === 'charging' ? TF.now : TF.done).replace('{cost}', U.money(f.ice_cost, 2));
         document.getElementById('fuelLiveDetail').textContent = TF.detail
             .replace('{km}', U.fmt(U.d(f.km), 0) + '\u00a0' + U.dist)
-            .replace('{l}', U.fmt(f.litres, 1)).replace('{price}', (f.fuel_estimated ? '≈\u00a0' : '') + U.money(f.price, 2));
+            .replace('{l}', U.fmt(f.litres / U.volL, 1)).replace('{price}', (f.fuel_estimated ? '≈\u00a0' : '') + U.money(f.price * U.volL, 2));
         const sv = document.getElementById('fuelLiveSaved');
         sv.classList.remove('is-more');
         if (f.saved == null) { sv.textContent = ''; }

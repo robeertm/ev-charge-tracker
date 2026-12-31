@@ -27,6 +27,7 @@ The setting is installation-wide like the language (AppConfig
 from __future__ import annotations
 
 KM_PER_MI = 1.609344
+L_PER_GAL = 3.785411784          # US gallon
 UNITS = ('km', 'mi')
 _DEFAULT = 'km'
 _current = _DEFAULT
@@ -58,6 +59,16 @@ def _round(v, nd):
     if nd is None:
         return v
     return int(round(v)) if nd == 0 else round(v, nd)
+
+
+def is_gal():
+    """Fuel is shown per US gallon: miles and US dollars (the UK reads miles
+    but buys litres). Stored prices stay per litre."""
+    return is_mi() and _currency == 'USD'
+
+
+def vol_label():
+    return 'gal' if is_gal() else 'L'
 
 
 # ── shown: km → chosen unit ───────────────────────────────────────────
@@ -181,6 +192,7 @@ def tokens():
         '{u_cons}': cons_label(),
         '{u_per100}': '/100 mi' if is_mi() else '/100 km',
         '{u_per}': '/mi' if is_mi() else '/km',
+        '{u_vol}': vol_label(),
         # the reference figures some hints quote (EU ICE mean, Niro regen)
         '{u_co2_ref}': '%s g%s' % (num(per_dist(164), 0), '/mi' if is_mi() else '/km'),
         '{u_recup_ref}': '%s kWh%s' % (num(per_dist(0.086), 3), '/mi' if is_mi() else '/km'),
@@ -215,6 +227,8 @@ def js_config():
         'per100': '/100 mi' if is_mi() else '/100 km',
         'per': '/mi' if is_mi() else '/km',
         'f': (1 / KM_PER_MI) if is_mi() else 1.0,
+        'vol': vol_label(),
+        'volL': L_PER_GAL if is_gal() else 1.0,   # litres in one shown unit
         'cur': cur(),
         'curPre': cur_pre(),
         'curCode': cur_code(),
