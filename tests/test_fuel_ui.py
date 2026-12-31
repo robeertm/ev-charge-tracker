@@ -192,9 +192,9 @@ def test_a_switched_off_source_is_not_used(app):
                              period_end=date(2026, 3, 31), price=1.7, currency='EUR',
                              unit='L', level='country'))
     db.session.commit()
-    assert core._rows(FuelPrice.country == 'DE').count() == 1
+    assert len(core._rows(FuelPrice.country == 'DE')) == 1
     AppConfig.set(core.OFF_KEY, 'worldbank')
-    assert core._rows(FuelPrice.country == 'DE').count() == 0
+    assert len(core._rows(FuelPrice.country == 'DE')) == 0
 
 
 def test_real_world_surcharge_is_off_by_default_and_spares_typed_values(app):
