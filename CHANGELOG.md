@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.1.2 (2026-12-31)
+
 ### Added
 - Fuel price per charge for the combustion-car comparison. A background run gives every charge its fuel price from the cascade (station/area around the charge, region, country, world figure or estimate, else the fixed value) and stores it per charge. It forms the demand first and then asks every source once: the countries of all charges go to the weekly country check, the days and places in France, Spain and Italy go to the station-history files in one call per country; a point already read is remembered and never loaded again. Order: active car first, newest charges first, archived cars last; small batches, the database stays free. Stoppable and resumable (`GET /api/fuel/backfill`, `POST /api/fuel/backfill/start`, `POST /api/fuel/backfill/stop`). After the update the run waits for the confirmation and starts by itself after seven days without an answer. Its beat: every vehicle sync, every saved or moved charge (form, sync, import, wallbox), a change of the comparison car or fuel, and a slow loop of its own. Off with `EV_FUEL_BACKFILL=off`.
 - Report: "a fuel car would have cost" is now kilometres of the basis window x litres per 100 km x the kWh-weighted fuel price of the charges in the same window. Charges without a price count with the fixed value and are named ("3 of 10 charges at the fixed value"); the price sources are in the tooltip. New summary fields `fuel_price_avg`, `fuel_levels` (station, area, region, country, world, estimate, fixed), `fuel_sources`, `fuel_charges_n`, `fuel_fixed_n`. Without any stored price the figure is unchanged.
