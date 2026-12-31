@@ -577,7 +577,9 @@ def build_report(start: date, end: date, lang: str = 'de',
     ice_co2_kg = ratio_km * fossil_co2_per_km / 1000
     co2_saved_kg = max(ice_co2_kg - ratio_co2_kg, 0)
     ice_cost = ratio_km * ice_cost_per_100km / 100
-    cost_saved_eur = max(ice_cost - ratio_cost, 0)
+    # the one verdict every view reads: saved, or below zero when the electric
+    # car was dearer (from the rounded figures, so it matches what is printed)
+    cost_saved_eur = round(ice_cost, 2) - round(ratio_cost, 2) if ratio_km > 0 else 0.0
 
     avg_efficiency = (per100_kwh / ratio_km * 100) if ratio_km > 0 else 0
     if whole and drive['at'] == 'plug':

@@ -367,7 +367,8 @@ def _fuel_page(pdf, vehicle_id, tmp_dir):
     pts = [(i, v * vol) for i, v in enumerate(section['price']) if v is not None]
     low.plot([i for i, _ in pts], [v for _, v in pts], color=C_PRIMARY, marker='o', markersize=3)
     low.set_ylabel(f'{_U.cur_code()}/{_U.vol_label()}')
-    low.set_title(_t('report.fcmp_price_title', grade=section['grade_label']), fontweight='bold')
+    title = _t('report.fcmp_price_title', grade=section['grade_label'])
+    low.set_title(title[:1].upper() + title[1:], fontweight='bold')
     low.set_xticks(range(0, len(labels), step))
     low.set_xticklabels(labels[::step], rotation=45, ha='right')
     plt.tight_layout()
@@ -376,7 +377,7 @@ def _fuel_page(pdf, vehicle_id, tmp_dir):
     pdf.add_page()
     pdf.section_title(_t('report.fcmp_title'))
     pdf.add_chart(path)
-    diff = s['ice_cost_eur'] - s['ratio_cost']
+    diff = s['cost_saved_eur']
     money = lambda v: _U.money_in(v, _U.cur_code())
     text = _t(
         'rpdf.fcmp_sentence',
@@ -384,7 +385,7 @@ def _fuel_page(pdf, vehicle_id, tmp_dir):
         ice=money(s['ice_cost_eur']), ev=money(s['ratio_cost']),
         price=money(s['fuel_price_avg'] * vol), grade=s['fuel_grade_label'],
         l=_U.num(_U.per_dist(s['ice_l_per_100km']) / vol, 1),
-        diff=_t('rpdf.fcmp_dearer' if diff < 0 else 'rpdf.fcmp_saved', x=money(abs(diff))))
+        diff=_t('rpdf.fcmp_dearer' if diff < -0.005 else 'rpdf.fcmp_saved', x=money(abs(diff))))
     pdf.set_font('Helvetica', '', 9)
     pdf.set_text_color(33, 33, 33)
     pdf.multi_cell(0, 5, pdf._clean(text), new_x='LMARGIN', new_y='NEXT')
@@ -396,7 +397,7 @@ def _fuel_page(pdf, vehicle_id, tmp_dir):
         pdf.set_font('Helvetica', 'I', 8)
         pdf.set_text_color(120, 120, 120)
         pdf.multi_cell(0, 4, pdf._clean(_t('report.fuel_sources',
-                                            list=', '.join(x['title'].removeprefix('Source: ') for x in section['sources']))),
+                                            list=', '.join(x['title'] for x in section['sources']))),
                        new_x='LMARGIN', new_y='NEXT')
 
 

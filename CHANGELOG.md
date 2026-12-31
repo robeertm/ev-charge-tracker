@@ -9,6 +9,9 @@
 ### Fixed
 - The fuel price sources are named with their licence line also on the first report after a restart, not with their internal short name.
 - With miles the consumption of the comparison car is no longer labelled "L/100 km" in the tile "Saved vs. fuel car".
+- The tile "Saved vs. fuel car" no longer stops at zero: when driving electric was dearer it says so, with the same amount as the new section and the PDF.
+- Opened with a period in the address (`/report?range=all`), the report marks that period instead of "Month".
+- The number of charges is written out ("297 charges") instead of a bare multiplication sign.
 
 ## v3.1.4 (2026-12-31)
 

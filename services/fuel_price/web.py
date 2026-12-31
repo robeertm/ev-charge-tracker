@@ -174,7 +174,7 @@ def live(vid, battery_kwh: float, efficiency: float, now: Optional[datetime] = N
     el_cost = kwh * el if el is not None else None
     m = core.source_meta(src)
     out.update({'price': round(price, 3), 'level': level, 'source': src,
-                'source_title': m.get('attribution') or m.get('name') or src,
+                'source_title': core.plain_credit(m.get('attribution')) or m.get('name') or src,
                 'source_link': m.get('link'), 'accuracy': core.ACCURACY.get(level, 'assumed'),
                 'km': round(ice['km'], 1), 'litres': round(ice['litres'], 2),
                 'ice_cost': round(ice['cost'], 2) if per100 else None,

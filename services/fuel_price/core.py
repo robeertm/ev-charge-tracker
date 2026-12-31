@@ -143,6 +143,12 @@ def source_meta(name: str) -> dict:
     return {'name': name}
 
 
+def plain_credit(text: str) -> str:
+    """A source's licence line as it is shown: word for word, only without the
+    leading "Source:" - the page says that in the user's own language."""
+    return re.sub(r'^Source:\s*', '', text or '')
+
+
 # ── the cache ───────────────────────────────────────────────────────────
 def _as_date(v) -> Optional[date]:
     if isinstance(v, datetime):

@@ -117,3 +117,45 @@ def test_the_section_fits_and_draws(browser, width, theme):
         lefts = sorted({round(c['left']) for c in m['cards']})
         rights = sorted({round(c['right']) for c in m['cards']})
         assert len(lefts) == 2 and len(rights) == 2, (lefts, rights)
+
+
+SAID_JS = r"""() => {
+  const t = id => (document.getElementById(id) || {innerText: ''}).innerText.trim();
+  const label = id => document.getElementById(id).querySelector('.kpi-label').innerText.trim().toLowerCase();
+  return {topLabel: label('hlCostSavedTile'), top: t('hlCostSaved'), label: label('fcmpDiffTile'), value: t('fcmpDiff'),
+          basis: t('fcmpBasis'), title: t('fcmpPriceTitle'), sources: t('fcmpSources'),
+          count: t('kpiAvgPriceSub'), paid: t('booksPaid'),
+          active: [...document.querySelectorAll('[data-preset].active')].map(b => b.dataset.preset)};
+}"""
+
+
+@pytest.mark.parametrize('dearer', [False, True])
+def test_both_tiles_say_the_same(browser, phone_app, dearer):  # noqa: F811
+    base, b = browser
+    con = sqlite3.connect(os.path.join(phone_app[1], 'ev_tracker.db'))
+    old = con.execute("SELECT charge_id, price_app FROM charge_fuel_ref").fetchall()
+    if dearer:      # fuel for next to nothing: the electric car costs more
+        con.execute("UPDATE charge_fuel_ref SET price_app = 0.01")
+        con.commit()
+    ctx = b.new_context(viewport={'width': 1440, 'height': 900}, service_workers='block')
+    page = ctx.new_page()
+    try:
+        page.goto(base + '/report?range=all', wait_until='load', timeout=90000)
+        page.wait_for_function("(() => { const x = document.getElementById('fcmp');"
+                               " return x && !x.classList.contains('d-none'); })()", timeout=60000)
+        m = page.evaluate(SAID_JS)
+    finally:
+        ctx.close()
+        con.executemany("UPDATE charge_fuel_ref SET price_app = ? WHERE charge_id = ?",
+                        [(price, cid) for cid, price in old])
+        con.commit()
+        con.close()
+    assert m['top'] == m['value'] and '0,00' != m['value'].split()[0], m
+    assert m['topLabel'].startswith('teurer' if dearer else 'gespart'), m
+    assert m['label'].startswith('teurer' if dearer else 'gespart'), m
+    assert m['active'] == ['all'], m
+    assert m['title'].startswith('Spritpreis'), m
+    assert 'Source' not in m['sources'] and 'European Commission' in m['sources'], m
+    assert '×' not in m['count'] and 'Ladungen' in m['count'], m
+    assert '×' not in m['paid'].split('\n')[1] if len(m['paid'].split('\n')) > 1 else True, m
+    assert 'Ladungen' in m['paid'], m

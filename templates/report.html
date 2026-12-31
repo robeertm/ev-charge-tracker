@@ -96,13 +96,13 @@
 <div class="card mb-3">
     <div class="card-body py-2">
         <div class="d-flex flex-wrap gap-1 range-pills align-items-center">
-            <button type="button" class="btn btn-outline-primary" data-preset="day">{{ t('report.range_day') }}</button>
-            <button type="button" class="btn btn-outline-primary" data-preset="week">{{ t('report.range_week') }}</button>
-            <button type="button" class="btn btn-outline-primary active" data-preset="month">{{ t('report.range_month') }}</button>
-            <button type="button" class="btn btn-outline-primary" data-preset="quarter">{{ t('report.range_quarter') }}</button>
-            <button type="button" class="btn btn-outline-primary" data-preset="half">{{ t('report.range_half') }}</button>
-            <button type="button" class="btn btn-outline-primary" data-preset="year">{{ t('report.range_year') }}</button>
-            <button type="button" class="btn btn-outline-primary" data-preset="all">{{ t('report.range_all') }}</button>
+            {% set asked = request.args.get('range', 'month') %}
+            {% if asked not in ('day', 'week', 'month', 'quarter', 'half', 'year', 'all', 'custom') %}{% set asked = 'month' %}{% endif %}
+            {% for preset, label in [('day', t('report.range_day')), ('week', t('report.range_week')), ('month', t('report.range_month')),
+                                     ('quarter', t('report.range_quarter')), ('half', t('report.range_half')),
+                                     ('year', t('report.range_year')), ('all', t('report.range_all'))] %}
+            <button type="button" class="btn btn-outline-primary{% if preset == asked %} active{% endif %}" data-preset="{{ preset }}">{{ label }}</button>
+            {% endfor %}
             <div class="vr mx-1"></div>
             <button type="button" class="btn btn-outline-secondary" data-preset="custom" id="btnCustomRange">
                 <i class="bi bi-calendar-range"></i> {{ t('report.range_custom') }}
@@ -159,7 +159,7 @@
     </div>
 </div>
 <div class="ev-tiles">
-    {{ tile(t('report.hl_cost_saved'), '–', accent='success', value_id='hlCostSaved', sub_id='hlCostSavedSub') }}
+    {{ tile(t('report.hl_cost_saved'), '–', accent='success', id='hlCostSavedTile', value_id='hlCostSaved', sub_id='hlCostSavedSub') }}
     {{ tile(t('report.kpi_avg_price'), '–', accent='primary', value_id='kpiAvgPrice', sub_id='kpiAvgPriceSub') }}
     {{ tile(t('report.hl_cheapest_charge'), '–', accent='success', value_id='hlCheapestCharge', sub_id='hlCheapestChargeSub') }}
     {{ tile(t('report.kpi_extras'), '–', accent='warning', value_id='kpiExtras', sub_id='kpiExtrasSub') }}
@@ -186,6 +186,7 @@
         {{ tile(t('report.fcmp_ev_cost'), '–', accent='primary', value_id='fcmpEv', sub_id='fcmpEvSub') }}
         {{ tile(t('report.fcmp_saved'), '–', accent='success', id='fcmpDiffTile', value_id='fcmpDiff', sub_id='fcmpDiffSub') }}
     </div>
+    <p class="fcmp-note mb-3 d-none" id="fcmpBasis"></p>
     <div class="row g-3">
         <div class="col-lg-6"><div class="card plot-card h-100">
             <div class="card-header"><i class="bi bi-fuel-pump"></i> <span id="fcmpPriceTitle"></span></div>
@@ -400,6 +401,8 @@
         co2:     {{ t('report.lbl_co2')|tojson }},
         trips:   {{ t('report.lbl_trips')|tojson }},
         charges: {{ t('report.lbl_charges')|tojson }},
+        charge_one: {{ t('report.charge_one')|tojson }},
+        hl_cost_saved: {{ t('report.hl_cost_saved')|tojson }},
         avg:     {{ t('report.lbl_avg')|tojson }},
         fossil_eur: {{ t('report.lbl_vs_fossil_eur')|tojson }},
         fossil_assumption: {{ t('report.fossil_assumption')|tojson }},
@@ -422,6 +425,7 @@
             ice: {{ t('report.fcmp_ice')|tojson }},
             saved: {{ t('report.fcmp_saved')|tojson }},
             dearer: {{ t('report.fcmp_dearer')|tojson }},
+            basis: {{ t('report.fcmp_basis')|tojson }},
             month: {{ t('report.fcmp_saved_month')|tojson }},
             week: {{ t('report.fcmp_saved_week')|tojson }},
             licence: {{ t('report.fcmp_licence')|tojson }},
@@ -617,7 +621,7 @@
         put('kpiCo2Saved', ca + fmtNum(s.co2_saved_kg, 1), 'kg');
         document.getElementById('kpiCo2SavedSub').textContent = (s.ice_co2_kg > 0 ? T.fossil_co2 + ' ' + fmtNum(s.ice_co2_kg, 1) + ' kg' : '');
 
-        put('hlCostSaved', ca + U.money(s.cost_saved_eur, 2));
+        verdict('hlCostSavedTile', 'hlCostSaved', s.cost_saved_eur, ca, T.hl_cost_saved);
         // Plan S5: the price is the kWh-weighted fuel price of the charges in
         // the basis window; charges without a price count with the fixed value
         // and are named. The sources stand in the tooltip.
@@ -678,7 +682,7 @@
         if (s.total_discount_eur > 0) eParts.push(T.discount + ' −' + U.money(s.total_discount_eur, 2));
         sub('kpiExtrasSub', eParts);
         if (s.avg_eur_per_kwh > 0) put('kpiAvgPrice', (s.estimated_cost_eur > 0 ? '≈ ' : '') + U.money(s.avg_eur_per_kwh, 3), '/kWh'); else put('kpiAvgPrice', '–');
-        document.getElementById('kpiAvgPriceSub').textContent = s.count_charges + ' × ' + T.charges;
+        document.getElementById('kpiAvgPriceSub').textContent = nCharges(s.count_charges);
         // the tabs' own figures, all from the same answer
         if (dr.per100) put('kpiPer100', ca + fmtNum(U.r(dr.per100), 1), U.cons); else put('kpiPer100', '–');
         document.getElementById('kpiPer100Sub').textContent = dr.per100 && dr.road_only ? {{ t('report.road_only')|tojson }} : '';
@@ -722,7 +726,7 @@
             [T.drive_cost, ca + m(dr.total_eur), 'sum'],
         ]);
         fill('booksPaid', [
-            [T.paid, m(dr.charged_eur), '', s.count_charges + ' ×'],
+            [T.paid, m(dr.charged_eur), '', nCharges(s.count_charges)],
             dr.assumed_eur > 0.005 && [T.assumed, '+ ≈ ' + m(dr.assumed_eur)],
             Math.abs(dr.adjust_eur) > 0.005 && [T.adjust, (dr.adjust_eur < 0 ? '− ' : '+ ') + m(Math.abs(dr.adjust_eur))],
             [T.stock_before, '+ ' + m(dr.stock_start_eur)],
@@ -793,32 +797,47 @@
         return n;
     }
 
+    // saved or dearer (summary.cost_saved_eur, below zero = dearer): every tile
+    // that states it says the same
+    function verdict(tileId, valueId, v, ca, savedLabel) {
+        const dearer = v < -0.005;
+        const label = document.getElementById(tileId).querySelector('.kpi-label');
+        label.textContent = dearer ? T.fcmp.dearer : savedLabel;
+        label.style.setProperty('--ev-accent', 'var(--ev-text-' + (dearer ? 'danger' : 'success') + ')');
+        put(valueId, ca + U.money(Math.abs(v), 2));
+    }
+    const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+    const nCharges = n => fmtNum(n, 0) + ' ' + (n === 1 ? T.charge_one : T.charges);
+
     function renderFuel(data) {
         const f = data.fuel_compare, s = data.summary, box = document.getElementById('fcmp');
         const show = !!(f && f.available);
         box.classList.toggle('d-none', !show);
         if (!show) return;
         const ca = s.drive && s.drive.estimated ? '≈\u00a0' : '';
-        const diff = s.ice_cost_eur - s.ratio_cost;
-        const dearer = diff < -0.005;
-        const tileEl = document.getElementById('fcmpDiffTile');
-        const label = tileEl.querySelector('.kpi-label');
-        label.textContent = dearer ? T.fcmp.dearer : T.fcmp.saved;
-        label.style.setProperty('--ev-accent', 'var(--ev-text-' + (dearer ? 'danger' : 'success') + ')');
+        const diff = s.cost_saved_eur;
         put('fcmpIce', ca + U.money(s.ice_cost_eur, 2));
         put('fcmpEv', ca + U.money(s.ratio_cost, 2));
-        put('fcmpDiff', ca + U.money(Math.abs(diff), 2));
+        verdict('fcmpDiffTile', 'fcmpDiff', diff, ca, T.fcmp.saved);
         const km = fmtNum(U.d(s.ratio_km), 0) + '\u00a0' + U.dist;
         const per100 = v => s.ratio_km > 0 ? U.money(U.r(v / s.ratio_km * 100), 2) + U.per100 : '';
         sub('fcmpIceSub', [km, per100(s.ice_cost_eur)]);
         sub('fcmpEvSub', [km, per100(s.ratio_cost)]);
         sub('fcmpDiffSub', [per100(Math.abs(diff))]);
+        // the comparison counts the energy that belongs to these kilometres; where
+        // that is not the driving cost of the period, say so
+        const drive = (s.drive || {}).total_eur;
+        const apart = drive != null && Math.abs(drive - s.ratio_cost) >= 0.005;
+        const basis = document.getElementById('fcmpBasis');
+        basis.classList.toggle('d-none', !apart);
+        basis.textContent = apart ? T.fcmp.basis.replace('{km}', km).replace('{ev}', ca + U.money(s.ratio_cost, 2))
+            .replace('{drive}', ca + U.money(drive, 2)) : '';
 
         const kinds = f.price_kind;
         const price = f.price.map(v => v == null ? null : +(v * U.volL).toFixed(4));
         const solid = i => kinds[i] === 'measured';
         document.getElementById('fcmpPriceTitle').textContent =
-            T.fcmp.price_title.replace('{grade}', f.grade_label);
+            cap(T.fcmp.price_title.replace('{grade}', f.grade_label));
         document.getElementById('fcmpDashed').classList.toggle('d-none', !kinds.some(k => k && k !== 'measured'));
         charts.plotFuelPrice = makeChart('plotFuelPrice', {
             type: 'line',
@@ -1000,7 +1019,7 @@
                         legend: {position: 'bottom'},
                         tooltip: {callbacks: {label: ctx => {
                             const i = ctx.dataIndex;
-                            return `${ct.labels[i]}: ${fmtNum(ct.kwh[i],1)} kWh · ${ct.counts[i]} ×`;
+                            return `${ct.labels[i]}: ${fmtNum(ct.kwh[i],1)} kWh · ${nCharges(ct.counts[i])}`;
                         }}}
                     }
                 },
@@ -1145,7 +1164,7 @@
                         legend: {display: false},
                         tooltip: {callbacks: {label: ctx => {
                             const o = ops[ctx.dataIndex];
-                            return `${o.kwh} kWh · ${U.money(o.cost, 2)} · ${o.count}×`;
+                            return `${o.kwh} kWh · ${U.money(o.cost, 2)} · ${nCharges(o.count)}`;
                         }}}
                     },
                     scales: {x: {ticks: {font: {size: 10}}}, y: {ticks: {font: {size: 10}}}}
@@ -1173,7 +1192,7 @@
                         legend: {display: false},
                         tooltip: {callbacks: {label: ctx => {
                             const l = locs[ctx.dataIndex];
-                            return l.count + ' × · ' + fmtNum(l.kwh, 1) + ' kWh';
+                            return nCharges(l.count) + ' · ' + fmtNum(l.kwh, 1) + ' kWh';
                         }}},
                     },
                     scales: {x: {beginAtZero: true, ticks: {font: {size: 10}, stepSize: 1}}, y: {ticks: {font: {size: 10}}}}

@@ -97,7 +97,7 @@ def weighted(charges: Iterable, model: dict, fuel: Optional[str] = None,
     for name, v in sorted(sources.items(), key=lambda kv: (-kv[1]['kwh'], kv[0])):
         m = core.source_meta(name)
         out_sources.append({'name': name, 'charges': v['n'],
-                            'title': m.get('attribution') or name,
+                            'title': core.plain_credit(m.get('attribution')) or name,
                             'link': m.get('link'), 'licence': m.get('licence')})
     return {'price_avg': price_avg, 'price_real': p_real, 'fixed_price': fixed_price,
             'cost_per_100km': cost_per_100km, 'share_real': share_real,

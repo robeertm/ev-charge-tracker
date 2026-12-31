@@ -15,7 +15,6 @@ converts to miles and gallons.
 """
 from __future__ import annotations
 
-import re
 from datetime import date
 from typing import Optional
 
@@ -31,6 +30,11 @@ ESTIMATED = ('estimate',)
 def granularity(start: date, end: date) -> str:
     """``month`` once the window covers two calendar months, else ``week``."""
     return 'month' if (end.year * 12 + end.month) > (start.year * 12 + start.month) else 'week'
+
+
+def _cap(text: str) -> str:
+    """First letter capital (a label or a heading that stands by itself)."""
+    return text[:1].upper() + text[1:]
 
 
 def shares(counts: dict) -> dict:
@@ -54,7 +58,7 @@ def grade_label(grade: Optional[str], fuel: str) -> str:
 def _accuracy(levels: dict) -> dict:
     from services import units
     pct = shares({k: int(levels.get(k, 0)) for k in LEVEL_ORDER})
-    rows = [{'level': k, 'n': int(levels.get(k, 0)), 'pct': pct[k], 'label': t('fuel.level_' + k)}
+    rows = [{'level': k, 'n': int(levels.get(k, 0)), 'pct': pct[k], 'label': _cap(t('fuel.level_' + k))}
             for k in LEVEL_ORDER if k in pct]
     parts = [t('report.fcmp_share_' + r['level'], p=units.pct(r['pct'])) for r in rows]
     text = (', '.join(parts) + '.') if parts else ''
@@ -113,9 +117,8 @@ def regions(charges: list, model: dict, currency: str) -> list:
         out.append({
             'region': name, 'charges': g['n'],
             'price': round(g['acc'] / g['kwh'] if g['kwh'] > 0 else g['sum'] / g['n'], 3),
-            'level': level, 'level_label': t('fuel.level_' + level),
-            # short in the table: the full credit stands with the sources
-            'source': re.sub(r'^Source:\s*', '', meta.get('attribution') or meta.get('name') or source)
+            'level': level, 'level_label': _cap(t('fuel.level_' + level)),
+            'source': core.plain_credit(meta.get('attribution')) or meta.get('name') or source
             if source else t('report.fcmp_fixed_source'),
             'link': meta.get('link')})
     out.sort(key=lambda x: (-x['charges'], x['region'], LEVEL_ORDER.index(x['level'])))
@@ -128,7 +131,7 @@ def _sources(charges: list, fuel_cmp: dict, currency: str) -> list:
     refs = compare._refs([c.id for c in charges if c.id is not None])
     if any(r.fx_day is not None and compare.usable(r, r.fuel, currency) for r in refs.values()):
         from . import fx
-        out.append({'title': fx.ATTRIBUTION, 'link': fx.LINK, 'licence': None})
+        out.append({'title': core.plain_credit(fx.ATTRIBUTION), 'link': fx.LINK, 'licence': None})
     return out
 
 

@@ -128,9 +128,10 @@ def test_a_months_bar_is_what_the_report_says_for_that_month(app):
     assert whole['price'][i] == pytest.approx(s['fuel_price_avg'], abs=0.002)
 
 
-def test_a_dearer_month_is_a_negative_bar(app):
-    """A fuel price of next to nothing: driving on electricity is dearer, and
-    the bars say so instead of stopping at zero."""
+def test_a_dearer_electric_car_is_said_so_everywhere(app, monkeypatch):
+    """A fuel price of next to nothing: driving on electricity is dearer. The
+    one verdict (summary.cost_saved_eur) goes below zero instead of stopping
+    there, the bars do the same and the PDF says "dearer"."""
     from models.database import ChargeFuelRef, db
     with app.app_context():
         old = {r.charge_id: r.price_app for r in ChargeFuelRef.query.all()}
@@ -141,8 +142,17 @@ def test_a_dearer_month_is_a_negative_bar(app):
         data = _report(app)
         saved = [v for v in data['fuel_compare']['saved'] if v is not None]
         assert min(saved) < 0
-        assert data['summary']['cost_saved_eur'] == 0      # the tile stays at zero
-        assert data['summary']['ice_cost_eur'] < data['summary']['ratio_cost']
+        s = data['summary']
+        assert s['cost_saved_eur'] < 0
+        assert s['cost_saved_eur'] == pytest.approx(s['ice_cost_eur'] - s['ratio_cost'], abs=0.001)
+        _setting(app, 'app_language', 'en')
+        from services import report_service as R
+        texts = []
+        old_multi = R.EVReport.multi_cell
+        monkeypatch.setattr(R.EVReport, 'multi_cell',
+                            lambda self, w, h, text='', *a, **k: texts.append(text) or old_multi(self, w, h, text, *a, **k))
+        assert app.test_client().get('/report/export.pdf').status_code == 200
+        assert 'dearer than the fuel car' in texts[0] and ' saved' not in texts[0], texts[0]
     finally:
         with app.app_context():
             for r in ChargeFuelRef.query.all():
@@ -159,6 +169,10 @@ def test_page_data_and_pdf_in_every_language(app, lang, monkeypatch):
     f = _report(app)['fuel_compare']
     assert not [x for x in _strings(f) if RAW_KEY.search(x) or '{' in x]
     assert f['accuracy']['text'].endswith('.') and f['grade_label']
+    # the licence line word for word, without the English lead-in
+    assert not [x for x in f['sources'] if x['title'].startswith('Source:')], f['sources']
+    assert not [r for r in f['accuracy']['rows'] + f['regions']
+                if (r.get('level_label') or r.get('label'))[:1].islower()]
 
     from services import report_service as R
     titles, texts = [], []
@@ -180,6 +194,13 @@ def test_page_data_and_pdf_in_every_language(app, lang, monkeypatch):
     assert words['report.fcmp_title'] in titles, titles
     sentence = texts[0]
     assert '{' not in sentence and 'EUR' in sentence and 'L/100 km' in sentence, sentence
+
+
+def test_the_period_of_the_address_is_marked_from_the_start(app):
+    page = app.test_client().get('/report?range=all').get_data(as_text=True)
+    assert 'btn-outline-primary active" data-preset="all"' in page
+    assert 'btn-outline-primary" data-preset="month"' in page
+    assert 'btn-outline-primary active" data-preset="month"' in app.test_client().get('/report?range=x').get_data(as_text=True)
 
 
 def test_miles_and_us_dollars_read_in_gallons(app, monkeypatch):

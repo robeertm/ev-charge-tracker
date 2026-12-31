@@ -3461,5 +3461,7 @@
   "fuel.grade_cng": "CNG",
   "rpdf.fcmp_sentence": "{km} in the fuel car would have cost {ice} ({price}/{u_vol} {grade}, {l} {u_vol}{u_per100}). Driving on electricity cost {ev}: {diff}.",
   "rpdf.fcmp_saved": "{x} saved",
-  "rpdf.fcmp_dearer": "{x} dearer than the fuel car"
+  "rpdf.fcmp_dearer": "{x} dearer than the fuel car",
+  "report.charge_one": "charge",
+  "report.fcmp_basis": "Only what belongs to these {km} is compared: {ev}. The driving cost at the top ({drive}) counts everything used in the period."
 }
