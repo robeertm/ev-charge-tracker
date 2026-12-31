@@ -391,4 +391,7 @@ def baue(app):
 
 
 if __name__ == "__main__":
+    # The seed works the fuel prices out itself; a new database would let the
+    # app's background run start beside it and write the same rows.
+    os.environ["EV_FUEL_BACKFILL"] = "off"
     sys.exit(baue(create_app()))
