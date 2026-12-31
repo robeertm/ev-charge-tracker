@@ -35,6 +35,25 @@ pounds, not pence), `currency`, `unit` (`L` or `gal_us`) and `level`
 Each adapter module has `META` with the name, link, licence and the
 attribution line to show next to the numbers.
 
+## In the app: one-time window, report line, settings
+
+`services/fuel_price/ui.py`, texts `fuelui.*` / `fuelset.*`, script `static/js/fuel_ui.js`.
+
+* Marker `AppConfig fuel_intro_v1`, set at the first start of this version: `due` when the installation already has
+  charges, `fresh` otherwise (no window, the run is allowed right away). The window claims the marker
+  (`POST /api/fuel/intro/claim`, `due` -> `shown`), so it opens once per installation, on the dashboard or the report,
+  and waits while another window is open. To see it again on a test installation set the marker back to `due`.
+* `POST /api/fuel/intro/start` stores the confirmed fuel, country and key and starts the run; progress comes from
+  `GET /api/fuel/backfill`.
+* The report line appears while the run has never been confirmed or is running.
+* Settings keys: `vehicles.fossil_ref_fuel` / `fossil_l_per_100km`, `fuel_price_fallback`, `home_country` /
+  `home_region`, `fuel_prices_auto`, `fuel_sources_off` (comma-separated source names), `tankerkoenig_key` /
+  `tankerkoenig_enabled`, `fuel_real_consumption` (`true` = on) and `fuel_real_consumption_pct`.
+* Real-world surcharge: off by default. It applies to litres derived from the WLTP CO2 figure only. Basis: the
+  European Commission's first report on on-board fuel consumption meters (2024, cars of 2021), petrol and diesel
+  about 20 % above WLTP. CO2 figures are not changed.
+* The key is write-only: no page and no API returns it.
+
 ## Fetching
 
 * Only countries the user has charged in, plus the home country, are asked

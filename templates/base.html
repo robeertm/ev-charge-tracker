@@ -254,6 +254,15 @@
     </script>
     {% include '_pwa_ios_modal.html' %}
     {% include '_whatsnew.html' %}
+    {# Fuel prices: the one-time window after the update (dashboard and report), and the report's line #}
+    {% if request.endpoint in ('dashboard', 'report') %}
+    {% set _fuel_due = fuel_intro_due() %}
+    {% set _fuel_line = request.endpoint == 'report' and fuel_line() %}
+    {% if _fuel_due or _fuel_line or (request.endpoint == 'report' and fuel_real()) %}
+    {% include '_fuel_strings.html' %}
+    {% if _fuel_due or _fuel_line %}{% include '_fuel_intro.html' %}{% endif %}
+    {% endif %}
+    {% endif %}
     <script src="{{ url_for('static', filename='js/pwa_install.js') }}"></script>
     {% if discounts_exist %}<script src="{{ url_for('static', filename='js/discount_block.js') }}"></script>{% endif %}
     {% block scripts %}{% endblock %}
