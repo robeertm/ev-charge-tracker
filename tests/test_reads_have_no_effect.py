@@ -180,7 +180,7 @@ def saw():
     d = tempfile.mkdtemp(prefix='evct-reads-')
     try:
         env = dict(os.environ, EV_DATA_DIR=d, SECRET_KEY='reads-test', EV_GEO_BORDERS='off',
-                   EV_FX_RATES='off')
+                   EV_FX_RATES='off', EV_FUEL_BACKFILL='off')   # the seed writes the fuel prices itself
         p = subprocess.run([sys.executable, '-c', _SCRIPT % ROOT], env=env, cwd=ROOT,
                            capture_output=True, text=True, timeout=400)
         line = [ln for ln in p.stdout.splitlines() if ln.startswith('JSON>')]
