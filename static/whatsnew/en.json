@@ -1,4 +1,7 @@
 {
+ "3.2.2": [
+  "Renault Twingo E-Tech: imported charges that were certainly faster than the car's 11 kW AC charger are now filed as DC right away."
+ ],
  "3.2.1": [
   "Renault and Dacia: when Renault splits one charge into several sessions, no extra entries appear next to the one you already have."
  ],
