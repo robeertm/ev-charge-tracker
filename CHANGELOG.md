@@ -1,6 +1,15 @@
 
 ## [Unreleased]
 
+### Added
+- One-time window after the update to fuel prices per charge: one sentence on what is new with a small preview, the fuel of each comparison car (taken from the catalogue where known), the home country only if no charge has a position, and an optional Tankerkönig key for Germany. "Recalculate now" starts the background run and shows its progress; the window can be closed, the run goes on. It opens at most once per installation (marker `fuel_intro_v1`), never together with the "What's new" window, and not at all on a new installation.
+- "Later" leaves a slim line in the report, "Fuel prices not recalculated yet · Recalculate now".
+- Settings → Fuel prices: comparison fuel and own litres per 100 km of each car, fixed price per litre, home country/region (moved here from the language card), every price source with its switch, licence, coverage and last fetch, the Tankerkönig key, and recalculate/cancel with progress. A switched-off source is no longer asked and not used for new figures; figures already measured stay.
+- Optional real-world surcharge on the consumption worked out from the WLTP CO2 figure (default off, 20 % prefilled with the source). It affects the money of the comparison only, not CO2, and never a consumption typed by hand; the report says so when it is on.
+
+### Changed
+- A comparison fuel chosen by hand is kept: the catalogue picks only among cars of that fuel.
+
 ## v3.1.2 (2026-12-31)
 
 ### Added

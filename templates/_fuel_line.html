@@ -1,0 +1,14 @@
+{# Report: the narrow line while fuel prices are not worked out yet (plan S7), and the note about the
+   real-use surcharge behind the litres of the comparison. #}
+{% set fl = fuel_line() %}
+{% if fl %}
+<div class="fuel-line" id="fuelLine" data-running="{{ 1 if fl.running else 0 }}" data-ask="{{ 1 if fl.ask else 0 }}">
+    <i class="bi bi-fuel-pump" aria-hidden="true"></i>
+    <div class="fuel-line-main">
+        <span class="fuel-line-text" id="fuelLineText" aria-live="polite">{{ t('fuelui.running') if fl.running else t('fuelui.line') }}</span>
+        <button type="button" class="btn btn-link fuel-line-btn" id="fuelLineStart" {% if fl.running %}hidden{% endif %}>{{ t('fuelui.start') }}</button>
+    </div>
+</div>
+{% endif %}
+{% set pct = fuel_real() %}
+{% if pct %}<div id="fuelRealNote" data-note="{{ t('fuelui.real_note', pct='%g' % pct) }}" hidden></div>{% endif %}

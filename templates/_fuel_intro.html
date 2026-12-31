@@ -1,0 +1,60 @@
+{# The one-time window about real fuel prices (plan S7): content for the "What's new" window. #}
+{% set ctx = fuel_intro_context() %}
+{% if ctx %}
+{% from '_fuel_progress.html' import progress %}
+<template id="fuelIntroTpl">
+    <div class="fuel-intro">
+        <p class="fuel-lead">{{ t('fuelui.intro_lead') }}</p>
+        <figure class="fuel-preview">
+            <svg class="fuel-preview-bars" viewBox="0 0 598 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect x="0" y="48" width="88" height="52" rx="3"/><rect x="102" y="36" width="88" height="64" rx="3"/><rect x="204" y="12" width="88" height="88" rx="3"/><rect x="306" y="28" width="88" height="72" rx="3"/><rect x="408" y="40" width="88" height="60" rx="3"/><rect x="510" y="20" width="88" height="80" rx="3"/></svg>
+            <figcaption>{{ t('fuelui.preview_caption', price=money(ctx.fixed_price, 2) ~ "/L") }}</figcaption>
+        </figure>
+        <form id="fuelIntroForm" novalidate>
+            {% if ctx.vehicles or ctx.ask_country %}<h3 class="fuel-h">{{ t('fuelui.confirm_title') }}</h3>{% endif %}
+            {% for v in ctx.vehicles %}
+            <div class="fuel-field">
+                <label class="form-label" for="fuelCar{{ v.id }}">{{ t('fuelui.car_fuel_named', car=v.name) }}</label>
+                <select class="form-select" id="fuelCar{{ v.id }}" data-fuel-car="{{ v.id }}">
+                    {% for f in ctx.fuels %}<option value="{{ f }}" {% if f == v.fuel %}selected{% endif %}>{{ t('fuelui.fuel_' ~ f) }}</option>{% endfor %}
+                </select>
+                {% if v.label %}<div class="form-text">{{ t('fuelui.from_catalog', label=v.label) }}</div>{% endif %}
+            </div>
+            {% endfor %}
+            {% if ctx.ask_country %}
+            <div class="fuel-pair">
+                <div class="fuel-field">
+                    <label class="form-label" for="fuelCountry">{{ t('set.home_country') }}</label>
+                    <input class="form-control" id="fuelCountry" maxlength="2" list="fuelCountries" autocomplete="off" autocapitalize="characters" value="{{ ctx.country }}">
+                    <datalist id="fuelCountries">{% for c in ctx.countries %}<option value="{{ c }}">{% endfor %}</datalist>
+                </div>
+                <div class="fuel-field">
+                    <label class="form-label" for="fuelRegion">{{ t('set.home_region') }}</label>
+                    <input class="form-control" id="fuelRegion" maxlength="6" autocomplete="off" autocapitalize="characters" value="{{ ctx.region }}">
+                </div>
+            </div>
+            <div class="form-text fuel-why">{{ t('fuelui.country_why') }}</div>
+            {% endif %}
+            {% if not ctx.key.env_off %}
+            <div class="fuel-field" id="fuelKeyBox" data-country="{{ ctx.country }}" {% if ctx.country != 'DE' %}hidden{% endif %}>
+                <label class="form-label" for="fuelKey">{{ t('fuelui.tk_key') }}</label>
+                <input type="password" class="form-control" id="fuelKey" autocomplete="new-password" spellcheck="false"
+                       placeholder="{% if ctx.key.set %}••••••••••••{% endif %}">
+                <div class="form-text">{% if ctx.key.set %}{{ t('fuelui.tk_set') }} {% endif %}{{ t('fuelui.tk_hint') }}</div>
+                <a class="fuel-link" href="{{ ctx.key.link }}" target="_blank" rel="noopener">{{ t('fuelui.tk_signup') }} <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+            </div>
+            {% endif %}
+            <div class="alert alert-danger py-2" data-fuel-error role="alert" hidden></div>
+            <div class="fuel-actions">
+                <button type="submit" class="btn btn-primary" data-fuel-go>{{ t('fuelui.start') }}</button>
+                <button type="button" class="btn btn-outline-secondary" data-fuel-later>{{ t('fuelui.later') }}</button>
+            </div>
+        </form>
+        <div class="fuel-run" data-fuel-run hidden>
+            {{ progress('fuelIntroProgress') }}
+            <p class="small text-muted">{{ t('fuelui.may_close') }}</p>
+            <div class="fuel-actions"><button type="button" class="btn btn-outline-secondary" data-fuel-later>{{ t('wn.close') }}</button></div>
+        </div>
+    </div>
+</template>
+<div id="fuelIntroBoot" data-due="{{ 1 if ctx.due else 0 }}" hidden></div>
+{% endif %}

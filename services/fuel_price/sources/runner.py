@@ -65,6 +65,12 @@ def auto_enabled() -> bool:
     return _setting('fuel_prices_auto', 'true') != 'false'
 
 
+def off_sources() -> set:
+    """Sources switched off in Settings (``services.fuel_price.core``)."""
+    from ..core import disabled_sources
+    return disabled_sources()
+
+
 def my_subsidised() -> bool:
     """Malaysia: store the subsidised citizen price instead of the market price."""
     return _setting('fuel_prices_my_subsidised', 'false') == 'true'
@@ -122,13 +128,14 @@ def plan(countries: set) -> dict:
     ``'worldbank'`` for the countries nobody covers. Empty sets are left out."""
     out = {}
     rest = set()
+    off = off_sources()
     for c in sorted(countries):
         m = national_for(c)
-        if m is None:
+        if m is None or m.SOURCE in off:
             rest.add(c)
         else:
             out.setdefault(m.SOURCE, set()).add(c)
-    if rest:
+    if rest and 'worldbank' not in off:
         out['worldbank'] = rest
     return out
 
@@ -174,8 +181,9 @@ def run(countries: Optional[Iterable[str]], sink: Callable, get: Optional[Callab
     results = []
     ran = False
     brent_known = read_brent(data_dir)
-    need_brent = 'worldbank' in work
-    if need_brent and 'us_eia' not in work:
+    off = off_sources()
+    need_brent = 'worldbank' in work and 'estimate' not in off
+    if need_brent and 'us_eia' not in work and 'us_eia' not in off:
         work['us_eia'] = set()               # only for the Brent series
     for source in [m.SOURCE for m in ADAPTERS if m.SOURCE in work]:
         mod = BY_SOURCE[source]

@@ -314,10 +314,13 @@ def fetch_sources(need: dict, get: Optional[Callable] = None, data_dir: Optional
         return out
     tried = _read_points(data_dir)
     spool = os.path.join(data_dir or runner._data_dir(), 'fuel_spool')
+    off = runner.off_sources()
     for mod in STATION_ADAPTERS:
         if halt():
             break
         src = mod.SOURCE
+        if src in off:
+            continue
         mine = tried.setdefault(src, {})
         fail_until = _parse(mine.get('_fail_until'))
         if fail_until and now < fail_until:

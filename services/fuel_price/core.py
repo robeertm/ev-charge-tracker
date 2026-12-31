@@ -64,6 +64,7 @@ MAX_PRICE = 1_000_000.0          # per litre in any currency (IDR, VND ...)
 
 GENERATION_KEY = 'fuel_price_data_gen'
 GRADE_KEY = 'fuel_grade'          # optional preferred petrol grade
+OFF_KEY = 'fuel_sources_off'      # comma list of sources the user switched off
 
 _CC_RE = re.compile(r'^[A-Z]{2}$')
 _CUR_RE = re.compile(r'^[A-Z]{3}$')
@@ -302,6 +303,27 @@ def bump_generation() -> str:
     return str(n)
 
 
+def disabled_sources() -> set:
+    """Sources the user switched off in Settings: not asked any more and not
+    used for charges worked out from now on."""
+    try:
+        from models.database import AppConfig
+        raw = str(AppConfig.get(OFF_KEY) or '')
+    except Exception:  # noqa: BLE001 - outside the app: nothing is off
+        return set()
+    return {x.strip() for x in raw.split(',') if x.strip()}
+
+
+def _rows(*filters) -> list:
+    """Cached prices matching ``filters``, without switched-off sources."""
+    from models.database import FuelPrice
+    q = FuelPrice.query.filter(*filters)
+    off = disabled_sources()
+    if off:
+        q = q.filter(FuelPrice.source.notin_(sorted(off)))
+    return q.all()
+
+
 # ── the answer ──────────────────────────────────────────────────────────
 @dataclass
 class FuelRef:
@@ -515,12 +537,12 @@ def _stage1(day, cc, lat, lon, fuel, grades, cur_app, skipped) -> Optional[FuelR
     # a box around the point first (cheap), the exact distance after
     dlat = RADIUS_KM / 111.0
     dlon = RADIUS_KM / max(1.0, 111.0 * math.cos(math.radians(lat)))
-    rows = FuelPrice.query.filter(
+    rows = _rows(
         FuelPrice.country == cc, FuelPrice.fuel == fuel,
         FuelPrice.level.in_(('station', 'area')),
         FuelPrice.period_start <= day, FuelPrice.period_end >= day,
         FuelPrice.lat.between(lat - dlat, lat + dlat),
-        FuelPrice.lon.between(lon - dlon, lon + dlon)).all()
+        FuelPrice.lon.between(lon - dlon, lon + dlon))
     rows = [r for r in rows if r.period_start == day and r.period_end == day]
     near = []
     for r in rows:
@@ -606,11 +628,11 @@ def resolve(charge, vehicle=None, *, fuel: Optional[str] = None,
         if ref is None:
             keys = _region_keys(cc, reg, lat, lon)
             if keys:
-                rows = FuelPrice.query.filter(
+                rows = _rows(
                     FuelPrice.country == cc, FuelPrice.fuel == fuel,
                     FuelPrice.level == 'region', FuelPrice.region.in_(keys),
                     FuelPrice.period_start <= day,
-                    FuelPrice.period_end >= day - timedelta(days=MAX_AGE_DAYS)).all()
+                    FuelPrice.period_end >= day - timedelta(days=MAX_AGE_DAYS))
                 # the ISO region before the source codes, in key order
                 for k in keys:
                     part = [r for r in rows if r.region == k]
@@ -623,20 +645,20 @@ def resolve(charge, vehicle=None, *, fuel: Optional[str] = None,
             else:
                 skipped.append('region:unknown')
         if ref is None:
-            rows = FuelPrice.query.filter(
+            rows = _rows(
                 FuelPrice.country == cc, FuelPrice.fuel == fuel, FuelPrice.level == 'country',
                 FuelPrice.period_start <= day,
-                FuelPrice.period_end >= day - timedelta(days=MAX_AGE_DAYS)).all()
+                FuelPrice.period_end >= day - timedelta(days=MAX_AGE_DAYS))
             ref = _best_of_sources(rows, day, fuel, grades, lambda r: 'country', False,
                                    cur_app, skipped)
             if ref is None:
                 skipped.append('country:none')
         if ref is None:
-            rows = FuelPrice.query.filter(
+            rows = _rows(
                 FuelPrice.country == cc, FuelPrice.fuel == fuel,
                 FuelPrice.level.in_(('world', 'estimate')),
                 FuelPrice.period_start <= day + timedelta(days=FUTURE_MAX_DAYS),
-                FuelPrice.period_end >= day - timedelta(days=MAX_AGE_DAYS)).all()
+                FuelPrice.period_end >= day - timedelta(days=MAX_AGE_DAYS))
             ref = _best_of_sources(rows, day, fuel, grades, lambda r: r.level, True,
                                    cur_app, skipped)
             if ref is None:

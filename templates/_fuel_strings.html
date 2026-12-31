@@ -1,0 +1,12 @@
+{# Texts of static/js/fuel_ui.js in the page language. #}
+<script>
+window.FUEL_T = {{ {
+    'title': t('fuelui.intro_title'), 'loading': t('fuelui.loading_prices'),
+    'progress': t('fuelui.progress', done='{done}', total='{total}'),
+    'done': t('fuelui.done', total='{total}'), 'done_errors': t('fuelui.done_errors'),
+    'stopped': t('fuelui.stopped'), 'failed': t('fuelui.failed'), 'disabled': t('fuelui.disabled'),
+    'idle': t('fuelui.idle'), 'running': t('fuelui.running'),
+    'country_invalid': t('fuelui.country_invalid'), 'key_invalid': t('fuelui.key_invalid'),
+}|tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/fuel_ui.js') }}"></script>
