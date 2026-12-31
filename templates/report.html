@@ -68,6 +68,7 @@
 {% block content %}
 {% from '_tiles.html' import tile %}
 {% include '_report_tabs.html' %}
+{% include '_fuel_line.html' %}
 {% if not has_any_data %}
 {% from '_empty.html' import empty %}
 <h4 class="ev-page-title mb-0"><i class="bi bi-bar-chart-line"></i> {{ t('report.title') }}</h4>

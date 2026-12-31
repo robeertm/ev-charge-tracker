@@ -1040,7 +1040,8 @@ def create_app(config_class=Config):
         # dialog, or starts by itself seven days after it first waited; the
         # hooks on charges and cars and a slow loop give it its beat.
         try:
-            from services.fuel_price import backfill as _fpb0
+            from services.fuel_price import backfill as _fpb0, ui as _fpui
+            _fpui.at_boot()            # one-time window: update or new install
             _fpb0.mark_pending()
             if _fpb0.start_loop(app):
                 logger.info("Fuel price per charge: background loop started")
@@ -6207,6 +6208,15 @@ def register_routes(app):
                 AppConfig.set('ocm_api_key', key)
                 flash(t('flash.ocm_saved'), 'success')
 
+            elif action == 'save_fuel':
+                from services.fuel_price import ui as _fpui
+                try:
+                    _fpui.save_settings(request.form)
+                    flash(t('flash.fuel_saved'), 'success')
+                except _fpui.Invalid as _fe:
+                    flash(t('flash.fuel_invalid', field=t('fuelset.field_%s' % _fe)), 'warning')
+                return redirect(_settings_url_with_section())
+
             elif action == 'save_station_data':
                 on = '1' in request.form.getlist('station_data')
                 AppConfig.set('station_data_enabled', 'true' if on else 'false')
@@ -6830,6 +6840,7 @@ def register_routes(app):
                                sheet_xlsx=_sheet_xlsx_available(),
                                sheet_last_import=_sheet_last_import(),
                                region_cfg=_region_cfg(),
+                               fuel_cfg=_fuel_settings_cfg(),
                                entsoe_key=AppConfig.get('entsoe_api_key', ''),
                                ocm_key=AppConfig.get('ocm_api_key', ''),
                                station_data_on=AppConfig.get('station_data_enabled', 'true') != 'false',
@@ -10482,6 +10493,12 @@ def _region_cfg():
         'auto_unit': _units.unit_for(country) if country else 'km',
         **_home_region_cfg(langs),
     }
+
+
+def _fuel_settings_cfg():
+    """The section "Fuel prices" (services/fuel_price/ui.py)."""
+    from services.fuel_price import ui
+    return ui.settings_context()
 
 
 def _home_region_cfg(langs):

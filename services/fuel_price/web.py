@@ -6,6 +6,8 @@
 * ``GET  /api/fuel/live``            the running charge: what the same energy
                                      would have cost as distance in the
                                      comparison car, and the saving so far
+* ``POST /api/fuel/intro/claim``     may this page open the one-time window?
+* ``POST /api/fuel/intro/start``     save what the window asked, then start
 
 The live figure uses the cascade with today's date and the car's position
 (``core.resolve`` on a charge that does not exist yet). When the charge is
@@ -23,7 +25,7 @@ from typing import Callable, Optional
 
 from flask import jsonify, request
 
-from . import backfill, bridge, compare, core
+from . import backfill, bridge, compare, core, ui
 
 logger = logging.getLogger(__name__)
 
@@ -200,6 +202,46 @@ def register(app, active_vehicle_id: Callable, battery_kwh_fn: Callable,
     @app.route('/api/fuel/backfill/stop', methods=['POST'])
     def api_fuel_backfill_stop():
         return jsonify(backfill.stop())
+
+    @app.route('/api/fuel/intro/claim', methods=['POST'])
+    def api_fuel_intro_claim():
+        return jsonify({'show': ui.claim()})
+
+    @app.route('/api/fuel/intro/start', methods=['POST'])
+    def api_fuel_intro_start():
+        try:
+            ui.save_intro(request.get_json(silent=True) or {})
+        except ui.Invalid as exc:
+            return jsonify({'ok': False, 'error': str(exc)}), 400
+        return jsonify(dict(backfill.start(app), ok=True))
+
+    def _safe(fn, *args):
+        """A page is never lost over the fuel window or line."""
+        try:
+            return fn(*args)
+        except Exception:  # noqa: BLE001
+            logger.exception('fuel price page part failed')
+            return None
+
+    @app.context_processor
+    def _fuel_page_parts():
+        def langs():
+            return [code for code, _q in request.accept_languages]
+        return {'fuel_intro_due': lambda: bool(_safe(ui.due)),
+                'fuel_intro_context': lambda: _safe(ui.intro_context, langs()),
+                'fuel_line': lambda: _safe(ui.line),
+                'fuel_real': lambda: _safe(real_pct)}
+
+    def real_pct() -> float:
+        """The surcharge inside the litres of the report's comparison car
+        (0 = none, also when the car has its own typed value)."""
+        from models.database import Vehicle, db
+        from services import vehicle_figures as VF
+        vid = active_vehicle_id()
+        if not isinstance(vid, int):
+            vid = VF.primary_vehicle_id()
+        veh = db.session.get(Vehicle, vid) if vid is not None else None
+        return VF.fossil_l_per_100km(veh).get('real_pct') or 0 if veh else 0
 
     @app.route('/api/fuel/live')
     def api_fuel_live():

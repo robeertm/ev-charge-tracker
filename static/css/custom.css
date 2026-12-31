@@ -1263,3 +1263,55 @@ a.price-est:hover { text-decoration: underline !important; }
 .maint-due .badge { flex: 0 0 auto; margin-left: auto; }
 .maint-due-when { margin-left: .5rem; }
 @media (max-width: 767.98px) { .maint-due-when { display: block; margin-left: 0; } }
+
+/* Fuel prices (plan S7): the one-time window, the report's line and the section in Settings. */
+.fuel-line { display: flex; align-items: flex-start; gap: .5rem; margin-bottom: 1rem; padding: 0 .9rem;
+    border: 1px solid var(--bs-border-color); border-radius: .5rem; background: var(--bs-body-bg); font-size: .9rem; }
+.fuel-line > i { padding-top: .65rem; color: var(--bs-secondary-color); }
+.fuel-line-main { display: flex; flex-wrap: wrap; align-items: center; column-gap: .5rem; min-width: 0; }
+/* a phone: the sentence, the button below it; without the button the sentence closes the box itself */
+.fuel-line-text { padding-top: .65rem; }
+.fuel-line-text:has(+ .fuel-line-btn[hidden]) { padding-bottom: .65rem; }
+.fuel-line-btn { min-height: 44px; padding: 0; font-size: inherit; text-decoration: none; }
+@media (min-width: 576px) {
+    .fuel-line { align-items: center; }
+    .fuel-line > i { padding-top: 0; }
+    .fuel-line-text, .fuel-line-text:has(+ .fuel-line-btn[hidden]) { display: flex; align-items: center; min-height: 44px; padding: 0; }
+    .fuel-line-text + .fuel-line-btn::before { content: "\00b7"; display: inline-block; margin-right: .5rem; color: var(--bs-secondary-color); }
+}
+.fuel-lead { margin: .9rem 0; line-height: 1.5; }
+.fuel-preview { margin: 0 0 1rem; padding: .75rem .9rem .6rem; border: 1px solid var(--bs-border-color); border-radius: .5rem; }
+.fuel-preview-bars { display: block; width: 100%; height: 3.5rem; border-bottom: 1px solid var(--bs-border-color); fill: var(--bs-primary); opacity: .75; }
+.fuel-preview figcaption { margin-top: .4rem; font-size: .8rem; color: var(--bs-secondary-color); }
+.fuel-h { margin: 0 0 .6rem; font-size: 1rem; font-weight: 600; }
+.fuel-field { margin-bottom: .8rem; min-width: 0; }
+.fuel-field .form-control, .fuel-field .form-select, .fuel-car .form-control, .fuel-car .form-select { min-height: 44px; }
+.fuel-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.fuel-pair .fuel-field { margin-bottom: .3rem; }
+.fuel-why { margin-bottom: .8rem; }
+.fuel-link { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; font-size: .875rem; }
+.fuel-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .5rem 0; }
+.fuel-actions .btn { min-height: 44px; }
+/* in the window the buttons stay in sight while the form scrolls above them */
+.wn-body:has(.fuel-intro) { padding-bottom: 0; }
+.fuel-intro .fuel-actions { position: sticky; bottom: 0; margin: 0; padding: .6rem 0 calc(.9rem + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--bs-border-color); background: var(--bs-body-bg); }
+.fuel-progress { margin: .9rem 0 .5rem; }
+.fuel-runbox { margin-bottom: 1.25rem; padding-bottom: .75rem; border-bottom: 1px solid var(--bs-border-color); }
+.fuel-car { margin-bottom: .75rem; }
+.fuel-inline { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: .25rem; }
+.fuel-short { width: 8rem; min-height: 44px; }
+.fuel-key { max-width: 24rem; min-height: 44px; }
+/* twelve sources: 1, 2, 3 or 4 columns fill every row; Tankerkönig takes a row of its own below */
+.fuel-sources { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; margin: 0 0 .5rem; padding: 0; list-style: none; }
+@media (min-width: 768px) { .fuel-sources { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1200px) { .fuel-sources { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1700px) { .fuel-sources { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+#sec-fuel .fuel-sources > li { max-width: none; min-width: 0; padding: .25rem .75rem; border: 1px solid var(--bs-border-color); border-radius: .5rem; }
+#sec-fuel .fuel-sources > li.fuel-src-tk { grid-column: 1 / -1; }
+@media (min-width: 992px) {
+    #sec-fuel .fuel-sources > li.fuel-src-tk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.5rem; align-items: start; }
+    .fuel-tk-about { padding-top: .6rem; }
+}
+.fuel-sources .form-check-label { overflow-wrap: anywhere; font-size: .9rem; }
+.fuel-src-meta { display: flex; flex-wrap: wrap; column-gap: .6rem; font-size: .78rem; color: var(--bs-secondary-color); }

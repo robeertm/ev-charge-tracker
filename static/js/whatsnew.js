@@ -6,12 +6,15 @@
  * Data (static files, one small fetch per language): whatsnew/versions.json lists the entries newest first
  * ({v, date, also?}: "also" are the smaller versions of the same day the entry's text covers); whatsnew/<lang>.json holds
  * the sentences per entry. A language that lacks an entry falls back to English. Built with DOM calls only.
- * Texts come from window.WN_T (rendered by base.html in the page language), the data folder from WN_T.base. */
+ * Texts come from window.WN_T (rendered by base.html in the page language), the data folder from WN_T.base.
+ *
+ * WhatsNew.show(title, node, {onClose}) puts other content (the one-time window about fuel prices) into the same
+ * window, with the same ways to close it. */
 (function () {
   'use strict';
   var FIRST = 20;              // entries shown at once; the rest sits behind "show older versions"
   var CLOSE_SWIPE = 90;        // px of downward drag that closes the sheet on a phone
-  var sheet = null, opener = null;
+  var sheet = null, opener = null, onClosed = null;
 
   function T(key, vars) {
     var s = (window.WN_T && window.WN_T[key]) || key;
@@ -148,7 +151,8 @@
     }, { passive: true });
     wrap.addEventListener('keydown', function (e) {      // keep Tab inside the dialog
       if (e.key !== 'Tab') { return; }
-      var f = Array.prototype.filter.call(wrap.querySelectorAll('button, [tabindex="0"]'), function (n) { return n.offsetParent !== null; });
+      var f = Array.prototype.filter.call(wrap.querySelectorAll('button, a[href], input, select, [tabindex="0"]'),
+        function (n) { return n.offsetParent !== null && !n.disabled; });
       if (!f.length) { return; }
       var a = f[0], z = f[f.length - 1];
       if (e.shiftKey && document.activeElement === a) { z.focus(); e.preventDefault(); }
@@ -166,6 +170,9 @@
     document.removeEventListener('keydown', onKey, true);
     if (opener && opener.focus && document.contains(opener)) { opener.focus(); }
     opener = null;
+    var done = onClosed;
+    onClosed = null;
+    if (done) { done(); }
   }
 
   /* In full screen the browser shows only the full-screen element and what lies inside it: the window goes into it
@@ -185,19 +192,33 @@
     });
   });
 
-  function open(from) {
-    var cur = runningVersion();
+  /* The window itself, with a title and an empty list; returns that list. */
+  function raise(from, title) {
     opener = from || document.activeElement;
+    onClosed = null;
     if (!sheet) { sheet = build(); }
     place();
-    sheet.querySelector('.wn-title').textContent = T('wn.title');
+    sheet.querySelector('.wn-title').textContent = title;
     sheet.querySelector('.wn-x').setAttribute('aria-label', T('wn.close'));
     var body = sheet.querySelector('.wn-body');
     body.textContent = '';
-    body.appendChild(el('p', 'wn-note', T('wn.loading')));
     sheet.hidden = false;
     document.addEventListener('keydown', onKey, true);
     sheet.querySelector('.wn-x').focus({ preventScroll: true });
+    return body;
+  }
+
+  function show(title, node, opts) {
+    var body = raise(opts && opts.from, title);
+    onClosed = (opts && opts.onClose) || null;
+    body.appendChild(node);
+    body.scrollTop = 0;
+  }
+
+  function open(from) {
+    var cur = runningVersion();
+    var body = raise(from, T('wn.title'));
+    body.appendChild(el('p', 'wn-note', T('wn.loading')));
     var code = lang();
     load(code, cur).then(function (d) {
       if (sheet.hidden) { return; }
@@ -214,5 +235,5 @@
     var b = e.target.closest && e.target.closest('[data-whatsnew]');
     if (b) { e.preventDefault(); open(b); }
   });
-  window.WhatsNew = { open: open, close: close, isOpen: function () { return !!sheet && !sheet.hidden; } };
+  window.WhatsNew = { open: open, show: show, close: close, isOpen: function () { return !!sheet && !sheet.hidden; } };
 })();

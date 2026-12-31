@@ -190,7 +190,11 @@ def auto_pick(vehicle) -> bool:
     name = name.strip() or str(vehicle.name or vehicle.id)
     try:
         prof, how = IS.auto_profile(vehicle)
-        sugg = IS.suggest(prof, IC.rows())
+        rows = IC.rows()
+        if vehicle.fossil_ref_fuel:       # the owner said which fuel: keep to it
+            rows = [r for r in rows
+                    if VF.normalize_fuel(r.get('fuel')) == VF.normalize_fuel(vehicle.fossil_ref_fuel)]
+        sugg = IS.suggest(prof, rows)
     except Exception:  # noqa: BLE001 - self-healing must never break a page
         logger.debug('ice auto pick failed', exc_info=True)
         return False
@@ -224,6 +228,17 @@ def auto_pick(vehicle) -> bool:
                 vehicle.id, name, top['label'], top['co2_g_km'], int(was), int(kw0), how,
                 top.get('kw'))
     return True
+
+
+def choose_again(vehicle, fuel) -> None:
+    """The owner named another fuel than the car the app had chosen itself:
+    take one of that fuel, else the EU mean (not committed)."""
+    vehicle.fossil_co2_per_km = None
+    vehicle.fossil_ref_label = None
+    vehicle.fossil_ref_source = None
+    vehicle.fossil_ref_fuel = fuel
+    _auto_seen.pop(vehicle.id, None)
+    auto_pick(vehicle)
 
 
 def _mirror(vehicle):

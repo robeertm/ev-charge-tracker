@@ -1,0 +1,138 @@
+{# Settings → Fuel prices (plan S7): the comparison car's fuel and litres, the fixed value, the home for charges
+   without a position, the price sources with their licences and the background run. #}
+{% from '_fuel_progress.html' import progress %}
+<div class="card mb-4 settings-card" id="sec-fuel">
+    <div class="card-header bg-white fw-bold"><i class="bi bi-fuel-pump"></i> {{ t('fuelset.title') }}</div>
+    <div class="card-body">
+        <p class="text-muted small">{{ t('fuelset.intro') }}</p>
+
+        <div class="fuel-runbox">
+            {{ progress('fuelSettingsProgress') }}
+            <div class="fuel-actions">
+                <button type="button" class="btn btn-primary" id="fuelRunStart" {% if fuel_cfg.env_off %}disabled{% endif %}><i class="bi bi-arrow-repeat"></i> {{ t('fuelui.start') }}</button>
+                <button type="button" class="btn btn-outline-secondary" id="fuelRunStop" hidden>{{ t('fuelui.cancel') }}</button>
+            </div>
+            <div class="form-text">{{ t('fuelui.disabled') if fuel_cfg.env_off else t('fuelset.run_hint') }}</div>
+        </div>
+
+        <form method="POST" id="fuelSettingsForm">
+            <input type="hidden" name="action" value="save_fuel">
+            <input type="hidden" name="return_section" value="sec-fuel">
+
+            <h6 class="fuel-h">{{ t('fuelset.cars') }}</h6>
+            {% for v in fuel_cfg.vehicles %}
+            <div class="row g-2 align-items-end fuel-car">
+                <div class="col-12 col-md-4">
+                    <div class="fw-semibold">{{ v.name }}{% if v.archived %} <span class="badge bg-secondary">{{ t('nav.archived') }}</span>{% endif %}</div>
+                    {% if v.label %}<div class="form-text mt-0">{{ t('fuelui.from_catalog', label=v.label) }}</div>{% endif %}
+                </div>
+                <div class="col-6 col-md-4">
+                    <label class="form-label small mb-1" for="fuelSet{{ v.id }}">{{ t('fuelset.fuel') }}</label>
+                    <select class="form-select" id="fuelSet{{ v.id }}" name="fuel_{{ v.id }}">
+                        {% for f in fuel_cfg.fuels %}<option value="{{ f }}" {% if f == v.fuel %}selected{% endif %}>{{ t('fuelui.fuel_' ~ f) }}</option>{% endfor %}
+                    </select>
+                </div>
+                <div class="col-6 col-md-4">
+                    <label class="form-label small mb-1" for="l100_{{ v.id }}">{{ t('fuelset.l100') }}</label>
+                    <input class="form-control" type="number" step="0.1" min="1" max="40" id="l100_{{ v.id }}" name="l100_{{ v.id }}"
+                           value="{{ '%g' % v.typed if v.typed else '' }}" placeholder="{{ t('fuelset.l100_auto', l='%g' % v.auto_l) }}">
+                </div>
+            </div>
+            {% endfor %}
+            <div class="form-text mb-3">{{ t('fuelset.l100_hint') }}</div>
+
+            <label class="form-check form-check-tap" for="fuelReal">
+                <input class="form-check-input" type="checkbox" id="fuelReal" name="real_on" value="1" {% if fuel_cfg.real.on %}checked{% endif %}>
+                <span class="form-check-label">{{ t('fuelset.real_on') }}</span>
+            </label>
+            <div class="fuel-inline">
+                <label class="form-label small mb-0" for="fuelRealPct">{{ t('fuelset.real_pct') }}</label>
+                <input class="form-control fuel-short" type="number" step="1" min="0" max="100" id="fuelRealPct" name="real_pct" value="{{ '%g' % fuel_cfg.real.pct }}">
+            </div>
+            <div class="form-text">{{ t('fuelset.real_hint') }}</div>
+            <a class="fuel-link" href="{{ fuel_cfg.real_link }}" target="_blank" rel="noopener">{{ t('fuelset.real_source') }} <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+
+            <hr>
+            <div class="fuel-inline">
+                <label class="form-label small mb-0" for="fuelFixed">{{ t('fuelset.fixed') }}</label>
+                <input class="form-control fuel-short" type="number" step="0.001" min="0.01" id="fuelFixed" name="fixed_price"
+                       value="{{ fuel_cfg.fixed }}" placeholder="{{ '%.2f' % fuel_cfg.fixed_now }}">
+            </div>
+            <div class="form-text">{{ t('fuelset.fixed_hint', price=money(fuel_cfg.fixed_now, 2) ~ '/L') }}</div>
+
+            <hr>
+            <h6 class="fuel-h"><i class="bi bi-geo-alt"></i> {{ t('set.home_region_title') }}</h6>
+            <div class="fuel-inline">
+                <label class="form-label small mb-0" for="home_country">{{ t('set.home_country') }}</label>
+                <input class="form-control fuel-short" type="text" name="home_country" id="home_country" maxlength="2" pattern="[A-Za-z]{2}"
+                       list="home_country_list" autocomplete="off" value="{{ region_cfg.home_country }}" placeholder="{{ region_cfg.home_suggest }}">
+                <label class="form-label small mb-0" for="home_region">{{ t('set.home_region') }}</label>
+                <input class="form-control fuel-short" type="text" name="home_region" id="home_region" maxlength="6"
+                       pattern="[A-Za-z]{2}-[A-Za-z0-9]{1,3}" list="home_region_list" autocomplete="off" value="{{ region_cfg.home_region }}">
+            </div>
+            <datalist id="home_country_list">{% for c in region_cfg.home_countries %}<option value="{{ c }}">{% endfor %}</datalist>
+            <datalist id="home_region_list">{% for code, name in region_cfg.home_regions %}<option value="{{ code }}">{{ name }}</option>{% endfor %}</datalist>
+            <div class="form-text">{{ t('set.home_region_hint') }}</div>
+            {% if region_cfg.home_suggest %}<div class="form-text">{{ t('set.home_region_suggest', country=region_cfg.home_suggest) }}</div>{% endif %}
+            <div class="form-text">
+                {% if region_cfg.borders.ready and region_cfg.borders.layer == 'adm1' %}{{ t('set.geo_borders_adm1', n=region_cfg.borders.features, c=region_cfg.borders.countries) }}
+                {% elif region_cfg.borders.ready %}{{ t('set.geo_borders_adm0', c=region_cfg.borders.countries) }}
+                {% else %}{{ t('set.geo_borders_none') }}{% endif %}
+            </div>
+
+            <hr>
+            <h6 class="fuel-h">{{ t('fuelset.sources') }}</h6>
+            <div class="form-text mb-2">{{ t('fuelset.sources_hint') }}</div>
+            <label class="form-check form-switch form-check-tap" for="fuelWeekly">
+                <input class="form-check-input" type="checkbox" role="switch" id="fuelWeekly" name="weekly" value="1" {% if fuel_cfg.weekly %}checked{% endif %}>
+                <span class="form-check-label">{{ t('fuelset.weekly') }}</span>
+            </label>
+            <ul class="fuel-sources">
+                {% for s in fuel_cfg.sources %}
+                <li>
+                    <input type="hidden" name="source_listed" value="{{ s.name }}">
+                    <label class="form-check form-switch form-check-tap mb-0" for="src_{{ s.name }}">
+                        <input class="form-check-input" type="checkbox" role="switch" id="src_{{ s.name }}" name="source_on" value="{{ s.name }}" {% if s.on %}checked{% endif %}>
+                        <span class="form-check-label">{% if s.name == 'estimate' %}{{ t('fuelset.src_estimate') }}{% else %}{{ s.title }}{% endif %}</span>
+                    </label>
+                    <div class="fuel-src-meta">
+                        <span>{{ t('fuelset.world') if not s.area else s.area }}</span>
+                        {% if s.name != 'estimate' %}<span>{{ t('fuelset.licence', name=s.licence) }}</span>{% endif %}
+                        <span>{% if s.newest %}{{ t('fuelset.status_data', date=day(s.newest), when=day(s.fetched)) }}{% else %}{{ t('fuelset.status_none') }}{% endif %}{% if s.failed %} · {{ t('fuelset.status_failed') }}{% endif %}</span>
+                    </div>
+                    <a class="fuel-link" href="{{ s.link }}" target="_blank" rel="noopener">{{ t('fuelset.website') }} <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+                </li>
+                {% endfor %}
+                {% if not fuel_cfg.key.env_off %}
+                <li class="fuel-src-tk">
+                    <div>
+                    <input type="hidden" name="tk_listed" value="1">
+                    <label class="form-check form-switch form-check-tap mb-0" for="fuelTkOn">
+                        <input class="form-check-input" type="checkbox" role="switch" id="fuelTkOn" name="tk_on" value="1" {% if fuel_cfg.key.on %}checked{% endif %}>
+                        <span class="form-check-label">Tankerkönig (live)</span>
+                    </label>
+                    <div class="fuel-src-meta"><span>DE</span><span>CC BY 4.0</span>{% if fuel_cfg.key.set %}<span>{{ t('fuelui.tk_set') }}</span>{% endif %}</div>
+                    <label class="form-label small mb-1" for="fuelTkKey">{{ t('fuelui.tk_key') }}</label>
+                    <input type="password" class="form-control fuel-key" id="fuelTkKey" name="tk_key" autocomplete="new-password" spellcheck="false"
+                           placeholder="{% if fuel_cfg.key.set %}••••••••••••{% endif %}">
+                    {% if fuel_cfg.key.set %}
+                    <label class="form-check form-check-tap mb-0" for="fuelTkRemove">
+                        <input class="form-check-input" type="checkbox" id="fuelTkRemove" name="tk_remove" value="1">
+                        <span class="form-check-label">{{ t('fuelui.tk_remove') }}</span>
+                    </label>
+                    {% endif %}
+                    </div>
+                    <div class="fuel-tk-about">
+                        <div class="form-text">{{ t('fuelui.tk_hint') }}</div>
+                        <a class="fuel-link" href="{{ fuel_cfg.key.link }}" target="_blank" rel="noopener">{{ t('fuelui.tk_signup') }} <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>
+                    </div>
+                </li>
+                {% endif %}
+            </ul>
+            <div class="form-text mb-3">{{ t('fuelset.fx') }}</div>
+
+            <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> {{ t('set.save') }}</button>
+        </form>
+    </div>
+</div>
+{% include '_fuel_strings.html' %}

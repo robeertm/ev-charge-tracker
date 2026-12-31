@@ -1,0 +1,9 @@
+{# Progress of the background run; static/js/fuel_ui.js fills every block with data-fuel-progress. #}
+{% macro progress(id) %}
+<div class="fuel-progress" id="{{ id }}" data-fuel-progress hidden>
+    <div class="progress" role="progressbar" aria-label="{{ t('fuelui.running') }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="progress-bar"></div>
+    </div>
+    <div class="small mt-1" data-fuel-status aria-live="polite"></div>
+</div>
+{% endmacro %}

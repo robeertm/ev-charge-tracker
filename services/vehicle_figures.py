@@ -241,10 +241,35 @@ def fossil_fuel(vehicle) -> str:
     return fuel
 
 
+# Real use is above the WLTP figure. The European Commission's on-board meter
+# data (OBFCM, cars of 2021/2022) found petrol and diesel cars about 20 % above
+# it; the surcharge is off until the owner switches it on.
+REAL_USE_KEY = 'fuel_real_consumption'          # 'true' = add the surcharge
+REAL_PCT_KEY = 'fuel_real_consumption_pct'
+REAL_PCT_DEFAULT = 20.0
+REAL_PCT_MAX = 100.0
+REAL_SOURCE_LINK = ('https://climate.ec.europa.eu/news-other-reads/news/first-commission-report-'
+                    'real-world-co2-emissions-cars-and-vans-using-data-board-fuel-consumption-'
+                    '2024-03-18_en')
+
+
+def real_surcharge() -> dict:
+    """``{'on': bool, 'pct': float}`` as set in Settings."""
+    from models.database import AppConfig
+    try:
+        pct = float(str(AppConfig.get(REAL_PCT_KEY) or REAL_PCT_DEFAULT).replace(',', '.'))
+    except (TypeError, ValueError):
+        pct = REAL_PCT_DEFAULT
+    if not 0 <= pct <= REAL_PCT_MAX:
+        pct = REAL_PCT_DEFAULT
+    return {'on': (AppConfig.get(REAL_USE_KEY) or '') == 'true', 'pct': pct}
+
+
 def fossil_l_per_100km(vehicle) -> dict:
     """Litres per 100 km of the comparison car: the car's own typed value
     (``fossil_l_per_100km``) wins, else WLTP CO2 divided by the fuel's
-    factor. ``source`` is ``typed`` or ``co2``."""
+    factor, plus the real-use surcharge when switched on. ``source`` is
+    ``typed`` or ``co2``; ``real_pct`` is the surcharge that was added."""
     typed = getattr(vehicle, 'fossil_l_per_100km', None)
     try:
         if typed and float(typed) > 0:
@@ -252,8 +277,11 @@ def fossil_l_per_100km(vehicle) -> dict:
     except (TypeError, ValueError):
         pass
     fuel = fossil_fuel(vehicle)
-    return {'l': round(fossil_g_per_km(vehicle) / FOSSIL_G_PER_L100[fuel], 1),
-            'source': 'co2', 'fuel': fuel}
+    litres = fossil_g_per_km(vehicle) / FOSSIL_G_PER_L100[fuel]
+    extra = real_surcharge()
+    pct = extra['pct'] if extra['on'] else 0.0
+    return {'l': round(litres * (1 + pct / 100.0), 1), 'source': 'co2', 'fuel': fuel,
+            'real_pct': pct}
 
 
 def fuel_price() -> tuple[float, str]:
