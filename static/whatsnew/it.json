@@ -1,4 +1,8 @@
 {
+ "3.1.4": [
+  "Renault e Dacia: le ricariche che l'auto comunica a Renault vengono registrate automaticamente, con i kWh di Renault. La prima volta fino a 90 giorni indietro, poi ogni 6 ore.",
+  "Le nuove voci attendono la tua verifica. Ciò che hai inserito o confermato resta invariato e nulla viene registrato due volte."
+ ],
  "3.1.3": [
   "Kia, Hyundai e Genesis tramite Pleos: se la lettura dell'auto smette di funzionare, l'app si ricollega da sola, senza riavvio. Se fallisce ancora, il messaggio mostra il codice di errore reale."
  ],

@@ -1,4 +1,8 @@
 {
+ "3.1.4": [
+  "Renault y Dacia: las cargas que el coche comunica a Renault se registran automáticamente, con los kWh de Renault. La primera vez hasta 90 días atrás, después cada 6 horas.",
+  "Las entradas nuevas esperan tu revisión. Lo que has introducido o confirmado no cambia y nada se registra dos veces."
+ ],
  "3.1.3": [
   "Kia, Hyundai y Genesis con Pleos: si la lectura del coche deja de funcionar, la aplicación vuelve a iniciar sesión sola, sin reiniciar. Si aun así falla, el mensaje muestra el código de error real."
  ],

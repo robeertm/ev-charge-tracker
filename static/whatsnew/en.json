@@ -1,4 +1,8 @@
 {
+ "3.1.4": [
+  "Renault and Dacia: the charging sessions the car reports to Renault are filed automatically, with Renault's kWh. The first time up to 90 days back, then every 6 hours.",
+  "New entries wait for your review. Whatever you typed or confirmed stays as it is, and nothing is filed twice."
+ ],
  "3.1.3": [
   "Kia, Hyundai and Genesis via Pleos: when reading the car stops working, the app signs in again by itself, no restart needed. If it still fails, the message shows the real error code."
  ],
