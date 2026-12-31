@@ -1,6 +1,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Renault / Dacia charging log: when Renault splits one charge into several sessions and the tracker had already filed that charge with a later start (the first poll that saw the car charging), the earlier parts were added as extra charges for review. They now count as parts of the existing entry. If 3.1.4 or 3.2.0 added such parts, delete them; they do not come back.
+
 ## v3.2.0 (2026-12-31)
 
 ### Added

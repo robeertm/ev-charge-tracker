@@ -234,6 +234,38 @@ def test_a_charge_resumed_after_two_minutes_is_not_lost(app):
     assert [r.kwh_loaded for r in _rows()] == [2.4, 2.3]
 
 
+def _parts():
+    """One charge of an hourly read car, the way Renault logged it: four
+    sessions. The app first saw it charging at 12:46."""
+    return [_s(_at(11, 49), _at(12, 28), 6.05, (48, 70)), _s(_at(12, 29), _at(12, 31), 0.25, (70, 71)),
+            _s(_at(12, 31), _at(12, 36), 0.8, (71, 74)), _s(_at(12, 37), _at(12, 58), 3.3, (74, 86))]
+
+
+@pytest.mark.parametrize('note', ['Automatisch erkannt · an der Wallbox gemessen',
+                                  'Automatisch erkannt · bestätigt'])
+def test_parts_of_a_charge_the_app_saw_late_are_not_other_charges(app, note):
+    _poll(_at(11, 46), 48)
+    _add(_at(12, 46), _at(13, 46), soc_from=47, soc_to=86, kwh_loaded=11.683,
+         needs_review=False, notes=note, wallbox_charge_id=4)
+    n = _file(*_parts())
+    assert (n['new'], n['overlap']) == (0, 4) and len(_rows()) == 1
+
+
+def test_an_open_guess_seen_late_becomes_the_parts(app):
+    _poll(_at(11, 46), 48)
+    _add(_at(12, 46), _at(13, 46), soc_from=47, soc_to=86, kwh_loaded=11.6)
+    n = _file(*_parts())
+    assert (n['taken_over'], n['new']) == (1, 3)
+    assert round(sum(r.kwh_loaded for r in _rows()), 2) == 10.4
+
+
+def test_a_charge_that_was_over_before_the_last_poll_is_another_one(app):
+    _poll(_at(11, 46), 48)
+    _add(_at(12, 46), _at(13, 46), needs_review=False, wallbox_charge_id=4,
+         notes='Automatisch erkannt · an der Wallbox gemessen')
+    assert _file(_s(_at(9), _at(10), 3.0, (60, 70)))['new'] == 1
+
+
 def test_another_car_and_impossible_energy(app):
     from models.database import db, Vehicle
     db.session.add(Vehicle(name='Other', is_archived=False))
@@ -325,6 +357,16 @@ def test_the_charging_window_leaves_a_filed_session_alone(full):
     _poll(_at(20, 30), 53, True)
     _poll(_at(22, 0), 68, True)
     A._detect_auto_charge(_poll(_at(22, 30), 71))
+    assert _state() == before
+
+
+def test_the_window_begins_at_the_last_poll_without_charging(full):
+    import app as A
+    _file(_s(_at(11, 49), _at(12, 28), 6.05, None))         # no battery level: time only
+    before = _state()
+    _poll(_at(11, 46), 48)
+    _poll(_at(12, 46), 74, True)
+    A._detect_auto_charge(_poll(_at(13, 46), 86))
     assert _state() == before
 
 

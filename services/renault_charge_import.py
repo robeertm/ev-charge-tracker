@@ -15,7 +15,8 @@ afterwards (``collect``). Rules:
   apart from the row: a session the owner corrected stays corrected, one they
   deleted stays deleted.
 * **The owner's entry wins.** A session that meets an entry somebody typed
-  or confirmed, one with a wallbox reading or with an invoice, is left out.
+  or confirmed, one with a wallbox reading or with an invoice, is left out —
+  also every part of it, when Renault split one charge into several sessions.
   Only an open entry the app guessed itself takes Renault's figures.
 * **New rows wait for review** — Renault knows neither price nor place.
 
@@ -141,8 +142,34 @@ def _window(c):
     return int(start.timestamp()), int(end.timestamp())
 
 
+def _earliest(c, start) -> int:
+    """The earliest moment the charge behind row ``c`` can have begun.
+
+    An entry the app found itself starts at the first poll that SAW the car
+    charging. The charge began before that, at any time since the poll
+    before: on an hourly read car the entry said 12:46, Renault's log said
+    11:49 — in four sessions, three of them over by 12:46. Taken by the
+    entry's clock they looked like three other charges."""
+    from models.database import VehicleSync
+    from services.charge_kind import AUTO_NOTE_PREFIX
+    if not (c.notes or '').startswith(AUTO_NOTE_PREFIX):
+        return start
+    before = (VehicleSync.query
+              .filter(VehicleSync.vehicle_id == c.vehicle_id,
+                      VehicleSync.is_charging.isnot(True),
+                      # (the entry keeps minutes, the poll seconds)
+                      VehicleSync.timestamp < datetime.fromtimestamp(start + 60))
+              .order_by(VehicleSync.timestamp.desc()).first())
+    if before is None:
+        return start
+    # (never more than a day: a silence that long says nothing)
+    return min(start, max(int(before.seen_until.timestamp()), start - 86400))
+
+
 def _meets(c, t0, t1) -> bool:
     w = _window(c)
+    if w is not None and w[0] > t1:
+        w = (_earliest(c, w[0]), w[1])
     if w is None:
         # Only a date: it may be this charge.
         return c.date in (datetime.fromtimestamp(t0).date(),

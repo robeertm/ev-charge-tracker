@@ -2897,7 +2897,9 @@ def _detect_auto_charge(end_sync):
     # stands for this charge, or it is another charge: either way its
     # reported kWh are never merged with, or recomputed from, a guess.
     from services import renault_charge_import as _rci
-    if _rci.covered(vid, start_ts, end_sync.timestamp, soc_from, soc_to, {charge_date}):
+    _not_yet = (min(pre_charge_row.seen_until, start_ts)
+                if pre_charge_row is not None else start_ts)
+    if _rci.covered(vid, _not_yet, end_sync.timestamp, soc_from, soc_to, {charge_date}):
         return
     existing = [c for c in existing if not _rci.is_renault_charge(c)]
     # Collect every un-reviewed auto charge that touches this session

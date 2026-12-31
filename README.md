@@ -704,8 +704,10 @@ with *Sync now* on the trip log. A session is filed once; one you corrected stay
 deleted stays deleted. An entry you typed or confirmed, one with a wallbox reading or an invoice is
 never touched; a charge the tracker had only estimated and you have not confirmed takes Renault's
 times and kWh. New entries wait for your review, because Renault knows neither place nor price.
-The energy is the figure Renault reports; whether it is measured at the battery or at the socket is
-not documented (at a household socket the two differ noticeably). Not every model keeps this log —
+The energy is the figure Renault reports. Renault does not document where it is measured; on a
+Twingo E-Tech it matched the rise of the battery level, so it is most likely the energy that reached
+the battery — the socket delivers noticeably more, above all a household socket. Correct the kWh when
+you know the meter's figure. Not every model keeps this log —
 without it, charges are found from the live values as before.
 
 ---
