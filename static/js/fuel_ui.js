@@ -212,7 +212,8 @@
     var boot = byId('fuelIntroBoot');
     if (!boot || boot.dataset.due !== '1') { return; }
     // never on top of another window: then it waits for the next start
-    if (document.querySelector('.modal.show') || (window.WhatsNew && window.WhatsNew.isOpen())) { return; }
+    // (``modal-open`` is there as soon as a dialog starts to open, ``.show`` only after its fade)
+    if (document.body.classList.contains('modal-open') || (window.WhatsNew && window.WhatsNew.isOpen())) { return; }
     post('/api/fuel/intro/claim').then(function (r) {
       if (r.ok && r.data.show) { openWindow(null); }
     }, function () {});
