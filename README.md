@@ -537,8 +537,8 @@ needed.
 | **Cupra** | `carconnectivity` + connector | Username / Password |
 | **Audi** | `carconnectivity` + connector | Username / Password |
 | **Tesla** | `teslapy` | OAuth Refresh-Token |
-| **Renault** | `renault-api` | Username / Password |
-| **Dacia** | `renault-api` | Username / Password |
+| **Renault** | `renault-api` | Username / Password ⁸ |
+| **Dacia** | `renault-api` | Username / Password ⁸ |
 | **Polestar** | `pypolestar` | Username / Password |
 | **MG (SAIC)** | `saic-ismart-client-ng` | Username / Password |
 | **Smart #1/#3** | `pySmartHashtag` | Username / Password |
@@ -695,6 +695,17 @@ confirmation. Commands are reported as *sent*, because these APIs queue the requ
 car acts afterwards.
 
 **XPENG note:** XPENG has no public brand SDK, so it connects through the [Enode](https://enode.com) aggregator (the same route the community Home Assistant integrations use). Create an Enode app (Client ID + Secret), link your XPENG account once via Enode's hosted flow, then enter the keys under Settings > Vehicle API — brand *XPENG*, Client ID as username, Client Secret as password. Needs no extra package (rides on `requests`). Provides SoC, range, odometer, charging status and location.
+
+**⁸ Renault / Dacia charging log:** besides the live values the tracker reads the charging sessions
+the car itself reported to Renault — start, end, battery level and energy — and files them
+automatically: up to 90 days back the first time, afterwards new sessions every 6 hours, or at once
+with *Sync now* on the trip log. A session is filed once; one you corrected stays corrected, one you
+deleted stays deleted. An entry you typed or confirmed, one with a wallbox reading or an invoice is
+never touched; a charge the tracker had only estimated and you have not confirmed takes Renault's
+times and kWh. New entries wait for your review, because Renault knows neither place nor price.
+The energy is the figure Renault reports; whether it is measured at the battery or at the socket is
+not documented (at a household socket the two differ noticeably). Not every model keeps this log —
+without it, charges are found from the live values as before.
 
 ---
 

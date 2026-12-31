@@ -1,6 +1,9 @@
 
 ## [Unreleased]
 
+### Added
+- Renault / Dacia: the charging sessions the car reported to Renault are imported automatically, with start, end, battery level and Renault's own energy figure (issue #6). The first time up to 90 days back, then new sessions every 6 hours, or at once with "Sync now" on the trip log. No session is filed twice, one you deleted does not come back, and an entry that was typed, confirmed, billed or measured by a wallbox is never changed. A charge the tracker had estimated itself and nobody confirmed takes Renault's times and kWh. New entries are marked for review: Renault knows neither place nor price. A model without this log keeps the detection from the live values, and an error of the log never disturbs the reading of the car.
+
 ## v3.1.2 (2026-12-31)
 
 ### Added

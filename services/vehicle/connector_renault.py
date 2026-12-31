@@ -6,7 +6,7 @@ import logging
 import os
 import threading
 import time
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 try:
@@ -65,6 +65,7 @@ FP_ROUNDS = 100_000          # PBKDF2 rounds of the credential fingerprint
 # repeated by the background loop before this many minutes; the last step
 # repeats. A success resets it; "sync now" and Test are never held back.
 SIGNIN_BACKOFF_MIN = (5, 15, 60, 240)
+CHARGES_TIMEOUT = 20         # s; the charging log is an extra, never a brake
 
 _mem_lock = threading.Lock()
 _backoff: dict = {}          # account key -> {'streak': n, 'until': epoch}
@@ -232,6 +233,51 @@ def capture_time(position_at, battery_at):
     if b is None:
         return a
     return max(a, b)
+
+
+def _utc_epoch(value):
+    """Epoch of a timestamp in the charging log (UTC, also without a zone)."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        d = datetime.fromisoformat(value.strip().replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    if d.tzinfo is None:
+        d = d.replace(tzinfo=timezone.utc)
+    return int(d.timestamp())
+
+
+def parse_charges(items, now=None):
+    """Renault's charging log as sessions with start, end, kWh and SoC.
+
+    Every field is optional in Renault's answer. A session without start,
+    end or energy (one still running, a plug-in that never charged) is left
+    out. ``chargeDuration`` and the power fields are not used: their unit
+    differs between models."""
+    now = time.time() if now is None else now
+    out = []
+    for c in items if isinstance(items, list) else []:
+        if not isinstance(c, dict):
+            continue
+        start, end = _utc_epoch(c.get('chargeStartDate')), _utc_epoch(c.get('chargeEndDate'))
+        try:
+            kwh = float(c.get('chargeEnergyRecovered'))
+        except (TypeError, ValueError):
+            continue
+        if not start or not end or end <= start or end > now + 3600:
+            continue
+        if not 0 < kwh < 1000:             # also drops NaN
+            continue
+        a = plausible_percent(c.get('chargeStartBatteryLevel'))
+        b = plausible_percent(c.get('chargeEndBatteryLevel'))
+        if a is None or b is None or b < a:
+            a = b = None
+        out.append({'start': start, 'end': end, 'kwh': round(kwh, 3),
+                    'soc_from': None if a is None else int(round(a)),
+                    'soc_to': None if b is None else int(round(b))})
+    return out
+
 
 class _Refused(Exception):
     """Renault gave nothing at all for the car; carries what a retry needs."""
@@ -441,6 +487,12 @@ def _jwt_refused(exc) -> bool:
 
 class _RenaultBase(VehicleConnector):
     BRAND = None  # 'renault' or 'dacia'
+    # The car's own charging log can be read along (services/
+    # renault_charge_import). NOT ``records_own_charges``: many models have
+    # no such log, and their charges still have to be found by the tracker.
+    offers_charge_history = True
+    charge_days = None        # set by the sync: ask for so many days
+    charge_sessions = None    # what came back; None = not asked or refused
 
     def _locale(self):
         # ``or``: the region field is optional, and an empty value is ''
@@ -663,6 +715,7 @@ class _RenaultBase(VehicleConnector):
 
     async def _fetch(self, force=False, request_code=False, background=False):
         self._how = None
+        self.charge_sessions = None
         try:
             return await self._fetch_countries(request_code, background)
         finally:
@@ -868,6 +921,8 @@ class _RenaultBase(VehicleConnector):
                 location = await vehicle.get_location()
             except Exception as e:
                 _log_denied('location', e, '-', asked, acc_country, vin)
+            if self.charge_days:
+                self.charge_sessions = await self._read_charges(vehicle)
         if not want_vin and (memo.get('vin') or '').upper() != vin.upper():
             # Found it: from now on this is THE car.
             memo = _load_state(user)
@@ -912,6 +967,30 @@ class _RenaultBase(VehicleConnector):
                       'position_at': _iso(location.lastUpdateTime if location else None),
                       'battery_at': _iso(battery.timestamp if battery else None)},
         )
+
+    async def _read_charges(self, vehicle):
+        """The sessions of the last ``charge_days`` days, or None.
+
+        An extra: a model without the log, a refusal or a slow answer leaves
+        the status read as it is."""
+        now = datetime.now(timezone.utc)
+        try:
+            got = await asyncio.wait_for(
+                vehicle.get_charges(now - timedelta(days=self.charge_days), now),
+                CHARGES_TIMEOUT)
+            items = (got.raw_data or {}).get('charges')
+            if not isinstance(items, list):
+                logger.info("Renault charging log: answer without a list of charges")
+                return None
+            sessions = parse_charges(items)
+            logger.info(f"Renault charging log: {len(items)} charge(s) in {self.charge_days} days, "
+                        f"{len(sessions)} usable")
+            return sessions
+        except Exception as e:
+            # Code only: renault-api's texts can carry the request's address.
+            logger.info("Renault charging log not available: "
+                        f"{getattr(e, 'error_code', None) or type(e).__name__}")
+            return None
 
     def authenticate(self) -> bool:
         try:

@@ -38,6 +38,9 @@ BATTERY = {'timestamp': '2026-10-17T08:00:00Z', 'batteryLevel': 63, 'batteryAuto
 COCKPIT = {'totalMileage': 12345.6}
 LOCATION = {'gpsLatitude': 48.85, 'gpsLongitude': 2.35, 'lastUpdateTime': '2026-10-17T08:00:00Z'}
 
+# The charging log (``charges``): invented sessions, times in UTC.
+CHARGES = {'charges': []}
+
 
 PERSON_ID = 'person-1'
 JWT_KEY = 'fake-gigya-signing-key-for-tests-only'
@@ -78,6 +81,10 @@ def install(patch, *, tfa=False, deep=False):
     """
     st = {'tfa': tfa, 'confirmed': set(), 'mails': 0, 'logins': [], 'finalize': [],
           'login_error': None, 'battery': dict(BATTERY), 'vehicles': VEHICLES,
+          # deep only (renault-api reads the log on another way than the
+          # status): the charging log, a Kamereon error body as text, or an
+          # exception; and the parameters it was asked with
+          'charges': dict(CHARGES), 'charges_asked': [],
           'vehicles_for': [], 'device_requests': 0,
           # Gigya tokens: login tokens it still accepts, JWTs it issued
           'login_seq': 0, 'valid_login_tokens': set(), 'jwts': [], 'jwt_calls': 0,
@@ -218,8 +225,15 @@ def install(patch, *, tfa=False, deep=False):
             return schemas.KamereonVehicleDetailsResponseSchema.load(
                 VEHICLES['vehicleLinks'][-1]['vehicleDetails'])
         last = path.rsplit('/', 1)[-1]
+        if last == 'charges':
+            st['charges_asked'].append(dict(params))
+            if isinstance(st['charges'], BaseException):
+                raise st['charges']
+            if isinstance(st['charges'], str):
+                schema.loads(st['charges']).raise_for_error_code()
         return schema.load({'data': {'type': 'Car', 'id': VIN, 'attributes': {
-            'battery-status': st['battery'], 'cockpit': COCKPIT, 'location': LOCATION}[last]}})
+            'battery-status': st['battery'], 'cockpit': COCKPIT, 'location': LOCATION,
+            'charges': st['charges']}[last]}})
 
     patch(kamereon, 'request', request)
     return st

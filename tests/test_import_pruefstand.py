@@ -12,6 +12,7 @@ Paths (code -> where it is pinned):
 | XPENG Data Act export              | services.data_act              | test_data_act.py              |
 | XPENG app / live import            | services.xpeng_app_import      | test_xpeng_live_import.py     |
 | Leapmotor Mate CSV exports         | services.leapmotor_mate_import | test_leapmotor_mate.py        |
+| Renault / Dacia charging log       | services.renault_charge_import | test_renault_charges.py       |
 
 Synthetic sample files live in tests/daten/import/ (no real data).
 All-or-nothing is pinned where the path promises it (backup, charge sheet).
