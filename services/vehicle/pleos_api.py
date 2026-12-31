@@ -32,6 +32,11 @@ Shape of the API, as documented and as observed:
     for a car that does not report that part. One missing part must never
     cost the others.
   * There is no wake-up call: the API serves what the car last reported.
+  * An access token does not last: it is renewed before an hour is up. It
+    can also stop working earlier (other clients of this API report that a
+    second program using the same key displaces it, and that the answer is
+    then not always a 403). So when a whole round fails on a token that was
+    used before, one new token is tried, whatever the error code was.
 
 Secrets and VINs never go into a log line or an exception text: the VIN
 is part of every URL, so URLs are never logged either.
@@ -73,6 +78,12 @@ MAX_BODY = 16 * 1024 * 1024
 VEHICLES_TTL = 6 * 3600
 # A 429 without Retry-After still keeps us away this long.
 MIN_BACKOFF = 300
+# The token answer names no lifetime; other clients of the API report about
+# one hour. Renew a little before that.
+TOKEN_MAX_AGE = 55 * 60
+# How often a failure may cost a new token (no token flood when the service
+# itself is broken).
+RENEW_AFTER_FAILURE_EVERY = 300
 
 # Error codes that mean "this token is no good any more".
 _TOKEN_CODES = {'401', '4011', '40003', '40004'}
@@ -111,7 +122,8 @@ class PleosError(RuntimeError):
 # Shared by the background loop and a person pressing a button, hence the
 # lock. Keyed on a fingerprint of the key, never on the key itself.
 _lock = threading.Lock()
-_tokens: dict = {}
+_tokens: dict = {}          # fp -> (token, issued at epoch)
+_renewed_at: dict = {}      # fp -> epoch of the last renewal after a failure
 _retry_at: dict = {}
 _vehicle_cache: dict = {}
 # fp -> {'first_ok': epoch, 'read': 'YYYY-MM-DD' | None}: what a successful
@@ -128,6 +140,7 @@ def reset_state() -> None:
     """Forget tokens, back-off and vehicle lists (tests, key replacement)."""
     with _lock:
         _tokens.clear()
+        _renewed_at.clear()
         _retry_at.clear()
         _vehicle_cache.clear()
         _key_seen.clear()
@@ -218,9 +231,36 @@ def _request(method: str, path: str, brand: str, fp: str, token: Optional[str] =
     return payload.get('data')
 
 
-def _token(brand: str, client_id: str, client_secret: str, fp: str) -> str:
+def _cached_token(fp: str) -> Optional[str]:
+    """The token in use for this key, unless it is about to run out."""
     with _lock:
-        tok = _tokens.get(fp)
+        hit = _tokens.get(fp)
+    if hit and time.time() - hit[1] < TOKEN_MAX_AGE:
+        return hit[0]
+    return None
+
+
+def _renew_after_failure(fp: str, used: Optional[str]) -> bool:
+    """Forget ``used``, a token that already served earlier calls, so that
+    the next call fetches a new one. False when there was no such token,
+    it has been replaced meanwhile, or the last such renewal is too recent."""
+    if not used:
+        return False
+    now = time.time()
+    with _lock:
+        hit = _tokens.get(fp)
+        if not hit or hit[0] != used:
+            return False
+        last = _renewed_at.get(fp)
+        if last is not None and now - last < RENEW_AFTER_FAILURE_EVERY:
+            return False
+        _renewed_at[fp] = now
+        del _tokens[fp]
+    return True
+
+
+def _token(brand: str, client_id: str, client_secret: str, fp: str) -> str:
+    tok = _cached_token(fp)
     if tok:
         return tok
     try:
@@ -237,7 +277,7 @@ def _token(brand: str, client_id: str, client_secret: str, fp: str) -> str:
                          code='missing_token')
     read = key_expiry_from(data, tok)
     with _lock:
-        _tokens[fp] = tok
+        _tokens[fp] = (tok, time.time())
         seen = _key_seen.setdefault(fp, {'first_ok': time.time(), 'read': None})
         if read:
             seen['read'] = read
@@ -382,7 +422,15 @@ def vehicles(brand: str, client_id: str, client_secret: str, fresh: bool = False
             hit = _vehicle_cache.get(fp)
         if hit and time.time() - hit[0] < VEHICLES_TTL:
             return list(hit[1])
-    data = _get(brand, client_id, client_secret, '/v1/vehicles/consent')
+    used = _cached_token(fp)
+    try:
+        data = _get(brand, client_id, client_secret, '/v1/vehicles/consent')
+    except PleosError as e:
+        if e.kind != 'http' or not _renew_after_failure(fp, used):
+            raise
+        logger.warning('Pleos: vehicle list failed on the token in use '
+                       '(%s/%s), trying once with a new one', e.status, e.code[:40])
+        data = _get(brand, client_id, client_secret, '/v1/vehicles/consent')
     found = data.get('vehicles') if isinstance(data, dict) else None
     if not isinstance(found, list):
         raise PleosError('http', _t('pleos.err_http', status=200), status=200,
@@ -423,32 +471,71 @@ def _label(car: dict) -> str:
     return f'{name} ({mask_vin(car.get("vin"))})'.strip()
 
 
-def snapshot(brand: str, client_id: str, client_secret: str, vin: str,
-             endpoints=SNAPSHOT_ENDPOINTS) -> dict:
-    """Read each snapshot endpoint; one failing part never hides the others.
-
-    Returns ``{endpoint: data, ..., '_errors': {endpoint: code}}``. A key
-    problem or a rate limit stops the round — every further call would
-    fail the same way and only dig the hole deeper.
-    """
+def _read_round(brand: str, client_id: str, client_secret: str, vin: str,
+                endpoints) -> tuple:
+    """One pass over the endpoints: ``(out, {endpoint: HTTP status})``."""
     out: dict = {'_errors': {}}
+    statuses: dict = {}
     quoted = urllib.parse.quote(vin, safe='')
     for ep in endpoints:
         try:
             out[ep] = _get(brand, client_id, client_secret, f'/v1/vehicles/{quoted}/{ep}')
         except PleosError as e:
+            statuses[ep] = e.status
             if e.kind in ('key_invalid', 'rate_limited', 'no_key', 'network'):
                 if not any(k for k in out if not k.startswith('_')):
                     raise
                 out['_errors'][ep] = e.code or e.kind
                 break
             out['_errors'][ep] = e.code or e.kind
-    if not any(k for k in out if not k.startswith('_')) and out['_errors']:
+    return out, statuses
+
+
+def _nothing_answered(out: dict) -> bool:
+    return bool(out['_errors']) and not any(k for k in out if not k.startswith('_'))
+
+
+def _failures(out: dict, statuses: dict) -> str:
+    """For the log: endpoint=status/code. Never a VIN, URL, token or key."""
+    return ', '.join(f'{ep}={statuses.get(ep, 0)}/{str(code)[:40]}'
+                     for ep, code in out['_errors'].items())
+
+
+def snapshot(brand: str, client_id: str, client_secret: str, vin: str,
+             endpoints=SNAPSHOT_ENDPOINTS) -> dict:
+    """Read each snapshot endpoint; one failing part never hides the others.
+
+    Returns ``{endpoint: data, ..., '_errors': {endpoint: code}}``. A key
+    problem or a rate limit stops the round — every further call would
+    fail the same way and only dig the hole deeper. When nothing at all
+    answered on a token that had been used before, the round is repeated
+    once with a new one.
+    """
+    fp = _fp((brand or '').lower(), client_id or '', client_secret or '')
+    used = _cached_token(fp)
+    out, statuses = _read_round(brand, client_id, client_secret, vin, endpoints)
+    if (_nothing_answered(out) and set(out['_errors'].values()) != {'4045'}
+            and _renew_after_failure(fp, used)):
+        logger.warning('Pleos: no endpoint answered on the token in use (%s), '
+                       'trying once with a new one', _failures(out, statuses))
+        # A new token and a new vehicle list: what a restart would do.
+        try:
+            vehicles(brand, client_id, client_secret, fresh=True)
+        except PleosError as e:
+            logger.warning('Pleos: vehicle list failed as well (%s/%s)',
+                           e.status, e.code[:40])
+        out, statuses = _read_round(brand, client_id, client_secret, vin, endpoints)
+        if not _nothing_answered(out):
+            logger.info('Pleos: the new token works')
+    if _nothing_answered(out):
         codes = set(out['_errors'].values())
         if codes <= {'4045'}:
             raise PleosError('no_data', _t('pleos.err_no_data'), code='4045')
+        logger.warning('Pleos: no endpoint answered (%s)', _failures(out, statuses))
         if codes & {'403', 'not_authorized'}:
             raise PleosError('not_authorized', _t('pleos.err_not_authorized'), code='403')
-        raise PleosError('http', _t('pleos.err_http', status=0),
+        status = next((statuses.get(ep, 0) for ep, code in out['_errors'].items()
+                       if code != '4045'), 0)
+        raise PleosError('http', _t('pleos.err_http', status=status), status=status,
                          code=','.join(sorted(codes)))
     return out

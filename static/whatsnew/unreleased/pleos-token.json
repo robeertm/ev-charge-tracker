@@ -1,0 +1,9 @@
+{
+ "date": "2026-12-31",
+ "de": ["Kia, Hyundai und Genesis über Pleos: Klappt das Abrufen nicht mehr, meldet sich die App selbst neu an, ganz ohne Neustart. Scheitert es trotzdem, zeigt die Meldung den echten Fehlercode."],
+ "en": ["Kia, Hyundai and Genesis via Pleos: when reading the car stops working, the app signs in again by itself, no restart needed. If it still fails, the message shows the real error code."],
+ "es": ["Kia, Hyundai y Genesis con Pleos: si la lectura del coche deja de funcionar, la aplicación vuelve a iniciar sesión sola, sin reiniciar. Si aun así falla, el mensaje muestra el código de error real."],
+ "fr": ["Kia, Hyundai et Genesis via Pleos : si la lecture de la voiture ne fonctionne plus, l'application se reconnecte seule, sans redémarrage. Si cela échoue encore, le message affiche le vrai code d'erreur."],
+ "it": ["Kia, Hyundai e Genesis tramite Pleos: se la lettura dell'auto smette di funzionare, l'app si ricollega da sola, senza riavvio. Se fallisce ancora, il messaggio mostra il codice di errore reale."],
+ "nl": ["Kia, Hyundai en Genesis via Pleos: lukt het uitlezen niet meer, dan meldt de app zich zelf opnieuw aan, zonder herstart. Mislukt het toch, dan toont de melding de echte foutcode."]
+}

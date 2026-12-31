@@ -92,6 +92,8 @@ class _Server:
         self.tokens = 0
         self.expire_next = 0       # how many GETs answer 403 "expired"
         self.errors = {}           # endpoint -> (status, payload)
+        self.stale = set()         # tokens the service no longer accepts
+        self.stale_status = 404    # ... and what it answers to them
 
     def __call__(self, req, timeout=None):
         url = req.full_url
@@ -104,6 +106,9 @@ class _Server:
             self.tokens += 1
             return _Resp({'data': {'accessToken': f'tok{self.tokens}'}, 'meta': {'code': 200}})
         assert req.get_header('Authorization', '').startswith('Bearer tok')
+        if req.get_header('Authorization')[len('Bearer '):] in self.stale:
+            raise _http_error(self.stale_status, {'error': {'code': self.stale_status,
+                                                            'message': 'NotFound'}})
         if self.expire_next:
             self.expire_next -= 1
             raise _http_error(403, {'error': {'code': 403, 'message': 'Forbidden'}})
@@ -253,6 +258,75 @@ def test_a_rejected_key_says_key_not_network(monkeypatch, status, payload):
         _kia().verify_credentials()
     assert ex.value.kind == 'key_invalid'
     assert 'client-secret' not in str(ex.value)
+
+
+# ── a token that stopped working (v3.1.3) ─────────────────────────────
+def _down(server, status):
+    for ep in _api().SNAPSHOT_ENDPOINTS:
+        server.errors[ep] = (status, {'error': {'code': status, 'message': 'x'}})
+
+
+@pytest.mark.parametrize('status', [404, 400, 500])
+def test_a_token_that_stopped_working_is_replaced_without_a_restart(server, status, caplog):
+    _kia().get_status()
+    server.stale.add('tok1')
+    server.stale_status = status
+    s = _kia().get_status()
+    assert s.odometer_km == 6549
+    assert s.raw_data['api_errors'] == {}
+    assert server.tokens == 2
+    # The log names what the old token was answered with.
+    assert f'batteries={status}/{status}' in caplog.text
+
+
+def test_the_vehicle_list_recovers_from_a_stale_token_too(server):
+    api = _api()
+    _kia().get_status()
+    server.stale.add('tok1')
+    assert api.vehicles('kia', 'client-id', 'client-secret', fresh=True)[0]['vin'] == VIN
+    assert server.tokens == 2
+
+
+def test_a_broken_service_does_not_cause_a_flood_of_tokens(server):
+    api = _api()
+    _down(server, 404)
+    for _ in range(3):
+        with pytest.raises(api.PleosError) as e:
+            _kia().get_status()
+        assert e.value.kind == 'http'
+        assert e.value.status == 404
+        assert '404' in str(e.value)
+    assert server.tokens == 2
+
+
+def test_one_broken_part_does_not_cost_a_new_token(server):
+    server.errors['status'] = (500, {'error': {'code': '5000'}})
+    _kia().get_status()
+    _kia().get_status()
+    assert server.tokens == 1
+
+
+def test_the_token_is_renewed_before_it_runs_out(server, monkeypatch):
+    api = _api()
+    _kia().get_status()
+    real = api.time.time
+    monkeypatch.setattr(api.time, 'time', lambda: real() + 56 * 60)
+    _kia().get_status()
+    assert server.tokens == 2
+
+
+def test_a_total_failure_shows_the_real_status_and_logs_no_secrets(server, caplog):
+    api = _api()
+    _down(server, 500)
+    with pytest.raises(api.PleosError) as e:
+        _kia().get_status()
+    assert e.value.status == 500
+    assert '500' in str(e.value)
+    text = caplog.text
+    for ep in api.SNAPSHOT_ENDPOINTS:
+        assert f'{ep}=500/500' in text
+    for secret in (VIN, 'tok1', 'tok2', 'client-secret', 'client-id'):
+        assert secret not in text
 
 
 def test_a_429_keeps_us_away_without_calling_again(server):
