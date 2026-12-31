@@ -35,7 +35,7 @@
                 <div class="col-6 col-md-4">
                     <label class="form-label small mb-1" for="l100_{{ v.id }}">{{ t('fuelset.l100') }}</label>
                     <input class="form-control" type="number" step="0.1" min="1" max="40" id="l100_{{ v.id }}" name="l100_{{ v.id }}"
-                           value="{{ '%g' % v.typed if v.typed else '' }}" placeholder="{{ t('fuelset.l100_auto', l='%g' % v.auto_l) }}">
+                           value="{{ '%g' % v.typed if v.typed else '' }}" placeholder="{{ t('fuelset.l100_auto', l=num(v.auto_l, 1)) }}">
                 </div>
             </div>
             {% endfor %}
@@ -56,7 +56,7 @@
             <div class="fuel-inline">
                 <label class="form-label small mb-0" for="fuelFixed">{{ t('fuelset.fixed') }}</label>
                 <input class="form-control fuel-short" type="number" step="0.001" min="0.01" id="fuelFixed" name="fixed_price"
-                       value="{{ fuel_cfg.fixed }}" placeholder="{{ '%.2f' % fuel_cfg.fixed_now }}">
+                       value="{{ fuel_cfg.fixed }}" placeholder="{{ num(fuel_cfg.fixed_now, 2) }}">
             </div>
             <div class="form-text">{{ t('fuelset.fixed_hint', price=money(fuel_cfg.fixed_now, 2) ~ '/L') }}</div>
 
