@@ -1,4 +1,7 @@
 {
+ "3.1.3": [
+  "Kia, Hyundai y Genesis con Pleos: si la lectura del coche deja de funcionar, la aplicación vuelve a iniciar sesión sola, sin reiniciar. Si aun así falla, el mensaje muestra el código de error real."
+ ],
  "3.1.2": [
   "Entre bastidores: solo mejoras internas; en la aplicación no cambia nada."
  ],

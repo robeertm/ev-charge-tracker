@@ -1,4 +1,7 @@
 {
+ "3.1.3": [
+  "Kia, Hyundai and Genesis via Pleos: when reading the car stops working, the app signs in again by itself, no restart needed. If it still fails, the message shows the real error code."
+ ],
  "3.1.2": [
   "Behind the scenes: internal improvements only; nothing changes in the app."
  ],

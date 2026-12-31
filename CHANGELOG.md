@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.1.3 (2026-12-31)
+
 ### Fixed
 - Kia, Hyundai and Genesis via Pleos: after a first successful read, later reads could fail with "HTTP 0" until the app was restarted. The access token is now renewed before it is an hour old, and when a whole read fails on a token that was used before, the app fetches a new one and reads once more, whatever the error code was (at most once every five minutes). The error message shows the real HTTP status instead of 0, and the log names status and code per endpoint, without VIN, token or key. (#7)
 
