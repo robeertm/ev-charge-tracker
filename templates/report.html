@@ -926,7 +926,9 @@
         f.sources.forEach(q => {
             const li = el('li');
             const link = q.link && /^https?:\/\//.test(q.link);
-            const a = el(link ? 'a' : 'span', link ? null : 'fcmp-src', q.title);
+            // "CC BY 4.0" stays on one line: a phone would push the "4.0" down alone
+            const a = el(link ? 'a' : 'span', link ? null : 'fcmp-src',
+                         q.title.replace(/CC BY (?=\d)/g, 'CC\u00a0BY\u00a0'));
             if (link) { a.href = q.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; }
             li.append(a);
             if (q.licence) li.append(el('small', null, T.fcmp.licence.replace('{name}', q.licence)));
