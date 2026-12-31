@@ -1,4 +1,7 @@
 {
+ "3.2.1": [
+  "Renault et Dacia : si Renault découpe une recharge en plusieurs sessions, aucune entrée supplémentaire n'apparaît à côté de celle que tu as déjà."
+ ],
  "3.2.0": [
   "Rapport : nouvelle section « Comparaison avec la voiture thermique » avec le prix du carburant dans le temps, le coût par distance, l'économie par mois, les zones de prix, la précision et les sources.",
   "Le rapport PDF y consacre une page."

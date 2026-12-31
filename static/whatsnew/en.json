@@ -1,4 +1,7 @@
 {
+ "3.2.1": [
+  "Renault and Dacia: when Renault splits one charge into several sessions, no extra entries appear next to the one you already have."
+ ],
  "3.2.0": [
   "Report: new section “Comparison with the fuel car” with the fuel price over time, cost per distance, saving per month, price areas, accuracy and sources.",
   "The PDF report has a page of its own for it."

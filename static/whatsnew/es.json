@@ -1,4 +1,7 @@
 {
+ "3.2.1": [
+  "Renault y Dacia: si Renault divide una carga en varias sesiones, ya no aparecen entradas adicionales junto a la que ya tienes."
+ ],
  "3.2.0": [
   "Informe: nueva sección «Comparación con el coche de combustión» con el precio del carburante en el tiempo, el coste por distancia, el ahorro por mes, las zonas de precio, la precisión y las fuentes.",
   "El informe PDF tiene una página propia para ello."
