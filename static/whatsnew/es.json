@@ -1,4 +1,8 @@
 {
+ "3.2.0": [
+  "Informe: nueva sección «Comparación con el coche de combustión» con el precio del carburante en el tiempo, el coste por distancia, el ahorro por mes, las zonas de precio, la precisión y las fuentes.",
+  "El informe PDF tiene una página propia para ello."
+ ],
  "3.1.4": [
   "Renault y Dacia: las cargas que el coche comunica a Renault se registran automáticamente, con los kWh de Renault. La primera vez hasta 90 días atrás, después cada 6 horas.",
   "Las entradas nuevas esperan tu revisión. Lo que has introducido o confirmado no cambia y nada se registra dos veces."

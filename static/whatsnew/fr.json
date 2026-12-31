@@ -1,4 +1,8 @@
 {
+ "3.2.0": [
+  "Rapport : nouvelle section « Comparaison avec la voiture thermique » avec le prix du carburant dans le temps, le coût par distance, l'économie par mois, les zones de prix, la précision et les sources.",
+  "Le rapport PDF y consacre une page."
+ ],
  "3.1.4": [
   "Renault et Dacia : les recharges que la voiture transmet à Renault sont enregistrées automatiquement, avec les kWh de Renault. La première fois jusqu'à 90 jours en arrière, puis toutes les 6 heures.",
   "Les nouvelles entrées attendent ta vérification. Ce que tu as saisi ou confirmé reste inchangé et rien n'est enregistré en double."

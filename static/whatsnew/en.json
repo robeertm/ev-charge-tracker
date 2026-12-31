@@ -1,4 +1,8 @@
 {
+ "3.2.0": [
+  "Report: new section “Comparison with the fuel car” with the fuel price over time, cost per distance, saving per month, price areas, accuracy and sources.",
+  "The PDF report has a page of its own for it."
+ ],
  "3.1.4": [
   "Renault and Dacia: the charging sessions the car reports to Renault are filed automatically, with Renault's kWh. The first time up to 90 days back, then every 6 hours.",
   "New entries wait for your review. Whatever you typed or confirmed stays as it is, and nothing is filed twice."

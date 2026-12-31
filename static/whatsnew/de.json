@@ -1,4 +1,8 @@
 {
+ "3.2.0": [
+  "Bericht: neuer Abschnitt „Verbrenner-Vergleich“ mit Spritpreis über die Zeit, Kosten je Strecke, Ersparnis je Monat, Preisgebieten, Genauigkeit und Quellen.",
+  "Der PDF-Bericht hat dafür eine eigene Seite."
+ ],
  "3.1.4": [
   "Renault und Dacia: Die Ladevorgänge, die das Auto an Renault meldet, werden automatisch eingetragen, mit den kWh von Renault. Beim ersten Mal bis zu 90 Tage zurück, danach alle 6 Stunden.",
   "Neue Einträge warten auf deine Prüfung. Was du eingetragen oder bestätigt hast, bleibt unverändert, nichts wird doppelt angelegt."

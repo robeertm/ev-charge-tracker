@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.2.0 (2026-12-31)
+
 ### Added
 - Report, Cost tab: new section "Comparison with the fuel car" over the full width. What the fuel car would have cost, what driving electric cost and the difference; the fuel price over time (dashed where it is estimated, fixed or carried over a month without a charge); cost per 100 km of both cars; the saving per month (per week within two months), below zero when the electric car was dearer; a table of the price areas by name with charges, average fuel price, accuracy level and source; the share of the charges per level as a bar with a sentence; the sources with their licence line and link. The tile "Saved vs. fuel car" names the price, the grade and the consumption. Same figures as the summary of the chosen period, in all six languages, gallons with miles and US dollars.
 - PDF report: a page with the saving and the fuel price as charts, one sentence, the accuracy and the sources.

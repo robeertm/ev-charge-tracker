@@ -1,4 +1,8 @@
 {
+ "3.2.0": [
+  "Rapport: nieuw onderdeel „Vergelijking met de brandstofauto” met de brandstofprijs door de tijd, kosten per afstand, besparing per maand, prijsgebieden, nauwkeurigheid en bronnen.",
+  "Het PDF-rapport heeft er een eigen pagina voor."
+ ],
  "3.1.4": [
   "Renault en Dacia: de laadsessies die de auto aan Renault meldt, worden automatisch ingevoerd, met de kWh van Renault. De eerste keer tot 90 dagen terug, daarna elke 6 uur.",
   "Nieuwe posten wachten op je controle. Wat je hebt ingevoerd of bevestigd blijft zoals het is en niets komt er dubbel in."

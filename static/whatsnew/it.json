@@ -1,4 +1,8 @@
 {
+ "3.2.0": [
+  "Rapporto: nuova sezione «Confronto con l'auto a combustione» con il prezzo del carburante nel tempo, il costo per distanza, il risparmio per mese, le aree di prezzo, la precisione e le fonti.",
+  "Il rapporto PDF ha una pagina dedicata."
+ ],
  "3.1.4": [
   "Renault e Dacia: le ricariche che l'auto comunica a Renault vengono registrate automaticamente, con i kWh di Renault. La prima volta fino a 90 giorni indietro, poi ogni 6 ore.",
   "Le nuove voci attendono la tua verifica. Ciò che hai inserito o confermato resta invariato e nulla viene registrato due volte."
