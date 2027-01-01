@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.3.2 (2027-01-01)
+
 ### Fixed
 - Fuel price per charge: a charge without a position was compared with the fixed price per litre whenever no home country was saved, although other charges showed where the car is charged. It now takes the price of the country most located charges were in; a saved home country still goes first. Figures worked out with the fixed value are renewed by the background run.
 
