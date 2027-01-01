@@ -36,7 +36,6 @@ MOBILE = [
     ('dashboard', '/', 'light'), ('dashboard-dark', '/', 'dark'), ('input', '/input', 'light'),
     ('history', '/history', 'light'), ('trips', '/trips', 'light'), ('vehicle', '/vehicle/raw', 'light'),
     ('vehicle-dark', '/vehicle/raw', 'dark'), ('report', '/report', 'light'),
-    ('report-fuel', '/report?range=all', 'light'),
     ('report-energy', '/report/energy', 'light'), ('maintenance', '/maintenance', 'light'),
     ('settings', '/settings', 'light'), ('obd', '/obd', 'light'), ('logs', '/logs', 'light'),
     ('discounts', '/pricing?tab=discounts', 'light'),
