@@ -28,19 +28,22 @@ DESKTOP = [
     ('dashboard', '/', 'light'), ('dashboard-dark', '/', 'dark'),
     ('vehicle', '/vehicle/raw', 'light'), ('vehicle-dark', '/vehicle/raw', 'dark'),
     ('trips', '/trips', 'light'), ('input', '/input', 'light'), ('history', '/history', 'light'),
-    ('report', '/report', 'light'), ('report-energy', '/report/energy', 'light'),
-    ('maintenance', '/maintenance', 'light'), ('discounts', '/pricing?tab=discounts', 'light'),
+    ('report', '/report', 'light'), ('report-fuel', '/report?range=all', 'light'),
+    ('report-energy', '/report/energy', 'light'), ('maintenance', '/maintenance', 'light'), ('discounts', '/pricing?tab=discounts', 'light'),
     ('obd', '/obd', 'light'), ('logs', '/logs', 'light'), ('settings', '/settings', 'light'),
 ]
 MOBILE = [
     ('dashboard', '/', 'light'), ('dashboard-dark', '/', 'dark'), ('input', '/input', 'light'),
     ('history', '/history', 'light'), ('trips', '/trips', 'light'), ('vehicle', '/vehicle/raw', 'light'),
     ('vehicle-dark', '/vehicle/raw', 'dark'), ('report', '/report', 'light'),
+    ('report-fuel', '/report?range=all', 'light'),
     ('report-energy', '/report/energy', 'light'), ('maintenance', '/maintenance', 'light'),
     ('settings', '/settings', 'light'), ('obd', '/obd', 'light'), ('logs', '/logs', 'light'),
     ('discounts', '/pricing?tab=discounts', 'light'),
 ]
 EMPTY = [('start', '/', 'light')]
+# one section of a page instead of the window: name -> element id, charts inside it
+SECTION = {'report-fuel': ('fcmp', ('plotFuelPrice', 'plotFuelPer100', 'plotFuelSaved'))}
 CLEAN_JS = """() => {
   document.querySelectorAll('.modal.show').forEach(m => { m.classList.remove('show'); m.style.display = 'none'; });
   document.querySelectorAll('.modal-backdrop').forEach(b => b.remove());
@@ -113,7 +116,19 @@ def main():
                         page.add_style_tag(content=NO_TILES_CSS)
                         page.wait_for_timeout(300)
                         fn = os.path.join(a.out, sub, name + '.png')
-                        page.screenshot(path=fn)
+                        if name in SECTION:
+                            box, charts = SECTION[name]
+                            # the bars that stick to the window would lie across the section
+                            page.add_style_tag(content='.ev-topbar, .ev-tabbar { display: none !important; }'
+                                                       f'#{box} {{ padding: 16px !important; margin: 0 !important; }}')
+                            for cid in charts:      # charts are drawn near the screen
+                                page.evaluate(f"document.getElementById('{cid}').scrollIntoView({{block: 'center'}})")
+                                page.wait_for_function(f"!!Chart.getChart(document.getElementById('{cid}'))",
+                                                       timeout=30000)
+                                page.wait_for_timeout(800)
+                            page.locator('#' + box).screenshot(path=fn)
+                        else:
+                            page.screenshot(path=fn)
                         print(fn, flush=True)
                     ctx.close()
             browser.close()

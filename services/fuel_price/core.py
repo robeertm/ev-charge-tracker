@@ -402,6 +402,41 @@ def _charge_day(charge) -> Optional[date]:
     return _as_date(getattr(charge, 'date', None))
 
 
+_derived_home_cache: dict = {}
+DERIVE_FROM = 200                # newest located charges that say where home is
+
+
+def derived_home() -> Optional[str]:
+    """The country most located charges were in, for an install with no saved
+    home: a charge without a position is then priced there, not at the fixed
+    value. Never stored, a saved home always counts first. None without any
+    located charge."""
+    try:
+        from sqlalchemy import func
+        from models.database import Charge, db
+        from services import geo_region
+        located = (Charge.location_lat.isnot(None), Charge.location_lon.isnot(None))
+        # asked for every charge of a run: worked out once per set of positions
+        stamp = tuple(db.session.query(func.count(Charge.id), func.max(Charge.id),
+                                       func.sum(Charge.location_lat),
+                                       func.sum(Charge.location_lon)).filter(*located).one())
+        key = (str(db.engine.url), stamp, geo_region.status().get('built'))
+        if key not in _derived_home_cache:
+            found: dict = {}
+            for lat, lon in (db.session.query(Charge.location_lat, Charge.location_lon)
+                             .filter(*located).order_by(Charge.date.desc(), Charge.id.desc())
+                             .limit(DERIVE_FROM)):
+                hit = geo_region.region_of_point(lat, lon)
+                if hit and hit[0]:
+                    found[hit[0]] = found.get(hit[0], 0) + 1
+            _derived_home_cache.clear()
+            _derived_home_cache[key] = (max(sorted(found), key=found.get) if found else None)
+        return _derived_home_cache[key]
+    except Exception:  # noqa: BLE001 - no database, no border file
+        logger.debug('derived home', exc_info=True)
+        return None
+
+
 def _where(charge) -> tuple:
     """(country, region, lat, lon) of the charge - worked out locally."""
     lat = getattr(charge, 'location_lat', None)
@@ -411,6 +446,8 @@ def _where(charge) -> tuple:
         cc, reg, _how = geo_region.region_of(charge)
     except Exception:  # noqa: BLE001 - no border file, no settings
         cc, reg = None, None
+    if not cc:
+        cc = derived_home()
     try:
         lat, lon = float(lat), float(lon)
         if not (-90 <= lat <= 90 and -180 <= lon <= 180) or (lat == 0 and lon == 0):

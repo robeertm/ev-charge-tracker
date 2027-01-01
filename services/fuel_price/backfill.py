@@ -611,7 +611,7 @@ def signature() -> str:
             for v in Vehicle.query.order_by(Vehicle.id).all()]
     doc = [core.generation(), n, top, refs, list(VF.fuel_price()), core.app_currency(),
            AppConfig.get(core.GRADE_KEY) or '', AppConfig.get('home_country') or '',
-           AppConfig.get('home_region') or '', cars]
+           AppConfig.get('home_region') or '', core.derived_home() or '', cars]
     return hashlib.sha256(json.dumps(doc, default=str).encode()).hexdigest()[:24]
 
 

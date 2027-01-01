@@ -206,6 +206,26 @@ def test_run_gives_every_charge_its_price_and_is_idempotent(app):
     assert st['updated'] == 0 and st['done'] == 3            # nothing due any more
 
 
+def test_a_charge_without_position_takes_the_country_of_the_others(app, monkeypatch):
+    v = _car()
+    _price(date(2026, 12, 7), 1.70)
+    nowhere = _charge(v, date(2026, 12, 9), lat=None, lon=None)
+    monkeypatch.setattr(geo_region, 'region_of',
+                        lambda c, **k: ('DE', None, 'point') if c.location_lat
+                        else (None, None, 'unknown'))
+    monkeypatch.setattr(geo_region, 'region_of_point', lambda lat, lon, **k: ('DE', None))
+    C._derived_home_cache.clear()
+    B.run_once(fetch=False, now=NOW)
+    assert db.session.get(ChargeFuelRef, nowhere.id).level == 'fixed'   # nothing says where
+    before = B.signature()
+    _charge(v, date(2026, 12, 10))                                       # a located one
+    assert B.signature() != before
+    B.run_once(fetch=False, now=NOW)
+    ref = db.session.get(ChargeFuelRef, nowhere.id)
+    assert ref.level == 'country' and abs(ref.price_app - 1.70) < 1e-9
+    assert geo_region.get_home() == (None, None)                         # never stored
+
+
 def test_changed_comparison_fuel_makes_rows_due(app):
     v = _car()
     c = _charge(v, date(2026, 12, 9))

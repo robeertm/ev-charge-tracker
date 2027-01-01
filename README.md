@@ -105,6 +105,11 @@ for you; start/stop asks the car directly.*
 *Any period in four tabs — costs, consumption, charging, trips. Tab and period
 are part of the address, the PDF holds everything on paper.*
 
+![Comparison with the fuel car](docs/screenshots/report-fuel.png)
+*The cost tab compares with the fuel car: fuel price per charge over time, cost
+per 100 km of both cars, saving per month, the price areas with their accuracy
+and sources (demo data).*
+
 *A tab of its own holds the year in review: one calendar year on a page, compared
 with the same days of the year before, to keep as an image or PDF.*
 
