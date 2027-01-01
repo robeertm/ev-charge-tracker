@@ -10,9 +10,10 @@ from __future__ import annotations
 
 import json
 import logging
+import time
 import urllib.parse
 import urllib.request
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
 from models.database import db, WeatherCache, AppConfig
@@ -37,94 +38,96 @@ def _get_home_coords():
     return None
 
 
+#: how long an answer without a value stands before the day is asked again: a young day gets its value soon
+RETRY_YOUNG, RETRY_OLD, YOUNG_DAYS = timedelta(hours=1), timedelta(hours=24), 10
+#: after a failed request nothing is asked for this long (page views must not wait for a dead service again and again)
+PAUSE_S = 600
+_pause_until = 0.0
+
+
+def _newest_day() -> date:
+    """The last day the service knows: its calendar is UTC, so just after
+    midnight in Europe "today" is still in its future (HTTP 400)."""
+    return datetime.now(timezone.utc).date()
+
+
+def _stands(row, now: datetime) -> bool:
+    """Is the cached day final for now? Not: an empty one after its waiting
+    time (also those a failed request left behind up to 3.3.0), and a mean
+    taken while the day was still running, once the day is over."""
+    at = row.fetched_at
+    if row.temp_mean_c is None:
+        wait = RETRY_YOUNG if (now.date() - row.date).days <= YOUNG_DAYS else RETRY_OLD
+        return at is not None and now - at < wait
+    return at is None or at.date() > row.date or now.date() <= row.date
+
+
+def _request(start: date, end: date, lat: float, lon: float, timeout: float) -> Optional[dict]:
+    """``{date: temperature or None}`` as the service answers, ``None`` when it
+    did not answer. A failure says nothing about the weather: it is never stored."""
+    global _pause_until
+    end = min(end, _newest_day())
+    if end < start or time.monotonic() < _pause_until:
+        return None
+    params = {
+        'latitude': f'{lat:.4f}',
+        'longitude': f'{lon:.4f}',
+        'start_date': start.isoformat(),
+        'end_date': end.isoformat(),
+        'daily': 'temperature_2m_mean',
+        'timezone': 'auto',
+    }
+    url = API_BASE + '?' + urllib.parse.urlencode(params)
+    try:
+        req = urllib.request.Request(url, headers={'User-Agent': 'EV-Charge-Tracker'})
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            daily = json.loads(resp.read().decode()).get('daily') or {}
+        return {date.fromisoformat(d): t for d, t in zip(daily.get('time') or [],
+                                                         daily.get('temperature_2m_mean') or [])}
+    except Exception as e:  # noqa: BLE001 - the page goes on without the temperature
+        _pause_until = time.monotonic() + PAUSE_S
+        logger.warning(f"Open-Meteo fetch failed for {start}..{end}: {e}")
+        return None
+
+
+def _store(rows: dict, got: dict, lat_k: str, lon_k: str) -> None:
+    """Write the answered days; a known value is never replaced by an empty one."""
+    now = datetime.now()
+    for d, temp in got.items():
+        row = rows.get(d)
+        if row is None:
+            row = rows[d] = WeatherCache(date=d, lat_key=lat_k, lon_key=lon_k, temp_mean_c=temp)
+            db.session.add(row)
+        elif temp is not None:
+            row.temp_mean_c = temp
+        row.fetched_at = now
+    db.session.commit()
+
+
 def fetch_temp_for_date(d: date, lat: float, lon: float) -> Optional[float]:
     """Return daily mean temperature for `d` at coords. Caches results."""
-    lat_k, lon_k = _key(lat), _key(lon)
-    cached = WeatherCache.query.filter_by(date=d, lat_key=lat_k, lon_key=lon_k).first()
-    if cached:
-        return cached.temp_mean_c
-
-    # Fetch from Open-Meteo
-    params = {
-        'latitude': f'{lat:.4f}',
-        'longitude': f'{lon:.4f}',
-        'start_date': d.isoformat(),
-        'end_date': d.isoformat(),
-        'daily': 'temperature_2m_mean',
-        'timezone': 'auto',
-    }
-    url = API_BASE + '?' + urllib.parse.urlencode(params)
-    try:
-        req = urllib.request.Request(url, headers={'User-Agent': 'EV-Charge-Tracker'})
-        with urllib.request.urlopen(req, timeout=10.0) as resp:
-            data = json.loads(resp.read().decode())
-        temps = (data.get('daily') or {}).get('temperature_2m_mean') or []
-        temp = temps[0] if temps else None
-    except Exception as e:
-        logger.warning(f"Open-Meteo fetch failed for {d}: {e}")
-        temp = None
-
-    entry = WeatherCache(date=d, lat_key=lat_k, lon_key=lon_k, temp_mean_c=temp)
-    db.session.add(entry)
-    db.session.commit()
-    return temp
+    return fetch_range(d, d, lat, lon, timeout=10.0).get(d.isoformat())
 
 
-def fetch_range(start: date, end: date, lat: float, lon: float) -> dict:
+def fetch_range(start: date, end: date, lat: float, lon: float, timeout: float = 15.0) -> dict:
     """Bulk-fetch a date range, returning {date_iso: temp_c}. Uses cache."""
-    out = {}
-    # Determine which dates are missing from cache
-    cached_dates = set()
     lat_k, lon_k = _key(lat), _key(lon)
-    rows = (WeatherCache.query
-            .filter(WeatherCache.lat_key == lat_k, WeatherCache.lon_key == lon_k)
-            .filter(WeatherCache.date >= start, WeatherCache.date <= end).all())
-    for r in rows:
-        out[r.date.isoformat()] = r.temp_mean_c
-        cached_dates.add(r.date)
-
-    # Find earliest/latest missing date
-    missing = []
-    cur = start
-    while cur <= end:
-        if cur not in cached_dates:
-            missing.append(cur)
-        cur += timedelta(days=1)
-    if not missing:
-        return out
-
-    # Fetch the whole missing span in one request (Open-Meteo allows ranges)
-    m_start = min(missing)
-    m_end = max(missing)
-    params = {
-        'latitude': f'{lat:.4f}',
-        'longitude': f'{lon:.4f}',
-        'start_date': m_start.isoformat(),
-        'end_date': m_end.isoformat(),
-        'daily': 'temperature_2m_mean',
-        'timezone': 'auto',
-    }
-    url = API_BASE + '?' + urllib.parse.urlencode(params)
-    try:
-        req = urllib.request.Request(url, headers={'User-Agent': 'EV-Charge-Tracker'})
-        with urllib.request.urlopen(req, timeout=15.0) as resp:
-            data = json.loads(resp.read().decode())
-        days = (data.get('daily') or {}).get('time') or []
-        temps = (data.get('daily') or {}).get('temperature_2m_mean') or []
-        for day_str, temp in zip(days, temps):
-            try:
-                day_d = date.fromisoformat(day_str)
-            except ValueError:
-                continue
-            if day_d in cached_dates:
-                continue
-            entry = WeatherCache(date=day_d, lat_key=lat_k, lon_key=lon_k, temp_mean_c=temp)
-            db.session.add(entry)
-            out[day_str] = temp
-        db.session.commit()
-    except Exception as e:
-        logger.warning(f"Open-Meteo bulk fetch failed: {e}")
-    return out
+    now = datetime.now()
+    rows = {}
+    for r in (WeatherCache.query
+              .filter(WeatherCache.lat_key == lat_k, WeatherCache.lon_key == lon_k)
+              .filter(WeatherCache.date >= start, WeatherCache.date <= end)
+              .order_by(WeatherCache.id).all()):
+        if r.date not in rows or rows[r.date].temp_mean_c is None:
+            rows[r.date] = r
+    days = [start + timedelta(days=i) for i in range((end - start).days + 1)]
+    ask = [d for d in days if d not in rows or not _stands(rows[d], now)]
+    if ask:
+        # the whole span in one request (Open-Meteo allows ranges), only what was asked for is written
+        got = _request(min(ask), max(ask), lat, lon, timeout)
+        if got:
+            _store(rows, {d: got[d] for d in ask if d in got}, lat_k, lon_k)
+    return {d.isoformat(): r.temp_mean_c for d, r in rows.items()}
 
 
 def get_consumption_temperature_correlation(months: int = 12, vehicle_id=None):
