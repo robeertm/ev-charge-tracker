@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.3.3 (2027-01-01)
+
 ### Fixed
 - The yearly reminder about the GHG quota came back on every page until an amount was entered, although the amount is often known only months later. It now has an answer "Already applied, amount follows" that is kept per vehicle and year; the settings list the year as open until the amount is there. The close button is kept as well. No amount is counted before one is entered.
 

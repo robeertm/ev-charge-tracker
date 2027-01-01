@@ -1,4 +1,7 @@
 {
+ "3.3.3": [
+  "El recordatorio de la cuota GHG se puede responder con «Ya solicitada, falta el importe» y no vuelve a aparecer para ese año; el importe se introduce más tarde en los ajustes."
+ ],
  "3.3.2": [
   "Entre bastidores: solo mejoras internas; en la aplicación no cambia nada."
  ],

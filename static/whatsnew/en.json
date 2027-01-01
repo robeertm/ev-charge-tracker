@@ -1,4 +1,7 @@
 {
+ "3.3.3": [
+  "The reminder about the GHG quota can be answered with \"Already applied, amount follows\" and then does not come back for that year; enter the amount in the settings later."
+ ],
  "3.3.2": [
   "Behind the scenes: internal improvements only; nothing changes in the app."
  ],

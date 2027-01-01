@@ -1,4 +1,7 @@
 {
+ "3.3.3": [
+  "On peut répondre au rappel du quota GES par « Déjà demandé, montant à venir » ; il ne revient plus pour cette année et le montant se saisit plus tard dans les paramètres."
+ ],
  "3.3.2": [
   "En coulisses : uniquement des améliorations internes ; rien ne change dans l'application."
  ],
