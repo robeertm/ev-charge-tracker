@@ -1315,3 +1315,7 @@ a.price-est:hover { text-decoration: underline !important; }
 }
 .fuel-sources .form-check-label { overflow-wrap: anywhere; font-size: .9rem; }
 .fuel-src-meta { display: flex; flex-wrap: wrap; column-gap: .6rem; font-size: .78rem; color: var(--bs-secondary-color); }
+
+/* GHG quota: the answer buttons of the reminder and the open amount in the settings */
+.ev-thg-btn { min-height: 44px; }
+.ev-thg-link { display: inline-flex; align-items: center; min-height: 44px; }

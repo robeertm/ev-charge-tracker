@@ -34,6 +34,7 @@ from config import Config, DATA_DIR
 from services.i18n import t
 from services import friendly_error as _fe
 from services import units as _units
+from services import thg_reminder as _thg_reminder
 from services.co2_backfill import missing_co2_filter as _missing_co2_filter
 from services.entsoe_service import scrub as _entsoe_scrub
 
@@ -2083,6 +2084,11 @@ def _resolved_vehicle_filter():
         return None, None
     return raw, db.session.get(Vehicle, raw)
 
+
+def _thg_open_for_picker():
+    """The quotas applied for whose amount is still open, for the cars the settings page shows."""
+    from models.database import Vehicle
+    return _thg_reminder.open_amounts(_thg_reminder.vehicles_in_view(_active_vehicle_id(), Vehicle.query.all(), archived=True))
 
 def _thg_quotas_for_picker():
     """Return ThgQuota rows scoped to the currently picked vehicle.
@@ -4538,25 +4544,10 @@ def register_routes(app):
         # links to /settings#sec-thg where the user must pick the
         # correct vehicle anyway, so we don't carry a vehicle name in
         # the banner — keeps the message short.
-        thg_reminder = None
+        # An answer ("applied for, amount follows" or closed) is kept per
+        # vehicle and year, see services/thg_reminder.py.
         today = date.today()
-        if today.month <= 3:
-            prev_year = today.year - 1
-            if active_vid == 'all':
-                _check_vids = [v.id for v in all_vehicles if not v.is_archived]
-            elif isinstance(active_vid, int):
-                _check_vids = [active_vid]
-            else:
-                _check_vids = []
-            for _vid in _check_vids:
-                _existing = ThgQuota.query.filter(
-                    ThgQuota.vehicle_id == _vid,
-                    ThgQuota.year_from <= prev_year,
-                    ThgQuota.year_to >= prev_year,
-                ).first()
-                if not _existing:
-                    thg_reminder = prev_year
-                    break
+        _thg_vids = _thg_reminder.vehicles_in_view(active_vid, all_vehicles)
         return {
             'app_version': Config.APP_VERSION,
             'car_model': (
@@ -4564,7 +4555,7 @@ def register_routes(app):
                 else AppConfig.get('car_model', Config.CAR_MODEL)
             ),
             'current_year': today.year,
-            'thg_reminder_year': thg_reminder,
+            'thg_reminder_year': _thg_reminder.year_to_ask(_thg_vids, today),
             'fleet_vehicles': all_vehicles,
             'active_vehicle_filter': active_vid,  # 'all' or int or None
             'active_vehicle': active_vehicle,
@@ -6122,6 +6113,31 @@ def register_routes(app):
                                work_lon=AppConfig.get('work_lon', ''),
                                work_label=AppConfig.get('work_label', ''))
 
+    @app.route('/thg/reminder', methods=['POST'])
+    def thg_reminder_answer():
+        """The answer to the GHG quota reminder: applied for (amount follows), closed, or taken back."""
+        from models.database import Vehicle
+        try:
+            year = int(request.form.get('year', ''))
+        except ValueError:
+            year = 0
+        if 2020 <= year <= date.today().year:
+            what = request.form.get('answer', '')
+            vids = _thg_reminder.vehicles_in_view(_active_vehicle_id(), Vehicle.query.all())
+            one = request.form.get('vehicle_id', '')
+            if one.isdigit():
+                vids = [int(one)] if db.session.get(Vehicle, int(one)) else []
+            elif what in (_thg_reminder.APPLIED, _thg_reminder.HIDDEN):
+                vids = _thg_reminder.missing(vids, year)
+            _thg_reminder.answer(vids, year, what)
+            if what == _thg_reminder.APPLIED:
+                flash(t('flash.thg_applied', year=year), 'success')
+        # back to the page one came from, only ever a path of this app
+        from urllib.parse import urlsplit
+        ref = urlsplit(request.referrer or '')
+        path = ref.path if ref.netloc == request.host and ref.path.startswith('/') and not ref.path.startswith('//') else '/'
+        return redirect(path + ('?' + ref.query if ref.query and path != '/' else '') + ('#sec-thg' if path.startswith('/settings') else ''))
+
     @app.route('/api/charges/dismiss_session', methods=['POST'])
     def api_dismiss_charge_session():
         """v3.0.40: server-side persistent dismissal of an active charge
@@ -6906,6 +6922,7 @@ def register_routes(app):
                                work_lon=AppConfig.get('work_lon', ''),
                                work_label=AppConfig.get('work_label') or t('input.location_work'),
                                thg_quotas=_thg_quotas_for_picker(),
+                               thg_open=_thg_open_for_picker(),
                                total_charges=Charge.query.count(),
                                co2_missing=Charge.query.filter(_missing_co2_filter(Charge)).count(),
                                auth_enabled=(AppConfig.get('auth_enabled', 'false') == 'true'),

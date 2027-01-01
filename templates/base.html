@@ -187,8 +187,12 @@
         <div class="alert alert-warning alert-dismissible fade show" role="alert">
             <i class="bi bi-cash-coin"></i> <strong>{{ t('thg_reminder.title') }}</strong>
             {{ t('thg_reminder.body', year=thg_reminder_year) }}
-            <a href="/settings#sec-thg" class="alert-link">{{ t('thg_reminder.action') }}</a>
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <form method="POST" action="/thg/reminder" class="d-flex flex-wrap align-items-center gap-2 mt-2 mb-0">
+                <input type="hidden" name="year" value="{{ thg_reminder_year }}">
+                <button type="submit" name="answer" value="applied" class="btn btn-sm btn-warning ev-thg-btn">{{ t('thg_reminder.applied') }}</button>
+                <a href="/settings#sec-thg" class="alert-link ev-thg-link">{{ t('thg_reminder.action') }}</a>
+                <button type="submit" name="answer" value="hidden" class="btn-close" aria-label="{{ t('thg_reminder.hide') }}" title="{{ t('thg_reminder.hide') }}"></button>
+            </form>
         </div>
         {% endif %}
 

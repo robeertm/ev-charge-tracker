@@ -794,6 +794,14 @@
                 <p class="text-muted small mb-3">{{ t('set.thg_desc') }}</p>
                 {% set _veh_by_id = {} %}
                 {% for v in fleet_vehicles %}{% set _ = _veh_by_id.update({v.id: v}) %}{% endfor %}
+                {% for vid, year in thg_open %}
+                <form method="POST" action="/thg/reminder" class="d-flex flex-wrap align-items-center gap-2 mb-3 ev-thg-open">
+                    <input type="hidden" name="year" value="{{ year }}">
+                    <input type="hidden" name="vehicle_id" value="{{ vid }}">
+                    <span><i class="bi bi-hourglass-split"></i> {% if active_vehicle_filter == 'all' and _veh_by_id.get(vid) %}{{ car_name(_veh_by_id.get(vid)) }} · {% endif %}{{ t('set.thg_open', year=year) }}</span>
+                    <button type="submit" name="answer" value="open" class="btn btn-sm btn-outline-secondary ev-thg-btn">{{ t('set.thg_open_undo') }}</button>
+                </form>
+                {% endfor %}
                 {% if thg_quotas %}
                 <table class="table table-sm mb-3">
                     <thead>
