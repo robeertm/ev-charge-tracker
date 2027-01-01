@@ -1,4 +1,7 @@
 {
+ "3.3.1": [
+  "Hinter den Kulissen: nur interne Verbesserungen; in der App ändert sich nichts."
+ ],
  "3.3.0": [
   "Der Vergleich mit dem Verbrenner rechnet mit dem Spritpreis vom Ladetag und Ladeort; einmal nach dem Update fragt die App nach dem Kraftstoff und rechnet alte Ladungen nach.",
   "Unter Einstellungen gibt es den neuen Abschnitt „Spritpreise“ mit Vergleichsauto, festem Preis, Preisquellen und einem wahlweisen Aufschlag für den Verbrauch im Alltag."

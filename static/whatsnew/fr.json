@@ -1,4 +1,7 @@
 {
+ "3.3.1": [
+  "En coulisses : uniquement des améliorations internes ; rien ne change dans l'application."
+ ],
  "3.3.0": [
   "La comparaison avec la voiture thermique utilise le prix du carburant du jour et du lieu de chaque recharge ; une fois après la mise à jour, l’application demande le carburant et recalcule les anciennes recharges.",
   "Les réglages ont une nouvelle section « Prix du carburant » avec la voiture de comparaison, un prix fixe, les sources de prix et une majoration facultative pour la consommation au quotidien."

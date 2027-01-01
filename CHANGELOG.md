@@ -1,6 +1,8 @@
 
 ## [Unreleased]
 
+## v3.3.1 (2027-01-01)
+
 ### Fixed
 - Report, comparison with the fuel car: the accuracy card keeps its column when no price source is listed, so its frame no longer reaches past the page edge.
 - Outdoor temperature: a failed request was stored as "no temperature" for good, so the day was missing in the comparison with the temperature and the range estimate of that day did not know the cold. Failures are no longer stored, existing gaps are filled by themselves, and a day is no longer asked for before it has begun at the weather service (it counts in UTC, so every request failed in the first hour after midnight in Central Europe).

@@ -1,4 +1,7 @@
 {
+ "3.3.1": [
+  "Entre bastidores: solo mejoras internas; en la aplicación no cambia nada."
+ ],
  "3.3.0": [
   "La comparación con el coche de combustión usa el precio del combustible del día y lugar de cada carga; una vez, tras la actualización, la app pregunta el combustible y recalcula las cargas anteriores.",
   "En Ajustes hay una sección nueva «Precios del combustible» con el coche de comparación, un precio fijo, las fuentes de precios y un recargo opcional por el consumo diario."

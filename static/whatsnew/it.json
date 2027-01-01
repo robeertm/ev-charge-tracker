@@ -1,4 +1,7 @@
 {
+ "3.3.1": [
+  "Dietro le quinte: solo miglioramenti interni; nell'app non cambia nulla."
+ ],
  "3.3.0": [
   "Il confronto con l’auto a combustione usa il prezzo del carburante del giorno e del luogo di ogni ricarica; una volta dopo l’aggiornamento l’app chiede il carburante e ricalcola le ricariche precedenti.",
   "Nelle impostazioni c’è la nuova sezione «Prezzi del carburante» con l’auto di confronto, un prezzo fisso, le fonti dei prezzi e una maggiorazione facoltativa per il consumo di tutti i giorni."
