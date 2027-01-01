@@ -306,7 +306,8 @@ def test_older_csv_import_of_the_export(instance):
         arrived = _rows(Charge, 'date')
     lost = _lost(source, arrived)
     union = set().union(*lost.values())
-    assert union == SHEET_LOST | SHEET_LOST_ESTIMATED | LEGACY_LOST_EXTRA, union
+    # the price is estimated again right after this import, so the mark is back
+    assert union == (SHEET_LOST | SHEET_LOST_ESTIMATED | LEGACY_LOST_EXTRA) - {'cost_estimated'}, union
     # Finding: the texts differ only by that apostrophe
     for day, want in source.items():
         for col in ('operator', 'location_name', 'notes'):
